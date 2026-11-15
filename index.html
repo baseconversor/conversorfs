@@ -1,1103 +1,414 @@
+
 <!DOCTYPE html>
-<html lang="pt-BR" class="h-full scroll-smooth">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070B14">
-  <meta name="description" content="Liga Manager: crie, organize, siga e dispute campeonatos de futebol eletrônico e eSports.">
-  <title>Liga Manager — Seu campeonato começa aqui</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d18">
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <title>FS MOD CONVERT - Conversor de Texturas</title>
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              blue: '#25A6FF',
-              hover: '#168DE0',
-              dark: '#070B14',
-              card: '#101827',
-              border: 'rgba(255, 255, 255, 0.1)'
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
+    <meta name="description" content="FS MOD CONVERT: ferramenta gratuita para conversão de texturas para mods de Farming Simulator.">
 
-  <style>
-    html { scroll-behavior: smooth; }
-    body { background: #070B14; }
-
-    .blue-glow {
-      box-shadow: 0 0 55px rgba(37, 166, 255, 0.14);
-    }
-
-    .hero-grid {
-      background-image:
-        linear-gradient(rgba(37, 166, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37, 166, 255, 0.04) 1px, transparent 1px);
-      background-size: 42px 42px;
-    }
-
-    .modal-open { overflow: hidden; }
-
-    .toast-box {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translate(-50%, 40px);
-      opacity: 0;
-      pointer-events: none;
-      background: #101827;
-      color: #fff;
-      padding: 14px 24px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 100;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .toast-box.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-  </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
-<body class="min-h-screen flex flex-col bg-[#070B14] text-white font-sans selection:bg-[#25A6FF] selection:text-white">
+<body>
 
-  <!-- CABEÇALHO -->
-  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#070B14]/95 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+    <!-- CABEÇALHO -->
+    <header class="header">
 
-      <a href="index.html" class="flex items-center gap-3 group">
-        <div class="w-10 h-10 rounded-xl bg-[#25A6FF] flex items-center justify-center font-black text-[#070B14] text-xl shadow-lg shadow-blue-500/20 group-hover:scale-105 transition">
-          L
-        </div>
-        <span class="text-lg sm:text-xl font-black tracking-tight">
-          LIGA <span class="text-[#25A6FF]">MANAGER</span>
-        </span>
-      </a>
+        <div class="container header-content">
 
-      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-300">
-        <a href="#campeonatos" class="hover:text-[#25A6FF] transition">Campeonatos</a>
-        <a href="#como-funciona" class="hover:text-[#25A6FF] transition">Como funciona</a>
-        <a href="#recursos" class="hover:text-[#25A6FF] transition">Recursos</a>
-        <a href="#vip" class="hover:text-[#25A6FF] transition">VIP</a>
-      </nav>
+            <a href="index.html" class="logo">
+                <span class="logo-symbol">FS</span>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="openModal('loginModal')"
-          class="px-3 sm:px-5 py-2.5 rounded-xl border border-white/15 text-white text-sm font-bold hover:bg-white/10 transition">
-          Entrar
-        </button>
+                <span class="logo-name">
+                    MOD <strong>CONVERT</strong>
+                </span>
+            </a>
 
-        <button onclick="openModal('registerModal')"
-          class="px-3 sm:px-5 py-2.5 rounded-xl bg-[#25A6FF] text-[#06111F] text-sm font-black hover:bg-[#168DE0] transition shadow-lg shadow-blue-500/10">
-          Cadastrar
-        </button>
-
-        <button onclick="toggleMobileNav()" class="md:hidden p-2 text-slate-300 hover:text-white text-2xl focus:outline-none">
-          <span id="mobileMenuIcon">☰</span>
-        </button>
-      </div>
-    </div>
-
-    <div id="mobileDrawer" class="hidden md:hidden border-b border-white/10 bg-[#070B14] px-6 py-5 flex-col gap-4 text-sm font-semibold text-slate-300">
-      <a href="#campeonatos" onclick="toggleMobileNav()" class="py-2 border-b border-white/5">Campeonatos</a>
-      <a href="#como-funciona" onclick="toggleMobileNav()" class="py-2 border-b border-white/5">Como funciona</a>
-      <a href="#recursos" onclick="toggleMobileNav()" class="py-2 border-b border-white/5">Recursos</a>
-      <a href="#vip" onclick="toggleMobileNav()" class="py-2 border-b border-white/5">VIP</a>
-    </div>
-  </header>
-
-  <main class="flex-1">
-
-    <!-- HERO -->
-    <section class="relative overflow-hidden hero-grid">
-      <div class="absolute top-20 right-0 w-96 h-96 bg-[#25A6FF]/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-
-          <div>
-            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#25A6FF]/30 bg-[#25A6FF]/10 text-[#25A6FF] text-xs font-bold mb-7">
-              <span class="w-2 h-2 rounded-full bg-[#25A6FF] animate-ping"></span>
-              PLATAFORMA DE CAMPEONATOS E-SPORTS
-            </div>
-
-            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight">
-              Seu campeonato.
-              <span class="text-[#25A6FF]">Suas regras.</span>
-              Seu legado.
-            </h1>
-
-            <p class="mt-6 text-slate-400 text-base sm:text-lg leading-relaxed max-w-xl">
-              Crie e administre campeonatos de futebol eletrônico, organize seus participantes, acompanhe partidas e classificações em um só lugar.
-            </p>
-
-            <div class="mt-9 flex flex-col sm:flex-row gap-4">
-              <button onclick="openModal('registerModal')"
-                class="px-8 py-4 rounded-xl bg-[#25A6FF] text-[#06111F] font-black text-base hover:bg-[#168DE0] transition shadow-xl shadow-blue-500/20 text-center">
-                Criar minha conta →
-              </button>
-
-              <a href="#como-funciona"
-                class="px-8 py-4 rounded-xl border border-white/15 text-white font-bold text-center hover:bg-white/5 transition">
-                Conhecer a plataforma
-              </a>
-            </div>
-
-            <div class="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-xs text-slate-400 font-semibold">
-              <span class="flex items-center gap-1.5"><span class="text-[#25A6FF]">✓</span> Crie suas competições</span>
-              <span class="flex items-center gap-1.5"><span class="text-[#25A6FF]">✓</span> Siga campeonatos</span>
-              <span class="flex items-center gap-1.5"><span class="text-[#25A6FF]">✓</span> Gerencie participantes</span>
-            </div>
-          </div>
-
-          <!-- PAINEL DE DEMONSTRAÇÃO -->
-          <div class="relative">
-            <div class="absolute inset-0 bg-[#25A6FF]/10 blur-[90px] rounded-full"></div>
-
-            <div class="relative bg-[#101827] border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl blue-glow">
-
-              <div class="flex items-center justify-between mb-6">
-                <div>
-                  <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">DESTAQUE AO VIVO</p>
-                  <h2 class="text-lg sm:text-xl font-black mt-0.5">Painel da Competição</h2>
-                </div>
-                <span class="text-[10px] font-black text-[#25A6FF] bg-[#25A6FF]/10 px-3 py-1.5 rounded-lg border border-[#25A6FF]/20">LIGA MANAGER</span>
-              </div>
-
-              <div class="rounded-2xl bg-[#070B14] border border-white/5 p-4 mb-4">
-                <div class="flex justify-between items-center mb-4">
-                  <div>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase">FINAL • RODADA 5</p>
-                    <h3 class="font-black text-white text-sm">Copa dos Campeões</h3>
-                  </div>
-                  <span class="text-[10px] font-extrabold text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded-full flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AO VIVO
-                  </span>
-                </div>
-
-                <div class="grid grid-cols-3 items-center text-center my-3 py-2 bg-[#101827]/60 rounded-xl border border-white/5">
-                  <div class="cursor-pointer hover:scale-105 transition" onclick="simulateMatchGoal(1)">
-                    <div class="w-12 h-12 rounded-xl bg-blue-900/40 border border-blue-500/30 mx-auto flex items-center justify-center text-xl mb-1">⚽</div>
-                    <p class="text-xs font-bold">REAL FC</p>
-                  </div>
-
-                  <div>
-                    <div class="text-2xl font-black text-white tracking-widest" id="heroMatchScore">2 - 1</div>
-                    <button onclick="simulateMatchGoal()" class="mt-1 text-[9px] text-[#25A6FF] font-extrabold uppercase hover:underline">
-                      Simular Gol ⚽
-                    </button>
-                  </div>
-
-                  <div class="cursor-pointer hover:scale-105 transition" onclick="simulateMatchGoal(2)">
-                    <div class="w-12 h-12 rounded-xl bg-purple-900/40 border border-purple-500/30 mx-auto flex items-center justify-center text-xl mb-1">🏆</div>
-                    <p class="text-xs font-bold">CYBER PRO</p>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 mt-3 text-center">
-                  <div class="bg-[#101827] rounded-xl p-2.5">
-                    <p class="text-[10px] text-slate-500 font-semibold">Times</p>
-                    <p class="text-base font-black text-white mt-0.5">16</p>
-                  </div>
-                  <div class="bg-[#101827] rounded-xl p-2.5">
-                    <p class="text-[10px] text-slate-500 font-semibold">Partidas</p>
-                    <p class="text-base font-black text-white mt-0.5">24</p>
-                  </div>
-                  <div class="bg-[#101827] rounded-xl p-2.5">
-                    <p class="text-[10px] text-slate-500 font-semibold">Rodadas</p>
-                    <p class="text-base font-black text-white mt-0.5">08</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="rounded-2xl bg-[#070B14] border border-white/5 p-4">
-                <div class="flex justify-between items-center mb-3">
-                  <h3 class="font-bold text-xs">Classificação do Grupo A</h3>
-                  <a href="#campeonatos" class="text-xs text-[#25A6FF] font-bold hover:underline">Ver todas →</a>
-                </div>
-
-                <div class="space-y-2 text-xs">
-                  <div class="flex items-center justify-between bg-[#101827] p-2.5 rounded-xl border border-blue-500/20">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-[#25A6FF] font-black text-xs">01</span>
-                      <span class="font-bold">Real FC</span>
-                    </div>
-                    <span class="font-black text-[#25A6FF]">09 pts</span>
-                  </div>
-
-                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#101827]/40">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-slate-500 font-black text-xs">02</span>
-                      <span class="font-semibold text-slate-300">Cyber Pro</span>
-                    </div>
-                    <span class="font-bold text-slate-300">06 pts</span>
-                  </div>
-
-                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#101827]/40">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-slate-500 font-black text-xs">03</span>
-                      <span class="font-semibold text-slate-300">United Gamer</span>
-                    </div>
-                    <span class="font-bold text-slate-300">03 pts</span>
-                  </div>
-                </div>
-              </div>
-
-              <p class="text-[10px] text-slate-500 text-center mt-3 font-semibold">
-                ⚡ Exemplo interativo do painel de campeonatos do Liga Manager
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CAMPEONATOS: SEÇÃO ÚNICA -->
-    <section id="campeonatos" class="py-20 border-t border-white/5">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10">
-          <div>
-            <p class="text-[#25A6FF] text-xs font-black tracking-widest uppercase mb-3">
-              Explore
-            </p>
-            <h2 class="text-3xl sm:text-4xl font-black">
-              Campeonatos em destaque
-            </h2>
-            <p class="text-slate-400 mt-3 max-w-xl text-sm">
-              Descubra competições, acompanhe seus favoritos e encontre novos desafios.
-            </p>
-          </div>
-
-          <button onclick="openModal('registerModal')"
-            class="text-[#25A6FF] font-bold text-sm hover:underline self-start sm:self-auto">
-            Quero participar →
-          </button>
-        </div>
-
-        <div id="leaguesContainer"
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-          <div class="col-span-full text-center py-12 text-slate-400">
-            <div class="animate-pulse text-[#25A6FF] text-3xl mb-3">🏆</div>
-            Carregando campeonatos...
-          </div>
-
-        </div>
-
-        <div class="text-center mt-10">
-          <p class="text-xs text-slate-500">
-            Acompanhe as competições públicas disponíveis no Liga Manager.
-          </p>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- COMO FUNCIONA -->
-    <section id="como-funciona" class="py-20 bg-[#0B1220] border-y border-white/5">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <p class="text-[#25A6FF] text-xs font-black tracking-widest uppercase mb-2">Simples e organizado</p>
-          <h2 class="text-3xl sm:text-4xl font-black">Como funciona o Liga Manager?</h2>
-          <p class="text-slate-400 mt-3 text-sm">Tudo o que você precisa para organizar ou disputar uma competição de eSports.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-7 hover:border-white/15 transition">
-            <div class="w-12 h-12 rounded-xl bg-[#25A6FF]/10 text-[#25A6FF] flex items-center justify-center text-xl font-black mb-5">01</div>
-            <h3 class="text-lg font-black mb-2">Crie uma competição</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Cadastre sua competição, defina as regras, formato das rodadas e administre tudo como organizador.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-7 hover:border-white/15 transition">
-            <div class="w-12 h-12 rounded-xl bg-[#25A6FF]/10 text-[#25A6FF] flex items-center justify-center text-xl font-black mb-5">02</div>
-            <h3 class="text-lg font-black mb-2">Convide e receba jogadores</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Divulgue o link exclusivo do seu campeonato. Jogadores e equipes podem solicitar vaga diretamente.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-7 hover:border-white/15 transition">
-            <div class="w-12 h-12 rounded-xl bg-[#25A6FF]/10 text-[#25A6FF] flex items-center justify-center text-xl font-black mb-5">03</div>
-            <h3 class="text-lg font-black mb-2">Gerencie e dispute</h3>
-            <p class="text-sm text-slate-400 leading-relaxed">
-              Publique resultados, acompanhe a tabela de classificação e entregue a premiação aos campeões.
-            </p>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- RECURSOS -->
-    <section id="recursos" class="py-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="mb-12">
-          <p class="text-[#25A6FF] text-xs font-black tracking-widest uppercase mb-2">Ferramentas de Alto Nível</p>
-          <h2 class="text-3xl sm:text-4xl font-black">Tudo organizado em um só lugar</h2>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">🏆</div>
-            <h3 class="font-black text-base mb-2">Páginas de Campeonatos</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Cada competição tem seu link próprio, identidade visual, aviso de rodadas e regulamento.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">📊</div>
-            <h3 class="font-black text-base mb-2">Tabela & Classificação</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Pontuações, saldo de gols e estatísticas atualizadas a cada placar registrado.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">🔔</div>
-            <h3 class="font-black text-base mb-2">Notificações</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Receba avisos sobre novas solicitações de entrada e partidas agendadas.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">👥</div>
-            <h3 class="font-black text-base mb-2">Controle de Participantes</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Aprove ou recuse a entrada de equipes e mantenha o cadastro dos competidores atualizado.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">🛡️</div>
-            <h3 class="font-black text-base mb-2">Gestão Compartilhada</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Adicione administradores extras para ajudar no lançamento de placares e validação de prints.
-            </p>
-          </div>
-
-          <div class="bg-[#101827] border border-white/5 rounded-2xl p-6 hover:border-[#25A6FF]/40 transition">
-            <div class="text-3xl mb-4">🌐</div>
-            <h3 class="font-black text-base mb-2">Comunidade & Seguidores</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Permita que torcedores e jogadores sigam sua liga sem precisar obrigatoriamente jogar.
-            </p>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- VIP -->
-    <section id="vip" class="py-20 bg-[#0B1220] border-y border-white/5">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="relative overflow-hidden rounded-3xl border border-[#25A6FF]/30 bg-gradient-to-br from-[#10243B] to-[#101827] p-8 sm:p-12">
-
-          <div class="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-[#25A6FF]/10 blur-3xl pointer-events-none"></div>
-
-          <div class="relative grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-
-            <div>
-              <span class="inline-flex px-4 py-2 rounded-full bg-[#25A6FF]/15 text-[#25A6FF] text-xs font-black tracking-widest">
-                LIGA MANAGER VIP
-              </span>
-
-              <h2 class="text-3xl sm:text-4xl font-black mt-5">
-                Eleve sua experiência.
-              </h2>
-
-              <p class="text-slate-300 mt-4 leading-relaxed text-sm">
-                Tenha acesso a recursos especiais e personalize a presença da sua liga na plataforma.
-              </p>
-
-              <div class="mt-7 space-y-3 text-xs text-slate-200">
-                <p class="flex items-center gap-2"><span class="text-[#25A6FF] font-bold">✓</span> Envie banners personalizados para suas competições.</p>
-                <p class="flex items-center gap-2"><span class="text-[#25A6FF] font-bold">✓</span> Altere sua foto de perfil e escudo da liga sem limites.</p>
-                <p class="flex items-center gap-2"><span class="text-[#25A6FF] font-bold">✓</span> Exiba o selo de organizador VIP no seu perfil.</p>
-                <p class="flex items-center gap-2"><span class="text-[#25A6FF] font-bold">✓</span> Cancele ou altere sua assinatura quando quiser.</p>
-              </div>
-            </div>
-
-            <div class="relative bg-[#070B14]/90 border border-white/10 rounded-2xl p-6 text-center">
-
-              <div class="inline-flex p-1 bg-[#101827] rounded-xl border border-white/10 mb-6">
-                <button id="planMonthlyBtn" onclick="setVipPlan('monthly')" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#25A6FF] text-[#06111F] transition">
-                  Mensal
-                </button>
-                <button id="planAnnualBtn" onclick="setVipPlan('annual')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
-                  Anual (-20%)
-                </button>
-              </div>
-
-              <p class="text-slate-400 text-xs font-bold">Assinatura Liga Manager VIP</p>
-
-              <div class="mt-3">
-                <span id="vipPriceDisplay" class="text-5xl font-black text-white">R$ 10</span>
-                <span id="vipCycleDisplay" class="text-slate-400 text-sm font-semibold">/mês</span>
-              </div>
-
-              <p class="text-xs text-slate-400 mt-3" id="vipSavingsText">
-                Benefícios ativos após a assinatura.
-              </p>
-
-              <button onclick="openModal('registerModal')"
-                class="w-full mt-6 bg-[#25A6FF] text-[#06111F] font-black py-3.5 rounded-xl hover:bg-[#168DE0] transition shadow-lg shadow-blue-500/20 text-sm">
-                Assinar Plano VIP
-              </button>
-
-              <p class="text-[10px] text-slate-500 mt-3 font-semibold">
-                Pagamento VIP estará disponível em breve.
-              </p>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CHAMADA FINAL -->
-    <section class="py-20">
-      <div class="max-w-4xl mx-auto px-4 text-center">
-        <h2 class="text-3xl sm:text-5xl font-black leading-tight">
-          Seu próximo campeonato começa <span class="text-[#25A6FF]">aqui.</span>
-        </h2>
-
-        <p class="text-slate-400 mt-4 max-w-xl mx-auto text-sm">
-          Crie sua conta gratuitamente agora e junte-se aos organizadores de futebol eletrônico.
-        </p>
-
-        <button onclick="openModal('registerModal')"
-          class="mt-8 px-9 py-4 bg-[#25A6FF] text-[#06111F] font-black rounded-xl hover:bg-[#168DE0] transition shadow-xl shadow-blue-500/20 text-base">
-          Criar minha conta agora →
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- RODAPÉ -->
-  <footer class="border-t border-white/10 bg-[#05080F] py-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="flex flex-col sm:flex-row justify-between items-center gap-5">
-        <div class="text-center sm:text-left">
-          <p class="font-black text-lg">LIGA <span class="text-[#25A6FF]">MANAGER</span></p>
-          <p class="text-xs text-slate-500 mt-0.5">Sua plataforma de campeonatos eSports.</p>
-        </div>
-
-        <div class="flex flex-wrap justify-center gap-6 text-xs text-slate-400 font-semibold">
-          <a href="#como-funciona" class="hover:text-[#25A6FF] transition">Como funciona</a>
-          <a href="#recursos" class="hover:text-[#25A6FF] transition">Recursos</a>
-          <a href="#vip" class="hover:text-[#25A6FF] transition">VIP</a>
-          <a href="#" onclick="showToast('Entre em contato pelo canal de suporte da plataforma.'); return false;" class="hover:text-[#25A6FF] transition">Contato</a>
-        </div>
-      </div>
-
-      <div class="border-t border-white/5 mt-6 pt-6 text-center text-xs text-slate-500">
-        © 2026 Liga Manager. Todos os direitos reservados.
-      </div>
-
-    </div>
-  </footer>
-
-  <!-- MODAL: LOGIN -->
-  <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeModalOnBackdrop(event, 'loginModal')">
-    <div class="bg-[#101827] border border-white/10 rounded-3xl p-7 sm:p-8 w-full max-w-md shadow-2xl relative">
-
-      <button type="button" onclick="closeModal('loginModal')"
-        class="absolute top-4 right-5 text-slate-400 hover:text-white text-2xl font-bold">×</button>
-
-      <div class="text-center mb-6">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-[#25A6FF] text-[#06111F] flex items-center justify-center text-xl font-black mb-3">L</div>
-        <h2 class="text-2xl font-black">Bem-vindo de volta!</h2>
-        <p class="text-xs text-slate-400 mt-1">Entre na sua conta para gerenciar suas ligas.</p>
-      </div>
-
-      <form id="loginForm" class="space-y-4">
-        <div>
-          <label for="loginEmail" class="block text-xs font-bold text-slate-300 mb-1.5">E-MAIL</label>
-          <input type="email" id="loginEmail" autocomplete="email" required
-            placeholder="seu@email.com"
-            class="w-full px-4 py-3 rounded-xl bg-[#070B14] border border-white/10 text-white text-sm outline-none focus:border-[#25A6FF] transition">
-        </div>
-
-        <div>
-          <label for="loginPassword" class="block text-xs font-bold text-slate-300 mb-1.5">SENHA</label>
-          <input type="password" id="loginPassword" autocomplete="current-password" required
-            placeholder="Sua senha"
-            class="w-full px-4 py-3 rounded-xl bg-[#070B14] border border-white/10 text-white text-sm outline-none focus:border-[#25A6FF] transition">
-        </div>
-
-        <button type="submit" id="btnLoginSubmit"
-          class="w-full py-3.5 rounded-xl bg-[#25A6FF] text-[#06111F] font-black hover:bg-[#168DE0] transition text-sm">
-          Entrar na plataforma
-        </button>
-      </form>
-
-      <div class="my-5 flex items-center gap-3">
-        <div class="flex-1 border-t border-white/10"></div>
-        <span class="text-xs text-slate-400">OU</span>
-        <div class="flex-1 border-t border-white/10"></div>
-      </div>
-
-      <button type="button" onclick="loginWithGoogle(this)"
-        class="w-full py-3.5 rounded-xl bg-white text-slate-900 font-bold hover:bg-slate-100 transition text-sm flex items-center justify-center gap-3">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" height="20" alt="">
-        Entrar com Google
-      </button>
-
-      <div id="loginMsg" role="status" aria-live="polite" class="mt-4 text-center text-xs font-semibold min-h-5"></div>
-
-      <p class="text-center text-xs text-slate-400 mt-5">
-        Ainda não tem conta?
-        <button type="button" onclick="switchModal('loginModal','registerModal')" class="text-[#25A6FF] font-bold hover:underline">Cadastre-se grátis</button>
-      </p>
-    </div>
-  </div>
-
-  <!-- MODAL: CADASTRO -->
-  <div id="registerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeModalOnBackdrop(event, 'registerModal')">
-    <div class="bg-[#101827] border border-white/10 rounded-3xl p-7 sm:p-8 w-full max-w-md shadow-2xl relative">
-
-      <button type="button" onclick="closeModal('registerModal')"
-        class="absolute top-4 right-5 text-slate-400 hover:text-white text-2xl font-bold">×</button>
-
-      <div class="text-center mb-6">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-[#25A6FF] text-[#06111F] flex items-center justify-center text-xl font-black mb-3">L</div>
-        <h2 class="text-2xl font-black">Crie sua conta</h2>
-        <p class="text-xs text-slate-400 mt-1">Faça parte da comunidade Liga Manager.</p>
-      </div>
-
-      <form id="registerForm" class="space-y-4">
-        <div>
-          <label for="regUsername" class="block text-xs font-bold text-slate-300 mb-1.5">NOME DE USUÁRIO</label>
-          <input type="text" id="regUsername" autocomplete="username" required minlength="3" maxlength="24"
-            placeholder="seu_usuario"
-            class="w-full px-4 py-3 rounded-xl bg-[#070B14] border border-white/10 text-white text-sm outline-none focus:border-[#25A6FF] transition">
-        </div>
-
-        <div>
-          <label for="regEmail" class="block text-xs font-bold text-slate-300 mb-1.5">E-MAIL</label>
-          <input type="email" id="regEmail" autocomplete="email" required
-            placeholder="seu@email.com"
-            class="w-full px-4 py-3 rounded-xl bg-[#070B14] border border-white/10 text-white text-sm outline-none focus:border-[#25A6FF] transition">
-        </div>
-
-        <div>
-          <label for="regPassword" class="block text-xs font-bold text-slate-300 mb-1.5">SENHA</label>
-          <input type="password" id="regPassword" autocomplete="new-password" required minlength="6"
-            placeholder="Pelo menos 6 caracteres"
-            class="w-full px-4 py-3 rounded-xl bg-[#070B14] border border-white/10 text-white text-sm outline-none focus:border-[#25A6FF] transition">
-        </div>
-
-        <button type="submit" id="btnRegisterSubmit"
-          class="w-full py-3.5 rounded-xl bg-[#25A6FF] text-[#06111F] font-black hover:bg-[#168DE0] transition text-sm">
-          Criar minha conta
-        </button>
-      </form>
-
-      <div class="my-5 flex items-center gap-3">
-        <div class="flex-1 border-t border-white/10"></div>
-        <span class="text-xs text-slate-400">OU</span>
-        <div class="flex-1 border-t border-white/10"></div>
-      </div>
-
-      <button type="button" onclick="loginWithGoogle(this)"
-        class="w-full py-3.5 rounded-xl bg-white text-slate-900 font-bold hover:bg-slate-100 transition text-sm flex items-center justify-center gap-3">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" height="20" alt="">
-        Criar conta com Google
-      </button>
-
-      <div id="registerMsg" role="status" aria-live="polite" class="mt-4 text-center text-xs font-semibold min-h-5"></div>
-
-      <p class="text-center text-xs text-slate-400 mt-5">
-        Já possui conta?
-        <button type="button" onclick="switchModal('registerModal','loginModal')" class="text-[#25A6FF] font-bold hover:underline">Fazer login</button>
-      </p>
-    </div>
-  </div>
-
-  <!-- MODAL: DETALHES DO CAMPEONATO -->
-  <div id="leagueDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="closeModalOnBackdrop(event, 'leagueDetailModal')">
-    <div class="bg-[#101827] border border-white/10 rounded-3xl p-7 sm:p-8 w-full max-w-lg shadow-2xl relative">
-      <button type="button" onclick="closeModal('leagueDetailModal')"
-        class="absolute top-4 right-5 text-slate-400 hover:text-white text-2xl font-bold">×</button>
-
-      <div class="flex items-center gap-2 mb-3">
-        <span id="detailBadge" class="text-[10px] font-extrabold px-3 py-1 rounded-full bg-emerald-400/10 text-emerald-400 border border-emerald-400/20">
-          Status
-        </span>
-        <span id="detailGame" class="text-xs text-slate-400 font-semibold">Jogo</span>
-      </div>
-
-      <h2 id="detailTitle" class="text-2xl font-black mb-2">Nome do Campeonato</h2>
-      <p id="detailDesc" class="text-xs text-slate-400 mb-6 leading-relaxed">Descrição do campeonato.</p>
-
-      <div class="bg-[#070B14] border border-white/5 rounded-2xl p-4 mb-6 space-y-2 text-xs">
-        <div class="flex justify-between py-1 border-b border-white/5">
-          <span class="text-slate-400">Formato:</span>
-          <span class="font-bold text-white">Pontos Corridos + Mata-Mata</span>
-        </div>
-        <div class="flex justify-between py-1 border-b border-white/5">
-          <span class="text-slate-400">Organizador:</span>
-          <span class="font-bold text-[#25A6FF]">Liga Manager Oficial</span>
-        </div>
-        <div class="flex justify-between py-1">
-          <span class="text-slate-400">Regras de Validação:</span>
-          <span class="font-bold text-white">Envio de Print do Placar</span>
-        </div>
-      </div>
-
-      <div class="flex gap-3">
-        <button onclick="showToast('Faça login para solicitar uma vaga.'); openModal('loginModal'); closeModal('leagueDetailModal');"
-          class="flex-1 py-3 bg-[#25A6FF] text-[#06111F] font-black rounded-xl text-xs hover:bg-[#168DE0] transition">
-          Solicitar Vaga
-        </button>
-        <button onclick="showToast('Faça login para seguir esta liga.'); openModal('loginModal'); closeModal('leagueDetailModal');"
-          class="flex-1 py-3 border border-white/15 text-white font-bold rounded-xl text-xs hover:bg-white/5 transition">
-          ⭐ Seguir Liga
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TOAST -->
-  <div id="toastBox" class="toast-box">
-    <span class="text-[#25A6FF] text-base">ℹ️</span>
-    <span id="toastMessage">Notificação</span>
-  </div>
-
-  <!-- JAVASCRIPT -->
-  <script>
-    // 1. CONFIGURAÇÃO SUPABASE
-    const SUPABASE_URL = 'https://rhymsnkxlieqzdruirdc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_L-7M9lSNjwLepf5uo8m2YQ_5ZW2J-Bl';
-
-    const { createClient } = window.supabase;
-    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    async function loginWithGoogle(button) {
-      const originalText = button.innerHTML;
-
-      button.disabled = true;
-      button.textContent = 'Conectando ao Google...';
-
-      try {
-        const redirectUrl = new URL(
-          'dashboard.html',
-          window.location.href
-        ).href;
-
-        const { error } = await supabaseClient.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: redirectUrl,
-            queryParams: {
-              prompt: 'select_account'
-            }
-          }
-        });
-
-        if (error) throw error;
-
-      } catch (error) {
-        console.error('Erro no Google:', error);
-        showToast('Não foi possível conectar com o Google.');
-        button.disabled = false;
-        button.innerHTML = originalText;
-      }
-    }
-
-    // 2. VERIFICAR SESSÃO EXISTENTE
-    async function checkExistingSession() {
-      try {
-        const { data, error } = await supabaseClient.auth.getSession();
-
-        if (error) throw error;
-
-        if (data.session) {
-          window.location.replace('dashboard.html');
-        }
-      } catch (error) {
-        console.error('Erro ao verificar sessão:', error);
-      }
-    }
-
-    // 3. PROTEÇÃO DE TEXTO
-    function escapeHTML(value) {
-      return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      })[character]);
-    }
-
-    // 4. ABRIR PÁGINA DO CAMPEONATO
-    function viewLeague(id) {
-      window.location.href = `liga.html?id=${encodeURIComponent(id)}`;
-    }
-
-    // 5. CARREGAR CAMPEONATOS PÚBLICOS
-    async function loadPublicLeagues() {
-      const container = document.getElementById('leaguesContainer');
-
-      try {
-        const { data, error } = await supabaseClient
-          .from('leagues')
-          .select('id, title, description, code, visibility, created_at')
-          .eq('visibility', 'publica')
-          .order('created_at', { ascending: false })
-          .limit(6);
-
-        if (error) throw error;
-
-        if (!data || data.length === 0) {
-          container.innerHTML = `
-            <div class="col-span-full text-center py-12 bg-[#101827] border border-white/5 rounded-2xl">
-              <div class="text-4xl mb-4">🏆</div>
-              <h3 class="font-black text-lg">Nenhum campeonato público ainda</h3>
-              <p class="text-sm text-slate-400 mt-2">
-                Seja o primeiro a criar uma competição no Liga Manager!
-              </p>
-              <button onclick="openModal('registerModal')"
-                class="mt-5 px-6 py-3 bg-[#25A6FF] text-[#06111F] font-black rounded-xl hover:bg-[#168DE0] transition">
-                Criar minha conta
-              </button>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = data.map(league => {
-          const title = escapeHTML(league.title || 'Campeonato sem título');
-          const description = escapeHTML(
-            league.description || 'Conheça esta competição no Liga Manager.'
-          );
-          const leagueId = escapeHTML(league.id);
-
-          return `
-            <article class="bg-[#101827] border border-white/10 rounded-2xl overflow-hidden hover:border-[#25A6FF]/50 transition group flex flex-col justify-between">
-
-              <div>
-                <div class="h-36 bg-gradient-to-br from-[#102D4A] to-[#070B14] flex items-center justify-center relative">
-                  <div class="absolute inset-0 bg-[#25A6FF]/5"></div>
-                  <span class="relative text-5xl">🏆</span>
-
-                  <span class="absolute top-4 right-4 text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-500/20">
-                    Público
-                  </span>
-                </div>
-
-                <div class="p-5">
-                  <h3 class="font-black text-lg group-hover:text-[#25A6FF] transition">
-                    ${title}
-                  </h3>
-
-                  <p class="text-sm text-slate-400 mt-2 leading-relaxed min-h-[42px]">
-                    ${description}
-                  </p>
-                </div>
-              </div>
-
-              <div class="px-5 pb-5">
-                <div class="border-t border-white/10 pt-4 flex items-center justify-between gap-3">
-                  <span class="text-xs text-slate-500">
-                    Campeonato público
-                  </span>
-
-                  <button
-                    onclick="viewLeague('${leagueId}')"
-                    class="text-xs font-black text-[#25A6FF] hover:underline">
-                    Ver campeonato →
-                  </button>
-                </div>
-              </div>
-
-            </article>
-          `;
-        }).join('');
-
-      } catch (error) {
-        console.error('Erro ao carregar campeonatos:', error);
-
-        container.innerHTML = `
-          <div class="col-span-full text-center py-10 bg-[#101827] border border-red-500/20 rounded-2xl">
-            <p class="text-red-400 font-bold">Não foi possível carregar os campeonatos.</p>
-            <p class="text-xs text-slate-500 mt-2">
-              Verifique a conexão e as permissões de leitura no Supabase.
-            </p>
-            <button onclick="loadPublicLeagues()"
-              class="mt-4 text-[#25A6FF] text-sm font-bold hover:underline">
-              Tentar novamente
+            <button class="menu-toggle" id="menuToggle"
+                aria-label="Abrir menu">
+                ☰
             </button>
-          </div>
-        `;
-      }
-    }
 
-    // 6. SIMULADOR DE PLACAR
-    let scoreTeam1 = 2;
-    let scoreTeam2 = 1;
+            <nav class="nav" id="mainNav">
+                <a href="index.html" class="active">Início</a>
+                <a href="converter.html">Conversor</a>
+                <a href="lote.html">Conversão em lote</a>
+                <a href="tutoriais.html">Tutoriais</a>
+                <a href="sobre.html">Sobre</a>
+            </nav>
 
-    function simulateMatchGoal(team) {
-      if (team === 1) scoreTeam1++;
-      else if (team === 2) scoreTeam2++;
-      else {
-        if (Math.random() > 0.5) scoreTeam1++;
-        else scoreTeam2++;
-      }
+        </div>
 
-      document.getElementById('heroMatchScore').textContent =
-        `${scoreTeam1} - ${scoreTeam2}`;
+    </header>
 
-      showToast(`⚽ GOL! Placar atualizado: Real FC ${scoreTeam1} x ${scoreTeam2} Cyber Pro`);
-    }
 
-    // 7. SELETOR DE PLANO VIP
-    function setVipPlan(plan) {
-      const monthlyBtn = document.getElementById('planMonthlyBtn');
-      const annualBtn = document.getElementById('planAnnualBtn');
-      const priceDisplay = document.getElementById('vipPriceDisplay');
-      const cycleDisplay = document.getElementById('vipCycleDisplay');
-      const savingsText = document.getElementById('vipSavingsText');
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main>
 
-      if (plan === 'annual') {
-        annualBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-[#25A6FF] text-[#06111F] transition';
-        monthlyBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
-        priceDisplay.textContent = 'R$ 8';
-        cycleDisplay.textContent = '/mês (R$ 96/ano)';
-        savingsText.textContent = 'Economia de 20% no plano anual!';
-      } else {
-        monthlyBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-[#25A6FF] text-[#06111F] transition';
-        annualBtn.className = 'px-4 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
-        priceDisplay.textContent = 'R$ 10';
-        cycleDisplay.textContent = '/mês';
-        savingsText.textContent = 'Benefícios ativos após a assinatura.';
-      }
-    }
+        <!-- HERO -->
+        <section class="hero">
 
-    // 8. TOAST
-    let toastTimeout;
+            <div class="container hero-content">
 
-    function showToast(message) {
-      const toast = document.getElementById('toastBox');
-      document.getElementById('toastMessage').textContent = message;
+                <div class="hero-text">
 
-      toast.classList.add('show');
-      clearTimeout(toastTimeout);
+                    <span class="tag">
+                        <span class="tag-dot"></span>
+                        FERRAMENTA GRATUITA PARA MODDERS
+                    </span>
 
-      toastTimeout = setTimeout(() => {
-        toast.classList.remove('show');
-      }, 3200);
-    }
+                    <h1>
+                        Suas texturas.
+                        <span>Outro nível.</span>
+                    </h1>
 
-    // 9. MENU MOBILE
-    function toggleMobileNav() {
-      const drawer = document.getElementById('mobileDrawer');
-      const icon = document.getElementById('mobileMenuIcon');
-      const isHidden = drawer.classList.contains('hidden');
+                    <p>
+                        Converta suas imagens para o formato AST
+                        e prepare suas texturas para seus projetos
+                        de mods de Farming Simulator.
+                    </p>
 
-      if (isHidden) {
-        drawer.classList.remove('hidden');
-        drawer.classList.add('flex');
-        icon.textContent = '✕';
-      } else {
-        drawer.classList.add('hidden');
-        drawer.classList.remove('flex');
-        icon.textContent = '☰';
-      }
-    }
+                    <div class="hero-actions">
 
-    // 10. CONTROLE DOS MODAIS
-    function openModal(id) {
-      const modal = document.getElementById(id);
-      if (!modal) return;
+                        <a href="converter.html" class="btn btn-primary">
+                            Começar conversão
+                            <span>→</span>
+                        </a>
 
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.body.classList.add('modal-open');
-    }
+                        <a href="sobre.html" class="btn btn-outline">
+                            Conhecer ferramenta
+                        </a>
 
-    function closeModal(id) {
-      const modal = document.getElementById(id);
-      if (!modal) return;
+                    </div>
 
-      modal.classList.remove('flex');
-      modal.classList.add('hidden');
+                    <div class="hero-benefits">
 
-      const anyOpen = ['loginModal', 'registerModal', 'leagueDetailModal'].some(mId => {
-        const el = document.getElementById(mId);
-        return el && !el.classList.contains('hidden');
-      });
+                        <span>✓ Gratuito</span>
+                        <span>✓ Sem cadastro</span>
+                        <span>✓ Fácil de usar</span>
 
-      if (!anyOpen) {
-        document.body.classList.remove('modal-open');
-      }
-    }
+                    </div>
 
-    function switchModal(fromId, toId) {
-      closeModal(fromId);
-      openModal(toId);
-    }
+                </div>
 
-    function closeModalOnBackdrop(event, modalId) {
-      if (event.target === document.getElementById(modalId)) {
-        closeModal(modalId);
-      }
-    }
 
-    window.addEventListener('keydown', function(event) {
-      if (event.key === 'Escape') {
-        closeModal('loginModal');
-        closeModal('registerModal');
-        closeModal('leagueDetailModal');
-      }
-    });
+                <!-- PAINEL VISUAL -->
+                <div class="converter-preview">
 
-    function showMessage(element, message, type) {
-      element.textContent = message;
+                    <div class="preview-header">
 
-      const colors = {
-        success: 'text-emerald-400',
-        error: 'text-red-400',
-        info: 'text-[#25A6FF]'
-      };
+                        <div class="preview-title">
+                            <span class="preview-indicator"></span>
+                            FS CONVERTER
+                        </div>
 
-      element.className =
-        'mt-4 text-center text-xs font-semibold min-h-5 ' + colors[type];
-    }
+                        <span class="preview-version">
+                            ONLINE
+                        </span>
 
-    // 11. LOGIN SUPABASE
-    document.getElementById('loginForm').addEventListener('submit', async function(event) {
-      event.preventDefault();
+                    </div>
 
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const msg = document.getElementById('loginMsg');
-      const btn = document.getElementById('btnLoginSubmit');
+                    <div class="preview-content">
 
-      btn.disabled = true;
-      btn.textContent = 'Entrando...';
-      showMessage(msg, 'Verificando seus dados...', 'info');
+                        <div class="preview-icon">
+                            <span>▧</span>
+                        </div>
 
-      try {
-        const { error } = await supabaseClient.auth.signInWithPassword({
-          email,
-          password
-        });
+                        <h2>Conversor de texturas</h2>
 
-        if (error) throw error;
+                        <p>
+                            Prepare seus arquivos para conversão.
+                        </p>
 
-        showMessage(msg, 'Login realizado com sucesso! Redirecionando...', 'success');
-        showToast('Login realizado com sucesso!');
+                        <div class="file-formats">
 
-        setTimeout(() => {
-          window.location.href = 'dashboard.html';
-        }, 1000);
+                            <span>DDS</span>
+                            <span>PNG</span>
+                            <span>JPG</span>
+                            <span>AST</span>
 
-      } catch (error) {
-        console.error('Erro no login:', error);
-        showMessage(msg, 'Erro ao entrar. Verifique seu e-mail e senha.', 'error');
-        btn.disabled = false;
-        btn.textContent = 'Entrar na plataforma';
-      }
-    });
+                        </div>
 
-    // 12. CADASTRO SUPABASE
-    document.getElementById('registerForm').addEventListener('submit', async function(event) {
-      event.preventDefault();
+                        <a href="converter.html" class="btn btn-primary preview-button">
+                            Abrir conversor →
+                        </a>
 
-      const username = document.getElementById('regUsername').value.trim();
-      const email = document.getElementById('regEmail').value.trim();
-      const password = document.getElementById('regPassword').value;
-      const msg = document.getElementById('registerMsg');
-      const btn = document.getElementById('btnRegisterSubmit');
+                    </div>
 
-      if (username.length < 3) {
-        showMessage(msg, 'O nome de usuário precisa ter pelo menos 3 caracteres.', 'error');
-        return;
-      }
+                    <div class="preview-footer">
+                        FS MOD CONVERT
+                        <span>Powered by NAN Software</span>
+                    </div>
 
-      btn.disabled = true;
-      btn.textContent = 'Criando conta...';
-      showMessage(msg, 'Preparando seu cadastro...', 'info');
+                </div>
 
-      try {
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { username }
-          }
-        });
+            </div>
 
-        if (error) throw error;
+        </section>
 
-        if (data.session) {
-          showMessage(msg, 'Conta criada com sucesso! Redirecionando...', 'success');
-          showToast(`Conta criada com sucesso! Seja bem-vindo, @${username}!`);
 
-          setTimeout(() => {
-            window.location.href = 'dashboard.html';
-          }, 1000);
+        <!-- ESTATÍSTICAS / DIFERENCIAIS -->
+        <section class="quick-info">
 
-          return;
-        }
+            <div class="container info-grid">
 
-        showMessage(msg, 'Cadastro iniciado! Verifique seu e-mail para confirmar a conta.', 'success');
-        btn.disabled = false;
-        btn.textContent = 'Criar minha conta';
+                <div class="info-item">
+                    <span class="info-icon">⚡</span>
+                    <div>
+                        <strong>Praticidade</strong>
+                        <small>Conversão simplificada</small>
+                    </div>
+                </div>
 
-      } catch (error) {
-        console.error('Erro no cadastro:', error);
+                <div class="info-item">
+                    <span class="info-icon">📱</span>
+                    <div>
+                        <strong>Multiplataforma</strong>
+                        <small>Celular e computador</small>
+                    </div>
+                </div>
 
-        let message = 'Não foi possível realizar o cadastro. Tente novamente.';
+                <div class="info-item">
+                    <span class="info-icon">🔒</span>
+                    <div>
+                        <strong>Privacidade</strong>
+                        <small>Sem histórico de arquivos</small>
+                    </div>
+                </div>
 
-        if (error.message && error.message.toLowerCase().includes('already registered')) {
-          message = 'Este e-mail já possui cadastro. Tente fazer login.';
-        }
+            </div>
 
-        showMessage(msg, message, 'error');
-        btn.disabled = false;
-        btn.textContent = 'Criar minha conta';
-      }
-    });
+        </section>
 
-    // 13. INICIALIZAÇÃO
-    checkExistingSession();
 
-    window.addEventListener('DOMContentLoaded', loadPublicLeagues);
-  </script>
+        <!-- FERRAMENTAS -->
+        <section class="tools-section">
+
+            <div class="container">
+
+                <div class="section-heading">
+
+                    <span class="section-label">
+                        NOSSAS FERRAMENTAS
+                    </span>
+
+                    <h2>
+                        Tudo para facilitar
+                        <span>seu trabalho.</span>
+                    </h2>
+
+                    <p>
+                        Recursos desenvolvidos para ajudar quem cria,
+                        edita e modifica conteúdos para jogos.
+                    </p>
+
+                </div>
+
+
+                <div class="tools-grid">
+
+                    <article class="tool-card">
+
+                        <div class="tool-icon blue">
+                            ⇧
+                        </div>
+
+                        <span class="tool-number">01</span>
+
+                        <h3>Conversor AST</h3>
+
+                        <p>
+                            Selecione suas imagens e prepare os arquivos
+                            para conversão.
+                        </p>
+
+                        <a href="converter.html">
+                            Acessar conversor →
+                        </a>
+
+                    </article>
+
+
+                    <article class="tool-card">
+
+                        <div class="tool-icon purple">
+                            ▦
+                        </div>
+
+                        <span class="tool-number">02</span>
+
+                        <h3>Conversão em lote</h3>
+
+                        <p>
+                            Trabalhe com vários arquivos em um único
+                            processo.
+                        </p>
+
+                        <a href="lote.html">
+                            Acessar ferramenta →
+                        </a>
+
+                    </article>
+
+
+                    <article class="tool-card">
+
+                        <div class="tool-icon green">
+                            ?
+                        </div>
+
+                        <span class="tool-number">03</span>
+
+                        <h3>Tutoriais</h3>
+
+                        <p>
+                            Aprenda a utilizar as ferramentas e preparar
+                            seus arquivos.
+                        </p>
+
+                        <a href="tutoriais.html">
+                            Ver tutoriais →
+                        </a>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PRIVACIDADE -->
+        <section class="privacy-section">
+
+            <div class="container privacy-content">
+
+                <div class="privacy-icon">
+                    🔐
+                </div>
+
+                <div class="privacy-text">
+
+                    <span class="section-label">
+                        PRIVACIDADE EM PRIMEIRO LUGAR
+                    </span>
+
+                    <h2>
+                        Seus arquivos são temporários.
+                    </h2>
+
+                    <p>
+                        O FS MOD CONVERT foi planejado para funcionar
+                        sem cadastro e sem histórico de conversões.
+                        Os arquivos enviados e os resultados serão
+                        tratados temporariamente e removidos conforme
+                        a política de limpeza do sistema.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CHAMADA FINAL -->
+        <section class="final-cta">
+
+            <div class="container">
+
+                <span class="section-label">
+                    FS MOD CONVERT
+                </span>
+
+                <h2>
+                    Vamos preparar seus arquivos?
+                </h2>
+
+                <p>
+                    Acesse o conversor e comece a utilizar a ferramenta.
+                </p>
+
+                <a href="converter.html" class="btn btn-primary">
+                    Começar agora →
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- RODAPÉ -->
+    <footer class="footer">
+
+        <div class="container footer-content">
+
+            <div class="footer-brand">
+
+                <a href="index.html" class="logo">
+                    <span class="logo-symbol">FS</span>
+
+                    <span class="logo-name">
+                        MOD <strong>CONVERT</strong>
+                    </span>
+                </a>
+
+                <p>
+                    Ferramentas para facilitar a vida
+                    de quem cria mods.
+                </p>
+
+            </div>
+
+
+            <div class="footer-links">
+
+                <strong>NAVEGAÇÃO</strong>
+
+                <a href="index.html">Início</a>
+                <a href="converter.html">Conversor</a>
+                <a href="lote.html">Conversão em lote</a>
+                <a href="tutoriais.html">Tutoriais</a>
+
+            </div>
+
+
+            <div class="footer-links">
+
+                <strong>INFORMAÇÕES</strong>
+
+                <a href="sobre.html">Sobre o projeto</a>
+                <a href="contato.html">Contato</a>
+
+            </div>
+
+        </div>
+
+
+        <div class="container footer-bottom">
+
+            <span>
+                © 2026 FS MOD CONVERT. Todos os direitos reservados.
+            </span>
+
+            <span class="developer">
+                Developed by <strong>NAN Software</strong>
+            </span>
+
+        </div>
+
+    </footer>
+
+
+    <!-- MENU MOBILE -->
+    <script src="assets/js/script.js"></script>
 
 </body>
 </html>

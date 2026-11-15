@@ -2,413 +2,715 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080d18">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080c14">
 
-    <title>FS MOD CONVERT - Conversor de Texturas</title>
+<title>FS MOD CONVERT | NAN Software</title>
+<meta name="description" content="FS MOD CONVERT - Conversor de texturas para mods.">
 
-    <meta name="description" content="FS MOD CONVERT: ferramenta gratuita para conversão de texturas para mods de Farming Simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css">
+<style>
+:root {
+    --bg: #080c14;
+    --surface: #101725;
+    --blue: #1677ff;
+    --blue-light: #48a2ff;
+    --white: #ffffff;
+    --muted: #8995a8;
+    --border: rgba(255,255,255,.08);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    overflow-x: hidden;
+}
+
+.background-glow {
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    background: #0759d5;
+    filter: blur(180px);
+    opacity: .12;
+    border-radius: 50%;
+    top: -200px;
+    left: 30%;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.container {
+    width: min(1150px, 90%);
+    margin: auto;
+}
+
+/* HEADER */
+
+header {
+    width: 100%;
+    height: 75px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    position: relative;
+    z-index: 10;
+}
+
+.nav-content {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 33px;
+}
+
+.nav-links a {
+    color: #aab5c5;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: .3s;
+}
+
+.nav-links a:hover {
+    color: white;
+}
+
+.nav-button {
+    padding: 12px 19px;
+    border-radius: 8px;
+    background: var(--blue);
+    color: white !important;
+    font-weight: 700 !important;
+}
+
+.menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 27px;
+    cursor: pointer;
+}
+
+/* HERO */
+
+.hero {
+    min-height: 660px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.hero-content {
+    text-align: center;
+    padding: 90px 0 100px;
+    animation: appear 1s ease both;
+}
+
+.hero h1 {
+    font-size: clamp(43px, 8vw, 83px);
+    line-height: 1.08;
+    font-weight: 900;
+    letter-spacing: -4px;
+    margin: 30px 0 20px;
+}
+
+.animated-name {
+    display: inline-block;
+    background: linear-gradient(
+        90deg,
+        #1677ff,
+        #8ac5ff,
+        #ffffff,
+        #3294ff,
+        #1677ff
+    );
+    background-size: 300% auto;
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: shine 5s linear infinite;
+}
+
+.hero-description {
+    color: var(--muted);
+    max-width: 580px;
+    margin: auto;
+    line-height: 1.8;
+    font-size: 15px;
+}
+
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    gap: 13px;
+    margin-top: 35px;
+    flex-wrap: wrap;
+}
+
+.button {
+    display: inline-block;
+    text-decoration: none;
+    padding: 15px 24px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: .3s;
+}
+
+.button-primary {
+    background: linear-gradient(135deg, #2589ff, #075bd5);
+    color: white;
+    box-shadow: 0 8px 30px rgba(22,119,255,.2);
+}
+
+.button-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 35px rgba(22,119,255,.35);
+}
+
+.button-secondary {
+    color: white;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.03);
+}
+
+.button-secondary:hover {
+    border-color: var(--blue);
+    background: rgba(22,119,255,.08);
+}
+
+.hero-note {
+    margin-top: 27px;
+    font-size: 11px;
+    color: #728096;
+    letter-spacing: .5px;
+}
+
+/* PAINEL */
+
+.preview-wrapper {
+    max-width: 650px;
+    margin: 65px auto 0;
+    position: relative;
+}
+
+.preview {
+    border: 1px solid rgba(91,151,255,.2);
+    border-radius: 17px;
+    background: linear-gradient(145deg, #121d2d, #0b111d);
+    padding: 24px;
+    box-shadow: 0 25px 100px rgba(0,0,0,.3);
+    animation: float 5s ease-in-out infinite;
+}
+
+.preview-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 17px;
+}
+
+.preview-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.preview-status {
+    color: #4fd69a;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.preview-center {
+    padding: 35px 10px;
+}
+
+.upload-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 15px;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    background: rgba(22,119,255,.12);
+    border: 1px solid rgba(22,119,255,.25);
+    color: #62aaff;
+    font-size: 26px;
+}
+
+.preview-center h3 {
+    margin: 19px 0 9px;
+    font-size: 18px;
+}
+
+.preview-center p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.formats {
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+}
+
+.formats span {
+    border: 1px solid var(--border);
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #b9c9df;
+}
+
+/* RECURSOS */
+
+.features {
+    padding: 80px 0 100px;
+    border-top: 1px solid var(--border);
+}
+
+.section-title {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.section-title small {
+    color: var(--blue-light);
+    font-weight: 800;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.section-title h2 {
+    font-size: clamp(27px, 5vw, 38px);
+    margin-top: 13px;
+    letter-spacing: -1.5px;
+}
+
+.section-title p {
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 27px;
+    border-radius: 13px;
+    transition: .3s;
+}
+
+.feature:hover {
+    transform: translateY(-5px);
+    border-color: rgba(22,119,255,.4);
+}
+
+.feature-icon {
+    font-size: 24px;
+    margin-bottom: 21px;
+}
+
+.feature h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.feature p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* PRIVACIDADE */
+
+.privacy {
+    padding: 65px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.privacy-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+    max-width: 750px;
+    margin: auto;
+}
+
+.privacy-icon {
+    width: 65px;
+    height: 65px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    background: rgba(22,119,255,.12);
+    display: grid;
+    place-items: center;
+    font-size: 27px;
+}
+
+.privacy h2 {
+    font-size: 22px;
+    margin: 8px 0;
+}
+
+.privacy p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* FOOTER */
+
+footer {
+    padding: 35px 0;
+}
+
+.footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.footer-copy {
+    color: #687589;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.footer-brand {
+    color: #aebbd0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* ANIMAÇÕES */
+
+@keyframes shine {
+    to {
+        background-position: 300% center;
+    }
+}
+
+@keyframes float {
+    50% {
+        transform: translateY(-9px);
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* RESPONSIVO */
+
+@media(max-width: 750px) {
+
+    header {
+        height: 70px;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .nav-content {
+        justify-content: flex-end;
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 70px;
+        left: 0;
+        width: 100%;
+        padding: 22px 5%;
+        background: #0d1421;
+        border-bottom: 1px solid var(--border);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 22px;
+    }
+
+    .nav-links.open {
+        display: flex;
+    }
+
+    .nav-button {
+        text-align: center;
+    }
+
+    .hero {
+        min-height: auto;
+    }
+
+    .hero-content {
+        padding: 75px 0;
+    }
+
+    .hero h1 {
+        letter-spacing: -2.5px;
+    }
+
+    .hero-description {
+        font-size: 13px;
+    }
+
+    .preview-wrapper {
+        margin-top: 48px;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .features {
+        padding: 65px 0;
+    }
+
+    .privacy-content {
+        align-items: flex-start;
+    }
+
+    .privacy h2 {
+        font-size: 18px;
+    }
+
+    .footer-content {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}
+</style>
 </head>
 
 <body>
 
-    <!-- CABEÇALHO -->
-    <header class="header">
+<div class="background-glow"></div>
 
-        <div class="container header-content">
+<header>
+    <div class="container nav-content">
 
-            <a href="index.html" class="logo">
-                <span class="logo-symbol">FS</span>
+        <button class="menu-toggle" id="menuToggle"
+            aria-label="Abrir menu" aria-expanded="false">
+            ☰
+        </button>
 
-                <span class="logo-name">
-                    MOD <strong>CONVERT</strong>
-                </span>
+        <nav class="nav-links" id="navLinks">
+            <a href="index.html">Início</a>
+            <a href="converter.html">Conversor</a>
+            <a href="lote.html">Conversão em lote</a>
+            <a href="tutoriais.html">Tutoriais</a>
+            <a href="sobre.html">Sobre</a>
+            <a href="converter.html" class="nav-button">Começar agora →</a>
+        </nav>
+
+    </div>
+</header>
+
+<main>
+
+<section class="hero">
+    <div class="container hero-content">
+
+        <h1>
+            FS MOD<br>
+            <span class="animated-name">CONVERT.</span>
+        </h1>
+
+        <p class="hero-description">
+            Uma nova maneira de preparar suas texturas.
+            Converta imagens para AST e facilite o desenvolvimento
+            dos seus mods.
+        </p>
+
+        <div class="hero-actions">
+            <a href="converter.html" class="button button-primary">
+                Acessar conversor →
             </a>
 
-            <button class="menu-toggle" id="menuToggle"
-                aria-label="Abrir menu">
-                ☰
-            </button>
+            <a href="#recursos" class="button button-secondary">
+                Explorar recursos
+            </a>
+        </div>
 
-            <nav class="nav" id="mainNav">
-                <a href="index.html" class="active">Início</a>
-                <a href="converter.html">Conversor</a>
-                <a href="lote.html">Conversão em lote</a>
-                <a href="tutoriais.html">Tutoriais</a>
-                <a href="sobre.html">Sobre</a>
-            </nav>
+        <div class="hero-note">
+            GRATUITO &nbsp; · &nbsp; SEM CADASTRO &nbsp; · &nbsp; SIMPLES
+        </div>
+
+        <div class="preview-wrapper">
+            <div class="preview">
+
+                <div class="preview-top">
+                    <span class="preview-label">FS TEXTURE CONVERTER</span>
+                    <span class="preview-status">● SISTEMA</span>
+                </div>
+
+                <div class="preview-center">
+                    <div class="upload-icon">⇧</div>
+
+                    <h3>Prepare suas texturas</h3>
+
+                    <p>Uma ferramenta desenvolvida para facilitar seu trabalho.</p>
+
+                    <div class="formats">
+                        <span>DDS</span>
+                        <span>PNG</span>
+                        <span>JPG</span>
+                        <span>AST</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<section class="features" id="recursos">
+    <div class="container">
+
+        <div class="section-title">
+            <small>TECNOLOGIA E PRATICIDADE</small>
+            <h2>Feito para quem cria.</h2>
+            <p>Recursos para facilitar o trabalho com texturas e mods.</p>
+        </div>
+
+        <div class="feature-grid">
+
+            <article class="feature">
+                <div class="feature-icon">⚡</div>
+                <h3>Conversão de imagens</h3>
+                <p>Prepare suas imagens para o processo de conversão AST.</p>
+            </article>
+
+            <article class="feature">
+                <div class="feature-icon">▦</div>
+                <h3>Conversão em lote</h3>
+                <p>Organize vários arquivos e processe tudo em um fluxo.</p>
+            </article>
+
+            <article class="feature">
+                <div class="feature-icon">🔒</div>
+                <h3>Privacidade</h3>
+                <p>Sem cadastro e sem histórico de conversões. Arquivos temporários com limpeza automática.</p>
+            </article>
 
         </div>
 
-    </header>
+    </div>
+</section>
 
+<section class="privacy">
+    <div class="container privacy-content">
 
-    <!-- CONTEÚDO PRINCIPAL -->
-    <main>
+        <div class="privacy-icon">🔐</div>
 
-        <!-- HERO -->
-        <section class="hero">
-
-            <div class="container hero-content">
-
-                <div class="hero-text">
-
-                    <span class="tag">
-                        <span class="tag-dot"></span>
-                        FERRAMENTA GRATUITA PARA MODDERS
-                    </span>
-
-                    <h1>
-                        Suas texturas.
-                        <span>Outro nível.</span>
-                    </h1>
-
-                    <p>
-                        Converta suas imagens para o formato AST
-                        e prepare suas texturas para seus projetos
-                        de mods de Farming Simulator.
-                    </p>
-
-                    <div class="hero-actions">
-
-                        <a href="converter.html" class="btn btn-primary">
-                            Começar conversão
-                            <span>→</span>
-                        </a>
-
-                        <a href="sobre.html" class="btn btn-outline">
-                            Conhecer ferramenta
-                        </a>
-
-                    </div>
-
-                    <div class="hero-benefits">
-
-                        <span>✓ Gratuito</span>
-                        <span>✓ Sem cadastro</span>
-                        <span>✓ Fácil de usar</span>
-
-                    </div>
-
-                </div>
-
-
-                <!-- PAINEL VISUAL -->
-                <div class="converter-preview">
-
-                    <div class="preview-header">
-
-                        <div class="preview-title">
-                            <span class="preview-indicator"></span>
-                            FS CONVERTER
-                        </div>
-
-                        <span class="preview-version">
-                            ONLINE
-                        </span>
-
-                    </div>
-
-                    <div class="preview-content">
-
-                        <div class="preview-icon">
-                            <span>▧</span>
-                        </div>
-
-                        <h2>Conversor de texturas</h2>
-
-                        <p>
-                            Prepare seus arquivos para conversão.
-                        </p>
-
-                        <div class="file-formats">
-
-                            <span>DDS</span>
-                            <span>PNG</span>
-                            <span>JPG</span>
-                            <span>AST</span>
-
-                        </div>
-
-                        <a href="converter.html" class="btn btn-primary preview-button">
-                            Abrir conversor →
-                        </a>
-
-                    </div>
-
-                    <div class="preview-footer">
-                        FS MOD CONVERT
-                        <span>Powered by NAN Software</span>
-                    </div>
-
-                </div>
-
+        <div>
+            <div class="section-title" style="text-align:left; margin:0">
+                <small>SUA PRIVACIDADE IMPORTA</small>
             </div>
 
-        </section>
-
-
-        <!-- ESTATÍSTICAS / DIFERENCIAIS -->
-        <section class="quick-info">
-
-            <div class="container info-grid">
-
-                <div class="info-item">
-                    <span class="info-icon">⚡</span>
-                    <div>
-                        <strong>Praticidade</strong>
-                        <small>Conversão simplificada</small>
-                    </div>
-                </div>
-
-                <div class="info-item">
-                    <span class="info-icon">📱</span>
-                    <div>
-                        <strong>Multiplataforma</strong>
-                        <small>Celular e computador</small>
-                    </div>
-                </div>
-
-                <div class="info-item">
-                    <span class="info-icon">🔒</span>
-                    <div>
-                        <strong>Privacidade</strong>
-                        <small>Sem histórico de arquivos</small>
-                    </div>
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- FERRAMENTAS -->
-        <section class="tools-section">
-
-            <div class="container">
-
-                <div class="section-heading">
-
-                    <span class="section-label">
-                        NOSSAS FERRAMENTAS
-                    </span>
-
-                    <h2>
-                        Tudo para facilitar
-                        <span>seu trabalho.</span>
-                    </h2>
-
-                    <p>
-                        Recursos desenvolvidos para ajudar quem cria,
-                        edita e modifica conteúdos para jogos.
-                    </p>
-
-                </div>
-
-
-                <div class="tools-grid">
-
-                    <article class="tool-card">
-
-                        <div class="tool-icon blue">
-                            ⇧
-                        </div>
-
-                        <span class="tool-number">01</span>
-
-                        <h3>Conversor AST</h3>
-
-                        <p>
-                            Selecione suas imagens e prepare os arquivos
-                            para conversão.
-                        </p>
-
-                        <a href="converter.html">
-                            Acessar conversor →
-                        </a>
-
-                    </article>
-
-
-                    <article class="tool-card">
-
-                        <div class="tool-icon purple">
-                            ▦
-                        </div>
-
-                        <span class="tool-number">02</span>
-
-                        <h3>Conversão em lote</h3>
-
-                        <p>
-                            Trabalhe com vários arquivos em um único
-                            processo.
-                        </p>
-
-                        <a href="lote.html">
-                            Acessar ferramenta →
-                        </a>
-
-                    </article>
-
-
-                    <article class="tool-card">
-
-                        <div class="tool-icon green">
-                            ?
-                        </div>
-
-                        <span class="tool-number">03</span>
-
-                        <h3>Tutoriais</h3>
-
-                        <p>
-                            Aprenda a utilizar as ferramentas e preparar
-                            seus arquivos.
-                        </p>
-
-                        <a href="tutoriais.html">
-                            Ver tutoriais →
-                        </a>
-
-                    </article>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- PRIVACIDADE -->
-        <section class="privacy-section">
-
-            <div class="container privacy-content">
-
-                <div class="privacy-icon">
-                    🔐
-                </div>
-
-                <div class="privacy-text">
-
-                    <span class="section-label">
-                        PRIVACIDADE EM PRIMEIRO LUGAR
-                    </span>
-
-                    <h2>
-                        Seus arquivos são temporários.
-                    </h2>
-
-                    <p>
-                        O FS MOD CONVERT foi planejado para funcionar
-                        sem cadastro e sem histórico de conversões.
-                        Os arquivos enviados e os resultados serão
-                        tratados temporariamente e removidos conforme
-                        a política de limpeza do sistema.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- CHAMADA FINAL -->
-        <section class="final-cta">
-
-            <div class="container">
-
-                <span class="section-label">
-                    FS MOD CONVERT
-                </span>
-
-                <h2>
-                    Vamos preparar seus arquivos?
-                </h2>
-
-                <p>
-                    Acesse o conversor e comece a utilizar a ferramenta.
-                </p>
-
-                <a href="converter.html" class="btn btn-primary">
-                    Começar agora →
-                </a>
-
-            </div>
-
-        </section>
-
-    </main>
-
-
-    <!-- RODAPÉ -->
-    <footer class="footer">
-
-        <div class="container footer-content">
-
-            <div class="footer-brand">
-
-                <a href="index.html" class="logo">
-                    <span class="logo-symbol">FS</span>
-
-                    <span class="logo-name">
-                        MOD <strong>CONVERT</strong>
-                    </span>
-                </a>
-
-                <p>
-                    Ferramentas para facilitar a vida
-                    de quem cria mods.
-                </p>
-
-            </div>
-
-
-            <div class="footer-links">
-
-                <strong>NAVEGAÇÃO</strong>
-
-                <a href="index.html">Início</a>
-                <a href="converter.html">Conversor</a>
-                <a href="lote.html">Conversão em lote</a>
-                <a href="tutoriais.html">Tutoriais</a>
-
-            </div>
-
-
-            <div class="footer-links">
-
-                <strong>INFORMAÇÕES</strong>
-
-                <a href="sobre.html">Sobre o projeto</a>
-                <a href="contato.html">Contato</a>
-
-            </div>
-
+            <h2>Sem contas. Sem histórico.</h2>
+
+            <p>
+                O FS MOD CONVERT foi planejado para processar
+                arquivos temporariamente, sem manter um histórico
+                de conversões. A limpeza automática será aplicada
+                aos arquivos enviados e resultados temporários.
+            </p>
         </div>
 
+    </div>
+</section>
 
-        <div class="container footer-bottom">
+</main>
 
-            <span>
-                © 2026 FS MOD CONVERT. Todos os direitos reservados.
-            </span>
+<footer>
+    <div class="container footer-content">
 
-            <span class="developer">
-                Developed by <strong>NAN Software</strong>
-            </span>
-
+        <div class="footer-copy">
+            © 2026 FS MOD CONVERT<br>
+            Todos os direitos reservados.
         </div>
 
-    </footer>
+        <div class="footer-brand">
+            POWERED BY NAN SOFTWARE
+        </div>
 
+    </div>
+</footer>
 
-    <!-- MENU MOBILE -->
-    <script src="assets/js/script.js"></script>
+<script>
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+
+menuToggle.addEventListener("click", () => {
+    const isOpen = navLinks.classList.toggle("open");
+
+    menuToggle.setAttribute("aria-expanded", isOpen);
+    menuToggle.textContent = isOpen ? "✕" : "☰";
+});
+
+navLinks.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.textContent = "☰";
+    });
+});
+</script>
 
 </body>
 </html>

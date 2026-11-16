@@ -530,9 +530,20 @@ async function fixZip(JSZ,buf,fname,opt){
  if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
  pg('Compactando…',.9);const o=new JSZ(),stp=/\.(png|ast|ogg)$/i;o.file('modDesc.xml',unbin(md));
  for(const [p,d] of files)if(p!=='modDesc.xml')o.file(p,d,{compression:stp.test(p)?'STORE':'DEFLATE'});
- let nm=base.replace(/[^A-Za-z0-9_]/g,'_');if(/^\d/.test(nm)){nm='_'+nm;log.push('• Nome do arquivo ajustado para iniciar com letra: '+nm+'.zip')}
+
+ // GERAÇÃO AUTOMÁTICA DO NOME FS20
+ let modName = base
+   .replace(/^FS19_/i, '')
+   .replace(/^FS20_/i, '')
+   .replace(/_FSCONVERT$/i, '')
+   .replace(/[^A-Za-z0-9_]/g, '_');
+
+ if (!modName) modName = 'MOD';
+
+ const outputName = 'FS20_' + modName + '_FSCONVERT.zip';
+
  const data=await o.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}},m=>pg('Compactando… '+(m.percent|0)+'%',.9+m.percent/1000));
- return{name:nm+'.zip',data,log};
+ return{name:outputName,data,log};
 }
 /*ENDCORE*/
 const $=id=>document.getElementById(id),K='fs20conv';

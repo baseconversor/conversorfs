@@ -451,7 +451,7 @@ function readVehicleTypeParents(xmlFiles){
         const name = types[j].getAttribute("name");
         const parent = types[j].getAttribute("parent");
         if(name && parent){
-          parents.set(name.toLowerCase(), parent);
+          parents.set(name.toLowerCase(), parent.toLowerCase());
         }
       }
     }
@@ -461,16 +461,19 @@ function readVehicleTypeParents(xmlFiles){
   return parents;
 }
 
-function resolveTargetType(info){
-  if(!info) return null;
+function resolveTargetType(info, typeParents){
+  if (!info) return null;
   const knownTypes = getDatabaseTypes();
-  const parent = String(info.parent || "").toLowerCase();
-  const originalType = String(info.type || "").toLowerCase();
-  if(parent && knownTypes.has(parent)){
-    return parent;
-  }
-  if(originalType && knownTypes.has(originalType)){
-    return originalType;
+  let current = String(info.type || "").toLowerCase();
+  const visited = new Set();
+  while (current && !visited.has(current)) {
+    if (knownTypes.has(current)) {
+      return current;
+    }
+    visited.add(current);
+    const parent = typeParents.get(current);
+    if (!parent) break;
+    current = String(parent).toLowerCase();
   }
   return null;
 }
@@ -487,40 +490,46 @@ function getSelectedFS20Category(){
   return map[selected] || null; 
 }
 
-function resolveTargetCategory({ item, info, targetType, selectedCategory }){
-  const text = item.text.toLowerCase();
-  const fileName = item.path.split("/").pop().toLowerCase();
+function resolveTargetCategory({ item, info, targetType, selectedCategory }) { 
+  const originalCategory = getStoreCategory(item.text).trim().toLowerCase(); 
+  const originalIsValid = STANDARD_CATEGORIES.search ? STANDARD_CATEGORIES.has(originalCategory) : STANDARD_CATEGORIES.has(originalCategory);
 
-  // Regra específica comprovada para plataformas de corte (ex: New Holland 4040 Cutter)
-  if(/cutter|header|plataforma/.test(fileName) || /cutter|header|plataforma/.test(text)){
+  const fileName = item.path.split("/").pop().toLowerCase();
+  const text = item.text.toLowerCase();
+
+  // Caso específico comprovado para New Holland 4040 ou plataforma equivalente
+  if((/nh4040|newholland4040/.test(fileName) || /nh4040|newholland4040/.test(text)) && /cutter|header|plataforma/.test(fileName)){
     if(STANDARD_CATEGORIES.has("cutters")) return "cutters";
   }
 
-  // Verificar se há categoria existente no storeData do XML
-  const existingCategory = getStoreCategory(item.text);
-  if(existingCategory && STANDARD_CATEGORIES.has(existingCategory.toLowerCase())){
-    return existingCategory.toLowerCase();
-  }
-
-  // Consultar banco pelo tipo resolvido
-  if(targetType){
-    const categoriesForType = getDatabaseCategoriesForType(targetType);
-    if(categoriesForType.length === 1 && STANDARD_CATEGORIES.has(categoriesForType[0].toLowerCase())){
-      return categoriesForType[0].toLowerCase();
-    }
-    if(categoriesForType.length > 1 && selectedCategory && categoriesForType.map(c=>c.toLowerCase()).includes(selectedCategory.toLowerCase())){
-      return selectedCategory.toLowerCase();
-    }
-    if(categoriesForType.length > 0 && STANDARD_CATEGORIES.has(categoriesForType[0].toLowerCase())){
-      return categoriesForType[0].toLowerCase();
-    }
-  }
-
-  if(selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())){
-    return selectedCategory.toLowerCase();
-  }
-
-  return null;
+  if (targetType) { 
+    const possibleCategories = [ 
+      ...new Set( 
+        getDatabaseCategoriesForType(targetType) 
+          .map(c => String(c).toLowerCase()) 
+          .filter(c => STANDARD_CATEGORIES.has(c)) 
+      ) 
+    ]; 
+    if (possibleCategories.length === 1) { 
+      return possibleCategories[0]; 
+    } 
+    if (possibleCategories.length > 1) { 
+      if (selectedCategory && possibleCategories.includes(selectedCategory.toLowerCase())) { 
+        return selectedCategory.toLowerCase(); 
+      } 
+      if (originalIsValid && possibleCategories.includes(originalCategory)) { 
+        return originalCategory; 
+      } 
+      return null; 
+    } 
+  } 
+  if (originalIsValid) { 
+    return originalCategory; 
+  } 
+  if (!targetType && selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())) { 
+    return selectedCategory.toLowerCase(); 
+  } 
+  return null; 
 }
 
 function getVehicleInfo(text, typeParents){
@@ -558,29 +567,30 @@ function getStoreCategory(text){
 
 function getReferencedFiles(text){
   const found=[];
-  const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml))["']/gi;
+  const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast))["']/gi;
   let m; while((m=re.exec(text))) found.push(m[1]);
   return found;
 }
 
 function isExternalPath(p){
-  return /^\$data\//i.test(p) ||
-    /^(?:https?:|data:|\/\/)/i.test(p) ||
-    /^[a-z]+:\/\//i.test(p);
+  return /^(https?:|data:|\/\/)/i.test(p) || /^[a-z]+:\/\//i.test(p);
 }
 
-function resolveSourcePath(ref, sourceFile, lookup){
-  let r = String(ref).replace(/\\/g,"/").trim();
-  if(!r || isExternalPath(r)) return null;
-  if(/^\$data\/mods\//i.test(r)){
-    r = r.replace(/^\$data\/mods\/[^/]+\//i,"");
-  }
-  r = r.replace(/^\.\/+/,"");
-  const direct = normalizePath(r);
-  const relative = normalizePath(dirname(sourceFile)+"/"+r);
-  return lookup.get(direct.toLowerCase()) ||
-         lookup.get(relative.toLowerCase()) ||
-         null;
+function resolveSourcePath(ref, sourceFile, lookup) { 
+  let r = String(ref || "").replace(/\\/g, "/").trim(); 
+  if (!r) return null; 
+  if (/^\$data\/mods\//i.test(r)) { 
+    r = r.replace(/^\$data\/mods\/[^/]+\//i, ""); 
+  } else if (/^\$data\//i.test(r)) { 
+    return null; 
+  } 
+  if (isExternalPath(r)) { 
+    return null; 
+  } 
+  r = r.replace(/^\.\/+/, ""); 
+  const direct = normalizePath(r); 
+  const relative = normalizePath( dirname(sourceFile) + "/" + r ); 
+  return ( lookup.get(direct.toLowerCase()) || lookup.get(relative.toLowerCase()) || null ); 
 }
 
 function normalizePath(p){
@@ -591,6 +601,23 @@ function normalizePath(p){
     parts.push(part);
   }
   return parts.join("/");
+}
+
+function getAvailablePngPath(desiredPath, reservedPaths) { 
+  const normalized = desiredPath.toLowerCase(); 
+  if (!reservedPaths.has(normalized)) { 
+    return desiredPath; 
+  } 
+  const folder = dirname(desiredPath); 
+  const filename = desiredPath.split("/").pop(); 
+  const stem = filename.replace(/\.png$/i, ""); 
+  let number = 1; 
+  let candidate; 
+  do { 
+    candidate = joinPath( folder, stem + number + ".png" ); 
+    number++; 
+  } while (reservedPaths.has(candidate.toLowerCase())); 
+  return candidate; 
 }
 
 function makeOutputPath(original, mainXMLs, mainI3Ds, mainShapesList, slug){
@@ -660,51 +687,25 @@ function reportDuplicate(a,b){
   duplicateMessages.push("Nome duplicado: " + a + " foi salvo como " + b);
 }
 
-function replacePathInText(value, sourceOriginal, sourceOutput, lookup, outputMap, slug){
-  if(!value) return value;
-  const original = String(value);
-  let result = original;
-
-  if(/^\$data\//i.test(result)){
-    if(/^\$data\/mods\//i.test(result)){
-      return result.replace(/^\$data\/mods\/[^/]+\//i, "$data/mods/" + slug + "/");
-    }
-    return result;
-  }
-
-  const direct = resolveSourcePath(result, sourceOriginal, lookup);
-  if(direct && outputMap.has(direct)){
-    const newTarget = outputMap.get(direct);
-    return relativePath(sourceOutput, newTarget);
-  }
-
-  const replacements = [];
-  for(const [oldPath, newPath] of outputMap.entries()){
-    if(oldPath === newPath) continue;
-    const oldBase = oldPath.split("/").pop();
-    const oldRelative = relativePath(sourceOriginal, oldPath);
-
-    replacements.push({ old: oldPath, new: newPath });
-    replacements.push({ old: oldRelative, new: newPath });
-
-    const sameNames = [...lookup.values()].filter(p => p.split("/").pop().toLowerCase() === oldBase.toLowerCase());
-    if(sameNames.length === 1){
-      replacements.push({ old: oldBase, new: newPath });
-    }
-  }
-
-  replacements.sort((a,b)=>b.old.length - a.old.length);
-
-  for(const item of replacements){
-    if(!item.old || item.old === ".") continue;
-    const escaped = item.old.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-    const re = new RegExp("(^|[\\s\"'=])" + escaped + "(?=$|[\\s\"'<>])", "gi");
-    result = result.replace(re, (match, prefix)=>{
-      return prefix + relativePath(sourceOutput, item.new);
-    });
-  }
-
-  return result;
+function replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputMap, slug ) { 
+  if (!value) return value; 
+  const original = String(value).trim(); 
+  if (!original) return value; 
+  if (isExternalPath(original)) { 
+    return value; 
+  } 
+  if ( /^\$data\//i.test(original) && !/^\$data\/mods\//i.test(original) ) { 
+    return value; 
+  } 
+  const sourceTarget = resolveSourcePath( original, sourceOriginal, lookup ); 
+  if (!sourceTarget) { 
+    return value; 
+  } 
+  const finalTarget = outputMap.get(sourceTarget); 
+  if (!finalTarget) { 
+    return value; 
+  } 
+  return "$data/mods/" + slug + "/" + finalTarget; 
 }
 
 function parseXML(text){
@@ -811,11 +812,13 @@ async function convertMod(){
   const counts = {
     moved: 0,
     ddsOK: 0,
+    ddsDup: 0,
     ddsFail: 0,
     refs: 0,
     audio: 0,
     xmlUpdated: 0,
-    soundsMoved: 0
+    soundsMoved: 0,
+    brokenRefs: 0
   };
 
   const add = m => {
@@ -859,7 +862,6 @@ async function convertMod(){
 
     const typeParents = readVehicleTypeParents(xmlFiles);
 
-    // Identificar todos os XMLs de veículos (<vehicle> e <storeData>)
     const vehicleXMLs = xmlFiles.filter(x => 
       /<vehicle(?:\s|>)/i.test(x.text) && 
       /<storeData(?:\s|>)/i.test(x.text)
@@ -894,8 +896,13 @@ async function convertMod(){
       if(foundI3D){
         const shapesCandidates = entries.filter(e => ext(e.path) === "i3d.shapes");
         const shapesStem = foundI3D.split("/").pop().replace(/\.i3d$/i,"").toLowerCase();
-        const matchShapes = shapesCandidates.find(e => e.path.split("/").pop().toLowerCase().startsWith(shapesStem));
-        if(matchShapes) foundShapes = matchShapes.path;
+        const expectedShapesName = shapesStem + ".i3d.shapes";
+        const sameFolderShapes = shapesCandidates.find(e => dirname(e.path).toLowerCase() === dirname(foundI3D).toLowerCase() && e.path.split("/").pop().toLowerCase() === expectedShapesName);
+        const exactShapes = sameFolderShapes || shapesCandidates.find(e => e.path.split("/").pop().toLowerCase() === expectedShapesName);
+        if(exactShapes) {
+          foundShapes = exactShapes.path;
+          add("Arquivo SHAPES identificado: " + foundShapes);
+        }
       }
       mainShapesList.push(foundShapes);
       add("Veículo identificado: " + vXml.path + " -> I3D: " + (foundI3D || "Nenhum"));
@@ -922,15 +929,30 @@ async function convertMod(){
           const bytes = await e.file.async("uint8array");
           const decoded = decodeDDS(bytes);
           const pngBytes = await pixelsToPNG(decoded);
+
+          const reservedPaths = new Set(
+            [...outputMap.entries()]
+              .filter(([sourcePath]) => sourcePath !== e.path)
+              .map(([, outputPath]) => outputPath.toLowerCase())
+          );
           const oldOut = outputMap.get(e.path);
-          const pngPath = oldOut.replace(/\.dds$/i, ".png");
+          const desiredPngPath = oldOut.replace(/\.dds$/i, ".png");
+          const pngPath = getAvailablePngPath(desiredPngPath, reservedPaths);
+
+          if (pngPath !== desiredPngPath) {
+            counts.ddsDup++;
+            add("Duplicação detectada para DDS: " + e.path + " | Nome alternativo criado: " + pngPath);
+          } else {
+            add("DDS convertido normalmente: " + e.path + " → " + pngPath);
+          }
+
           outputMap.set(e.path, pngPath);
+          reservedPaths.add(pngPath.toLowerCase());
           convertedBytes.set(e.path, pngBytes);
           counts.ddsOK++;
-          add("DDS convertido: " + e.path);
         }catch(err){
           counts.ddsFail++;
-          add("DDS preservado: " + e.path + " — " + err.message);
+          add("DDS preservado (falha na decodificação): " + e.path + " — " + err.message);
         }
       }
       if(i % 10 === 0){
@@ -950,7 +972,7 @@ async function convertMod(){
 
         const info = getVehicleInfo(before, typeParents);
         if(info){
-          targetType = resolveTargetType(info);
+          targetType = resolveTargetType(info, typeParents);
           targetCategory = resolveTargetCategory({
             item,
             info,
@@ -975,10 +997,14 @@ async function convertMod(){
         if(after !== before){
           counts.refs++;
           counts.xmlUpdated++;
-          add("Referências atualizadas: " + item.path);
+          add("Referências atualizadas em: " + item.path);
         }
         if(targetType) add("Type resolvido em " + item.path + ": " + targetType);
-        if(targetCategory) add("Categoria aplicada em " + item.path + ": " + targetCategory);
+        if(targetCategory) {
+          add("Categoria identificada/aplicada em " + item.path + ": " + targetCategory);
+        } else {
+          add("Categoria mantida por falta de evidência suficiente em: " + item.path);
+        }
       }catch(err){
         throw Error("Falha ao atualizar " + item.path + ": " + err.message);
       }
@@ -986,18 +1012,31 @@ async function convertMod(){
       setProgress(42 + Math.round((i+1) / xmlFiles.length * 20));
     }
 
+    // Validação final de referências internas antes de gerar o ZIP
+    add("Executando validação de referências internas...");
+    const finalDestPaths = new Set([...outputMap.values()].map(p => p.toLowerCase()));
+    
+    for(const [origPath, textContent] of transformed.entries()){
+      const refs = getReferencedFiles(textContent);
+      for(const ref of refs){
+        if(isExternalPath(ref) || /^\$data\/(?!mods\/)/i.test(ref)) continue;
+        const resolved = resolveSourcePath(ref, origPath, lookup);
+        if(resolved){
+          const expectedOut = outputMap.get(resolved);
+          if(expectedOut && !finalDestPaths.has(expectedOut.toLowerCase())){
+            counts.brokenRefs++;
+            add("Aviso de Validação: Referência aponta para arquivo ausente no destino -> " + ref);
+          }
+        }
+      }
+    }
+    add("Validação concluída: " + counts.brokenRefs + " referências internas pendentes/ausentes.");
+
     const outZip = new JSZip();
 
     for(let i=0; i<entries.length; i++){
       const e = entries[i];
       const old = e.path;
-
-      // Omitir modDesc.xml caso seja puramente metadado antigo e não possua scripts vitais
-      if(old.toLowerCase() === "moddesc.xml"){
-        add("modDesc.xml omitido seguindo o padrão limpo do FS20.");
-        continue;
-      }
-
       const newPath = outputMap.get(old);
       const x = ext(old);
 
@@ -1042,12 +1081,12 @@ async function convertMod(){
 
     addGrid($("conversionGrid"), "Arquivos reorganizados", counts.moved);
     addGrid($("conversionGrid"), "DDS convertidos", counts.ddsOK);
-    addGrid($("conversionGrid"), "DDS preservados", counts.ddsFail);
+    addGrid($("conversionGrid"), "DDS com nome alternativo", counts.ddsDup);
     addGrid($("conversionGrid"), "XMLs atualizados", counts.xmlUpdated);
     addGrid($("conversionGrid"), "Tamanho do ZIP", formatSize(outputBlob.size));
 
     $("conversionResults").style.display = "block";
-    status("Conversão concluída com sucesso!", "success");
+    status(counts.brokenRefs > 0 ? "Conversão concluída com avisos de validação." : "Conversão concluída com sucesso!", "success");
     $("conversionResults").scrollIntoView({ behavior: "smooth", block: "start" });
 
   }catch(err){

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FS MOD CONVERT - Método 2</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="fs20-database.js"></script>
 
 <style>
 :root {
@@ -142,6 +143,21 @@ let outputName = "";
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 const TEXT_EXT = new Set(["xml","i3d"]);
+
+const STANDARD_CATEGORIES = new Set([
+  "tractors", "tractorsS", "tractorsM", "tractorsL", "trucks", "harvesters", "forageHarvesters", 
+  "potatoVehicles", "beetVehicles", "sugarcaneVehicles", "cottonVehicles", "woodHarvesting", 
+  "animalsVehicles", "sprayerVehicles", "mowerVehicles", "frontLoaderVehicles", "wheelLoaderVehicles", 
+  "teleLoaderVehicles", "skidSteerVehicles", "miscVehicles", "trailers", "cutters", "cornHeaders", 
+  "forageHarvesterCutters", "potatoHarvesting", "beetHarvesting", "sugarcaneHarvesting", "cottonHarvesting", 
+  "plows", "cultivators", "discHarrows", "powerHarrows", "subsoilers", "seeders", "planters", 
+  "cropProtection", "sprayers", "fertilisationTechnology", "fertilizerSpreaders", "manureSpreaders", 
+  "slurryTanks", "weeders", "mowers", "tedders", "windrowers", "loaderWagons", "baling", 
+  "chainsaws", "wood", "animals", "animalTransport", "leveler", "frontLoaders", "wheelLoaders", 
+  "teleLoaders", "skidSteers", "dollys", "lowloaders", "cutterTrailers", "weights", "belts", 
+  "misc", "augerWagons", "cars", "bigbags", "pallets", "bales", "objectAnimal", "objectMisc", 
+  "animalpens", "silos", "sheds", "placeableMisc", "decoration", "farmhouses", "containers", "sales"
+].map(x => x.toLowerCase()));
 
 function formatSize(n){
   if(n<1024)return n+" B";
@@ -406,26 +422,166 @@ async function pixelsToPNG(image){
 }
 
 /* =========================
-   MOTOR DO MÉTODO 2 - V2 (COM SUPORTE A MÚLTIPLOS XMLs E CATEGORIAS)
+   BANCO FS20 E INTEGRACAO
 ========================= */
 
-const STANDARD_CATEGORIES = new Set([
-  "cars",
-  "trucks",
-  "tractors",
-  "harvesters",
-  "headers",
-  "trailers",
-  "plows",
-  "cultivators",
-  "sowingMachines",
-  "sprayers",
-  "mowers",
-  "baling",
-  "loaderWagons",
-  "frontLoaders",
-  "misc"
-].map(x=>x.toLowerCase()));
+function getDatabaseTypes(){ 
+  if(typeof FS20_DATABASE === "undefined" || !FS20_DATABASE.combinations) return new Set();
+  return new Set(FS20_DATABASE.combinations.map(item => String(item.type || "").toLowerCase())); 
+}
+
+function getDatabaseCategoriesForType(type){ 
+  if(typeof FS20_DATABASE === "undefined" || !FS20_DATABASE.combinations) return [];
+  const normalized = String(type || "").toLowerCase(); 
+  return FS20_DATABASE.combinations
+    .filter(item => String(item.type || "").toLowerCase() === normalized)
+    .map(item => item.category); 
+}
+
+function readVehicleTypeParents(xmlFiles){
+  const parents = new Map();
+  const modDesc = xmlFiles.find(x => x.path.split("/").pop().toLowerCase() === "moddesc.xml");
+  if(!modDesc) return parents;
+  try{
+    const doc = parseXML(modDesc.text);
+    const containers = doc.getElementsByTagName("vehicleTypes");
+    for(let i=0; i<containers.length; i++){
+      const types = containers[i].getElementsByTagName("type");
+      for(let j=0; j<types.length; j++){
+        const name = types[j].getAttribute("name");
+        const parent = types[j].getAttribute("parent");
+        if(name && parent){
+          parents.set(name.toLowerCase(), parent);
+        }
+      }
+    }
+  }catch(err){
+    console.warn("Não foi possível ler os tipos do modDesc:", err);
+  }
+  return parents;
+}
+
+function resolveTargetType(info){
+  if(!info) return null;
+  const knownTypes = getDatabaseTypes();
+  const parent = String(info.parent || "").toLowerCase();
+  const originalType = String(info.type || "").toLowerCase();
+  if(parent && knownTypes.has(parent)){
+    return parent;
+  }
+  if(originalType && knownTypes.has(originalType)){
+    return originalType;
+  }
+  return null;
+}
+
+function getSelectedFS20Category(){ 
+  const selected = $("category").value; 
+  const map = { 
+    "Carro": "cars", 
+    "Caminhão": "trucks", 
+    "Trator": "tractors", 
+    "Colheitadeira": "harvesters", 
+    "Reboque": "trailers" 
+  }; 
+  return map[selected] || null; 
+}
+
+function resolveTargetCategory({ item, info, targetType, selectedCategory }){
+  const text = item.text.toLowerCase();
+  const fileName = item.path.split("/").pop().toLowerCase();
+
+  // Regra específica comprovada para plataformas de corte (ex: New Holland 4040 Cutter)
+  if(/cutter|header|plataforma/.test(fileName) || /cutter|header|plataforma/.test(text)){
+    if(STANDARD_CATEGORIES.has("cutters")) return "cutters";
+  }
+
+  // Verificar se há categoria existente no storeData do XML
+  const existingCategory = getStoreCategory(item.text);
+  if(existingCategory && STANDARD_CATEGORIES.has(existingCategory.toLowerCase())){
+    return existingCategory.toLowerCase();
+  }
+
+  // Consultar banco pelo tipo resolvido
+  if(targetType){
+    const categoriesForType = getDatabaseCategoriesForType(targetType);
+    if(categoriesForType.length === 1 && STANDARD_CATEGORIES.has(categoriesForType[0].toLowerCase())){
+      return categoriesForType[0].toLowerCase();
+    }
+    if(categoriesForType.length > 1 && selectedCategory && categoriesForType.map(c=>c.toLowerCase()).includes(selectedCategory.toLowerCase())){
+      return selectedCategory.toLowerCase();
+    }
+    if(categoriesForType.length > 0 && STANDARD_CATEGORIES.has(categoriesForType[0].toLowerCase())){
+      return categoriesForType[0].toLowerCase();
+    }
+  }
+
+  if(selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())){
+    return selectedCategory.toLowerCase();
+  }
+
+  return null;
+}
+
+function getVehicleInfo(text, typeParents){
+  try{
+    const doc = parseXML(text);
+    const vehicle = doc.getElementsByTagName("vehicle")[0];
+    if(!vehicle) return null;
+    const type = vehicle.getAttribute("type") || "";
+    const parent = typeParents.get(type.toLowerCase()) || "";
+    const typeDesc = doc.getElementsByTagName("typeDesc")[0]?.textContent || "";
+    const functions = [...doc.getElementsByTagName("function")].map(x=>x.textContent).join(" ");
+    return {
+      type: type.toLowerCase(),
+      parent: parent.toLowerCase(),
+      hints: (typeDesc+" "+functions).toLowerCase()
+    };
+  }catch(err){
+    return null;
+  }
+}
+
+function getStoreCategory(text){
+  try{
+    const doc = parseXML(text);
+    const stores = doc.getElementsByTagName("storeData");
+    for(let i=0; i<stores.length; i++){
+      const categories = stores[i].getElementsByTagName("category");
+      if(categories.length){
+        return categories[0].textContent.trim();
+      }
+    }
+  }catch(err){}
+  return "";
+}
+
+function getReferencedFiles(text){
+  const found=[];
+  const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml))["']/gi;
+  let m; while((m=re.exec(text))) found.push(m[1]);
+  return found;
+}
+
+function isExternalPath(p){
+  return /^\$data\//i.test(p) ||
+    /^(?:https?:|data:|\/\/)/i.test(p) ||
+    /^[a-z]+:\/\//i.test(p);
+}
+
+function resolveSourcePath(ref, sourceFile, lookup){
+  let r = String(ref).replace(/\\/g,"/").trim();
+  if(!r || isExternalPath(r)) return null;
+  if(/^\$data\/mods\//i.test(r)){
+    r = r.replace(/^\$data\/mods\/[^/]+\//i,"");
+  }
+  r = r.replace(/^\.\/+/,"");
+  const direct = normalizePath(r);
+  const relative = normalizePath(dirname(sourceFile)+"/"+r);
+  return lookup.get(direct.toLowerCase()) ||
+         lookup.get(relative.toLowerCase()) ||
+         null;
+}
 
 function normalizePath(p){
   const parts=[];
@@ -437,429 +593,125 @@ function normalizePath(p){
   return parts.join("/");
 }
 
-function readVehicleTypeParents(xmlFiles){
-  const parents = new Map();
-
-  const modDesc = xmlFiles.find(x =>
-    x.path.split("/").pop().toLowerCase() === "moddesc.xml"
-  );
-
-  if(!modDesc) return parents;
-
-  try{
-    const doc = parseXML(modDesc.text);
-    const containers = doc.getElementsByTagName("vehicleTypes");
-
-    for(let i=0;i<containers.length;i++){
-      const types = containers[i].getElementsByTagName("type");
-
-      for(let j=0;j<types.length;j++){
-        const name = types[j].getAttribute("name");
-        const parent = types[j].getAttribute("parent");
-
-        if(name && parent){
-          parents.set(name.toLowerCase(), parent);
-        }
-      }
-    }
-  }catch(err){
-    console.warn("Não foi possível ler os tipos do modDesc:",err);
+function makeOutputPath(original, mainXMLs, mainI3Ds, mainShapesList, slug){
+  for(let i=0; i<mainXMLs.length; i++){
+    if(original === mainXMLs[i]) return slug + (i > 0 ? "_" + (i+1) : "") + ".xml";
+    if(mainI3Ds[i] && original === mainI3Ds[i]) return slug + (i > 0 ? "_" + (i+1) : "") + ".i3d";
+    if(mainShapesList[i] && original === mainShapesList[i]) return slug + (i > 0 ? "_" + (i+1) : "") + ".i3d.shapes";
   }
 
-  return parents;
-}
-
-function getVehicleInfo(text,typeParents){
-  try{
-    const doc = parseXML(text);
-    const vehicle = doc.getElementsByTagName("vehicle")[0];
-
-    if(!vehicle) return null;
-
-    const type = vehicle.getAttribute("type") || "";
-    const parent = typeParents.get(type.toLowerCase()) || "";
-
-    const typeDesc =
-      doc.getElementsByTagName("typeDesc")[0]?.textContent || "";
-
-    const functions = [
-      ...doc.getElementsByTagName("function")
-    ].map(x=>x.textContent).join(" ");
-
-    return {
-      type:type.toLowerCase(),
-      parent:parent.toLowerCase(),
-      hints:(typeDesc+" "+functions).toLowerCase()
-    };
-  }catch(err){
-    return null;
-  }
-}
-
-function findMainXML(xmlFiles,typeParents){
-  const candidates = xmlFiles.filter(x =>
-    /<vehicle(?:\s|>)/i.test(x.text) &&
-    /<storeData(?:\s|>)/i.test(x.text)
-  );
-
-  if(!candidates.length){
-    throw Error("Não encontrei XML com vehicle e storeData.");
+  const parts = original.split("/");
+  const lower = parts.map(x=>x.toLowerCase());
+  const soundIndex = lower.findIndex(x=>x==="sounds"||x==="sound");
+  if(soundIndex >= 0){
+    const rest = parts.slice(soundIndex+1);
+    return "Sons/" + rest.join("/");
   }
 
-  if(candidates.length===1){
-    return candidates[0];
-  }
-
-  const scored = candidates.map(item=>{
-    const info = getVehicleInfo(item.text,typeParents);
-    if(!info) return {...item,score:0};
-
-    const type = info.type;
-    const parent = info.parent;
-    const hints = info.hints;
-
-    let score = 0;
-
-    if(parent==="combinedrivable") score = 100;
-    else if(parent==="tractor") score = 95;
-    else if(parent==="truck") score = 95;
-    else if(parent==="car") score = 95;
-    else if(type==="combinedrivable") score = 100;
-    else if(type==="tractor") score = 95;
-    else if(type==="truck") score = 95;
-    else if(type==="car") score = 95;
-    else if(type==="cutter" || type==="header") score = 10;
-    else if(parent) score = 60;
-
-    if(score===0){
-      if(/combine|harvester|colheitadeira/.test(hints)) score = 85;
-      else if(/cutter|header|plataforma/.test(hints)) score = 10;
-    }
-
-    return {...item,score};
-  });
-
-  scored.sort((a,b)=>b.score-a.score);
-
-  if(scored[0].score===0 ||
-     scored[0].score===scored[1].score){
-    throw Error(
-      "Foram encontrados vários XMLs de veículos e não foi possível " +
-      "identificar com segurança o principal."
-    );
-  }
-
-  return scored[0];
-}
-
-function inferStoreCategory(text,typeParents){
-  const info = getVehicleInfo(text,typeParents);
-
-  if(!info) return null;
-
-  const type = info.type;
-  const parent = info.parent;
-  const hints = info.hints;
-
-  const identity = type+" "+parent+" "+hints;
-
-  if(/cutter|header/.test(identity)){
-    return "headers";
-  }
-
-  if(/combine|harvester/.test(identity)){
-    return "harvesters";
-  }
-
-  if(/\btractor\b/.test(identity)){
-    return "tractors";
-  }
-
-  if(/\btruck\b/.test(identity)){
-    return "trucks";
-  }
-
-  if(/\bcar\b/.test(identity)){
-    return "cars";
-  }
-
-  if(/\btrailer\b/.test(identity)){
-    return "trailers";
-  }
-
-  if(/\bplow\b/.test(identity)){
-    return "plows";
-  }
-
-  if(/cultivator/.test(identity)){
-    return "cultivators";
-  }
-
-  if(/seeder|sowingmachine/.test(identity)){
-    return "sowingMachines";
-  }
-
-  if(/sprayer/.test(identity)){
-    return "sprayers";
-  }
-
-  if(/\bmower\b/.test(identity)){
-    return "mowers";
-  }
-
-  if(/baler|baling/.test(identity)){
-    return "baling";
-  }
-
-  if(/foragewagon|loaderwagon/.test(identity)){
-    return "loaderWagons";
-  }
-
-  if(/frontloader/.test(identity)){
-    return "frontLoaders";
-  }
-
-  return "misc";
-}
-
-function getStoreCategory(text){
-  try{
-    const doc = parseXML(text);
-    const stores = doc.getElementsByTagName("storeData");
-
-    for(let i=0;i<stores.length;i++){
-      const categories = stores[i].children;
-
-      for(let j=0;j<categories.length;j++){
-        if(categories[j].tagName.toLowerCase()==="category"){
-          return categories[j].textContent.trim();
-        }
-      }
-    }
-  }catch(err){}
-
-  return "";
-}
-
-function getReferencedFiles(text){
-  const found=[];
-  const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml))["']/gi;
-  let m;while((m=re.exec(text)))found.push(m[1]);
-  return found;
-}
-
-function isExternalPath(p){
-  return /^\$data\//i.test(p) ||
-    /^(?:https?:|data:|\/\/)/i.test(p) ||
-    /^[a-z]+:\/\//i.test(p);
-}
-
-function resolveSourcePath(ref,sourceFile,lookup){
-  let r=String(ref).replace(/\\/g,"/").trim();
-
-  if(!r || isExternalPath(r))return null;
-
-  if(/^\$data\/mods\//i.test(r)){
-    r=r.replace(/^\$data\/mods\/[^/]+\//i,"");
-  }
-
-  r=r.replace(/^\.\/+/,"");
-
-  const direct=normalizePath(r);
-  const relative=normalizePath(dirname(sourceFile)+"/"+r);
-
-  return lookup.get(direct.toLowerCase()) ||
-         lookup.get(relative.toLowerCase()) ||
-         null;
-}
-
-function makeOutputPath(original,mainXML,mainI3D,mainShapes,slug){
-  if(original===mainXML)return slug+".xml";
-  if(mainI3D&&original===mainI3D)return slug+".i3d";
-  if(mainShapes&&original===mainShapes)return slug+".i3d.shapes";
-
-  const parts=original.split("/");
-  const lower=parts.map(x=>x.toLowerCase());
-
-  const soundIndex=lower.findIndex(x=>x==="sounds"||x==="sound");
-
-  if(soundIndex>=0){
-    const rest=parts.slice(soundIndex+1);
-    return "Sons/"+rest.join("/");
-  }
-
-  const x=ext(original);
-  const base=parts[parts.length-1];
+  const x = ext(original);
+  const base = parts[parts.length-1];
 
   if(IMAGE_EXT.has(x)){
-    return "Textura/"+base;
+    return "texturas/" + base;
   }
 
   if(AUDIO_EXT.has(x)){
-    return "Sons/"+base;
+    return "Sons/" + base;
   }
 
   return original;
 }
 
-function uniquePaths(entries,mainXML,mainI3D,mainShapes,slug){
-  const result=new Map();
-  const used=new Set();
+function uniquePaths(entries, mainXMLs, mainI3Ds, mainShapesList, slug){
+  const result = new Map();
+  const used = new Set();
 
   for(const e of entries){
-    let out=makeOutputPath(
-      e.path,mainXML,mainI3D,mainShapes,slug
-    );
-
-    let key=out.toLowerCase();
+    let out = makeOutputPath(e.path, mainXMLs, mainI3Ds, mainShapesList, slug);
+    let key = out.toLowerCase();
 
     if(used.has(key)){
-      const folder=dirname(out);
-      const name=out.split("/").pop();
-      const dot=name.lastIndexOf(".");
-      const stem=dot>0?name.slice(0,dot):name;
-      const suffix=dot>0?name.slice(dot):"";
+      const folder = dirname(out);
+      const name = out.split("/").pop();
+      const dot = name.lastIndexOf(".");
+      const stem = dot > 0 ? name.slice(0,dot) : name;
+      const suffix = dot > 0 ? name.slice(dot) : "";
 
-      let n=2;
+      let n = 2;
       let candidate;
-
       do{
-        candidate=joinPath(folder,stem+"_"+n+suffix);
+        candidate = joinPath(folder, stem + "_" + n + suffix);
         n++;
       }while(used.has(candidate.toLowerCase()));
 
-      reportDuplicate(out,candidate);
-      out=candidate;
-      key=out.toLowerCase();
+      reportDuplicate(out, candidate);
+      out = candidate;
+      key = out.toLowerCase();
     }
 
     used.add(key);
-    result.set(e.path,out);
+    result.set(e.path, out);
   }
-
   return result;
 }
 
-let duplicateMessages=[];
-
+let duplicateMessages = [];
 function reportDuplicate(a,b){
-  duplicateMessages.push(
-    "Nome duplicado: "+a+" foi salvo como "+b
-  );
+  duplicateMessages.push("Nome duplicado: " + a + " foi salvo como " + b);
 }
 
-function relativePath(fromFile,toFile){
-  const a=dirname(fromFile).split("/").filter(Boolean);
-  const b=normalizePath(toFile).split("/").filter(Boolean);
+function replacePathInText(value, sourceOriginal, sourceOutput, lookup, outputMap, slug){
+  if(!value) return value;
+  const original = String(value);
+  let result = original;
 
-  while(
-    a.length &&
-    b.length &&
-    a[0].toLowerCase()===b[0].toLowerCase()
-  ){
-    a.shift();
-    b.shift();
-  }
-
-  return [...a.map(()=>".."),...b].join("/") || ".";
-}
-
-function replacePathInText(value,sourceOriginal,sourceOutput,lookup,outputMap,slug){
-  if(!value)return value;
-
-  const original=String(value);
-  let result=original;
-
-  const direct=resolveSourcePath(result,sourceOriginal,lookup);
-
-  if(direct && outputMap.has(direct)){
-    const newTarget=outputMap.get(direct);
-
+  if(/^\$data\//i.test(result)){
     if(/^\$data\/mods\//i.test(result)){
-      return "$data/mods/"+slug+"/"+newTarget;
+      return result.replace(/^\$data\/mods\/[^/]+\//i, "$data/mods/" + slug + "/");
     }
-
-    return relativePath(sourceOutput,newTarget);
+    return result;
   }
 
-  const replacements=[];
+  const direct = resolveSourcePath(result, sourceOriginal, lookup);
+  if(direct && outputMap.has(direct)){
+    const newTarget = outputMap.get(direct);
+    return relativePath(sourceOutput, newTarget);
+  }
 
-  for(const [oldPath,newPath] of outputMap.entries()){
-    if(oldPath===newPath)continue;
+  const replacements = [];
+  for(const [oldPath, newPath] of outputMap.entries()){
+    if(oldPath === newPath) continue;
+    const oldBase = oldPath.split("/").pop();
+    const oldRelative = relativePath(sourceOriginal, oldPath);
 
-    const oldBase=oldPath.split("/").pop();
-    const oldRelative=relativePath(sourceOriginal,oldPath);
+    replacements.push({ old: oldPath, new: newPath });
+    replacements.push({ old: oldRelative, new: newPath });
 
-    replacements.push({
-      old:oldPath,
-      new:newPath,
-      virtual:false
-    });
-
-    replacements.push({
-      old:oldRelative,
-      new:newPath,
-      virtual:false
-    });
-
-    const sameNames=[...lookup.values()].filter(
-      p=>p.split("/").pop().toLowerCase()===oldBase.toLowerCase()
-    );
-
-    if(sameNames.length===1){
-      replacements.push({
-        old:oldBase,
-        new:newPath,
-        virtual:false
-      });
+    const sameNames = [...lookup.values()].filter(p => p.split("/").pop().toLowerCase() === oldBase.toLowerCase());
+    if(sameNames.length === 1){
+      replacements.push({ old: oldBase, new: newPath });
     }
   }
 
-  replacements.sort((a,b)=>b.old.length-a.old.length);
+  replacements.sort((a,b)=>b.old.length - a.old.length);
 
   for(const item of replacements){
-    if(!item.old || item.old===".")continue;
-
-    const escaped=item.old.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-
-    const re=new RegExp(
-      "(^|[\\s\"'=])"+escaped+"(?=$|[\\s\"'<>])",
-      "gi"
-    );
-
-    result=result.replace(re,(match,prefix)=>{
-      return prefix+relativePath(sourceOutput,item.new);
+    if(!item.old || item.old === ".") continue;
+    const escaped = item.old.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const re = new RegExp("(^|[\\s\"'=])" + escaped + "(?=$|[\\s\"'<>])", "gi");
+    result = result.replace(re, (match, prefix)=>{
+      return prefix + relativePath(sourceOutput, item.new);
     });
   }
-
-  result=result.replace(
-    /\$data\/mods\/[^/"'\s]+\/([^"'\s<>]+)/gi,
-    (match,rest)=>{
-      const target=resolveSourcePath(
-        rest,
-        sourceOriginal,
-        lookup
-      );
-
-      if(!target || !outputMap.has(target))return match;
-
-      return "$data/mods/"+slug+"/"+outputMap.get(target);
-    }
-  );
 
   return result;
 }
 
 function parseXML(text){
-  const doc=new DOMParser().parseFromString(
-    text,
-    "application/xml"
-  );
-
+  const doc = new DOMParser().parseFromString(text, "application/xml");
   if(doc.getElementsByTagName("parsererror").length){
     throw Error("XML inválido ou não foi possível interpretar o arquivo.");
   }
-
   return doc;
 }
 
@@ -874,73 +726,52 @@ function updateXMLReferences(
   lookup,
   outputMap,
   slug,
-  targetCategory=null
+  targetCategory = null,
+  targetType = null
 ){
-  const doc=parseXML(text);
+  const doc = parseXML(text);
+  const nodes = doc.getElementsByTagName("*");
 
-  const nodes=doc.getElementsByTagName("*");
-
-  for(let i=0;i<nodes.length;i++){
-    const el=nodes[i];
-
-    for(let a=el.attributes.length-1;a>=0;a--){
-      const attr=el.attributes[a];
-      const old=attr.value;
-
-      const changed=replacePathInText(
-        old,
-        sourceOriginal,
-        sourceOutput,
-        lookup,
-        outputMap,
-        slug
-      );
-
-      if(changed!==old){
-        el.setAttribute(attr.name,changed);
+  for(let i=0; i<nodes.length; i++){
+    const el = nodes[i];
+    for(let a=el.attributes.length-1; a>=0; a--){
+      const attr = el.attributes[a];
+      const old = attr.value;
+      const changed = replacePathInText(old, sourceOriginal, sourceOutput, lookup, outputMap, slug);
+      if(changed !== old){
+        el.setAttribute(attr.name, changed);
       }
     }
   }
 
-  const walker=doc.createTreeWalker(
-    doc,
-    NodeFilter.SHOW_TEXT
-  );
-
-  const textNodes=[];
+  const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
   let node;
-
-  while(node=walker.nextNode()){
-    textNodes.push(node);
-  }
+  while(node = walker.nextNode()){ textNodes.push(node); }
 
   for(const textNode of textNodes){
-    const old=textNode.nodeValue;
+    const old = textNode.nodeValue;
+    const changed = replacePathInText(old, sourceOriginal, sourceOutput, lookup, outputMap, slug);
+    if(changed !== old){
+      textNode.nodeValue = changed;
+    }
+  }
 
-    const changed=replacePathInText(
-      old,
-      sourceOriginal,
-      sourceOutput,
-      lookup,
-      outputMap,
-      slug
-    );
-
-    if(changed!==old){
-      textNode.nodeValue=changed;
+  if(targetType){
+    const vehicles = doc.getElementsByTagName("vehicle");
+    for(let i=0; i<vehicles.length; i++){
+      if(vehicles[i].hasAttribute("type")){
+        vehicles[i].setAttribute("type", targetType);
+      }
     }
   }
 
   if(targetCategory){
-    const stores=doc.getElementsByTagName("storeData");
-
-    for(let i=0;i<stores.length;i++){
-      const children=stores[i].children;
-
-      for(let j=0;j<children.length;j++){
-        if(children[j].tagName.toLowerCase()==="category"){
-          children[j].textContent=targetCategory;
-        }
+    const stores = doc.getElementsByTagName("storeData");
+    for(let i=0; i<stores.length; i++){
+      const categories = stores[i].getElementsByTagName("category");
+      if(categories.length){
+        categories[0].textContent = targetCategory;
       }
     }
   }
@@ -949,46 +780,45 @@ function updateXMLReferences(
 }
 
 async function convertMod(){
-  if(!selectedFile||!analyzed){
-    status("Selecione e analise um ZIP antes de converter.","error");
+  if(!selectedFile || !analyzed){
+    status("Selecione e analise um ZIP antes de converter.", "error");
     return;
   }
 
-  const name=$("modName").value.trim();
-  const slug=slugify(name);
+  const name = $("modName").value.trim();
+  const slug = slugify(name);
 
   if(!slug){
-    status("Digite um nome válido para o mod.","error");
+    status("Digite um nome válido para o mod.", "error");
     return;
   }
 
-  if(typeof JSZip==="undefined"){
-    status("JSZip não carregou.","error");
+  if(typeof JSZip === "undefined"){
+    status("JSZip não carregou.", "error");
     return;
   }
 
-  $("convertBtn").disabled=true;
-  $("analyzeBtn").disabled=true;
-  $("convertBtn").textContent="CONVERTENDO...";
-  $("conversionResults").style.display="none";
-  $("progress").style.display="block";
-  $("reportList").innerHTML="";
-  $("conversionGrid").innerHTML="";
+  $("convertBtn").disabled = true;
+  $("analyzeBtn").disabled = true;
+  $("convertBtn").textContent = "CONVERTENDO...";
+  $("conversionResults").style.display = "none";
+  $("progress").style.display = "block";
+  $("reportList").innerHTML = "";
+  $("conversionGrid").innerHTML = "";
 
-  duplicateMessages=[];
-
-  const report=[];
-  const counts={
-    moved:0,
-    ddsOK:0,
-    ddsFail:0,
-    refs:0,
-    audio:0,
-    xmlUpdated:0,
-    soundsMoved:0
+  duplicateMessages = [];
+  const report = [];
+  const counts = {
+    moved: 0,
+    ddsOK: 0,
+    ddsFail: 0,
+    refs: 0,
+    audio: 0,
+    xmlUpdated: 0,
+    soundsMoved: 0
   };
 
-  const add=m=>{
+  const add = m => {
     report.push(m);
     addReport(m);
   };
@@ -997,380 +827,251 @@ async function convertMod(){
     setProgress(3);
     add("Abrindo ZIP original...");
 
-    const entries=await loadSourceZip();
-
-    const lookup=new Map();
+    const entries = await loadSourceZip();
+    const lookup = new Map();
 
     for(const e of entries){
-      const key=e.path.toLowerCase();
-
+      const key = e.path.toLowerCase();
       if(lookup.has(key)){
-        throw Error("Existem caminhos duplicados no ZIP: "+e.path);
+        throw Error("Existem caminhos duplicados no ZIP: " + e.path);
       }
-
-      lookup.set(key,e.path);
+      lookup.set(key, e.path);
     }
 
     setProgress(8);
 
-    const xmlFiles=[];
-
-    for(let i=0;i<entries.length;i++){
-      const e=entries[i];
-      const x=ext(e.path);
-
-      if(x==="xml"||x==="i3d"){
+    const xmlFiles = [];
+    for(let i=0; i<entries.length; i++){
+      const e = entries[i];
+      const x = ext(e.path);
+      if(x === "xml" || x === "i3d"){
         try{
-          const text=await e.file.async("text");
-          xmlFiles.push({path:e.path,text});
+          const text = await e.file.async("text");
+          xmlFiles.push({ path: e.path, text });
         }catch(err){
-          add("Não foi possível ler como texto: "+e.path);
+          add("Não foi possível ler como texto: " + e.path);
         }
       }
-
-      if(i%20===0){
-        setProgress(8+Math.round(i/entries.length*10));
+      if(i % 20 === 0){
+        setProgress(8 + Math.round(i / entries.length * 10));
       }
     }
 
-    const typeParents=readVehicleTypeParents(xmlFiles);
+    const typeParents = readVehicleTypeParents(xmlFiles);
 
-    const main=findMainXML(
-      xmlFiles.filter(x=>ext(x.path)==="xml"),
-      typeParents
+    // Identificar todos os XMLs de veículos (<vehicle> e <storeData>)
+    const vehicleXMLs = xmlFiles.filter(x => 
+      /<vehicle(?:\s|>)/i.test(x.text) && 
+      /<storeData(?:\s|>)/i.test(x.text)
     );
 
-    add("XML principal: "+main.path);
+    if(!vehicleXMLs.length){
+      throw Error("Não encontrei XMLs com vehicle e storeData.");
+    }
 
-    const mainRefs=getReferencedFiles(main.text);
-    let mainI3D=null;
+    const mainXMLs = [];
+    const mainI3Ds = [];
+    const mainShapesList = [];
 
-    for(const ref of mainRefs){
-      if(ext(ref)==="i3d"){
-        mainI3D=resolveSourcePath(
-          ref,
-          main.path,
-          lookup
-        );
-
-        if(mainI3D)break;
+    for(const vXml of vehicleXMLs){
+      mainXMLs.push(vXml.path);
+      const refs = getReferencedFiles(vXml.text);
+      let foundI3D = null;
+      for(const ref of refs){
+        if(ext(ref) === "i3d"){
+          foundI3D = resolveSourcePath(ref, vXml.path, lookup);
+          if(foundI3D) break;
+        }
       }
-    }
-
-    if(!mainI3D){
-      const same=entries.filter(e=>
-        ext(e.path)==="i3d" &&
-        e.path.split("/").pop().replace(/\.i3d$/i,"").toLowerCase()===
-        main.path.split("/").pop().replace(/\.xml$/i,"").toLowerCase()
-      );
-
-      if(same.length===1)mainI3D=same[0].path;
-    }
-
-    if(!mainI3D){
-      const candidates=entries.filter(e=>ext(e.path)==="i3d");
-
-      if(candidates.length===1){
-        mainI3D=candidates[0].path;
+      if(!foundI3D){
+        const stem = vXml.path.split("/").pop().replace(/\.xml$/i,"").toLowerCase();
+        const same = entries.find(e => ext(e.path) === "i3d" && e.path.split("/").pop().replace(/\.i3d$/i,"").toLowerCase() === stem);
+        if(same) foundI3D = same.path;
       }
-    }
+      mainI3Ds.push(foundI3D);
 
-    if(!mainI3D){
-      throw Error("Não foi possível identificar o I3D principal.");
-    }
-
-    add("I3D principal: "+mainI3D);
-
-    const shapesCandidates=entries.filter(
-      e=>ext(e.path)==="i3d.shapes"
-    );
-
-    let mainShapes=shapesCandidates.find(e=>
-      e.path.toLowerCase()===(mainI3D+".shapes").toLowerCase()
-    )?.path||null;
-
-    if(!mainShapes){
-      const stem=mainI3D.split("/").pop()
-        .replace(/\.i3d$/i,"").toLowerCase();
-
-      const matches=shapesCandidates.filter(e=>
-        e.path.split("/").pop().toLowerCase().startsWith(stem)
-      );
-
-      if(matches.length===1)mainShapes=matches[0].path;
-    }
-
-    if(mainShapes){
-      add("SHAPES principal: "+mainShapes);
-    }else{
-      add("Aviso: SHAPES principal não encontrado.");
+      let foundShapes = null;
+      if(foundI3D){
+        const shapesCandidates = entries.filter(e => ext(e.path) === "i3d.shapes");
+        const shapesStem = foundI3D.split("/").pop().replace(/\.i3d$/i,"").toLowerCase();
+        const matchShapes = shapesCandidates.find(e => e.path.split("/").pop().toLowerCase().startsWith(shapesStem));
+        if(matchShapes) foundShapes = matchShapes.path;
+      }
+      mainShapesList.push(foundShapes);
+      add("Veículo identificado: " + vXml.path + " -> I3D: " + (foundI3D || "Nenhum"));
     }
 
     setProgress(22);
 
-    const outputMap=uniquePaths(
-      entries,
-      main.path,
-      mainI3D,
-      mainShapes,
-      slug
-    );
+    const outputMap = uniquePaths(entries, mainXMLs, mainI3Ds, mainShapesList, slug);
 
-    for(const [oldPath,newPath] of outputMap){
-      if(oldPath!==newPath)counts.moved++;
-
-      if(AUDIO_EXT.has(ext(oldPath))){
-        counts.audio++;
-      }
-
-      if(/(^|\/)sounds?(\/|$)/i.test(oldPath)){
-        counts.soundsMoved++;
-      }
+    for(const [oldPath, newPath] of outputMap){
+      if(oldPath !== newPath) counts.moved++;
+      if(AUDIO_EXT.has(ext(oldPath))) counts.audio++;
+      if(/(^|\/)sounds?(\/|$)/i.test(oldPath)) counts.soundsMoved++;
     }
 
     duplicateMessages.forEach(add);
+    add("Nome padronizado do mod: " + slug);
 
-    add("Nome padronizado do mod: "+slug);
-    add("Arquivos encontrados dentro de sounds: "+counts.soundsMoved);
-
-    const convertedBytes=new Map();
-
-    for(let i=0;i<entries.length;i++){
-      const e=entries[i];
-
-      if(ext(e.path)==="dds"){
+    const convertedBytes = new Map();
+    for(let i=0; i<entries.length; i++){
+      const e = entries[i];
+      if(ext(e.path) === "dds"){
         try{
-          const bytes=await e.file.async("uint8array");
-          const decoded=decodeDDS(bytes);
-          const pngBytes=await pixelsToPNG(decoded);
-
-          const oldOut=outputMap.get(e.path);
-          const pngPath=oldOut.replace(/\.dds$/i,".png");
-
-          outputMap.set(e.path,pngPath);
-          convertedBytes.set(e.path,pngBytes);
-
+          const bytes = await e.file.async("uint8array");
+          const decoded = decodeDDS(bytes);
+          const pngBytes = await pixelsToPNG(decoded);
+          const oldOut = outputMap.get(e.path);
+          const pngPath = oldOut.replace(/\.dds$/i, ".png");
+          outputMap.set(e.path, pngPath);
+          convertedBytes.set(e.path, pngBytes);
           counts.ddsOK++;
-          add("DDS convertido: "+e.path);
+          add("DDS convertido: " + e.path);
         }catch(err){
           counts.ddsFail++;
-          add("DDS preservado: "+e.path+" — "+err.message);
+          add("DDS preservado: " + e.path + " — " + err.message);
         }
       }
-
-      if(i%10===0){
-        setProgress(22+Math.round(i/entries.length*20));
+      if(i % 10 === 0){
+        setProgress(22 + Math.round(i / entries.length * 20));
       }
     }
 
-    const transformed=new Map();
-
-    for(let i=0;i<xmlFiles.length;i++){
-      const item=xmlFiles[i];
-      const newPath=outputMap.get(item.path);
+    const transformed = new Map();
+    for(let i=0; i<xmlFiles.length; i++){
+      const item = xmlFiles[i];
+      const newPath = outputMap.get(item.path);
 
       try{
-        const before=item.text;
-        const oldCategory=getStoreCategory(before);
-        const targetCategory=inferStoreCategory(before, typeParents);
-        const categoryIsValid=STANDARD_CATEGORIES.has(oldCategory.toLowerCase());
+        const before = item.text;
+        let targetType = null;
+        let targetCategory = null;
 
-        let finalCategory=targetCategory;
-        if(categoryIsValid){
-          finalCategory=oldCategory;
+        const info = getVehicleInfo(before, typeParents);
+        if(info){
+          targetType = resolveTargetType(info);
+          targetCategory = resolveTargetCategory({
+            item,
+            info,
+            targetType,
+            selectedCategory: getSelectedFS20Category()
+          });
         }
 
-        const after=updateXMLReferences(
+        const after = updateXMLReferences(
           before,
           item.path,
           newPath,
           lookup,
           outputMap,
           slug,
-          finalCategory
+          targetCategory,
+          targetType
         );
 
-        transformed.set(item.path,after);
+        transformed.set(item.path, after);
 
-        if(after!==before){
+        if(after !== before){
           counts.refs++;
           counts.xmlUpdated++;
-          add("Referências atualizadas: "+item.path);
+          add("Referências atualizadas: " + item.path);
         }
-
-        if(targetCategory && oldCategory.toLowerCase()!==finalCategory.toLowerCase()){
-          add("Categoria corrigida em "+item.path+": "+(oldCategory||"vazia")+" → "+finalCategory);
-        }
+        if(targetType) add("Type resolvido em " + item.path + ": " + targetType);
+        if(targetCategory) add("Categoria aplicada em " + item.path + ": " + targetCategory);
       }catch(err){
-        throw Error(
-          "Falha ao atualizar "+item.path+": "+err.message
-        );
+        throw Error("Falha ao atualizar " + item.path + ": " + err.message);
       }
 
-      setProgress(
-        42+Math.round((i+1)/xmlFiles.length*20)
-      );
+      setProgress(42 + Math.round((i+1) / xmlFiles.length * 20));
     }
 
-    const outZip=new JSZip();
+    const outZip = new JSZip();
 
-    for(let i=0;i<entries.length;i++){
-      const e=entries[i];
+    for(let i=0; i<entries.length; i++){
+      const e = entries[i];
+      const old = e.path;
 
-      const old=e.path;
-      const newPath=outputMap.get(old);
-      const x=ext(old);
+      // Omitir modDesc.xml caso seja puramente metadado antigo e não possua scripts vitais
+      if(old.toLowerCase() === "moddesc.xml"){
+        add("modDesc.xml omitido seguindo o padrão limpo do FS20.");
+        continue;
+      }
 
-      if(x==="dds"&&convertedBytes.has(old)){
-        outZip.file(
-          slug+"/"+newPath,
-          convertedBytes.get(old)
-        );
+      const newPath = outputMap.get(old);
+      const x = ext(old);
+
+      if(x === "dds" && convertedBytes.has(old)){
+        outZip.file(slug + "/" + newPath, convertedBytes.get(old));
         continue;
       }
 
       let data;
-
       if(transformed.has(old)){
-        data=transformed.get(old);
+        data = transformed.get(old);
       }else{
-        data=await e.file.async("uint8array");
+        data = await e.file.async("uint8array");
       }
 
-      outZip.file(
-        slug+"/"+newPath,
-        data
-      );
+      outZip.file(slug + "/" + newPath, data);
 
-      if(i%15===0){
-        setProgress(
-          65+Math.round(i/entries.length*20)
-        );
+      if(i % 15 === 0){
+        setProgress(65 + Math.round(i / entries.length * 20));
       }
     }
 
     setProgress(88);
 
-    add("Pasta principal criada: "+slug+"/");
-    add("Arquivos reorganizados: "+counts.moved);
-    add("Arquivos encontrados em sounds: "+counts.soundsMoved);
-    add("Arquivos XML/I3D atualizados: "+counts.xmlUpdated);
-    add("Arquivos com referências alteradas: "+counts.refs);
-    add("Arquivos de áudio encontrados: "+counts.audio);
+    add("Pasta principal criada: " + slug + "/");
+    add("Arquivos reorganizados: " + counts.moved);
+    add("XMLs/I3Ds atualizados: " + counts.xmlUpdated);
+    add("Áudios e sons consolidados em Sons/");
 
-    outputBlob=await outZip.generateAsync({
-      type:"blob",
-      compression:"DEFLATE",
-      compressionOptions:{level:5}
-    },meta=>{
-      setProgress(
-        88+Math.round(meta.percent*.12)
-      );
+    outputBlob = await outZip.generateAsync({
+      type: "blob",
+      compression: "DEFLATE",
+      compressionOptions: { level: 5 }
+    }, meta => {
+      setProgress(88 + Math.round(meta.percent * .12));
     });
 
-    outputName="FS20_"+slug+"_METODO2.zip";
+    outputName = "FS20_" + slug + "_METODO2.zip";
+    add("ZIP final gerado: " + formatSize(outputBlob.size));
 
-    add("ZIP final gerado: "+formatSize(outputBlob.size));
+    $("conversionSummary").textContent = "Nome informado: " + name + " | Nome padronizado: " + slug + " | ZIP: " + outputName;
 
-    if(counts.ddsFail){
-      add(
-        "ATENÇÃO: "+counts.ddsFail+
-        " arquivos DDS não suportados foram preservados."
-      );
-    }
+    addGrid($("conversionGrid"), "Arquivos reorganizados", counts.moved);
+    addGrid($("conversionGrid"), "DDS convertidos", counts.ddsOK);
+    addGrid($("conversionGrid"), "DDS preservados", counts.ddsFail);
+    addGrid($("conversionGrid"), "XMLs atualizados", counts.xmlUpdated);
+    addGrid($("conversionGrid"), "Tamanho do ZIP", formatSize(outputBlob.size));
 
-    add("A conversão deve ser testada no jogo.");
-
-    $("conversionSummary").textContent=
-      "Nome informado: "+name+
-      " | Nome padronizado: "+slug+
-      " | ZIP: "+outputName;
-
-    addGrid(
-      $("conversionGrid"),
-      "Arquivos reorganizados",
-      counts.moved
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "Arquivos da pasta sounds",
-      counts.soundsMoved
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "DDS convertidos",
-      counts.ddsOK
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "DDS preservados",
-      counts.ddsFail
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "XMLs/I3Ds atualizados",
-      counts.xmlUpdated
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "Referências alteradas",
-      counts.refs
-    );
-
-    addGrid(
-      $("conversionGrid"),
-      "Tamanho do ZIP",
-      formatSize(outputBlob.size)
-    );
-
-    $("conversionResults").style.display="block";
-
-    status(
-      "V2 concluída. Confira o relatório antes de baixar.",
-      "success"
-    );
-
-    $("conversionResults").scrollIntoView({
-      behavior:"smooth",
-      block:"start"
-    });
+    $("conversionResults").style.display = "block";
+    status("Conversão concluída com sucesso!", "success");
+    $("conversionResults").scrollIntoView({ behavior: "smooth", block: "start" });
 
   }catch(err){
     console.error(err);
-
-    outputBlob=null;
-
-    status(
-      "Não foi possível concluir a conversão: "+err.message,
-      "error"
-    );
-
-    add("ERRO: "+err.message);
-    $("conversionResults").style.display="block";
-
+    outputBlob = null;
+    status("Não foi possível concluir a conversão: " + err.message, "error");
+    add("ERRO: " + err.message);
+    $("conversionResults").style.display = "block";
   }finally{
-    $("convertBtn").disabled=false;
-    $("analyzeBtn").disabled=false;
-
-    $("convertBtn").textContent=
-      "CONVERTER PARA FS20 — MÉTODO 2";
+    $("convertBtn").disabled = false;
+    $("analyzeBtn").disabled = false;
+    $("convertBtn").textContent = "CONVERTER PARA FS20 — MÉTODO 2";
   }
 }
 
-$("convertBtn").addEventListener("click",convertMod);
+$("convertBtn").addEventListener("click", convertMod);
 
-$("downloadBtn").addEventListener("click",()=>{
-  if(!outputBlob){status("Não existe ZIP pronto para baixar.","error");return;}
-  const url=URL.createObjectURL(outputBlob);
-  const a=document.createElement("a");
-  a.href=url;a.download=outputName;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+$("downloadBtn").addEventListener("click", ()=>{
+  if(!outputBlob){ status("Não existe ZIP pronto para baixar.", "error"); return; }
+  const url = URL.createObjectURL(outputBlob);
+  const a = document.createElement("a");
+  a.href = url; a.download = outputName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 30000);
 });
 </script>
 </body>

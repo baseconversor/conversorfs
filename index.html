@@ -177,6 +177,42 @@ header {
   margin: 0;
 }
 
+.method2-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 18px;
+  margin: 20px 0;
+  border: 1px solid #287bff;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #123c80, #071a38);
+  color: #ffffff;
+  text-decoration: none;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: filter .2s, transform .15s, box-shadow .2s;
+}
+
+.method2-btn:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px #123c8050;
+}
+
+.method2-btn:active {
+  transform: scale(.98);
+}
+
+.method2-btn small {
+  color: #b8d5ff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .card {
   background: linear-gradient(145deg, var(--card), #0e1728);
   border: 1px solid var(--bd);
@@ -451,6 +487,11 @@ label.pick:active {
   <h1>Converta seus mods do FS19<br>para <span>Farming Simulator 20</span></h1>
   <p>Selecione os arquivos ZIP originais do FS19 e deixe o conversor adaptá-los para rodar no FS20.</p>
 </section>
+
+<a href="metodo2.html" target="_blank" class="method2-btn">
+  MÉTODO 2 — ADICIONAR MODS
+  <small>Conversor experimental para FS20</small>
+</a>
 
 <label class="pick">
   <span class="pick-icon">

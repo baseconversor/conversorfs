@@ -426,8 +426,14 @@ async function pixelsToPNG(image){
 ========================= */
 
 function getDatabaseTypes(){ 
-  if(typeof FS20_DATABASE === "undefined" || !FS20_DATABASE.combinations) return new Set();
-  return new Set(FS20_DATABASE.combinations.map(item => String(item.type || "").toLowerCase())); 
+  if(typeof FS20_DATABASE === "undefined" || !FS20_DATABASE.combinations) return new Map();
+  const map = new Map();
+  for(const item of FS20_DATABASE.combinations){
+    if(item.type){
+      map.set(String(item.type).toLowerCase(), String(item.type));
+    }
+  }
+  return map;
 }
 
 function getDatabaseCategoriesForType(type){ 
@@ -436,6 +442,18 @@ function getDatabaseCategoriesForType(type){
   return FS20_DATABASE.combinations
     .filter(item => String(item.type || "").toLowerCase() === normalized)
     .map(item => item.category); 
+}
+
+function getDatabaseTypesForCategory(category){
+  if(typeof FS20_DATABASE === "undefined" || !FS20_DATABASE.combinations) return [];
+  const normalized = String(category || "").toLowerCase();
+  return [
+    ...new Set(
+      FS20_DATABASE.combinations
+        .filter(item => String(item.category || "").toLowerCase() === normalized)
+        .map(item => String(item.type))
+    )
+  ];
 }
 
 function readVehicleTypeParents(xmlFiles){
@@ -451,7 +469,7 @@ function readVehicleTypeParents(xmlFiles){
         const name = types[j].getAttribute("name");
         const parent = types[j].getAttribute("parent");
         if(name && parent){
-          parents.set(name.toLowerCase(), parent.toLowerCase());
+          parents.set(name.toLowerCase(), parent);
         }
       }
     }
@@ -459,23 +477,6 @@ function readVehicleTypeParents(xmlFiles){
     console.warn("Não foi possível ler os tipos do modDesc:", err);
   }
   return parents;
-}
-
-function resolveTargetType(info, typeParents){
-  if (!info) return null;
-  const knownTypes = getDatabaseTypes();
-  let current = String(info.type || "").toLowerCase();
-  const visited = new Set();
-  while (current && !visited.has(current)) {
-    if (knownTypes.has(current)) {
-      return current;
-    }
-    visited.add(current);
-    const parent = typeParents.get(current);
-    if (!parent) break;
-    current = String(parent).toLowerCase();
-  }
-  return null;
 }
 
 function getSelectedFS20Category(){ 
@@ -490,9 +491,136 @@ function getSelectedFS20Category(){
   return map[selected] || null; 
 }
 
+function getVehicleInfo(text, typeParents){
+  try{
+    const doc = parseXML(text);
+    const vehicle = doc.getElementsByTagName("vehicle")[0];
+    if(!vehicle) return null;
+    const rawType = vehicle.getAttribute("type") || "";
+    const parent = typeParents.get(rawType.toLowerCase()) || "";
+    const typeDesc = doc.getElementsByTagName("typeDesc")[0]?.textContent || "";
+    const functions = [...doc.getElementsByTagName("function")].map(x=>x.textContent).join(" ");
+    const storeCategory = getStoreCategory(text);
+
+    return {
+      rawType: rawType,
+      type: rawType.toLowerCase(),
+      parent: parent.toLowerCase(),
+      storeCategory: storeCategory.toLowerCase(),
+      hints: (typeDesc + " " + functions).toLowerCase(),
+      structure: {
+        hasMotorized: doc.getElementsByTagName("motorized").length > 0,
+        hasDrivable: doc.getElementsByTagName("drivable").length > 0,
+        hasAttachable: doc.getElementsByTagName("attachable").length > 0,
+        hasCutter: doc.getElementsByTagName("cutter").length > 0,
+        hasCombine: doc.getElementsByTagName("combine").length > 0,
+        hasFillable: doc.getElementsByTagName("fillUnit").length > 0 || doc.getElementsByTagName("fillable").length > 0,
+        hasTrailer: doc.getElementsByTagName("trailer").length > 0,
+        hasBaler: doc.getElementsByTagName("baler").length > 0,
+        hasSprayer: doc.getElementsByTagName("sprayer").length > 0,
+        hasCultivator: doc.getElementsByTagName("cultivator").length > 0,
+        hasSowingMachine: doc.getElementsByTagName("sowingMachine").length > 0,
+        hasMower: doc.getElementsByTagName("mower").length > 0
+      }
+    };
+  }catch(err){
+    return null;
+  }
+}
+
+function resolveTargetType(info, typeParents, selectedCategory){
+  if (!info) return null;
+  const knownTypes = getDatabaseTypes();
+
+  // 1. Correspondência exata do tipo na base FS20
+  if (info.type && knownTypes.has(info.type)) {
+    return {
+      type: knownTypes.get(info.type),
+      method: "Correspondência exata na base FS20"
+    };
+  }
+
+  // 2. Correspondência através da hierarquia "parent" do modDesc.xml
+  let current = String(info.type || "").toLowerCase();
+  const visited = new Set();
+  while (current && !visited.has(current)) {
+    if (knownTypes.has(current)) {
+      return {
+        type: knownTypes.get(current),
+        method: "Hierarquia parent do modDesc.xml"
+      };
+    }
+    visited.add(current);
+    const parent = typeParents.get(current);
+    if (!parent) break;
+    current = String(parent).toLowerCase();
+  }
+
+  // 3. Análise de características, categoria e estrutura do XML cruzada com a base FS20
+  const st = info.structure;
+  const candidateCategories = [];
+
+  if (info.storeCategory && STANDARD_CATEGORIES.has(info.storeCategory)) {
+    candidateCategories.push(info.storeCategory);
+  }
+  if (selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase()) && !candidateCategories.includes(selectedCategory.toLowerCase())) {
+    candidateCategories.push(selectedCategory.toLowerCase());
+  }
+
+  for (const cat of candidateCategories) {
+    const typesInCat = getDatabaseTypesForCategory(cat);
+    if (typesInCat.length === 1 && knownTypes.has(typesInCat[0].toLowerCase())) {
+      return {
+        type: knownTypes.get(typesInCat[0].toLowerCase()),
+        method: "Análise de características e categoria (" + cat + ") na base FS20"
+      };
+    }
+  }
+
+  // Dedução estrutural segura para veículos motorizados / implementos específicos
+  if (st.hasMotorized && st.hasDrivable) {
+    if (st.hasCombine && knownTypes.has("combinedrivable")) {
+      return { type: knownTypes.get("combinedrivable"), method: "Análise estrutural (<combine> + <motorized>)" };
+    }
+    if ((info.storeCategory === "cars" || selectedCategory === "cars") && knownTypes.has("carfillable")) {
+      return { type: knownTypes.get("carfillable"), method: "Análise estrutural (veículo leve/carro motorizado)" };
+    }
+    if ((info.storeCategory === "trucks" || selectedCategory === "trucks") && knownTypes.has("tractor")) {
+      return { type: knownTypes.get("tractor"), method: "Análise estrutural (caminhão motorizado padrão FS20)" };
+    }
+    if ((info.storeCategory === "tractors" || selectedCategory === "tractors") && knownTypes.has("tractor")) {
+      return { type: knownTypes.get("tractor"), method: "Análise estrutural (trator motorizado)" };
+    }
+  } else if (st.hasAttachable && !st.hasMotorized) {
+    if (st.hasCutter && knownTypes.has("cutter")) {
+      return { type: knownTypes.get("cutter"), method: "Análise estrutural (<cutter> acoplável)" };
+    }
+    if (st.hasBaler && knownTypes.has("baler")) {
+      return { type: knownTypes.get("baler"), method: "Análise estrutural (<baler> acoplável)" };
+    }
+    if (st.hasSprayer && knownTypes.has("sprayer")) {
+      return { type: knownTypes.get("sprayer"), method: "Análise estrutural (<sprayer> acoplável)" };
+    }
+    if (st.hasCultivator && !st.hasSowingMachine && knownTypes.has("cultivator")) {
+      return { type: knownTypes.get("cultivator"), method: "Análise estrutural (<cultivator> acoplável)" };
+    }
+    if (st.hasSowingMachine && !st.hasCultivator && knownTypes.has("sowingmachine")) {
+      return { type: knownTypes.get("sowingmachine"), method: "Análise estrutural (<sowingMachine> acoplável)" };
+    }
+    if (st.hasMower && knownTypes.has("mower")) {
+      return { type: knownTypes.get("mower"), method: "Análise estrutural (<mower> acoplável)" };
+    }
+    if (st.hasTrailer && (info.storeCategory === "trailers" || selectedCategory === "trailers") && knownTypes.has("trailer")) {
+      return { type: knownTypes.get("trailer"), method: "Análise estrutural (<trailer> acoplável)" };
+    }
+  }
+
+  return null;
+}
+
 function resolveTargetCategory({ item, info, targetType, selectedCategory }) { 
   const originalCategory = getStoreCategory(item.text).trim().toLowerCase(); 
-  const originalIsValid = STANDARD_CATEGORIES.search ? STANDARD_CATEGORIES.has(originalCategory) : STANDARD_CATEGORIES.has(originalCategory);
+  const originalIsValid = STANDARD_CATEGORIES.has(originalCategory);
 
   const fileName = item.path.split("/").pop().toLowerCase();
   const text = item.text.toLowerCase();
@@ -530,25 +658,6 @@ function resolveTargetCategory({ item, info, targetType, selectedCategory }) {
     return selectedCategory.toLowerCase(); 
   } 
   return null; 
-}
-
-function getVehicleInfo(text, typeParents){
-  try{
-    const doc = parseXML(text);
-    const vehicle = doc.getElementsByTagName("vehicle")[0];
-    if(!vehicle) return null;
-    const type = vehicle.getAttribute("type") || "";
-    const parent = typeParents.get(type.toLowerCase()) || "";
-    const typeDesc = doc.getElementsByTagName("typeDesc")[0]?.textContent || "";
-    const functions = [...doc.getElementsByTagName("function")].map(x=>x.textContent).join(" ");
-    return {
-      type: type.toLowerCase(),
-      parent: parent.toLowerCase(),
-      hints: (typeDesc+" "+functions).toLowerCase()
-    };
-  }catch(err){
-    return null;
-  }
 }
 
 function getStoreCategory(text){
@@ -705,6 +814,14 @@ function replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputM
   if (!finalTarget) { 
     return value; 
   } 
+
+  // Regra exclusiva para .i3d.shapes quando I3D e SHAPES estiverem na mesma pasta
+  if (ext(sourceOutput) === "i3d" && ext(finalTarget) === "i3d.shapes") {
+    if (dirname(sourceOutput).toLowerCase() === dirname(finalTarget).toLowerCase()) {
+      return finalTarget.split("/").pop();
+    }
+  }
+
   return "$data/mods/" + slug + "/" + finalTarget; 
 }
 
@@ -728,7 +845,8 @@ function updateXMLReferences(
   outputMap,
   slug,
   targetCategory = null,
-  targetType = null
+  targetType = null,
+  originalType = null
 ){
   const doc = parseXML(text);
   const nodes = doc.getElementsByTagName("*");
@@ -763,6 +881,23 @@ function updateXMLReferences(
     for(let i=0; i<vehicles.length; i++){
       if(vehicles[i].hasAttribute("type")){
         vehicles[i].setAttribute("type", targetType);
+      }
+    }
+
+    // Atualizar referências internas dependentes do tipo antigo dentro do próprio XML do veículo
+    if(originalType && originalType.toLowerCase() !== targetType.toLowerCase()){
+      const origLower = originalType.toLowerCase();
+      for(let i=0; i<nodes.length; i++){
+        const el = nodes[i];
+        const tag = el.tagName.toLowerCase();
+        if(tag === "vehicle") continue;
+        for(let a=0; a<el.attributes.length; a++){
+          const attr = el.attributes[a];
+          const attrName = attr.name.toLowerCase();
+          if((attrName === "vehicletype" || attrName === "typename") && attr.value.trim().toLowerCase() === origLower){
+            el.setAttribute(attr.name, targetType);
+          }
+        }
       }
     }
   }
@@ -818,7 +953,8 @@ async function convertMod(){
     audio: 0,
     xmlUpdated: 0,
     soundsMoved: 0,
-    brokenRefs: 0
+    brokenRefs: 0,
+    unidentifiedTypes: 0
   };
 
   const add = m => {
@@ -961,6 +1097,8 @@ async function convertMod(){
     }
 
     const transformed = new Map();
+    const selectedCategory = getSelectedFS20Category();
+
     for(let i=0; i<xmlFiles.length; i++){
       const item = xmlFiles[i];
       const newPath = outputMap.get(item.path);
@@ -969,16 +1107,37 @@ async function convertMod(){
         const before = item.text;
         let targetType = null;
         let targetCategory = null;
+        let originalType = null;
 
         const info = getVehicleInfo(before, typeParents);
         if(info){
-          targetType = resolveTargetType(info, typeParents);
+          originalType = info.rawType;
+          add("----------------------------------------");
+          add("XML analisado: " + item.path);
+          add("Tipo original encontrado: " + (originalType || "Não definido"));
+
+          const resolvedTypeObj = resolveTargetType(info, typeParents, selectedCategory);
+          if(resolvedTypeObj){
+            targetType = resolvedTypeObj.type;
+            add("Tipo FS20 identificado: " + targetType);
+            add("Método de identificação: " + resolvedTypeObj.method);
+          } else {
+            counts.unidentifiedTypes++;
+            add("Aviso: Tipo '" + originalType + "' não identificado com segurança na base FS20 ou ambíguo. Tipo original mantido para revisão.");
+          }
+
           targetCategory = resolveTargetCategory({
             item,
             info,
             targetType,
-            selectedCategory: getSelectedFS20Category()
+            selectedCategory
           });
+
+          if(targetCategory) {
+            add("Categoria identificada/aplicada: " + targetCategory);
+          } else {
+            add("Aviso: Categoria mantida por falta de evidência suficiente na base FS20.");
+          }
         }
 
         const after = updateXMLReferences(
@@ -989,7 +1148,8 @@ async function convertMod(){
           outputMap,
           slug,
           targetCategory,
-          targetType
+          targetType,
+          originalType
         );
 
         transformed.set(item.path, after);
@@ -999,12 +1159,6 @@ async function convertMod(){
           counts.xmlUpdated++;
           add("Referências atualizadas em: " + item.path);
         }
-        if(targetType) add("Type resolvido em " + item.path + ": " + targetType);
-        if(targetCategory) {
-          add("Categoria identificada/aplicada em " + item.path + ": " + targetCategory);
-        } else {
-          add("Categoria mantida por falta de evidência suficiente em: " + item.path);
-        }
       }catch(err){
         throw Error("Falha ao atualizar " + item.path + ": " + err.message);
       }
@@ -1013,19 +1167,27 @@ async function convertMod(){
     }
 
     // Validação final de referências internas antes de gerar o ZIP
+    add("----------------------------------------");
     add("Executando validação de referências internas...");
     const finalDestPaths = new Set([...outputMap.values()].map(p => p.toLowerCase()));
     
     for(const [origPath, textContent] of transformed.entries()){
+      const newSourcePath = outputMap.get(origPath) || origPath;
       const refs = getReferencedFiles(textContent);
       for(const ref of refs){
         if(isExternalPath(ref) || /^\$data\/(?!mods\/)/i.test(ref)) continue;
-        const resolved = resolveSourcePath(ref, origPath, lookup);
-        if(resolved){
-          const expectedOut = outputMap.get(resolved);
-          if(expectedOut && !finalDestPaths.has(expectedOut.toLowerCase())){
+
+        if(/^\$data\/mods\//i.test(ref)){
+          const cleanInternal = ref.replace(/^\$data\/mods\/[^/]+\//i, "");
+          if(!finalDestPaths.has(cleanInternal.toLowerCase())){
             counts.brokenRefs++;
             add("Aviso de Validação: Referência aponta para arquivo ausente no destino -> " + ref);
+          }
+        } else {
+          const relCheck = normalizePath(dirname(newSourcePath) + "/" + ref);
+          if(!finalDestPaths.has(relCheck.toLowerCase())){
+            counts.brokenRefs++;
+            add("Aviso de Validação: Referência relativa ausente no destino -> " + ref);
           }
         }
       }
@@ -1037,6 +1199,13 @@ async function convertMod(){
     for(let i=0; i<entries.length; i++){
       const e = entries[i];
       const old = e.path;
+
+      // Não incluir modDesc.xml no ZIP final do Método 2
+      if(old.split("/").pop().toLowerCase() === "moddesc.xml"){
+        add("modDesc.xml omitido no ZIP final do Método 2.");
+        continue;
+      }
+
       const newPath = outputMap.get(old);
       const x = ext(old);
 
@@ -1086,7 +1255,8 @@ async function convertMod(){
     addGrid($("conversionGrid"), "Tamanho do ZIP", formatSize(outputBlob.size));
 
     $("conversionResults").style.display = "block";
-    status(counts.brokenRefs > 0 ? "Conversão concluída com avisos de validação." : "Conversão concluída com sucesso!", "success");
+    const hasWarnings = counts.brokenRefs > 0 || counts.unidentifiedTypes > 0;
+    status(hasWarnings ? "Conversão concluída com avisos. Verifique o relatório abaixo." : "Conversão concluída com sucesso!", "success");
     $("conversionResults").scrollIntoView({ behavior: "smooth", block: "start" });
 
   }catch(err){

@@ -460,7 +460,6 @@ function getSelectedFS20Category(){
   return map[selected] || null; 
 }
 
-// Correção 6: Identificação segura da raiz do veículo
 function getVehicleRoot(xmlDoc) {
   if (!xmlDoc || !xmlDoc.documentElement) {
     return null;
@@ -480,7 +479,6 @@ function getVehicleRoot(xmlDoc) {
   return vehicles[0] || null;
 }
 
-// Correção 5: Extração isolada de function por componente sem atravessar veículos aninhados
 function normalizeIIVCFunction(value) {
   if (!value) return "";
   return String(value)
@@ -575,14 +573,12 @@ async function analyzeAllIIVCComponents(xmlFiles) {
   return components;
 }
 
-// Correção 4: Resolução segura de Type pelo IIVC
 function resolveIIVCType(component, selectedCategory, typeParents) {
   if (!component || !component.isVehicle) {
     return { resolved: false, reason: "Componente não identificado como veículo" };
   }
   const detectedFunction = component.function;
 
-  // Regra empírica confirmada no P310
   if (detectedFunction === "truck") {
     return {
       resolved: true,
@@ -654,7 +650,6 @@ function resolveIIVCType(component, selectedCategory, typeParents) {
   };
 }
 
-// Correção 3: Seleção segura de Categoria sem escolher [0] cegamente
 function resolveTargetCategory({ item, info, targetType, selectedCategory }) { 
   const originalCategory = info && info.storeCategory ? String(info.storeCategory).trim().toLowerCase() : getStoreCategory(item.text).trim().toLowerCase(); 
   const originalIsValid = STANDARD_CATEGORIES.has(originalCategory);
@@ -688,7 +683,7 @@ function resolveTargetCategory({ item, info, targetType, selectedCategory }) {
     if (selectedCategory && possibleCategories.includes(selectedCategory.toLowerCase())) {
       return selectedCategory.toLowerCase();
     }
-    return null; // Retorna null em caso de ambiguidade sem evidência segura
+    return null;
   }
 
   if (originalIsValid) { 
@@ -858,7 +853,6 @@ function replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputM
     return value; 
   } 
 
-  // Regra SHAPES: na mesma pasta, usar somente o nome do arquivo
   if (ext(sourceOutput) === "i3d" && ext(finalTarget) === "i3d.shapes") {
     if (dirname(sourceOutput).toLowerCase() === dirname(finalTarget).toLowerCase()) {
       return finalTarget.split("/").pop();
@@ -880,41 +874,57 @@ function serializeXML(doc){
   return new XMLSerializer().serializeToString(doc);
 }
 
-// Correção 8: Sincronização estrita de type e vehicleType somente no componente identificado
-function updateIIVCComponentType(xmlText, newType, oldType) {
+/* =========================================================
+   ATUALIZAÇÃO GENÉRICA DE type E vehicleType (CORREÇÃO DEFINITIVA)
+========================================================= */
+function updateIIVCComponentType(xmlText, newType) {
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, "application/xml");
   if (xmlDoc.querySelector("parsererror")) {
-    return xmlText;
+    return { updatedText: xmlText, typeCount: 0, vehicleTypeCount: 0 };
   }
+
   const vehicle = getVehicleRoot(xmlDoc);
   if (!vehicle || !newType) {
-    return xmlText;
+    return { updatedText: xmlText, typeCount: 0, vehicleTypeCount: 0 };
   }
 
-  const currentOldType = oldType || vehicle.getAttribute("type") || "";
-  vehicle.setAttribute("type", newType);
+  let typeCount = 0;
+  let vehicleTypeCount = 0;
 
-  if (vehicle.hasAttribute("vehicleType") && vehicle.getAttribute("vehicleType") === currentOldType) {
-    vehicle.setAttribute("vehicleType", newType);
+  // 1. Atualizar atributo 'type' do elemento principal do veículo
+  if (vehicle.hasAttribute("type")) {
+    vehicle.setAttribute("type", newType);
+    typeCount++;
+  } else {
+    vehicle.setAttribute("type", newType);
+    typeCount++;
   }
 
-  const children = vehicle.children || [];
-  for (let i = 0; i < children.length; i++) {
-    const child = children[i];
-    if (child.tagName && child.tagName.toLowerCase() === "vehicle") {
-      continue; // Não altera veículos independentes internos
+  // 2. Atualizar TODOS os atributos 'vehicleType' no XML inteiro do veículo (incluindo configurations)
+  const vehicleTypeElements = xmlDoc.querySelectorAll("[vehicleType]");
+  vehicleTypeElements.forEach(element => {
+    // Garantir que pertence ao escopo do veículo principal
+    let parent = element.parentNode;
+    let isNestedVehicle = false;
+    while (parent && parent !== vehicle) {
+      if (parent.nodeType === Node.ELEMENT_NODE && parent.tagName && parent.tagName.toLowerCase() === "vehicle") {
+        isNestedVehicle = true;
+        break;
+      }
+      parent = parent.parentNode;
     }
-    if (child.hasAttribute && child.hasAttribute("vehicleType") && child.getAttribute("vehicleType") === currentOldType) {
-      child.setAttribute("vehicleType", newType);
+    if (!isNestedVehicle || element === vehicle) {
+      element.setAttribute("vehicleType", newType);
+      vehicleTypeCount++;
     }
-  }
+  });
 
-  return new XMLSerializer().serializeToString(xmlDoc);
+  const updatedText = new XMLSerializer().serializeToString(xmlDoc);
+  return { updatedText, typeCount, vehicleTypeCount };
 }
 
-// Correção 2: Adição da função updateXMLReferences() solicitada
-function updateXMLReferences( text, sourceOriginal, sourceOutput, lookup, outputMap, slug, targetCategory, targetType, oldType ) { 
+function updateXMLReferences( text, sourceOriginal, sourceOutput, lookup, outputMap, slug, targetCategory, targetType ) { 
   if (typeof text !== "string") { 
     return text; 
   } 
@@ -1034,7 +1044,9 @@ async function convertMod(){
     soundsMoved: 0,
     brokenRefs: 0,
     iivcResolved: 0,
-    iivcKept: 0
+    iivcKept: 0,
+    totalTypesUpdated: 0,
+    totalVehicleTypesUpdated: 0
   };
 
   const add = m => {
@@ -1078,7 +1090,6 @@ async function convertMod(){
 
     const typeParents = readVehicleTypeParents(xmlFiles);
 
-    // Correção 7: Identificação estrutural dos XMLs de veículos principais
     add("Executando motor IIVC (Identificação Inteligente de Veículos e Componentes)...");
     const xmlObjectsForIIVC = xmlFiles.filter(f => ext(f.path) === "xml");
     const iivcComponents = await analyzeAllIIVCComponents(xmlObjectsForIIVC);
@@ -1145,7 +1156,6 @@ async function convertMod(){
     duplicateMessages.forEach(add);
     add("Nome padronizado do mod: " + slug);
 
-    // Conversão DDS → PNG
     const convertedBytes = new Map();
     const finalDestPaths = new Set(Array.from(outputMap.values()).map(p => p.toLowerCase()));
 
@@ -1181,7 +1191,6 @@ async function convertMod(){
       }
     }
 
-    // Processamento e atualização com o IIVC Report detalhado (Requisito 11)
     const transformed = new Map();
     const selectedCategory = getSelectedFS20Category();
 
@@ -1223,8 +1232,11 @@ async function convertMod(){
           });
 
           if(targetType){
-            currentText = updateIIVCComponentType(currentText, targetType, comp.oldType);
-            add("  Status XML: Type atualizada com sucesso no componente.");
+            const updateRes = updateIIVCComponentType(currentText, targetType);
+            currentText = updateRes.updatedText;
+            counts.totalTypesUpdated += updateRes.typeCount;
+            counts.totalVehicleTypesUpdated += updateRes.vehicleTypeCount;
+            add("  Status XML: Atributos 'type' (" + updateRes.typeCount + ") e 'vehicleType' (" + updateRes.vehicleTypeCount + ") atualizados para '" + targetType + "' com sucesso.");
           } else {
             add("  Status XML: Tipo original mantido por falta de correspondência segura.");
           }
@@ -1238,8 +1250,7 @@ async function convertMod(){
           outputMap,
           slug,
           targetCategory,
-          targetType,
-          comp ? comp.oldType : null
+          targetType
         );
 
         transformed.set(item.path, after);
@@ -1256,7 +1267,6 @@ async function convertMod(){
       setProgress(42 + Math.round((i+1) / xmlFiles.length * 20));
     }
 
-    // Validação final de referências internas
     add("----------------------------------------");
     add("Executando validação de referências internas...");
     const destPathsSet = new Set([...outputMap.values()].map(p => p.toLowerCase()));
@@ -1290,7 +1300,6 @@ async function convertMod(){
       const e = entries[i];
       const old = e.path;
 
-      // Omitir modDesc.xml no ZIP final do Método 2
       if(old.split("/").pop().toLowerCase() === "moddesc.xml"){
         add("modDesc.xml omitido no ZIP final do Método 2.");
         continue;
@@ -1339,10 +1348,10 @@ async function convertMod(){
     $("conversionSummary").textContent = "Nome informado: " + name + " | Nome padronizado: " + slug + " | ZIP: " + outputName;
 
     addGrid($("conversionGrid"), "Arquivos reorganizados", counts.moved);
+    addGrid($("conversionGrid"), "Tipos (type) atualizados", counts.totalTypesUpdated);
+    addGrid($("conversionGrid"), "Configurações (vehicleType) atualizadas", counts.totalVehicleTypesUpdated);
     addGrid($("conversionGrid"), "DDS convertidos", counts.ddsOK);
     addGrid($("conversionGrid"), "DDS com nome alternativo", counts.ddsDup);
-    addGrid($("conversionGrid"), "DDS com falha/preservados", counts.ddsFail);
-    addGrid($("conversionGrid"), "XMLs atualizados", counts.xmlUpdated);
     addGrid($("conversionGrid"), "Tamanho do ZIP", formatSize(outputBlob.size));
 
     $("conversionResults").style.display = "block";

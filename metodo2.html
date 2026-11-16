@@ -1,1 +1,631 @@
-.
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>FS MOD CONVERT - Método 2</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+:root {
+  --bg: #080d18;
+  --card: #111a2b;
+  --card2: #17243a;
+  --blue: #287bff;
+  --blue2: #1455b8;
+  --white: #ffffff;
+  --text: #d7e2f3;
+  --muted: #91a2bc;
+  --border: #263852;
+  --green: #35c98b;
+  --red: #ff6262;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px 14px 40px;
+  background: var(--bg);
+  color: var(--white);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  padding: 15px 0 25px;
+}
+
+.logo {
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.logo span {
+  color: var(--blue);
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.back {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-bottom: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.back:active {
+  background: var(--card2);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.card h2 {
+  font-size: 17px;
+  margin: 0 0 7px;
+}
+
+.description {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 17px;
+}
+
+label {
+  display: block;
+  margin: 15px 0 7px;
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--text);
+}
+
+input, select {
+  width: 100%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #0b1322;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus, select:focus {
+  border-color: var(--blue);
+}
+
+.file-area {
+  display: block;
+  padding: 25px 15px;
+  border: 2px dashed #315b91;
+  border-radius: 12px;
+  background: #0c1729;
+  text-align: center;
+  cursor: pointer;
+}
+
+.file-area strong {
+  display: block;
+  color: white;
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+
+.file-area small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.file-area input {
+  display: none;
+}
+
+.file-name {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.row-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.main-btn {
+  width: 100%;
+  padding: 16px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--blue), var(--blue2));
+  color: white;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.main-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.status {
+  display: none;
+  padding: 13px;
+  margin-top: 15px;
+  border-radius: 9px;
+  background: #0c1c31;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.status.error {
+  display: block;
+  color: #ff9292;
+  border: 1px solid #713737;
+}
+
+.status.success {
+  display: block;
+  color: var(--green);
+  border: 1px solid #245d48;
+}
+
+.results {
+  display: none;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.result-item {
+  padding: 13px;
+  background: #0b1424;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.result-item strong {
+  display: block;
+  font-size: 21px;
+  margin-bottom: 5px;
+}
+
+.result-item span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.section-title {
+  font-size: 14px;
+  margin: 22px 0 10px;
+}
+
+.file-list {
+  max-height: 350px;
+  overflow-y: auto;
+  background: #0b1424;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px;
+}
+
+.file-entry {
+  padding: 8px 4px;
+  border-bottom: 1px solid #1c2a40;
+  font-size: 11px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.file-entry:last-child {
+  border-bottom: none;
+}
+
+.notice {
+  padding: 14px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: #17243a;
+  border: 1px solid #315b91;
+  color: #b9d6ff;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notice strong {
+  display: block;
+  color: white;
+  margin-bottom: 5px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+@media (max-width: 400px) {
+  .row-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <div class="logo">FS <span>MOD</span> CONVERT</div>
+  <div class="subtitle">Método 2 — Adicionar Mods ao FS20</div>
+</header>
+
+<a href="index.html" class="back">← VOLTAR AO CONVERSOR PRINCIPAL</a>
+
+<section class="card">
+
+  <h2>1. Selecionar mod</h2>
+
+  <div class="description">
+    Selecione o arquivo ZIP do mod que deseja analisar.
+  </div>
+
+  <label class="file-area" for="zipFile">
+    <strong>📦 SELECIONAR ARQUIVO ZIP</strong>
+    <small>Escolha um mod do Farming Simulator 19</small>
+    <input type="file" id="zipFile" accept=".zip,application/zip">
+    <div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
+  </label>
+
+  <label for="modName">Nome do mod no FS20</label>
+  <input
+    type="text"
+    id="modName"
+    placeholder="Exemplo: John Deere 6J"
+    maxlength="80"
+  >
+
+  <div class="row-fields">
+
+    <div>
+      <label for="category">Categoria</label>
+      <select id="category">
+        <option value="">Selecione</option>
+        <option>Carro</option>
+        <option>Caminhão</option>
+        <option>Trator</option>
+        <option>Colheitadeira</option>
+        <option>Implemento</option>
+        <option>Carregadeira</option>
+        <option>Reboque</option>
+        <option>Máquina florestal</option>
+        <option>Equipamento</option>
+        <option>Outro</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="size">Porte</label>
+      <select id="size">
+        <option>Não se aplica</option>
+        <option>Pequeno</option>
+        <option>Médio</option>
+        <option>Grande</option>
+      </select>
+    </div>
+
+  </div>
+
+  <button class="main-btn" id="analyzeBtn" type="button">
+    ANALISAR MOD
+  </button>
+
+  <div class="status" id="status"></div>
+
+</section>
+
+<section class="card results" id="results">
+
+  <h2>2. Resultado da análise</h2>
+
+  <div class="description" id="summary"></div>
+
+  <div class="result-grid" id="resultGrid"></div>
+
+  <h3 class="section-title">Estrutura de arquivos encontrada</h3>
+
+  <div class="file-list" id="fileList"></div>
+
+  <div class="notice">
+    <strong>⚙️ Motor de conversão em desenvolvimento</strong>
+    Esta página está realizando somente a análise dos arquivos.
+    Nenhum arquivo foi convertido, renomeado ou modificado.
+    A próxima etapa será desenvolver o motor verdadeiro do Método 2.
+  </div>
+
+</section>
+
+<footer>
+  FS MOD CONVERT • Método 2
+</footer>
+
+</div>
+
+<script>
+const zipInput = document.getElementById("zipFile");
+const fileName = document.getElementById("fileName");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const statusBox = document.getElementById("status");
+const results = document.getElementById("results");
+
+let selectedFile = null;
+
+zipInput.addEventListener("change", function() {
+  selectedFile = this.files[0] || null;
+
+  results.style.display = "none";
+  statusBox.style.display = "none";
+  statusBox.className = "status";
+
+  if (!selectedFile) {
+    fileName.textContent = "Nenhum arquivo selecionado";
+    return;
+  }
+
+  fileName.textContent =
+    selectedFile.name + " • " + formatSize(selectedFile.size);
+});
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024)
+    return (bytes / 1024).toFixed(2) + " KB";
+
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function showStatus(message, type) {
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+  statusBox.style.display = "block";
+}
+
+function getExtension(path) {
+  const name = path.split("/").pop().toLowerCase();
+
+  if (name.endsWith(".i3d.shapes")) return "i3d.shapes";
+
+  const index = name.lastIndexOf(".");
+  if (index === -1) return "sem extensão";
+
+  return name.substring(index + 1);
+}
+
+function addResult(label, value) {
+  const item = document.createElement("div");
+  item.className = "result-item";
+
+  const number = document.createElement("strong");
+  number.textContent = value;
+
+  const description = document.createElement("span");
+  description.textContent = label;
+
+  item.appendChild(number);
+  item.appendChild(description);
+
+  document.getElementById("resultGrid").appendChild(item);
+}
+
+async function analyzeMod() {
+
+  if (!selectedFile) {
+    showStatus("Selecione um arquivo ZIP primeiro.", "error");
+    return;
+  }
+
+  if (!selectedFile.name.toLowerCase().endsWith(".zip")) {
+    showStatus("O arquivo selecionado precisa ser um ZIP.", "error");
+    return;
+  }
+
+  if (typeof JSZip === "undefined") {
+    showStatus("Não foi possível carregar a biblioteca de leitura ZIP. Verifique sua conexão.", "error");
+    return;
+  }
+
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = "ANALISANDO...";
+  results.style.display = "none";
+
+  showStatus("Abrindo e analisando os arquivos do mod...", "success");
+
+  try {
+
+    const zip = await JSZip.loadAsync(selectedFile);
+
+    const files = Object.values(zip.files).filter(file => !file.dir);
+
+    const counts = {
+      total: files.length,
+      xml: 0,
+      i3d: 0,
+      shapes: 0,
+      png: 0,
+      dds: 0,
+      ast: 0,
+      ogg: 0,
+      wav: 0,
+      outros: 0
+    };
+
+    const directories = new Set();
+    const filePaths = [];
+
+    for (const file of files) {
+
+      const path = file.name;
+      const ext = getExtension(path);
+
+      if (ext === "xml") counts.xml++;
+      else if (ext === "i3d") counts.i3d++;
+      else if (ext === "i3d.shapes") counts.shapes++;
+      else if (ext === "png") counts.png++;
+      else if (ext === "dds") counts.dds++;
+      else if (ext === "ast") counts.ast++;
+      else if (ext === "ogg") counts.ogg++;
+      else if (ext === "wav") counts.wav++;
+      else counts.outros++;
+
+      const parts = path.split("/");
+
+      for (let i = 1; i < parts.length; i++) {
+        directories.add(parts.slice(0, i).join("/") + "/");
+      }
+
+      filePaths.push(path);
+    }
+
+    document.getElementById("summary").textContent =
+      "Arquivo: " + selectedFile.name +
+      " | Tamanho: " + formatSize(selectedFile.size) +
+      " | Pastas encontradas: " + directories.size;
+
+    const grid = document.getElementById("resultGrid");
+    grid.innerHTML = "";
+
+    addResult("Total de arquivos", counts.total);
+    addResult("Arquivos XML", counts.xml);
+    addResult("Arquivos I3D", counts.i3d);
+    addResult("I3D.SHAPES", counts.shapes);
+    addResult("Texturas PNG", counts.png);
+    addResult("Texturas DDS", counts.dds);
+    addResult("Texturas AST", counts.ast);
+    addResult("Sons OGG", counts.ogg);
+    addResult("Sons WAV", counts.wav);
+    addResult("Outros arquivos", counts.outros);
+
+    const list = document.getElementById("fileList");
+    list.innerHTML = "";
+
+    const fragment = document.createDocumentFragment();
+
+    const allEntries = [
+      ...Array.from(directories).map(path => ({
+        path,
+        directory: true
+      })),
+      ...filePaths.map(path => ({
+        path,
+        directory: false
+      }))
+    ];
+
+    allEntries.sort((a, b) =>
+      a.path.localeCompare(b.path, undefined, {
+        numeric: true,
+        sensitivity: "base"
+      })
+    );
+
+    const maxEntries = 300;
+
+    allEntries.slice(0, maxEntries).forEach(entry => {
+      const div = document.createElement("div");
+      div.className = "file-entry";
+
+      div.textContent =
+        (entry.directory ? "📁 " : "📄 ") + entry.path;
+
+      fragment.appendChild(div);
+    });
+
+    list.appendChild(fragment);
+
+    if (allEntries.length > maxEntries) {
+      const extra = document.createElement("div");
+      extra.className = "file-entry";
+      extra.textContent =
+        "Exibição limitada aos primeiros " + maxEntries +
+        " itens. Total encontrado: " + allEntries.length;
+
+      list.appendChild(extra);
+    }
+
+    results.style.display = "block";
+
+    showStatus(
+      "Análise concluída! Nenhum arquivo foi modificado.",
+      "success"
+    );
+
+    results.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    showStatus(
+      "Não foi possível analisar esse ZIP. Verifique se o arquivo está válido e não está protegido por senha.",
+      "error"
+    );
+
+  } finally {
+
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = "ANALISAR MOD";
+
+  }
+}
+
+analyzeBtn.addEventListener("click", analyzeMod);
+</script>
+
+</body>
+</html>

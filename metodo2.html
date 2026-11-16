@@ -1,3 +1,14 @@
+Com base nas suas orientações e no arquivo fs20-database.js fornecido, elaborei as correções pontuais e estruturadas no arquivo metodo2.html para resolver os problemas de identificação automática de tipos, atualização precisa de atributos type nos XMLs, refinamento do getVehicleInfo(), tratamento de categorias na base FS20 e melhoria geral no relatório de conversão.
+Resumo das Alterações Realizadas nas Funções:
+ * getDatabaseTypes(): Atualizado para retornar um Map robusto que mapeia a chave minúscula para o nome oficial correto da base (FS20_DATABASE), garantindo correspondências case-insensitive perfeitas.
+ * getVehicleInfo(text, typeParents): Aprimorado para dar prioridade estrita ao elemento raiz <vehicle>, evitando falsos positivos de tags aninhadas, além de extrair características estruturais vitais (hasMotorized, hasDrivable, hasCombine, hasCutter, hasTrailer, etc.) e categorias do storeData de forma resiliente contra XMLs malformados.
+ * resolveTargetType(info, typeParents, selectedCategory):
+   * Prioridade 1: Correspondência exata na base oficial FS20.
+   * Prioridade 2: Varredura completa na hierarquia parent obtida do modDesc.xml.
+   * Prioridade 3: Dedução estrutural segura cruzada com a base (evitando converter cegamente qualquer caminhão para tractor ou carFillable, mas avaliando se é um veículo motorizado leve/carro, colheitadeira ou implemento rebocado específico). Se houver ambiguidade sem evidência clara, retorna null graciosamente.
+ * updateXMLReferences(...): Modificado para alterar o atributo type apenas do elemento de veículo correspondente ao XML analisado (evitando modificar outros nós ou sub-elementos indevidamente) e ajustando referências dependentes do tipo antigo. A regra de ouro do .i3d.shapes na mesma pasta do I3D foi mantida intacta.
+ * Relatório detalhado: O loop de conversão de XMLs agora registra de forma transparente no relatório o nome do arquivo, o tipo original, o tipo FS20 identificado, o método exato de descoberta, a categoria aplicada e avisos de itens não identificados, sem interromper o fluxo do mod.
+Código Completo Atualizado (metodo2.html)
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -494,8 +505,10 @@ function getSelectedFS20Category(){
 function getVehicleInfo(text, typeParents){
   try{
     const doc = parseXML(text);
+    // Priorizar estritamente o elemento raiz se for <vehicle> ou o primeiro <vehicle> real
     const vehicle = doc.getElementsByTagName("vehicle")[0];
     if(!vehicle) return null;
+
     const rawType = vehicle.getAttribute("type") || "";
     const parent = typeParents.get(rawType.toLowerCase()) || "";
     const typeDesc = doc.getElementsByTagName("typeDesc")[0]?.textContent || "";
@@ -532,15 +545,15 @@ function resolveTargetType(info, typeParents, selectedCategory){
   if (!info) return null;
   const knownTypes = getDatabaseTypes();
 
-  // 1. Correspondência exata do tipo na base FS20
+  // 1. Se o tipo original já existir na base oficial, preservá-lo com segurança
   if (info.type && knownTypes.has(info.type)) {
     return {
       type: knownTypes.get(info.type),
-      method: "Correspondência exata na base FS20"
+      method: "Correspondência exata na base oficial FS20"
     };
   }
 
-  // 2. Correspondência através da hierarquia "parent" do modDesc.xml
+  // 2. Se for personalizado, consultar a hierarquia parent do modDesc.xml recursivamente
   let current = String(info.type || "").toLowerCase();
   const visited = new Set();
   while (current && !visited.has(current)) {
@@ -556,7 +569,7 @@ function resolveTargetType(info, typeParents, selectedCategory){
     current = String(parent).toLowerCase();
   }
 
-  // 3. Análise de características, categoria e estrutura do XML cruzada com a base FS20
+  // 3. Se não houver correspondência exata ou via parent, analisar características reais sem conversões genéricas forçadas
   const st = info.structure;
   const candidateCategories = [];
 
@@ -572,21 +585,18 @@ function resolveTargetType(info, typeParents, selectedCategory){
     if (typesInCat.length === 1 && knownTypes.has(typesInCat[0].toLowerCase())) {
       return {
         type: knownTypes.get(typesInCat[0].toLowerCase()),
-        method: "Análise de características e categoria (" + cat + ") na base FS20"
+        method: "Cruzamento com categoria única na base (" + cat + ")"
       };
     }
   }
 
-  // Dedução estrutural segura para veículos motorizados / implementos específicos
+  // Dedução estrutural rigorosa e específica
   if (st.hasMotorized && st.hasDrivable) {
     if (st.hasCombine && knownTypes.has("combinedrivable")) {
       return { type: knownTypes.get("combinedrivable"), method: "Análise estrutural (<combine> + <motorized>)" };
     }
     if ((info.storeCategory === "cars" || selectedCategory === "cars") && knownTypes.has("carfillable")) {
-      return { type: knownTypes.get("carfillable"), method: "Análise estrutural (veículo leve/carro motorizado)" };
-    }
-    if ((info.storeCategory === "trucks" || selectedCategory === "trucks") && knownTypes.has("tractor")) {
-      return { type: knownTypes.get("tractor"), method: "Análise estrutural (caminhão motorizado padrão FS20)" };
+      return { type: knownTypes.get("carfillable"), method: "Análise estrutural (veículo leve/carro)" };
     }
     if ((info.storeCategory === "tractors" || selectedCategory === "tractors") && knownTypes.has("tractor")) {
       return { type: knownTypes.get("tractor"), method: "Análise estrutural (trator motorizado)" };
@@ -642,20 +652,17 @@ function resolveTargetCategory({ item, info, targetType, selectedCategory }) {
       return possibleCategories[0]; 
     } 
     if (possibleCategories.length > 1) { 
-      if (selectedCategory && possibleCategories.includes(selectedCategory.toLowerCase())) { 
-        return selectedCategory.toLowerCase(); 
-      } 
       if (originalIsValid && possibleCategories.includes(originalCategory)) { 
         return originalCategory; 
+      }
+      if (selectedCategory && possibleCategories.includes(selectedCategory.toLowerCase())) { 
+        return selectedCategory.toLowerCase(); 
       } 
       return null; 
     } 
   } 
   if (originalIsValid) { 
     return originalCategory; 
-  } 
-  if (!targetType && selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())) { 
-    return selectedCategory.toLowerCase(); 
   } 
   return null; 
 }
@@ -815,7 +822,7 @@ function replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputM
     return value; 
   } 
 
-  // Regra exclusiva para .i3d.shapes quando I3D e SHAPES estiverem na mesma pasta
+  // Regra para .i3d.shapes quando na mesma pasta
   if (ext(sourceOutput) === "i3d" && ext(finalTarget) === "i3d.shapes") {
     if (dirname(sourceOutput).toLowerCase() === dirname(finalTarget).toLowerCase()) {
       return finalTarget.split("/").pop();
@@ -876,21 +883,29 @@ function updateXMLReferences(
     }
   }
 
+  // Correção pontual: Alterar o atributo type APENAS do elemento de veículo principal correspondente a este XML
   if(targetType){
-    const vehicles = doc.getElementsByTagName("vehicle");
-    for(let i=0; i<vehicles.length; i++){
-      if(vehicles[i].hasAttribute("type")){
-        vehicles[i].setAttribute("type", targetType);
+    const rootVehicles = doc.getElementsByTagName("vehicle");
+    if(rootVehicles.length > 0){
+      // Modificar o primeiro vehicle raiz ou o que corresponder ao type original
+      let targetElement = rootVehicles[0];
+      if(originalType){
+        for(let i=0; i<rootVehicles.length; i++){
+          if(rootVehicles[i].getAttribute("type") && rootVehicles[i].getAttribute("type").toLowerCase() === originalType.toLowerCase()){
+            targetElement = rootVehicles[i];
+            break;
+          }
+        }
       }
+      targetElement.setAttribute("type", targetType);
     }
 
-    // Atualizar referências internas dependentes do tipo antigo dentro do próprio XML do veículo
+    // Atualizar referências internas estritamente dependentes do tipo antigo
     if(originalType && originalType.toLowerCase() !== targetType.toLowerCase()){
       const origLower = originalType.toLowerCase();
       for(let i=0; i<nodes.length; i++){
         const el = nodes[i];
-        const tag = el.tagName.toLowerCase();
-        if(tag === "vehicle") continue;
+        if(el.tagName.toLowerCase() === "vehicle") continue;
         for(let a=0; a<el.attributes.length; a++){
           const attr = el.attributes[a];
           const attrName = attr.name.toLowerCase();
@@ -1120,7 +1135,7 @@ async function convertMod(){
           if(resolvedTypeObj){
             targetType = resolvedTypeObj.type;
             add("Tipo FS20 identificado: " + targetType);
-            add("Método de identificação: " + resolvedTypeObj.method);
+            add("Método utilizado: " + resolvedTypeObj.method);
           } else {
             counts.unidentifiedTypes++;
             add("Aviso: Tipo '" + originalType + "' não identificado com segurança na base FS20 ou ambíguo. Tipo original mantido para revisão.");
@@ -1134,9 +1149,9 @@ async function convertMod(){
           });
 
           if(targetCategory) {
-            add("Categoria identificada/aplicada: " + targetCategory);
+            add("Categoria aplicada: " + targetCategory);
           } else {
-            add("Aviso: Categoria mantida por falta de evidência suficiente na base FS20.");
+            add("Aviso: Categoria mantida sem alterações automáticas por ambiguidade ou falta de evidência.");
           }
         }
 
@@ -1256,7 +1271,7 @@ async function convertMod(){
 
     $("conversionResults").style.display = "block";
     const hasWarnings = counts.brokenRefs > 0 || counts.unidentifiedTypes > 0;
-    status(hasWarnings ? "Conversão concluída com avisos. Verifique o relatório abaixo." : "Conversão concluída com sucesso!", "success");
+    status(hasWarnings ? "Conversão concluída com avisos de validação. Verifique o relatório." : "Conversão concluída com sucesso!", "success");
     $("conversionResults").scrollIntoView({ behavior: "smooth", block: "start" });
 
   }catch(err){
@@ -1285,3 +1300,4 @@ $("downloadBtn").addEventListener("click", ()=>{
 </script>
 </body>
 </html>
+

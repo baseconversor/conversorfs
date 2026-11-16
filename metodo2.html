@@ -160,9 +160,11 @@ function ext(path){
   return p<0?"":n.slice(p+1);
 }
 function slugify(s){
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .toLowerCase().replace(/[^a-z0-9]+/g,"_")
-    .replace(/^_+|_+$/g,"").replace(/_+/g,"_").slice(0,60);
+  return s.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g,"")
+    .slice(0,60);
 }
 function cleanPath(p){
   return String(p).replace(/\\/g,"/").replace(/^\/+/,"")
@@ -405,123 +407,349 @@ async function pixelsToPNG(image){
 }
 
 /* =========================
-   MOTOR DO MÉTODO 2
+   MOTOR DO MÉTODO 2 - V2
 ========================= */
 
+function normalizePath(p){
+  const parts=[];
+  for(const part of String(p).replace(/\\/g,"/").split("/")){
+    if(!part||part===".")continue;
+    if(part===".."){parts.pop();continue;}
+    parts.push(part);
+  }
+  return parts.join("/");
+}
+
 function findMainXML(xmlFiles){
-  const candidates=xmlFiles.filter(x=>/<vehicle(?:\s|>)/i.test(x.text)&&/<storeData(?:\s|>)/i.test(x.text));
-  if(candidates.length===0)throw Error("Não encontrei XML principal contendo <vehicle> e <storeData>.");
-  if(candidates.length>1)throw Error("Foram encontrados "+candidates.length+" XMLs de veículo. Não é seguro escolher automaticamente. Separe o veículo principal e tente novamente.");
+  const candidates=xmlFiles.filter(x=>
+    /<vehicle(?:\s|>)/i.test(x.text) &&
+    /<storeData(?:\s|>)/i.test(x.text)
+  );
+
+  if(!candidates.length)
+    throw Error("Não encontrei o XML principal com vehicle e storeData.");
+
+  if(candidates.length>1)
+    throw Error("Foram encontrados vários XMLs principais. Não é seguro escolher automaticamente.");
+
   return candidates[0];
 }
+
 function getReferencedFiles(text){
   const found=[];
   const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml))["']/gi;
   let m;while((m=re.exec(text)))found.push(m[1]);
   return found;
 }
+
 function isExternalPath(p){
-  return /^\$data\//i.test(p)||/^(?:https?:|data:|\/\/)/i.test(p)||/^[a-z]+:\/\//i.test(p);
+  return /^\$data\//i.test(p) ||
+    /^(?:https?:|data:|\/\/)/i.test(p) ||
+    /^[a-z]+:\/\//i.test(p);
 }
+
 function resolveSourcePath(ref,sourceFile,lookup){
-  let r=ref.replace(/\\/g,"/").replace(/^\.\/+/,"");
-  if(isExternalPath(r))return null;
-  const direct=cleanPath(r);
-  const relative=joinPath(dirname(sourceFile),r);
-  return lookup.get(direct.toLowerCase())||
-         lookup.get(relative.toLowerCase())||null;
+  let r=String(ref).replace(/\\/g,"/").trim();
+
+  if(!r || isExternalPath(r))return null;
+
+  // Caminho virtual utilizado pelo próprio mod.
+  if(/^\$data\/mods\//i.test(r)){
+    r=r.replace(/^\$data\/mods\/[^/]+\//i,"");
+  }
+
+  r=r.replace(/^\.\/+/,"");
+
+  const direct=normalizePath(r);
+  const relative=normalizePath(dirname(sourceFile)+"/"+r);
+
+  return lookup.get(direct.toLowerCase()) ||
+         lookup.get(relative.toLowerCase()) ||
+         null;
 }
+
 function makeOutputPath(original,mainXML,mainI3D,mainShapes,slug){
-  const x=ext(original);
   if(original===mainXML)return slug+".xml";
   if(mainI3D&&original===mainI3D)return slug+".i3d";
   if(mainShapes&&original===mainShapes)return slug+".i3d.shapes";
 
-  const base=original.split("/").pop();
-  const low=original.toLowerCase();
+  const parts=original.split("/");
+  const lower=parts.map(x=>x.toLowerCase());
+
+  // Junta TODO o conteúdo de sounds/sound em Sons.
+  // Mantém as subpastas internas e todos os tipos de arquivo.
+  const soundIndex=lower.findIndex(x=>x==="sounds"||x==="sound");
+
+  if(soundIndex>=0){
+    const rest=parts.slice(soundIndex+1);
+    return "Sons/"+rest.join("/");
+  }
+
+  const x=ext(original);
+  const base=parts[parts.length-1];
+
   if(IMAGE_EXT.has(x)){
     return "Textura/"+base;
   }
+
   if(AUDIO_EXT.has(x)){
     return "Sons/"+base;
   }
-  if(/(^|\/)(rodas?|wheels?)(\/|$)/i.test(low)){
-    return "Rodas/"+base;
-  }
+
   return original;
 }
-function replacePathInText(value,sourceOriginal,sourceOutput,lookup,outputMap,slug,report){
-  if(!value||isExternalPath(value))return value;
-  const clean=value.replace(/\\/g,"/").replace(/^\.\/+/,"");
-  let target=resolveSourcePath(clean,sourceOriginal,lookup);
 
-  // Caminhos virtuais do próprio mod, como $data/mods/nome/arquivo.
-  if(!target&&/^\$data\/mods\//i.test(clean)){
-    const suffix=clean.replace(/^\$data\/mods\/[^/]+\//i,"");
-    target=lookup.get(cleanPath(suffix).toLowerCase())||null;
-  }
-  if(!target)return value;
-
-  const newTarget=outputMap.get(target);
-  if(!newTarget)return value;
-
-  if(/^\$data\/mods\//i.test(clean)){
-    return "$data/mods/"+slug+"/"+newTarget;
-  }
-  return relativePath(sourceOutput,newTarget);
-}
-function parseXML(text){
-  const doc=new DOMParser().parseFromString(text,"application/xml");
-  if(doc.getElementsByTagName("parsererror").length)throw Error("Um dos XMLs/I3Ds possui XML inválido.");
-  return doc;
-}
-function serializeXML(doc){
-  return new XMLSerializer().serializeToString(doc);
-}
-function updateXMLReferences(text,sourceOriginal,sourceOutput,lookup,outputMap,slug,report){
-  const doc=parseXML(text);
-  const nodes=doc.getElementsByTagName("*");
-  for(let i=0;i<nodes.length;i++){
-    const el=nodes[i];
-    for(let a=el.attributes.length-1;a>=0;a--){
-      const attr=el.attributes[a];
-      const old=attr.value;
-      const changed=replacePathInText(old,sourceOriginal,sourceOutput,lookup,outputMap,slug,report);
-      if(changed!==old)el.setAttribute(attr.name,changed);
-    }
-  }
-  return serializeXML(doc);
-}
 function uniquePaths(entries,mainXML,mainI3D,mainShapes,slug){
-  const result=new Map(),used=new Set();
+  const result=new Map();
+  const used=new Set();
+
   for(const e of entries){
-    let out=makeOutputPath(e.path,mainXML,mainI3D,mainShapes,slug);
-    const key=out.toLowerCase();
+    let out=makeOutputPath(
+      e.path,mainXML,mainI3D,mainShapes,slug
+    );
+
+    let key=out.toLowerCase();
+
     if(used.has(key)){
-      const folder=dirname(out),name=out.split("/").pop();
+      const folder=dirname(out);
+      const name=out.split("/").pop();
       const dot=name.lastIndexOf(".");
       const stem=dot>0?name.slice(0,dot):name;
       const suffix=dot>0?name.slice(dot):"";
-      let n=2,candidate;
+
+      let n=2;
+      let candidate;
+
       do{
-        candidate=joinPath(folder,stem+"_"+n+suffix);n++;
+        candidate=joinPath(folder,stem+"_"+n+suffix);
+        n++;
       }while(used.has(candidate.toLowerCase()));
+
       reportDuplicate(out,candidate);
       out=candidate;
+      key=out.toLowerCase();
     }
-    used.add(out.toLowerCase());result.set(e.path,out);
+
+    used.add(key);
+    result.set(e.path,out);
   }
+
   return result;
 }
+
 let duplicateMessages=[];
-function reportDuplicate(a,b){duplicateMessages.push("Nome duplicado: "+a+" foi salvo como "+b);}
+
+function reportDuplicate(a,b){
+  duplicateMessages.push(
+    "Nome duplicado: "+a+" foi salvo como "+b
+  );
+}
+
+function relativePath(fromFile,toFile){
+  const a=dirname(fromFile).split("/").filter(Boolean);
+  const b=normalizePath(toFile).split("/").filter(Boolean);
+
+  while(
+    a.length &&
+    b.length &&
+    a[0].toLowerCase()===b[0].toLowerCase()
+  ){
+    a.shift();
+    b.shift();
+  }
+
+  return [...a.map(()=>".."),...b].join("/") || ".";
+}
+
+function replacePathInText(value,sourceOriginal,sourceOutput,lookup,outputMap,slug){
+  if(!value)return value;
+
+  const original=String(value);
+  let result=original;
+
+  // Primeiro tenta resolver quando o valor inteiro é um caminho.
+  const direct=resolveSourcePath(result,sourceOriginal,lookup);
+
+  if(direct && outputMap.has(direct)){
+    const newTarget=outputMap.get(direct);
+
+    if(/^\$data\/mods\//i.test(result)){
+      return "$data/mods/"+slug+"/"+newTarget;
+    }
+
+    return relativePath(sourceOutput,newTarget);
+  }
+
+  // Atualiza referências que aparecem dentro de textos maiores.
+  // São utilizadas somente referências que correspondem a arquivos existentes.
+  const replacements=[];
+
+  for(const [oldPath,newPath] of outputMap.entries()){
+    if(oldPath===newPath)continue;
+
+    const oldBase=oldPath.split("/").pop();
+    const oldRelative=relativePath(sourceOriginal,oldPath);
+
+    replacements.push({
+      old:oldPath,
+      new:newPath,
+      virtual:false
+    });
+
+    replacements.push({
+      old:oldRelative,
+      new:newPath,
+      virtual:false
+    });
+
+    // O nome isolado só é seguro quando não existe outro arquivo
+    // com o mesmo nome dentro do ZIP.
+    const sameNames=[...lookup.values()].filter(
+      p=>p.split("/").pop().toLowerCase()===oldBase.toLowerCase()
+    );
+
+    if(sameNames.length===1){
+      replacements.push({
+        old:oldBase,
+        new:newPath,
+        virtual:false
+      });
+    }
+  }
+
+  // Substitui caminhos maiores primeiro para evitar substituições parciais.
+  replacements.sort((a,b)=>b.old.length-a.old.length);
+
+  for(const item of replacements){
+    if(!item.old || item.old===".")continue;
+
+    const escaped=item.old.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+    const re=new RegExp(
+      "(^|[\\s\"'=])"+escaped+"(?=$|[\\s\"'<>])",
+      "gi"
+    );
+
+    result=result.replace(re,(match,prefix)=>{
+      return prefix+relativePath(sourceOutput,item.new);
+    });
+  }
+
+  // Corrige caminhos virtuais do mod, preservando os recursos externos.
+  result=result.replace(
+    /\$data\/mods\/[^/"'\s]+\/([^"'\s<>]+)/gi,
+    (match,rest)=>{
+      const target=resolveSourcePath(
+        rest,
+        sourceOriginal,
+        lookup
+      );
+
+      if(!target || !outputMap.has(target))return match;
+
+      return "$data/mods/"+slug+"/"+outputMap.get(target);
+    }
+  );
+
+  return result;
+}
+
+function parseXML(text){
+  const doc=new DOMParser().parseFromString(
+    text,
+    "application/xml"
+  );
+
+  if(doc.getElementsByTagName("parsererror").length){
+    throw Error("XML inválido ou não foi possível interpretar o arquivo.");
+  }
+
+  return doc;
+}
+
+function serializeXML(doc){
+  return new XMLSerializer().serializeToString(doc);
+}
+
+function updateXMLReferences(text,sourceOriginal,sourceOutput,lookup,outputMap,slug){
+  const doc=parseXML(text);
+
+  // Atualiza atributos.
+  const nodes=doc.getElementsByTagName("*");
+
+  for(let i=0;i<nodes.length;i++){
+    const el=nodes[i];
+
+    for(let a=el.attributes.length-1;a>=0;a--){
+      const attr=el.attributes[a];
+      const old=attr.value;
+
+      const changed=replacePathInText(
+        old,
+        sourceOriginal,
+        sourceOutput,
+        lookup,
+        outputMap,
+        slug
+      );
+
+      if(changed!==old){
+        el.setAttribute(attr.name,changed);
+      }
+    }
+  }
+
+  // Atualiza também referências que estejam em nós de texto.
+  const walker=doc.createTreeWalker(
+    doc,
+    NodeFilter.SHOW_TEXT
+  );
+
+  const textNodes=[];
+  let node;
+
+  while(node=walker.nextNode()){
+    textNodes.push(node);
+  }
+
+  for(const textNode of textNodes){
+    const old=textNode.nodeValue;
+
+    const changed=replacePathInText(
+      old,
+      sourceOriginal,
+      sourceOutput,
+      lookup,
+      outputMap,
+      slug
+    );
+
+    if(changed!==old){
+      textNode.nodeValue=changed;
+    }
+  }
+
+  return serializeXML(doc);
+}
 
 async function convertMod(){
-  if(!selectedFile||!analyzed){status("Selecione e analise um ZIP antes de converter.","error");return;}
+  if(!selectedFile||!analyzed){
+    status("Selecione e analise um ZIP antes de converter.","error");
+    return;
+  }
+
   const name=$("modName").value.trim();
   const slug=slugify(name);
-  if(!slug){status("Digite um nome válido para o mod.","error");return;}
-  if(typeof JSZip==="undefined"){status("JSZip não carregou.","error");return;}
+
+  if(!slug){
+    status("Digite um nome válido para o mod.","error");
+    return;
+  }
+
+  if(typeof JSZip==="undefined"){
+    status("JSZip não carregou.","error");
+    return;
+  }
 
   $("convertBtn").disabled=true;
   $("analyzeBtn").disabled=true;
@@ -530,24 +758,53 @@ async function convertMod(){
   $("progress").style.display="block";
   $("reportList").innerHTML="";
   $("conversionGrid").innerHTML="";
+
   duplicateMessages=[];
 
   const report=[];
-  const counts={moved:0,ddsOK:0,ddsFail:0,refs:0,audio:0,unresolved:0};
-  const add=(m)=>{report.push(m);addReport(m);};
+  const counts={
+    moved:0,
+    ddsOK:0,
+    ddsFail:0,
+    refs:0,
+    audio:0,
+    xmlUpdated:0,
+    soundsMoved:0
+  };
+
+  const add=m=>{
+    report.push(m);
+    addReport(m);
+  };
 
   try{
     setProgress(3);
-    add("Abrindo arquivo ZIP...");
+    add("Abrindo ZIP original...");
+
     const entries=await loadSourceZip();
+
     const lookup=new Map();
-    for(const e of entries)lookup.set(e.path.toLowerCase(),e.path);
+
+    for(const e of entries){
+      const key=e.path.toLowerCase();
+
+      if(lookup.has(key)){
+        throw Error("Existem caminhos duplicados no ZIP: "+e.path);
+      }
+
+      lookup.set(key,e.path);
+    }
 
     setProgress(8);
+
+    // Lê todos os XMLs e I3Ds.
     const xmlFiles=[];
+
     for(let i=0;i<entries.length;i++){
       const e=entries[i];
-      if(ext(e.path)==="xml"||ext(e.path)==="i3d"){
+      const x=ext(e.path);
+
+      if(x==="xml"||x==="i3d"){
         try{
           const text=await e.file.async("text");
           xmlFiles.push({path:e.path,text});
@@ -555,159 +812,328 @@ async function convertMod(){
           add("Não foi possível ler como texto: "+e.path);
         }
       }
-      if(i%20===0)setProgress(8+Math.round(i/entries.length*10));
+
+      if(i%20===0){
+        setProgress(8+Math.round(i/entries.length*10));
+      }
     }
 
-    const main=findMainXML(xmlFiles.filter(x=>ext(x.path)==="xml"));
-    add("XML principal identificado: "+main.path);
+    const main=findMainXML(
+      xmlFiles.filter(x=>ext(x.path)==="xml")
+    );
 
+    add("XML principal: "+main.path);
+
+    // Identifica I3D principal.
     const mainRefs=getReferencedFiles(main.text);
     let mainI3D=null;
+
     for(const ref of mainRefs){
       if(ext(ref)==="i3d"){
-        mainI3D=resolveSourcePath(ref,main.path,lookup);
+        mainI3D=resolveSourcePath(
+          ref,
+          main.path,
+          lookup
+        );
+
         if(mainI3D)break;
       }
     }
+
     if(!mainI3D){
-      const same=entries.filter(e=>ext(e.path)==="i3d"&&
+      const same=entries.filter(e=>
+        ext(e.path)==="i3d" &&
         e.path.split("/").pop().replace(/\.i3d$/i,"").toLowerCase()===
-        main.path.split("/").pop().replace(/\.xml$/i,"").toLowerCase());
+        main.path.split("/").pop().replace(/\.xml$/i,"").toLowerCase()
+      );
+
       if(same.length===1)mainI3D=same[0].path;
     }
+
     if(!mainI3D){
       const candidates=entries.filter(e=>ext(e.path)==="i3d");
-      if(candidates.length===1)mainI3D=candidates[0].path;
+
+      if(candidates.length===1){
+        mainI3D=candidates[0].path;
+      }
     }
-    if(!mainI3D)throw Error("Não foi possível identificar com segurança o I3D principal.");
 
-    add("I3D principal identificado: "+mainI3D);
+    if(!mainI3D){
+      throw Error("Não foi possível identificar o I3D principal.");
+    }
 
-    const shapesCandidates=entries.filter(e=>ext(e.path)==="i3d.shapes");
+    add("I3D principal: "+mainI3D);
+
+    // Identifica SHAPES principal.
+    const shapesCandidates=entries.filter(
+      e=>ext(e.path)==="i3d.shapes"
+    );
+
     let mainShapes=shapesCandidates.find(e=>
-      e.path.toLowerCase()=== (mainI3D+".shapes").toLowerCase())?.path||null;
+      e.path.toLowerCase()===(mainI3D+".shapes").toLowerCase()
+    )?.path||null;
+
     if(!mainShapes){
-      const stem=mainI3D.split("/").pop().replace(/\.i3d$/i,"").toLowerCase();
+      const stem=mainI3D.split("/").pop()
+        .replace(/\.i3d$/i,"").toLowerCase();
+
       const matches=shapesCandidates.filter(e=>
-        e.path.split("/").pop().toLowerCase().startsWith(stem));
+        e.path.split("/").pop().toLowerCase().startsWith(stem)
+      );
+
       if(matches.length===1)mainShapes=matches[0].path;
     }
-    add(mainShapes?"SHAPES encontrado: "+mainShapes:"Aviso: SHAPES principal não encontrado.");
+
+    if(mainShapes){
+      add("SHAPES principal: "+mainShapes);
+    }else{
+      add("Aviso: SHAPES principal não encontrado.");
+    }
 
     setProgress(22);
-    const outputMap=uniquePaths(entries,main.path,mainI3D,mainShapes,slug);
+
+    const outputMap=uniquePaths(
+      entries,
+      main.path,
+      mainI3D,
+      mainShapes,
+      slug
+    );
+
     for(const [oldPath,newPath] of outputMap){
       if(oldPath!==newPath)counts.moved++;
-      if(AUDIO_EXT.has(ext(oldPath)))counts.audio++;
+
+      if(AUDIO_EXT.has(ext(oldPath))){
+        counts.audio++;
+      }
+
+      if(/(^|\/)sounds?(\/|$)/i.test(oldPath)){
+        counts.soundsMoved++;
+      }
     }
+
     duplicateMessages.forEach(add);
 
-    // Conversão DDS: só substitui quando a decodificação e PNG forem concluídas.
+    add("Nome padronizado do mod: "+slug);
+    add("Arquivos encontrados dentro de sounds: "+counts.soundsMoved);
+
+    // Conversão DDS.
+    // Se falhar, o DDS original será preservado.
     const convertedBytes=new Map();
+
     for(let i=0;i<entries.length;i++){
       const e=entries[i];
+
       if(ext(e.path)==="dds"){
         try{
           const bytes=await e.file.async("uint8array");
           const decoded=decodeDDS(bytes);
           const pngBytes=await pixelsToPNG(decoded);
+
           const oldOut=outputMap.get(e.path);
           const pngPath=oldOut.replace(/\.dds$/i,".png");
+
           outputMap.set(e.path,pngPath);
           convertedBytes.set(e.path,pngBytes);
+
           counts.ddsOK++;
-          add("DDS convertido para PNG: "+e.path);
+          add("DDS convertido: "+e.path);
         }catch(err){
           counts.ddsFail++;
-          add("DDS preservado (não convertido): "+e.path+" — "+err.message);
+          add("DDS preservado: "+e.path+" — "+err.message);
         }
       }
-      if(i%10===0)setProgress(22+Math.round(i/entries.length*20));
+
+      if(i%10===0){
+        setProgress(22+Math.round(i/entries.length*20));
+      }
     }
 
-    // Corrige caminhos de XML e I3D usando os novos locais.
+    // Atualiza todos os XMLs e I3Ds.
     const transformed=new Map();
+
     for(let i=0;i<xmlFiles.length;i++){
       const item=xmlFiles[i];
       const newPath=outputMap.get(item.path);
+
       try{
         const before=item.text;
-        const after=updateXMLReferences(before,item.path,newPath,lookup,outputMap,slug,report);
+
+        const after=updateXMLReferences(
+          before,
+          item.path,
+          newPath,
+          lookup,
+          outputMap,
+          slug
+        );
+
         transformed.set(item.path,after);
-        if(after!==before)counts.refs++;
+
+        if(after!==before){
+          counts.refs++;
+          counts.xmlUpdated++;
+          add("Referências atualizadas: "+item.path);
+        }
       }catch(err){
-        throw Error("Erro ao atualizar "+item.path+": "+err.message);
+        throw Error(
+          "Falha ao atualizar "+item.path+": "+err.message
+        );
       }
-      setProgress(42+Math.round((i+1)/xmlFiles.length*20));
+
+      setProgress(
+        42+Math.round((i+1)/xmlFiles.length*20)
+      );
     }
 
-    // Atualiza referência ao I3D no XML principal, inclusive se estava em caminho $data/mods.
-    // A rotina geral já atualiza referências encontradas em atributos XML.
-
-    setProgress(65);
+    // Gera o ZIP final.
     const outZip=new JSZip();
+
     for(let i=0;i<entries.length;i++){
       const e=entries[i];
-      const old=e.path,newPath=outputMap.get(old);
+
+      const old=e.path;
+      const newPath=outputMap.get(old);
       const x=ext(old);
+
       if(x==="dds"&&convertedBytes.has(old)){
-        // O DDS convertido é substituído pela imagem PNG.
-        outZip.file(slug+"/"+newPath,convertedBytes.get(old));
+        outZip.file(
+          slug+"/"+newPath,
+          convertedBytes.get(old)
+        );
         continue;
       }
+
       let data;
+
       if(transformed.has(old)){
         data=transformed.get(old);
       }else{
         data=await e.file.async("uint8array");
       }
-      outZip.file(slug+"/"+newPath,data);
-      if(i%15===0)setProgress(65+Math.round(i/entries.length*20));
+
+      outZip.file(
+        slug+"/"+newPath,
+        data
+      );
+
+      if(i%15===0){
+        setProgress(
+          65+Math.round(i/entries.length*20)
+        );
+      }
     }
 
     setProgress(88);
-    add("Estrutura de saída criada: "+slug+"/");
-    add("Arquivos organizados: "+counts.moved);
-    add("Referências XML/I3D alteradas: "+counts.refs);
-    add("Recursos de áudio encontrados: "+counts.audio);
 
-    // Gera o ZIP final.
+    add("Pasta principal criada: "+slug+"/");
+    add("Arquivos reorganizados: "+counts.moved);
+    add("Arquivos encontrados em sounds: "+counts.soundsMoved);
+    add("Arquivos XML/I3D atualizados: "+counts.xmlUpdated);
+    add("Arquivos com referências alteradas: "+counts.refs);
+    add("Arquivos de áudio encontrados: "+counts.audio);
+
     outputBlob=await outZip.generateAsync({
       type:"blob",
       compression:"DEFLATE",
       compressionOptions:{level:5}
     },meta=>{
-      setProgress(88+Math.round(meta.percent*.12));
+      setProgress(
+        88+Math.round(meta.percent*.12)
+      );
     });
+
     outputName="FS20_"+slug+"_METODO2.zip";
 
-    add("ZIP final gerado. Tamanho: "+formatSize(outputBlob.size));
-    if(counts.ddsFail)add("ATENÇÃO: "+counts.ddsFail+" DDS não suportados foram preservados.");
-    add("Verifique o mod no jogo antes de considerar a conversão concluída.");
+    add("ZIP final gerado: "+formatSize(outputBlob.size));
+
+    if(counts.ddsFail){
+      add(
+        "ATENÇÃO: "+counts.ddsFail+
+        " arquivos DDS não suportados foram preservados."
+      );
+    }
+
+    add("A conversão deve ser testada no jogo.");
 
     $("conversionSummary").textContent=
-      "Mod: "+name+" | Pasta: "+slug+" | ZIP: "+outputName;
-    addGrid($("conversionGrid"),"Arquivos reorganizados",counts.moved);
-    addGrid($("conversionGrid"),"DDS convertidos",counts.ddsOK);
-    addGrid($("conversionGrid"),"DDS preservados",counts.ddsFail);
-    addGrid($("conversionGrid"),"Referências alteradas",counts.refs);
-    addGrid($("conversionGrid"),"Sons encontrados",counts.audio);
-    addGrid($("conversionGrid"),"Tamanho do ZIP",formatSize(outputBlob.size));
+      "Nome informado: "+name+
+      " | Nome padronizado: "+slug+
+      " | ZIP: "+outputName;
+
+    addGrid(
+      $("conversionGrid"),
+      "Arquivos reorganizados",
+      counts.moved
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "Arquivos da pasta sounds",
+      counts.soundsMoved
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "DDS convertidos",
+      counts.ddsOK
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "DDS preservados",
+      counts.ddsFail
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "XMLs/I3Ds atualizados",
+      counts.xmlUpdated
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "Referências alteradas",
+      counts.refs
+    );
+
+    addGrid(
+      $("conversionGrid"),
+      "Tamanho do ZIP",
+      formatSize(outputBlob.size)
+    );
 
     $("conversionResults").style.display="block";
-    status("Processamento concluído. Confira o relatório e baixe o ZIP.","success");
-    $("conversionResults").scrollIntoView({behavior:"smooth",block:"start"});
+
+    status(
+      "V2 concluída. Confira o relatório antes de baixar.",
+      "success"
+    );
+
+    $("conversionResults").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
 
   }catch(err){
     console.error(err);
+
     outputBlob=null;
-    status("Não foi possível concluir a conversão: "+err.message,"error");
+
+    status(
+      "Não foi possível concluir a conversão: "+err.message,
+      "error"
+    );
+
     add("ERRO: "+err.message);
     $("conversionResults").style.display="block";
+
   }finally{
     $("convertBtn").disabled=false;
     $("analyzeBtn").disabled=false;
-    $("convertBtn").textContent="CONVERTER PARA FS20 — MÉTODO 2";
+
+    $("convertBtn").textContent=
+      "CONVERTER PARA FS20 — MÉTODO 2";
   }
 }
 

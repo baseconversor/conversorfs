@@ -1,14 +1,3 @@
-Com base nas suas orientações e no arquivo fs20-database.js fornecido, elaborei as correções pontuais e estruturadas no arquivo metodo2.html para resolver os problemas de identificação automática de tipos, atualização precisa de atributos type nos XMLs, refinamento do getVehicleInfo(), tratamento de categorias na base FS20 e melhoria geral no relatório de conversão.
-Resumo das Alterações Realizadas nas Funções:
- * getDatabaseTypes(): Atualizado para retornar um Map robusto que mapeia a chave minúscula para o nome oficial correto da base (FS20_DATABASE), garantindo correspondências case-insensitive perfeitas.
- * getVehicleInfo(text, typeParents): Aprimorado para dar prioridade estrita ao elemento raiz <vehicle>, evitando falsos positivos de tags aninhadas, além de extrair características estruturais vitais (hasMotorized, hasDrivable, hasCombine, hasCutter, hasTrailer, etc.) e categorias do storeData de forma resiliente contra XMLs malformados.
- * resolveTargetType(info, typeParents, selectedCategory):
-   * Prioridade 1: Correspondência exata na base oficial FS20.
-   * Prioridade 2: Varredura completa na hierarquia parent obtida do modDesc.xml.
-   * Prioridade 3: Dedução estrutural segura cruzada com a base (evitando converter cegamente qualquer caminhão para tractor ou carFillable, mas avaliando se é um veículo motorizado leve/carro, colheitadeira ou implemento rebocado específico). Se houver ambiguidade sem evidência clara, retorna null graciosamente.
- * updateXMLReferences(...): Modificado para alterar o atributo type apenas do elemento de veículo correspondente ao XML analisado (evitando modificar outros nós ou sub-elementos indevidamente) e ajustando referências dependentes do tipo antigo. A regra de ouro do .i3d.shapes na mesma pasta do I3D foi mantida intacta.
- * Relatório detalhado: O loop de conversão de XMLs agora registra de forma transparente no relatório o nome do arquivo, o tipo original, o tipo FS20 identificado, o método exato de descoberta, a categoria aplicada e avisos de itens não identificados, sem interromper o fluxo do mod.
-Código Completo Atualizado (metodo2.html)
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1300,4 +1289,3 @@ $("downloadBtn").addEventListener("click", ()=>{
 </script>
 </body>
 </html>
-

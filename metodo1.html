@@ -7,15 +7,15 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 :root {
-  --bg: #080d18;
-  --card: #111b2e;
-  --card2: #16243b;
-  --fg: #f4f7ff;
-  --mut: #9aabc5;
-  --ac: #1677ff;
-  --ac2: #0755c9;
-  --bd: #263957;
-  --warn: #ffbd59;
+  --bg: #0c0c0d;
+  --card: #161618;
+  --card2: #1f1f22;
+  --fg: #ffffff;
+  --mut: #b3b3b8;
+  --ac: #ff6a00;
+  --ac2: #e55300;
+  --bd: #2e2e33;
+  --warn: #ffb020;
 }
 
 * {
@@ -37,11 +37,9 @@ body {
 header {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-  margin-bottom: 30px;
+  justify-content: flex-end;
+  min-height: 40px;
+  margin-bottom: 20px;
 }
 
 .gear-btn {
@@ -59,7 +57,7 @@ header {
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 4px 12px #00000030;
+  box-shadow: 0 4px 12px #00000050;
   transition: color .2s, border-color .2s, transform .2s;
 }
 
@@ -70,7 +68,7 @@ header {
 
 .gear-btn.active svg {
   transform: rotate(60deg);
-  color: #3290ff;
+  color: #ff6a00;
 }
 
 .gear-btn svg {
@@ -82,12 +80,12 @@ header {
   top: 48px;
   right: 0;
   width: 245px;
-  background: linear-gradient(145deg, var(--card2), #0d1627);
+  background: linear-gradient(145deg, var(--card2), #121214);
   border: 1px solid var(--bd);
   border-radius: 14px;
   padding: 14px;
   text-align: left;
-  box-shadow: 0 12px 30px #00000070;
+  box-shadow: 0 12px 30px #00000090;
   z-index: 20;
   display: none;
   animation: popIn .18s ease-out;
@@ -108,118 +106,13 @@ header {
   }
 }
 
-.logo {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, #1684ff, #0646ae);
-  color: white;
-  font-size: 20px;
-  font-weight: 900;
-  box-shadow: 0 5px 20px #0066ff40;
-}
-
-.brand {
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 1.5px;
-  margin-bottom: 2px;
-  background: linear-gradient(90deg, #ffffff 0%, #7ec0ff 40%, #ffffff 80%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shineBrand 3.5s linear infinite;
-}
-
-.brand span {
-  background: linear-gradient(90deg, #3290ff 0%, #8ac6ff 40%, #1677ff 80%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shineBrand 3.5s linear infinite;
-}
-
-@keyframes shineBrand {
-  0% {
-    background-position: 0% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
-
-.subtitle {
-  color: var(--mut);
-  font-size: 12px;
-}
-
-.hero {
-  margin-bottom: 25px;
-  text-align: center;
-}
-
-.hero h1 {
-  font-size: 27px;
-  line-height: 1.2;
-  margin: 0 0 10px;
-  letter-spacing: -.7px;
-}
-
-.hero h1 span {
-  color: #328dff;
-}
-
-.hero p {
-  color: var(--mut);
-  font-size: 14px;
-  margin: 0;
-}
-
-.method2-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 18px;
-  margin: 20px 0;
-  border: 1px solid #287bff;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #123c80, #071a38);
-  color: #ffffff;
-  text-decoration: none;
-  text-align: center;
-  font-weight: 800;
-  font-size: 15px;
-  cursor: pointer;
-  transition: filter .2s, transform .15s, box-shadow .2s;
-}
-
-.method2-btn:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 6px 20px #123c8050;
-}
-
-.method2-btn:active {
-  transform: scale(.98);
-}
-
-.method2-btn small {
-  color: #b8d5ff;
-  font-size: 12px;
-  font-weight: 500;
-}
-
 .card {
-  background: linear-gradient(145deg, var(--card), #0e1728);
+  background: linear-gradient(145deg, var(--card), #111113);
   border: 1px solid var(--bd);
   border-radius: 16px;
   padding: 17px;
   margin-top: 13px;
-  box-shadow: 0 8px 25px #00000020;
+  box-shadow: 0 8px 25px #00000045;
 }
 
 label.pick {
@@ -229,24 +122,24 @@ label.pick {
   gap: 12px;
   padding: 16px 20px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #238cff, #0756c5);
-  border: 1px solid #4ca3ff45;
+  background: linear-gradient(135deg, #ff7a1a, #d94e00);
+  border: 1px solid #ff9e5455;
   color: white;
   cursor: pointer;
-  box-shadow: 0 6px 20px #0875ff40;
+  box-shadow: 0 6px 20px #ff6a0045;
   transition: transform .15s, box-shadow .2s, filter .2s;
 }
 
 label.pick:hover {
   filter: brightness(1.08);
-  box-shadow: 0 8px 25px #0875ff60;
+  box-shadow: 0 8px 25px #ff6a0065;
 }
 
 .pick-icon {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #ffffff22;
+  background: #00000028;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -261,13 +154,14 @@ label.pick:hover {
   display: block;
   font-size: 15px;
   font-weight: 800;
+  color: #ffffff;
 }
 
 .pick-text small {
   display: block;
   font-size: 12px;
-  color: #dceaff;
-  font-weight: 400;
+  color: #fff0e6;
+  font-weight: 500;
 }
 
 input[type=file] {
@@ -275,7 +169,7 @@ input[type=file] {
 }
 
 select {
-  background: #0a1425;
+  background: #101012;
   color: white;
   border: 1px solid var(--bd);
   padding: 9px 12px;
@@ -285,7 +179,7 @@ select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aabc5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 14px;
@@ -301,7 +195,7 @@ select:hover {
 select:focus {
   outline: none;
   border-color: var(--ac);
-  box-shadow: 0 0 0 2px #1677ff35;
+  box-shadow: 0 0 0 2px #ff6a0040;
 }
 
 .card h2 {
@@ -312,7 +206,7 @@ select:focus {
 
 .bar {
   height: 7px;
-  background: #263957;
+  background: #2b2b30;
   border-radius: 10px;
   margin-top: 12px;
   overflow: hidden;
@@ -322,7 +216,7 @@ select:focus {
   display: block;
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, #0875ff, #51b5ff);
+  background: linear-gradient(90deg, #ff6a00, #ffa64d);
   border-radius: 10px;
   transition: width .2s;
 }
@@ -351,9 +245,10 @@ button {
   padding: 14px;
   font: inherit;
   font-weight: 800;
-  background: linear-gradient(135deg, #238cff, #0756c5);
+  background: linear-gradient(135deg, #ff7a1a, #d94e00);
   color: white;
   cursor: pointer;
+  box-shadow: 0 4px 15px #ff6a0035;
 }
 
 button:active,
@@ -367,9 +262,9 @@ label.pick:active {
   padding: 5px 10px;
   margin: 7px 0;
   border-radius: 8px;
-  background: #123765;
-  border: 1px solid #2468b5;
-  color: #83bdff;
+  background: #2b1808;
+  border: 1px solid #ff6a0070;
+  color: #ff9447;
   font-size: 11px;
   font-weight: 800;
 }
@@ -379,12 +274,12 @@ label.pick:active {
   border: 1px solid var(--bd);
   border-radius: 11px;
   overflow: hidden;
-  background: #0b1424;
+  background: #101012;
 }
 
 .analysis summary {
   padding: 12px;
-  color: #83bdff;
+  color: #ff9447;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -432,15 +327,172 @@ label.pick:active {
 }
 
 .analysis-content .success {
-  color: #65d99b;
+  color: #ffffff;
 }
 
 .analysis-content .file-list {
   max-height: 220px;
   overflow-y: auto;
-  background: #080f1c;
+  background: #09090a;
   padding: 8px 8px 8px 23px;
   border-radius: 7px;
+}
+
+/* CARD PROFISSIONAL DE CONVERSÃO ZIP */
+.pro-card {
+  background: linear-gradient(155deg, #19191c, #101012);
+  border: 1px solid #38383f;
+  border-top: 3px solid #ff6a00;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 12px 32px #00000060;
+}
+
+.pro-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pro-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pro-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff7a1a, #cc4900);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px #ff6a0045;
+  flex-shrink: 0;
+}
+
+.pro-title-group h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  letter-spacing: 0.3px;
+}
+
+.pro-title-group p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.pro-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #2b1808;
+  border: 1px solid #ff6a0080;
+  color: #ff8c38;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* CARD DE ANÁLISE DE MOD */
+.inspect-card {
+  margin-top: 22px;
+  background: linear-gradient(145deg, #17171a, #0f0f11);
+  border: 1px solid #323238;
+  border-top: 3px solid #ffffff;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 8px 25px #00000045;
+}
+
+.inspect-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.inspect-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #242429;
+  border: 1px solid #ff6a0070;
+  color: #ff7a1a;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.inspect-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  letter-spacing: 0.3px;
+}
+
+.inspect-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+label.pick-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #202024;
+  border: 1px dashed #ff6a0085;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .15s;
+}
+
+label.pick-inspect:hover {
+  background: #29292e;
+  border-color: #ff6a00;
+  color: #ff9447;
+}
+
+label.pick-inspect:active {
+  transform: scale(.98);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.status-ok {
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  color: #0c0c0d;
+}
+
+.status-warn {
+  background: #2e1905;
+  border: 1px solid #ff6a00;
+  color: #ff9447;
 }
 </style>
 </head>
@@ -450,12 +502,12 @@ label.pick:active {
   <button id="gearBtn" class="gear-btn" type="button" aria-label="Configurações" title="Configurações">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"/>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
     </svg>
   </button>
 
   <div id="settingsPanel" class="settings-popover">
-    <div style="font-size: 12px; font-weight: 800; color: #8ca9d1; letter-spacing: .8px; margin-bottom: 10px;">
+    <div style="font-size: 12px; font-weight: 800; color: #ff8c38; letter-spacing: .8px; margin-bottom: 10px;">
       FORMATO DE CONVERSÃO
     </div>
     <select id="cvMode" style="width: 100%; margin: 0; font-weight: 600; font-size: 13px; padding: 10px 12px; border-radius: 10px;">
@@ -465,50 +517,72 @@ label.pick:active {
       Formato padrão ativo para compatibilidade com FS20.
     </div>
   </div>
-
-  <div class="logo">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="7" cy="17" r="4"/>
-      <circle cx="7" cy="17" r="1.2" fill="currentColor" stroke="none"/>
-      <circle cx="18" cy="18.5" r="2.5"/>
-      <path d="M5 13V7h6l1.5 5H20a1.5 1.5 0 0 1 1.5 1.5V16"/>
-      <path d="M3 7h9"/>
-      <path d="M16 12V8.5h1.5"/>
-      <path d="M11 17h4.5"/>
-    </svg>
-  </div>
-  <div>
-    <div class="brand">FS <span>CONVERT</span></div>
-    <div class="subtitle">Ferramenta de conversão de mods</div>
-  </div>
 </header>
 
-<section class="hero">
-  <h1>Converta seus mods do FS19<br>para <span>Farming Simulator 20</span></h1>
-  <p>Selecione os arquivos ZIP originais do FS19 e deixe o conversor adaptá-los para rodar no FS20.</p>
+<section class="pro-card">
+  <div class="pro-header">
+    <div class="pro-title-group">
+      <div class="pro-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8v13H3V8"/>
+          <path d="M1 3h22v5H1z"/>
+          <path d="M10 12h4"/>
+        </svg>
+      </div>
+      <div>
+        <h2>Conversor FS19 → FS20</h2>
+        <p>Conversão automática em pacote compactado</p>
+      </div>
+    </div>
+    <span class="pro-badge">MÉTODO .ZIP</span>
+  </div>
+
+  <label class="pick">
+    <span class="pick-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </span>
+    <span class="pick-text">
+      <strong>Selecionar arquivos ZIP (FS19)</strong>
+      <small>Toque para converter um ou vários mods</small>
+    </span>
+    <input id="f" type="file" accept=".zip,application/zip" multiple>
+  </label>
+
+  <div id="out" style="margin-top: 14px;"></div>
 </section>
 
-<a href="metodo2.html" target="_blank" class="method2-btn">
-  MÉTODO 2 — ADICIONAR MODS
-  <small>Conversor experimental para FS20</small>
-</a>
+<!-- CARD DE ANÁLISE DE MOD -->
+<section class="inspect-card">
+  <div class="inspect-head">
+    <div class="inspect-badge">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    </div>
+    <div>
+      <h3>Analisar Mod</h3>
+      <p>Verifica se há texturas, sons ou arquivos XML faltando no ZIP</p>
+    </div>
+  </div>
 
-<label class="pick">
-  <span class="pick-icon">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="17 8 12 3 7 8"/>
-      <line x1="12" y1="3" x2="12" y2="15"/>
+  <label class="pick-inspect">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="16" y1="13" x2="8" y2="13"/>
+      <line x1="16" y1="17" x2="8" y2="17"/>
     </svg>
-  </span>
-  <span class="pick-text">
-    <strong>Selecionar arquivos ZIP</strong>
-    <small>Toque para escolher um ou vários mods</small>
-  </span>
-  <input id="f" type="file" accept=".zip,application/zip" multiple>
-</label>
+    <span>Selecionar ZIP para verificar integridade</span>
+    <input id="fInspect" type="file" accept=".zip,application/zip" multiple>
+  </label>
 
-<div id="out" style="margin-top: 20px;"></div>
+  <div id="inspectOut"></div>
+</section>
 
 <script>
 /*CORE*/
@@ -858,6 +932,282 @@ $('f').onchange=async e=>{
   }catch(x){st.textContent='Erro: '+(x&&x.message||x)+'. O arquivo é mesmo um ZIP?';bar.remove()}
  }
  e.target.value='';
+};
+
+// FUNÇÃO DE ANÁLISE DE INTEGRIDADE DO MOD (SEM CONVERTER)
+async function inspectZip(JSZ, buf, fname) {
+  const z = await JSZ.loadAsync(buf);
+  const ents = [];
+  z.forEach((p, f) => {
+    if (!f.dir && !/^__MACOSX\//.test(p) && !/(\.DS_Store|\.swatch|\.psd|Thumbs\.db)$/i.test(p)) {
+      ents.push(p);
+    }
+  });
+
+  let top = '';
+  if (!ents.includes('modDesc.xml')) {
+    const t = new Set(ents.map(p => p.split('/')[0]));
+    if (t.size === 1 && ents.every(p => p.includes('/'))) top = [...t][0] + '/';
+  }
+
+  const files = new Map();
+  for (const p of ents) {
+    files.set(p.slice(top.length), await z.file(p).async('uint8array'));
+  }
+
+  const missingTextures = new Set();
+  const missingItems = new Set();
+  const externalTextures = new Set();
+  const externalFiles = new Set();
+  const ddsTextures = [...files.keys()].filter(p => /\.dds$/i.test(p));
+  const luaScripts = [...files.keys()].filter(p => /\.lua$/i.test(p));
+  const hasModDesc = files.has('modDesc.xml');
+
+  const texExt = /\.(png|dds|ast|jpg|jpeg|tga)$/i;
+  const exists = p =>
+    files.has(p) ||
+    files.has(p.replace(/\.(png|dds)$/i, '.ast')) ||
+    files.has(p.replace(/\.png$/i, '.dds')) ||
+    files.has(p.replace(/\.dds$/i, '.png')) ||
+    files.has(p.replace(/\.wav$/i, '.ogg'));
+
+  // Classificação rápida do conteúdo
+  const originalFiles = [...files.keys()];
+  const isMap = originalFiles.some(p => /(^|\/)(map|map01|map02)\.(i3d|xml)$/i.test(p) || /(^|\/)maps?\//i.test(p));
+  const vehicleXmls = [...files].filter(([p, d]) => {
+    if (!/\.xml$/i.test(p) || p === 'modDesc.xml') return false;
+    const s = bin(d);
+    return /<vehicle[\s>]/.test(s) && /<storeData>/.test(s);
+  }).map(x => x[0]);
+
+  let modCategory = 'Conteúdo / Objeto';
+  if (isMap && vehicleXmls.length) modCategory = 'Pacote de Mapa e Veículos';
+  else if (isMap) modCategory = 'Mapa';
+  else if (vehicleXmls.length > 1) modCategory = 'Pacote de Mods (' + vehicleXmls.length + ' itens)';
+  else if (vehicleXmls.length === 1) modCategory = 'Veículo / Implemento';
+
+  for (const [p, d] of files) {
+    if (!/\.(xml|i3d)$/i.test(p)) continue;
+    const s = bin(d);
+    const baseDir = p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+
+    for (const m of s.matchAll(/(?:filename|Filename|xmlFilename|iconFilename|externalShapesFile|externalSoundFile|file)="([^"]+)"|<(?:filename|image)>([^<]+)</g)) {
+      const ref = (m[1] || m[2]).trim();
+      if (!ref || ref === '-' || /^https?:\/\//i.test(ref)) continue;
+
+      // Verifica se puxa arquivos ou texturas de fora do mod ($data, $dataS, caminhos absolutos ou acima da raiz)
+      const isGameBaseRef = /^\$data/i.test(ref);
+      const isDriveRef = /^[a-zA-Z]:[\\\/]/.test(ref);
+
+      const parts = (baseDir + ref.replace(/\\/g, '/')).split('/');
+      const stack = [];
+      let escapesRoot = false;
+      for (const x of parts) {
+        if (x === '..') {
+          if (stack.length === 0) escapesRoot = true;
+          else stack.pop();
+        } else if (x !== '.' && x !== '') {
+          stack.push(x);
+        }
+      }
+      const resolved = stack.join('/');
+
+      if (isGameBaseRef || isDriveRef || escapesRoot) {
+        const reason = isDriveRef
+          ? 'Caminho local do PC'
+          : escapesRoot
+            ? 'Sai da pasta raiz do mod (../)'
+            : 'Puxa da pasta base do jogo ($data)';
+        const entry = ref + ' — [' + reason + ' | em ' + p + ']';
+        if (texExt.test(ref)) {
+          externalTextures.add(entry);
+        } else {
+          externalFiles.add(entry);
+        }
+        continue;
+      }
+
+      if (!exists(resolved) && !exists(ref)) {
+        if (texExt.test(ref)) {
+          missingTextures.add(ref + ' (citado em ' + p + ')');
+        } else {
+          missingItems.add(ref + ' (citado em ' + p + ')');
+        }
+      }
+    }
+  }
+
+  return {
+    name: fname,
+    category: modCategory,
+    topFolder: top,
+    hasModDesc,
+    totalFiles: files.size,
+    vehicleCount: vehicleXmls.length,
+    missingTextures: [...missingTextures],
+    missingItems: [...missingItems],
+    externalTextures: [...externalTextures],
+    externalFiles: [...externalFiles],
+    ddsTextures,
+    luaScripts
+  };
+}
+
+$('fInspect').onchange = async e => {
+  const out = $('inspectOut');
+  const files = [...e.target.files];
+  out.innerHTML = '';
+
+  for (const f of files) {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.style.background = '#121214';
+    const h = document.createElement('h2');
+    h.textContent = f.name;
+    const st = document.createElement('p');
+    st.style.margin = '0';
+    st.style.fontSize = '13px';
+    st.style.color = 'var(--mut)';
+    st.textContent = 'Analisando arquivos, texturas e caminhos externos…';
+    c.append(h, st);
+    out.appendChild(c);
+
+    try {
+      const res = await inspectZip(window.JSZip, await f.arrayBuffer(), f.name);
+      const totalMissing = res.missingTextures.length + res.missingItems.length;
+      const totalExternal = res.externalTextures.length + res.externalFiles.length;
+      const hasProblems = totalMissing > 0 || !res.hasModDesc;
+
+      const pill = document.createElement('div');
+      pill.className = 'status-pill ' + (hasProblems ? 'status-warn' : 'status-ok');
+      pill.textContent = hasProblems
+        ? '⚠ ' + totalMissing + ' arquivo(s) faltando no mod'
+        : '✔ Estrutura interna íntegra (nenhum arquivo faltando)';
+
+      const typeBadge = document.createElement('div');
+      typeBadge.className = 'type-tag';
+      typeBadge.style.marginLeft = '8px';
+      typeBadge.textContent = res.category.toUpperCase();
+
+      const summaryList = document.createElement('ul');
+      summaryList.className = 'log';
+
+      const addSummary = (txt, warn = false) => {
+        const li = document.createElement('li');
+        if (warn) li.className = 'w';
+        li.textContent = txt;
+        summaryList.appendChild(li);
+      };
+
+      addSummary('• Pacote analisado: ' + res.totalFiles + ' arquivo(s) encontrado(s)');
+      addSummary(
+        res.hasModDesc ? '• modDesc.xml encontrado na raiz do mod' : '• Atenção: modDesc.xml não encontrado na raiz!',
+        !res.hasModDesc
+      );
+      if (res.topFolder) {
+        addSummary('• Subpasta detectada: o mod está dentro de "' + res.topFolder + '" (será corrigido na conversão)', true);
+      }
+      addSummary(
+        res.missingTextures.length
+          ? '• Texturas faltando: ' + res.missingTextures.length + ' textura(s) não encontrada(s) dentro do ZIP'
+          : '• Texturas internas: todas as texturas do mod estão presentes',
+        res.missingTextures.length > 0
+      );
+      addSummary(
+        res.externalTextures.length
+          ? '• Texturas puxadas de fora do mod: ' + res.externalTextures.length + ' referência(s) externa(s) ($data ou fora da raiz)'
+          : '• Nenhuma textura puxando de fora do mod',
+        res.externalTextures.length > 0
+      );
+      addSummary(
+        res.missingItems.length
+          ? '• Itens/Arquivos faltando: ' + res.missingItems.length + ' XML, I3D, shape ou som ausente'
+          : '• Todos os XMLs, modelos 3D (.shapes) e sons internos estão presentes',
+        res.missingItems.length > 0
+      );
+      if (res.externalFiles.length) {
+        addSummary('• Outros arquivos puxados de fora do mod: ' + res.externalFiles.length + ' referência(s) ($data/sons/XMLs base)', true);
+      }
+      if (res.ddsTextures.length) {
+        addSummary('• Texturas .dds encontradas: ' + res.ddsTextures.length + ' (precisam ser convertidas para PNG no FS20)', true);
+      }
+      if (res.luaScripts.length) {
+        addSummary('• Scripts .lua detectados: ' + res.luaScripts.length + ' (podem exigir adaptação manual no FS20)', true);
+      }
+
+      st.replaceWith(pill, typeBadge, summaryList);
+
+      // Relatório completo sempre visível para inspeção detalhada
+      const details = document.createElement('details');
+      details.className = 'analysis';
+      details.open = true;
+      const sum = document.createElement('summary');
+      sum.textContent = 'Relatório detalhado do mod (' + totalMissing + ' faltando • ' + totalExternal + ' externos)';
+      const content = document.createElement('div');
+      content.className = 'analysis-content';
+
+      const appendGroup = (title, arr, cls, emptyMsg = 'Nenhum registro encontrado.') => {
+        const h3 = document.createElement('h3');
+        h3.textContent = title + ' (' + arr.length + ')';
+        content.appendChild(h3);
+        if (!arr.length) {
+          const p = document.createElement('p');
+          p.style.margin = '4px 0 8px';
+          p.textContent = emptyMsg;
+          content.appendChild(p);
+          return;
+        }
+        const ul = document.createElement('ul');
+        if (cls) ul.className = cls;
+        ul.style.maxHeight = '180px';
+        ul.style.overflowY = 'auto';
+        arr.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+        content.appendChild(ul);
+      };
+
+      appendGroup(
+        'TEXTURAS QUE NÃO TEM NO MOD (FALTANDO)',
+        res.missingTextures,
+        'warning',
+        'Nenhuma textura faltando.'
+      );
+      appendGroup(
+        'TEXTURAS QUE PUXAM PARA FORA DO MOD ($data / EXTERNAS)',
+        res.externalTextures,
+        'warning',
+        'Nenhuma textura puxando de fora do mod.'
+      );
+      appendGroup(
+        'ITENS, SONS OU MODELOS FALTANDO NO MOD',
+        res.missingItems,
+        'warning',
+        'Nenhum item ou arquivo faltando.'
+      );
+      appendGroup(
+        'OUTROS ARQUIVOS QUE PUXAM PARA FORA DO MOD',
+        res.externalFiles,
+        '',
+        'Nenhuma referência externa de som/XML.'
+      );
+      if (res.ddsTextures.length) {
+        appendGroup(
+          'TEXTURAS .DDS QUE PRECISAM DE CONVERSÃO',
+          res.ddsTextures,
+          ''
+        );
+      }
+
+      details.append(sum, content);
+      c.appendChild(details);
+    } catch (err) {
+      st.textContent = 'Erro ao analisar: ' + (err && err.message || err);
+    }
+  }
+  e.target.value = '';
 };
 </script>
 </body>

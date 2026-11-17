@@ -5,335 +5,379 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CONVERSOR FS - Método ZIP</title>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <style>
 :root {
-    --bg: #0c0c0d;
-    --card: #161618;
-    --card2: #202023;
-    --border: #303034;
-    --text: #ffffff;
-    --muted: #a5a5aa;
-    --orange: #ff6a00;
-    --green: #22c55e;
-    --red: #ef4444;
+    --bg:#0c0c0d;
+    --card:#161618;
+    --card2:#202023;
+    --border:#303034;
+    --text:#fff;
+    --muted:#a5a5aa;
+    --orange:#ff6a00;
+    --green:#22c55e;
+    --red:#ef4444;
 }
 
-* {
-    box-sizing: border-box;
-}
+*{box-sizing:border-box}
 
 body {
-    margin: 0;
-    padding: 20px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
+    margin:0;
+    padding:20px;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
 }
 
-.container {
-    max-width: 850px;
-    margin: auto;
-}
+.container{max-width:850px;margin:auto}
 
 header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 25px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:25px;
 }
 
 .back {
-    background: var(--card2);
-    border: 1px solid var(--border);
-    color: white;
-    padding: 10px 15px;
-    border-radius: 9px;
-    text-decoration: none;
-    font-size: 13px;
+    background:var(--card2);
+    border:1px solid var(--border);
+    color:white;
+    padding:10px 15px;
+    border-radius:9px;
+    text-decoration:none;
+    font-size:13px;
 }
 
 .brand {
-    font-size: 20px;
-    font-weight: 900;
-    font-style: italic;
+    font-size:20px;
+    font-weight:900;
+    font-style:italic;
 }
 
 .brand span {
-    background: var(--orange);
-    color: white;
-    padding: 3px 7px;
-    border-radius: 4px;
-    margin-left: 3px;
+    background:var(--orange);
+    color:white;
+    padding:3px 7px;
+    border-radius:4px;
+    margin-left:3px;
 }
 
-.hero {
-    margin-bottom: 22px;
-}
+.hero{margin-bottom:22px}
 
 .hero h1 {
-    font-size: 29px;
-    margin: 0 0 8px;
-    font-style: italic;
+    font-size:29px;
+    margin:0 0 8px;
+    font-style:italic;
 }
 
-.hero h1 span {
-    color: var(--orange);
-}
+.hero h1 span{color:var(--orange)}
 
 .hero p {
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.6;
-    margin: 0;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6;
+    margin:0;
 }
 
 .pro-card {
-    background: linear-gradient(145deg, #1d1d20, #121214);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 20px;
-    margin-bottom: 18px;
+    background:linear-gradient(145deg,#1d1d20,#121214);
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:18px;
 }
 
 .pro-header {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    margin-bottom: 18px;
+    display:flex;
+    align-items:center;
+    gap:13px;
+    margin-bottom:18px;
 }
 
 .pro-icon {
-    width: 48px;
-    height: 48px;
-    background: #332014;
-    color: var(--orange);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    font-size: 23px;
+    width:48px;
+    height:48px;
+    flex-shrink:0;
+    background:#332014;
+    color:var(--orange);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+    font-size:23px;
 }
 
-.pro-title {
-    flex: 1;
-}
+.pro-title{flex:1;min-width:0}
 
 .pro-title h2 {
-    font-size: 17px;
-    margin: 0 0 5px;
+    font-size:17px;
+    margin:0 0 5px;
 }
 
 .pro-title p {
-    font-size: 12px;
-    color: var(--muted);
-    margin: 0;
+    font-size:12px;
+    color:var(--muted);
+    margin:0;
 }
 
 .badge {
-    background: #38200f;
-    color: var(--orange);
-    border: 1px solid #66350e;
-    padding: 6px 9px;
-    font-size: 10px;
-    font-weight: bold;
-    border-radius: 6px;
+    flex-shrink:0;
+    background:#38200f;
+    color:var(--orange);
+    border:1px solid #66350e;
+    padding:6px 9px;
+    font-size:10px;
+    font-weight:bold;
+    border-radius:6px;
 }
 
 .file-area {
-    border: 2px dashed #45454b;
-    background: #111113;
-    border-radius: 12px;
-    padding: 27px 15px;
-    text-align: center;
-    cursor: pointer;
-    transition: .2s;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:160px;
+    padding:24px 15px;
+    border:2px dashed #45454b;
+    background:#111113;
+    border-radius:12px;
+    text-align:center;
+    cursor:pointer;
+    transition:.2s;
+    overflow:hidden;
+    position:relative;
 }
 
 .file-area:hover {
-    border-color: var(--orange);
-    background: #191512;
+    border-color:var(--orange);
+    background:#191512;
 }
 
-.file-area .file-icon {
-    font-size: 35px;
-    margin-bottom: 10px;
+.file-icon {
+    display:block;
+    font-size:34px;
+    line-height:1;
+    margin-bottom:13px;
 }
 
 .file-area strong {
-    display: block;
-    font-size: 15px;
-    margin-bottom: 7px;
+    display:block;
+    width:100%;
+    font-size:15px;
+    line-height:1.4;
+    margin-bottom:7px;
 }
 
 .file-area small {
-    color: var(--muted);
-    font-size: 12px;
+    display:block;
+    width:100%;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
 }
 
 .file-area input {
-    display: none;
+    position:absolute;
+    width:1px;
+    height:1px;
+    opacity:0;
+    overflow:hidden;
+    pointer-events:none;
 }
 
 .file-list {
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 12px;
-    overflow-wrap: anywhere;
+    display:block;
+    width:100%;
+    margin-top:12px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
 }
 
 .notice {
-    background: #21180f;
-    border: 1px solid #55300f;
-    color: #ffc18f;
-    border-radius: 9px;
-    padding: 12px;
-    font-size: 12px;
-    line-height: 1.5;
-    margin-top: 15px;
+    background:#21180f;
+    border:1px solid #55300f;
+    color:#ffc18f;
+    border-radius:9px;
+    padding:12px;
+    font-size:12px;
+    line-height:1.5;
+    margin-top:15px;
 }
 
 .section-title {
-    font-size: 15px;
-    margin: 0 0 12px;
+    font-size:15px;
+    margin:0 0 12px;
 }
 
 .result-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 15px;
-    margin-bottom: 12px;
-    overflow: hidden;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:15px;
+    margin-bottom:12px;
+    overflow:hidden;
 }
 
 .result-name {
-    font-size: 14px;
-    font-weight: bold;
-    overflow-wrap: anywhere;
+    font-size:14px;
+    font-weight:bold;
+    overflow-wrap:anywhere;
 }
 
 .status {
-    color: var(--muted);
-    font-size: 12px;
-    margin-top: 9px;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:9px;
 }
 
 .progress {
-    height: 6px;
-    background: #333338;
-    border-radius: 20px;
-    margin-top: 12px;
-    overflow: hidden;
+    height:6px;
+    background:#333338;
+    border-radius:20px;
+    margin-top:12px;
+    overflow:hidden;
 }
 
 .progress-fill {
-    height: 100%;
-    width: 0%;
-    background: var(--orange);
-    transition: width .2s;
+    height:100%;
+    width:0%;
+    background:var(--orange);
+    transition:width .2s;
 }
 
 .result-tag {
-    display: inline-block;
-    margin-top: 12px;
-    padding: 5px 8px;
-    border-radius: 5px;
-    background: #292018;
-    color: var(--orange);
-    font-size: 10px;
-    font-weight: bold;
+    display:inline-block;
+    margin-top:12px;
+    padding:5px 8px;
+    border-radius:5px;
+    background:#292018;
+    color:var(--orange);
+    font-size:10px;
+    font-weight:bold;
 }
 
 .details {
-    margin-top: 12px;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
+    margin-top:12px;
+    border-top:1px solid var(--border);
+    padding-top:12px;
 }
 
 details summary {
-    cursor: pointer;
-    color: #ff9b55;
-    font-size: 12px;
-    font-weight: bold;
+    cursor:pointer;
+    color:#ff9b55;
+    font-size:12px;
+    font-weight:bold;
 }
 
 .log {
-    margin-top: 12px;
-    padding: 10px;
-    background: #0d0d0f;
-    border-radius: 8px;
-    color: #bdbdc3;
-    font-size: 11px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    max-height: 350px;
-    overflow-y: auto;
+    margin-top:12px;
+    padding:10px;
+    background:#0d0d0f;
+    border-radius:8px;
+    color:#bdbdc3;
+    font-size:11px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    max-height:350px;
+    overflow-y:auto;
 }
 
 .download {
-    width: 100%;
-    margin-top: 14px;
-    padding: 13px;
-    background: var(--orange);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
+    width:100%;
+    margin-top:14px;
+    padding:13px;
+    background:var(--orange);
+    color:white;
+    border:none;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:bold;
+    cursor:pointer;
 }
 
-.download:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
+.download:disabled{opacity:.5;cursor:not-allowed}
 
-.error {
-    color: #ff7777;
-}
-
-.success {
-    color: var(--green);
-}
+.error{color:#ff7777}
+.success{color:var(--green)}
 
 footer {
-    margin-top: 30px;
-    padding: 18px 0;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--muted);
-    font-size: 11px;
+    margin-top:30px;
+    padding:18px 0;
+    border-top:1px solid var(--border);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:var(--muted);
+    font-size:11px;
 }
 
 .version {
-    background: #252528;
-    color: var(--orange);
-    padding: 6px 9px;
-    border-radius: 6px;
+    background:#252528;
+    color:var(--orange);
+    padding:6px 9px;
+    border-radius:6px;
 }
 
-@media(max-width: 500px) {
-    body {
-        padding: 14px;
-    }
+.analysis {
+    margin-top:12px;
+    border:1px solid var(--border);
+    border-radius:11px;
+    overflow:hidden;
+    background:#101013;
+}
 
-    .hero h1 {
-        font-size: 24px;
-    }
+.analysis summary {
+    padding:12px;
+    color:#ff9b55;
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+    list-style:none;
+}
 
-    .pro-card {
-        padding: 15px;
-    }
+.analysis summary::-webkit-details-marker{display:none}
+.analysis summary::after{content:"+";float:right;font-size:17px}
+.analysis[open] summary::after{content:"−"}
 
-    .badge {
-        font-size: 9px;
-    }
+.analysis-content {
+    padding:0 12px 12px;
+    font-size:11px;
+    color:var(--muted);
+}
+
+.analysis-content h3 {
+    color:var(--text);
+    font-size:12px;
+    margin:12px 0 5px;
+}
+
+.analysis-content ul {
+    padding-left:17px;
+    margin:5px 0;
+}
+
+.analysis-content li {
+    margin:4px 0;
+    overflow-wrap:anywhere;
+}
+
+.analysis-content .warning{color:#ffc18f}
+.analysis-content .success{color:#65d99b}
+
+@media(max-width:500px) {
+    body{padding:14px}
+    .hero h1{font-size:24px}
+    .pro-card{padding:15px}
+    .badge{font-size:9px}
+    .pro-header{gap:9px}
+    .pro-title h2{font-size:15px}
+    .pro-title p{font-size:11px}
+    .file-area{min-height:150px}
 }
 </style>
 </head>
@@ -398,85 +442,734 @@ footer {
 </div>
 
 <script>
-/*
-=========================================================
-CONVERSOR FS
-MÉTODO 1 — ZIP CONVERSION ENGINE
-=========================================================
+/* =====================================================
+   CONVERSOR FS — ZIP CONVERSION ENGINE v1.0.0
+   ===================================================== */
 
-IMPORTANTE:
-A interface está preparada.
-A Engine original deve ser inserida integralmente aqui.
+/*CORE*/
+const bin=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
+const unbin=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const rel=(t,d)=>{const a=t.split('/'),b=d?d.split('/'):[];let i=0;while(i<b.length&&i<a.length-1&&a[i]===b[i])i++;return '../'.repeat(b.length-i)+a.slice(i).join('/')};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
-Não substituir a Engine original por uma conversão
-simplificada.
+const KT=new Set('attachableCombine,attachableCombineCutterFruitPreparer,attachableFrontloader,augerWagon,baleGrab,baleLoader,baleWrapper,baler,balerWrapper,base,baseAttachable,baseDrivable,baseFillable,baseGroundTool,baseGroundToolFillable,baseTipper,buyableBale,carFillable,carFillable1,carFillable2,combineCutterFruitPreparer,combineDrivable,conveyorBelt,cottonHarvester,crane,cultivatingSowingMachine,cultivator,cutter,cutterFruitPreparer,dolly,drivableMixerWagon,dynamicMountAttacherFork,dynamicMountAttacherShovel,dynamicMountAttacherTrailer,fertilizingCultivator,fertilizingSowingMachine,fillableImplement,forageWagon,forwarder,forwarderTrailer,frontloaderTool,fruitPreparer,fuelTrailer,hookLiftContainerTrailer,hookLiftTrailer,horse,implement,implementDynamicMountAttacher,leveler,livestockTrailer,loaderVehicle,locomotive,logGrab,logGrab_attacherJointControl,manureBarrel,manureSpreader,manureTrailer,mixerWagon,mower,pallet,pickupConveyorBelt,plow,receivingHopper,roller,selfPropelledMower,selfPropelledSprayer,semiTrailerFront,shovel,silageRoller,sowingMachine,sprayer,spreader,strawBlower,stumpCutter,tedder,teleHandler,tippingAugerWagon,tractor,tractorCrabSteering,tractorReverseDriving,trailer,trainTimberTrailer,trainTrailer,transportTrailer,treePlanter,treeSaw,treeSaw_attacherJointControl,turnOnCultivator,waterTrailer,weeder,weederSowingmachine,windrower,windrowerUnpowered,woodCrusherTrailer,woodCrusherTrailerDrivable,woodHarvester,woodTruck'.split(','));
 
-Função principal esperada:
-fixZip(JSZip, buffer, filename, options)
+const CT=(()=>{
+ const t=new Uint32Array(256);
+ for(let n=0;n<256;n++){
+  let c=n;
+  for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;
+  t[n]=c>>>0;
+ }
+ return t;
+})();
 
-A Engine original também fornece:
-- Análise do ZIP
-- Correção de XML
-- Ajuste de referências
-- Conversão DDS
-- Identificação do tipo de mod
-- Verificação de arquivos ausentes
-- Geração do ZIP convertido
-- Relatório técnico
-=========================================================
-*/
+const crc=u=>{
+ let c=0xFFFFFFFF;
+ for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);
+ return(c^0xFFFFFFFF)>>>0;
+};
 
-const fInput = document.getElementById("f");
-const out = document.getElementById("out");
-const fileList = document.getElementById("fileList");
+const cat=(...a)=>{
+ const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));
+ let p=0;
+ for(const x of a){o.set(x,p);p+=x.length}
+ return o;
+};
 
-fInput.addEventListener("change", async (event) => {
-    const files = [...event.target.files];
+async function png(w,h,px,al){
+ const bp=al?4:3;
+ const raw=new Uint8Array(h*(1+w*bp));
+ for(let y=0,o=0;y<h;y++){
+  raw[o++]=0;
+  if(al){
+   raw.set(px.subarray(y*w*4,(y+1)*w*4),o);
+   o+=w*4;
+  }else{
+   for(let x=0,i=y*w*4;x<w;x++,i+=4){
+    raw[o++]=px[i];raw[o++]=px[i+1];raw[o++]=px[i+2];
+   }
+  }
+ }
+ const d=new Uint8Array(await new Response(
+  new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))
+ ).arrayBuffer());
 
-    fileList.textContent = files.length
-        ? files.map(file => file.name).join(" • ")
-        : "Nenhum arquivo selecionado.";
+ const ch=(t,b)=>{
+  const u=new Uint8Array(12+b.length),v=new DataView(u.buffer);
+  v.setUint32(0,b.length);
+  for(let i=0;i<4;i++)u[4+i]=t.charCodeAt(i);
+  u.set(b,8);
+  v.setUint32(8+b.length,crc(u.subarray(4,8+b.length)));
+  return u;
+ };
 
-    out.innerHTML = "";
+ const ih=new Uint8Array(13),iv=new DataView(ih.buffer);
+ iv.setUint32(0,w);iv.setUint32(4,h);
+ ih[8]=8;ih[9]=al?6:2;
 
-    for (const file of files) {
-        const card = document.createElement("div");
-        card.className = "result-card";
+ return cat(
+  new Uint8Array([137,80,78,71,13,10,26,10]),
+  ch('IHDR',ih),ch('IDAT',d),ch('IEND',new Uint8Array(0))
+ );
+}
 
-        const name = document.createElement("div");
-        name.className = "result-name";
-        name.textContent = file.name;
+const T8=new Uint8Array(8);
 
-        const status = document.createElement("div");
-        status.className = "status";
-        status.textContent = "Aguardando Engine de conversão...";
+const bc4=(u,p,r)=>{
+ const a=u[p],b=u[p+1];
+ T8[0]=a;T8[1]=b;
+ if(a>b){
+  for(let i=1;i<7;i++)T8[i+1]=((7-i)*a+i*b)/7|0;
+ }else{
+  for(let i=1;i<5;i++)T8[i+1]=((5-i)*a+i*b)/5|0;
+  T8[6]=0;T8[7]=255;
+ }
+ const lo=u[p+2]|u[p+3]<<8|u[p+4]<<16;
+ const hi=u[p+5]|u[p+6]<<8|u[p+7]<<16;
+ for(let i=0;i<16;i++)
+  r[i]=T8[i<8?(lo>>>(3*i))&7:(hi>>>(3*(i-8)))&7];
+};
 
-        const progress = document.createElement("div");
-        progress.className = "progress";
+const c565=(c,o,i)=>{
+ const r=c>>11&31,g=c>>5&63,b=c&31;
+ o[i]=r<<3|r>>2;
+ o[i+1]=g<<2|g>>4;
+ o[i+2]=b<<3|b>>2;
+};
 
-        const fill = document.createElement("div");
-        fill.className = "progress-fill";
+function dds(u){
+ const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ if(u.length<128||v.getUint32(0,true)!==0x20534444)return null;
 
-        progress.appendChild(fill);
-        card.append(name, status, progress);
-        out.appendChild(card);
+ const h=v.getUint32(12,true),w=v.getUint32(16,true);
+ const fl=v.getUint32(80,true);
+ const cc=String.fromCharCode(u[84],u[85],u[86],u[87]);
+ let off=128,k=null;
 
-        /*
-        A conversão real será ativada quando a Engine original
-        fixZip() for inserida nesta estrutura.
+ if(cc==='DXT1')k=1;
+ else if(cc==='DXT3')k=2;
+ else if(cc==='DXT5')k=3;
+ else if(cc==='ATI1'||cc==='BC4U')k=4;
+ else if(cc==='ATI2'||cc==='BC5U')k=5;
+ else if(cc==='DX10'){
+  off=148;
+  k={71:1,74:2,77:3,80:4,83:5}[v.getUint32(128,true)]||null;
+ }else if((fl&0x40)&&v.getUint32(88,true)>=24)k='raw';
 
-        Não gerar arquivo ZIP fictício nem apresentar sucesso
-        sem executar a conversão real.
-        */
+ if(!k||!w||!h)return null;
 
-        if (typeof fixZip !== "function") {
-            status.className = "status error";
-            status.textContent =
-                "Engine não carregada. Insira o código original da ZIP Conversion Engine para habilitar a conversão.";
-        }
+ const out=new Uint8Array(w*h*4);
+
+ if(k==='raw'){
+  const bb=v.getUint32(88,true)>>3;
+  const m=[92,96,100,104].map(o=>v.getUint32(o,true));
+  const s=m.map(x=>x?31-Math.clz32(x&-x):-1);
+  for(let i=0;i<w*h;i++){
+   let px=0;
+   for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
+   for(let c=0;c<4;c++)
+    out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
+  }
+  return{w,h,px:out};
+ }
+
+ const bw=(w+3)>>2,bh=(h+3)>>2;
+ const bs=(k===1||k===4)?8:16;
+ const px=new Uint8Array(64),pal=new Uint8Array(16);
+ const al=new Uint8Array(16),al2=new Uint8Array(16);
+
+ for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+  const p=off+(by*bw+bx)*bs;
+
+  if(k<=3){
+   const q=p+(k===1?0:8);
+   const c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8;
+   const f4=c0>c1||k>1;
+
+   c565(c0,pal,0);c565(c1,pal,4);
+
+   for(let i=0;i<3;i++){
+    const a=pal[i],b=pal[4+i];
+    if(f4){
+     pal[8+i]=(2*a+b)/3|0;
+     pal[12+i]=(a+2*b)/3|0;
+    }else{
+     pal[8+i]=(a+b)>>1;
+     pal[12+i]=0;
     }
+   }
 
-    event.target.value = "";
+   const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
+
+   for(let i=0;i<16;i++){
+    const n=(ix>>>(2*i))&3;
+    px[i*4]=pal[n*4];
+    px[i*4+1]=pal[n*4+1];
+    px[i*4+2]=pal[n*4+2];
+    px[i*4+3]=(k===1&&!f4&&n===3)?0:255;
+   }
+
+   if(k===2){
+    for(let i=0;i<16;i++)
+     px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
+   }else if(k===3){
+    bc4(u,p,al);
+    for(let i=0;i<16;i++)px[i*4+3]=al[i];
+   }
+  }else if(k===4){
+   bc4(u,p,al);
+   for(let i=0;i<16;i++){
+    px[i*4]=px[i*4+1]=px[i*4+2]=al[i];
+    px[i*4+3]=255;
+   }
+  }else{
+   bc4(u,p,al);bc4(u,p+8,al2);
+   for(let i=0;i<16;i++){
+    const x=al[i]/127.5-1,y=al2[i]/127.5-1;
+    const z=Math.sqrt(Math.max(0,1-x*x-y*y));
+    px[i*4]=al[i];
+    px[i*4+1]=al2[i];
+    px[i*4+2]=(z*.5+.5)*255|0;
+    px[i*4+3]=255;
+   }
+  }
+
+  for(let i=0;i<16;i++){
+   const x=bx*4+(i&3),y=by*4+(i>>2);
+   if(x<w&&y<h){
+    const o=(y*w+x)*4,j=i*4;
+    out[o]=px[j];out[o+1]=px[j+1];
+    out[o+2]=px[j+2];out[o+3]=px[j+3];
+   }
+  }
+ }
+ return{w,h,px:out};
+}
+
+function shrink(r,f){
+ const nw=Math.max(1,r.w/f|0),nh=Math.max(1,r.h/f|0);
+ const o=new Uint8Array(nw*nh*4);
+ const fx=Math.max(1,r.w/nw|0),fy=Math.max(1,r.h/nh|0);
+ const n=fx*fy,P=r.px;
+
+ for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+  let a=0,b=0,c=0,d=0;
+  for(let j=0;j<fy;j++){
+   let q=((y*fy+j)*r.w+x*fx)*4;
+   for(let i=0;i<fx;i++,q+=4){
+    a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3];
+   }
+  }
+  const t=(y*nw+x)*4;
+  o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;
+  o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0;
+ }
+ return{w:nw,h:nh,px:o};
+}
+
+async function ddsStep(files,log,o){
+ const done=new Set(),bad=[];
+ const L=[...files.keys()].filter(p=>/\.dds$/i.test(p));
+ let ok=0,i=0;
+
+ for(const p of L){
+  const d=files.get(p),b=p.slice(0,-4);
+  const nm=b.split('/').pop().toLowerCase();
+
+  if(o.prog)o.prog('Textura '+(++i)+'/'+L.length+': '+nm,i/L.length);
+  await new Promise(r=>setTimeout(r));
+
+  if(files.has(b+'.png')||files.has(b+'.ast')){
+   files.delete(p);done.add(nm);continue;
+  }
+
+  try{
+   let r=dds(d);
+   if(!r){bad.push(p);continue}
+
+   if(o.flip){
+    const t=new Uint8Array(r.px.length);
+    for(let y=0;y<r.h;y++)
+     t.set(r.px.subarray(y*r.w*4,(y+1)*r.w*4),(r.h-1-y)*r.w*4);
+    r={w:r.w,h:r.h,px:t};
+   }
+
+   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale)
+    r=shrink(r,o.scale);
+
+   let al=false;
+   for(let q=3;q<r.px.length;q+=4)
+    if(r.px[q]<255){al=true;break}
+
+   files.set(b+'.png',await png(r.w,r.h,r.px,al));
+   files.delete(p);
+   done.add(nm);ok++;
+  }catch(e){bad.push(p)}
+ }
+
+ if(ok)log.push('• '+ok+' texturas .dds convertidas para PNG e otimizadas'+(o.scale>1?' (metade do tamanho original)':''));
+ if(bad.length)log.push('<w>• '+bad.length+' .dds em formato não suportado (ex.: BC7), mantidos como estavam: '+bad.slice(0,3).join(', '));
+
+ if(done.size)for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+  const s=bin(d);
+  const t=s.replace(/([^"<>\/]+)\.dds(["<])/gi,(m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m);
+  if(t!==s)files.set(p,unbin(t));
+ }
+}
+
+async function fixZip(JSZ,buf,fname,opt){
+ const log=[];
+ const pg=(t,x)=>{if(opt&&opt.prog)opt.prog(t,x)};
+
+ pg('Lendo o ZIP…',.05);
+ const z=await JSZ.loadAsync(buf),ents=[];
+
+ z.forEach((p,f)=>{
+  if(!f.dir&&!/^__MACOSX\//.test(p)&&!/(\.DS_Store|\.swatch|\.psd|Thumbs\.db)$/i.test(p))
+   ents.push(p);
+ });
+
+ let top='';
+ if(!ents.includes('modDesc.xml')){
+  const t=new Set(ents.map(p=>p.split('/')[0]));
+  if(t.size===1&&ents.every(p=>p.includes('/')))top=[...t][0]+'/';
+ }
+
+ const files=new Map();
+ for(const p of ents)
+  files.set(p.slice(top.length),await z.file(p).async('uint8array'));
+
+ const originalFiles=[...files.keys()];
+ const mapFiles=originalFiles.filter(p=>
+  /(^|\/)(map|map01|map02)\.(i3d|xml)$/i.test(p)||
+  /(^|\/)maps?\//i.test(p)||
+  /(^|\/)(defaultItems|farmlands|densityMap|mapUS|mapDE)\.xml$/i.test(p)
+ );
+ const isMap=mapFiles.length>0;
+ const extensionCounts={};
+
+ originalFiles.forEach(p=>{
+  const ext=(p.split('.').pop()||'sem extensão').toLowerCase();
+  extensionCounts[ext]=(extensionCounts[ext]||0)+1;
+ });
+
+ const changedFiles=new Set();
+
+ if(top)log.push('• Pasta interna removida: '+top);
+
+ let n=0,w=0,fx=0;
+ pg('Ajustando caminhos…',.15);
+
+ for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+
+  let s=bin(d);
+  const dir=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+  const isI=/\.i3d$/i.test(p),o=s;
+
+  s=s.replace(/(filename=")\$?data\/mods\/[^\/"]+\/([^"]*)"/g,(m,a,t)=>{
+   n++;return a+(isI?rel(t,dir):t)+'"';
+  });
+
+  s=s.replace(/\$?data\/mods\/[^\/"<]+\//g,()=>{n++;return ''});
+
+  s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>
+   files.has(b+'.ogg')?(w++,a+b+'.ogg"'):m
+  );
+
+  if(!isI){
+   const m=s.match(/(<\/([A-Za-z0-9_]+)>)\s*<\/\2>\s*$/);
+   if(m){
+    const q=m[2];
+    const oc=(s.match(new RegExp('<'+q+'[\\s>/]','g'))||[]).length;
+    const cl=(s.match(new RegExp('</'+q+'>','g'))||[]).length;
+    if(cl===oc+1){
+     s=s.replace(/(<\/([A-Za-z0-9_]+)>)\s*<\/\2>\s*$/,'$1');
+     fx++;
+    }
+   }
+  }
+
+  if(s!==o){files.set(p,unbin(s));changedFiles.add(p)}
+ }
+
+ if(n>0)log.push('• Estrutura de pastas e caminhos adaptada para o FS20');
+ else log.push('• Nenhum caminho de pasta precisou ser alterado');
+
+ const originalDDS=originalFiles.filter(p=>/\.dds$/i.test(p));
+
+ if(opt&&opt.png){
+  await ddsStep(files,log,opt);
+  originalDDS.forEach(p=>{
+   const pngPath=p.replace(/\.dds$/i,'.png');
+   if(!files.has(p)&&files.has(pngPath))changedFiles.add(pngPath);
+  });
+ }
+
+ if(fx)log.push('• XML com tag de fechamento duplicada corrigido');
+ if(w)log.push('• '+w+' referências .wav convertidas para .ogg');
+
+ const vx=[...files].filter(([p,d])=>{
+  if(!/\.xml$/i.test(p)||p==='modDesc.xml')return false;
+  const s=bin(d);
+  return /<vehicle[\s>]/.test(s)&&/<storeData>/.test(s);
+ }).map(x=>x[0]).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+
+ const implementTypes=/trailer|plow|cultivator|sowingMachine|sprayer|spreader|mower|baler|tedder|windrower|forageWagon|mixerWagon|manure|fertilizer|cutter|header|frontloader|shovel|roller|weeder|augerWagon|bale|loader|implement/i;
+
+ let modType='Conteúdo não identificado';
+
+ if(isMap&&vx.length)modType='Pacote de mapa e veículos';
+ else if(isMap)modType='Mapa';
+ else if(vx.length>1)modType='Pacote de mods';
+ else if(vx.length===1){
+  const vehicleSource=bin(files.get(vx[0]));
+  const typeMatch=vehicleSource.match(/<vehicle[^>]*\btype="([^"]+)"/);
+  if(typeMatch&&implementTypes.test(typeMatch[1]))modType='Implemento';
+  else modType='Veículo';
+ }
+
+ const NM=/(<storeData>\s*<(?:name|n)>\s*(?:<en>)?)([^<]+)/;
+ const cnt={};
+
+ vx.forEach(p=>{
+  const m=bin(files.get(p)).match(NM);
+  if(m){const k=m[2].trim();cnt[k]=(cnt[k]||0)+1}
+ });
+
+ let dup=0;
+
+ vx.forEach(p=>{
+  const s=bin(files.get(p)),m=s.match(NM);
+  if(m&&cnt[m[2].trim()]>1){
+   dup++;
+   files.set(p,unbin(s.replace(NM,(x,a,t)=>a+t.trim()+' ['+p.replace(/\.xml$/i,'')+']')));
+  }
+ });
+
+ if(dup)log.push('• '+dup+' veículos com nome repetido: nome do arquivo adicionado à loja');
+
+ const base=fname.replace(/\.zip$/i,'');
+ let md=files.has('modDesc.xml')?bin(files.get('modDesc.xml')):null;
+ const items=md?[...md.matchAll(/xmlFilename="([^"]+)"/g)].map(m=>m[1]):[];
+
+ if(!(md&&items.length&&items.every(i=>files.has(i)))){
+  if(!vx.length&&!isMap)log.push('<w>• Nenhum XML de veículo com storeData encontrado no ZIP.');
+  if(isMap)log.push('• Mapa identificado: verificação de veículos não é obrigatória.');
+
+  const ix='<storeItems>\r\n'+vx.map(p=>'        <storeItem xmlFilename="'+p+'"/>').join('\r\n')+'\r\n    </storeItems>';
+
+  if(md&&/<storeItems>/.test(md)){
+   md=md.replace(/<storeItems>[\s\S]*?<\/storeItems>/,ix);
+   log.push('• modDesc.xml existente: itens da loja atualizados ('+vx.length+')');
+  }else if(!isMap){
+   const ks=[...files.keys()];
+   const ic=ks.find(p=>/(^|\/)icon\.(png|dds|ast)$/i.test(p))||ks.find(p=>/store[^\/]*\.(png|dds|ast)$/i.test(p));
+   const m0=vx.length&&bin(files.get(vx[0])).match(NM);
+   const title=esc(m0?m0[2].trim().replace(/ \[[^\]]*\]$/,''):base);
+
+   md=[
+    '<?xml version="1.0" encoding="utf-8" standalone="no" ?>',
+    '<modDesc descVersion="40">',
+    '    <author>Desconhecido</author>',
+    '    <version>1.0.0.0</version>',
+    '    <title>',
+    '        <en>'+title+'</en>',
+    '    </title>',
+    '    <description>',
+    '        <en><![CDATA['+title+']]></en>',
+    '    </description>',
+    ic?'    <iconFilename>'+ic.replace(/\.ast$/i,'.png')+'</iconFilename>':'',
+    '    <multiplayer supported="true"/>',
+    '',
+    '    '+ix,
+    '',
+    '</modDesc>',
+    ''
+   ].filter(l=>l!==null).join('\r\n');
+
+   log.push('• modDesc.xml criado com sucesso ('+vx.length+' item(ns) na loja)');
+  }
+ }else log.push('• Arquivo de configuração (modDesc.xml) já estava correto');
+
+ if(md){
+  const dv=+((md.match(/descVersion="(\d+)"/)||[])[1]);
+  if(isNaN(dv)||dv<40||dv>53){
+   md=/descVersion="/.test(md)?
+    md.replace(/descVersion="\d+"/,'descVersion="53"'):
+    md.replace(/<modDesc/,'<modDesc descVersion="53"');
+   log.push('<w>• Versão do mod ajustada para 53. Mods muito complexos podem precisar de adaptação manual.');
+  }
+  files.set('modDesc.xml',unbin(md));
+ }
+
+ if(/extraSourceFiles|<specializations>|<vehicleTypes>/.test(md||'')||[...files.keys()].some(p=>/\.lua$/i.test(p)))
+  log.push('<w>• Atenção: O mod possui scripts em Lua ou especializações. Mods com códigos complexos podem não funcionar perfeitamente no FS20.');
+
+ const dd=[...files.keys()].filter(p=>/\.dds$/i.test(p)).length;
+ if(dd)log.push('<w>• Existem texturas .dds restantes: se ficarem brancas no jogo, converta-as com o BH AST Converter.');
+
+ const cu=new Set([...(md||'').matchAll(/<type name="([^"]+)"/g)].map(m=>m[1]));
+ const bt=new Set();
+
+ for(const p of vx){
+  const m=bin(files.get(p)).match(/<vehicle[^>]*\btype="([^"]+)"/);
+  if(m&&!KT.has(m[1])&&!cu.has(m[1]))bt.add(m[1]);
+ }
+
+ if(bt.size)log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
+
+ const miss=new Set();
+ const ex=p=>files.has(p)||
+  files.has(p.replace(/\.(png|dds)$/i,'.ast'))||
+  files.has(p.replace(/\.png$/i,'.dds'))||
+  files.has(p.replace(/\.wav$/i,'.ogg'));
+
+ for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+  const s=bin(d);
+  const b=/\.i3d$/i.test(p)&&p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
+
+  for(const m of s.matchAll(/(?:filename|Filename|xmlFilename|iconFilename|externalShapesFile|externalSoundFile|file)="([^"]+)"|<(?:filename|image)>([^<]+)</g)){
+   const r=(m[1]||m[2]).trim();
+   if(!r||r==='-'||r[0]==='$')continue;
+
+   const parts=(b+r).split('/'),st=[];
+   for(const x of parts){
+    if(x==='..')st.pop();
+    else if(x!=='.')st.push(x);
+   }
+   if(!ex(st.join('/')))miss.add(r);
+  }
+ }
+
+ if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
+
+ pg('Compactando…',.9);
+
+ const o=new JSZ(),stp=/\.(png|ast|ogg)$/i;
+ if(files.has('modDesc.xml'))o.file('modDesc.xml',files.get('modDesc.xml'));
+
+ for(const [p,d] of files)
+  if(p!=='modDesc.xml')o.file(p,d,{compression:stp.test(p)?'STORE':'DEFLATE'});
+
+ let nm=base.replace(/[^A-Za-z0-9_]/g,'_');
+ if(/^\d/.test(nm)){
+  nm='_'+nm;
+  log.push('• Nome do arquivo ajustado para iniciar com letra: '+nm+'.zip');
+ }
+
+ let modName=base
+  .replace(/^FS19_/i,'')
+  .replace(/^FS20_/i,'')
+  .replace(/_FSCONVERT$/i,'')
+  .replace(/[^A-Za-z0-9_]/g,'_');
+
+ if(!modName)modName='MOD';
+
+ const outputName='FS20_'+modName+'_CONVERSORFS.zip';
+
+ const data=await o.generateAsync(
+  {type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}},
+  m=>pg('Compactando… '+(m.percent|0)+'%',.9+m.percent/1000)
+ );
+
+ const remainingDDS=[...files.keys()].filter(p=>/\.dds$/i.test(p));
+ const warnings=log.filter(t=>t.startsWith('<w>')).map(t=>t.slice(3));
+
+ const analysis={
+  type:modType,
+  totalFiles:originalFiles.length,
+  totalVehicles:vx.length,
+  totalMaps:mapFiles.length,
+  changedFiles:[...changedFiles],
+  files:originalFiles,
+  extensions:extensionCounts,
+  warnings:warnings,
+  operations:log.filter(t=>!t.startsWith('<w>')),
+  remainingDDS:remainingDDS
+ };
+
+ return{name:outputName,data,log,analysis};
+}
+/*ENDCORE*/
+
+/* INTERFACE E DOWNLOAD */
+
+const $=id=>document.getElementById(id);
+
+const fInput=$('f');
+const out=$('out');
+const fileList=$('fileList');
+
+async function dl(r,b){
+ const u=URL.createObjectURL(new Blob([r.data],{type:'application/zip'}));
+ const a=document.createElement('a');
+ a.href=u;
+ a.download=r.name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+
+function addSection(container,title,items,className='',maxItems=Infinity){
+ const h=document.createElement('h3');
+ h.textContent=title;
+ container.appendChild(h);
+
+ if(!items.length){
+  const p=document.createElement('p');
+  p.textContent='Nenhum registro.';
+  container.appendChild(p);
+  return;
+ }
+
+ const list=document.createElement('ul');
+ if(className)list.className=className;
+
+ items.forEach(item=>{
+  const li=document.createElement('li');
+  li.textContent=item;
+  list.appendChild(li);
+ });
+
+ if(items.length>maxItems){
+  list.style.maxHeight='220px';
+  list.style.overflowY='auto';
+ }
+
+ container.appendChild(list);
+}
+
+fInput.addEventListener('change',async e=>{
+ const files=[...e.target.files];
+ out.innerHTML='';
+
+ fileList.textContent=files.length?
+  files.map(f=>f.name).join(' • '):
+  'Nenhum arquivo selecionado.';
+
+ for(const f of files){
+  const c=document.createElement('div');
+  c.className='result-card';
+
+  const h=document.createElement('div');
+  h.className='result-name';
+  h.textContent=f.name;
+
+  const st=document.createElement('p');
+  st.className='status';
+  st.textContent='Iniciando conversão…';
+
+  const bar=document.createElement('div');
+  bar.className='progress';
+
+  const fill=document.createElement('div');
+  fill.className='progress-fill';
+
+  bar.appendChild(fill);
+  c.append(h,st,bar);
+  out.appendChild(c);
+
+  let last='';
+
+  try{
+   if(!window.JSZip)throw new Error('Biblioteca JSZip não carregada.');
+
+   const r=await fixZip(
+    window.JSZip,
+    await f.arrayBuffer(),
+    f.name,
+    {
+     png:true,
+     scale:2,
+     flip:false,
+     prog:(t,x)=>{
+      if(t===last)return;
+      last=t;
+      st.textContent=t;
+      fill.style.width=Math.round(x*100)+'%';
+     }
+    }
+   );
+
+   const tag=document.createElement('div');
+   tag.className='result-tag';
+   tag.textContent='TIPO: '+r.analysis.type;
+
+   const ul=document.createElement('ul');
+   ul.className='log';
+
+   r.log.forEach(t=>{
+    const li=document.createElement('li');
+    if(t.startsWith('<w>')){
+     li.className='warning';
+     t=t.slice(3);
+    }
+    li.textContent=t;
+    ul.appendChild(li);
+   });
+
+   const details=document.createElement('details');
+   details.className='analysis';
+
+   const summary=document.createElement('summary');
+   summary.textContent='Detalhes completos da análise';
+
+   const content=document.createElement('div');
+   content.className='analysis-content';
+
+   addSection(content,'IDENTIFICAÇÃO',[
+    'Tipo: '+r.analysis.type,
+    'Arquivos encontrados: '+r.analysis.totalFiles,
+    'XMLs de veículos: '+r.analysis.totalVehicles,
+    'Arquivos relacionados ao mapa: '+r.analysis.totalMaps
+   ]);
+
+   addSection(content,'TIPOS DE ARQUIVOS ENCONTRADOS',
+    Object.entries(r.analysis.extensions).map(([ext,total])=>'.'+ext+': '+total+' arquivo(s)')
+   );
+
+   addSection(content,'ARQUIVOS ALTERADOS OU CONVERTIDOS',
+    r.analysis.changedFiles,'success'
+   );
+
+   addSection(content,'OPERAÇÕES REALIZADAS',
+    r.analysis.operations.map(t=>t.replace(/^•\s*/,'')),'success'
+   );
+
+   addSection(content,'AVISOS',r.analysis.warnings,'warning');
+
+   addSection(content,'TEXTURAS DDS NÃO CONVERTIDAS',
+    r.analysis.remainingDDS,'warning'
+   );
+
+   addSection(content,'ARQUIVOS ORIGINAIS ANALISADOS',
+    r.analysis.files,'',30
+   );
+
+   details.append(summary,content);
+
+   const b=document.createElement('button');
+   b.className='download';
+   b.textContent='Salvar '+r.name;
+   b.onclick=()=>dl(r,b);
+
+   st.replaceWith(tag,ul,details);
+   bar.remove();
+   c.appendChild(b);
+
+  }catch(x){
+   st.className='status error';
+   st.textContent='Erro: '+(x&&x.message||x)+'. Verifique se o arquivo é um ZIP válido.';
+   bar.remove();
+  }
+ }
+
+ e.target.value='';
 });
 </script>
 

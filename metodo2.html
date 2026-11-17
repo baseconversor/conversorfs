@@ -370,10 +370,10 @@ input:focus,select:focus{border-color:var(--orange)}
 
 <footer class="engine-footer">
   <div>
-    <strong>IIVC Engine v2.1</strong><br>
+    <strong>IIVC Engine v2.2</strong><br>
     Identificação Inteligente de Veículos e Componentes
   </div>
-  <div class="version">v2.1.0 Supabase</div>
+  <div class="version">v2.2.0 Supabase</div>
 </footer>
 
 </div>
@@ -452,19 +452,35 @@ async function loadIIVCDatabase(forceReload = false) {
   if (IIVC_DATABASE_PROMISE && !forceReload) return IIVC_DATABASE_PROMISE;
   IIVC_DATABASE_PROMISE = (async () => {
     const url = IIVC_SUPABASE_ENDPOINT + "?select=function,type,category,aliases&approved=eq.true";
-    const response = await fetch(url, {
-      method: "GET",
-      headers: { "apikey": IIVC_SUPABASE_KEY, "Accept": "application/json" },
-      cache: "no-store"
-    });
-    if (!response.ok) {
-      const details = await response.text();
-      throw new Error("Falha ao consultar o Supabase. HTTP " + response.status + ": " + details);
+    
+    // Timeout of 15 seconds for fetch request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: { "apikey": IIVC_SUPABASE_KEY, "Accept": "application/json" },
+        cache: "no-store",
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error("Falha ao consultar o Supabase. HTTP " + response.status + ": " + details);
+      }
+      const records = await response.json();
+      if (!Array.isArray(records)) throw new Error("A resposta do Supabase não contém uma lista válida.");
+      IIVC_DATABASE = records.filter(record => record && typeof record.function === "string" && typeof record.type === "string" && typeof record.category === "string" && Array.isArray(record.aliases));
+      return IIVC_DATABASE;
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        throw new Error("Tempo limite esgotado ao conectar com o Supabase (15s). Verifique sua conexão.");
+      }
+      throw err;
     }
-    const records = await response.json();
-    if (!Array.isArray(records)) throw new Error("A resposta do Supabase não contém uma lista válida.");
-    IIVC_DATABASE = records.filter(record => record && typeof record.function === "string" && typeof record.type === "string" && typeof record.category === "string" && Array.isArray(record.aliases));
-    return IIVC_DATABASE;
   })();
   try {
     return await IIVC_DATABASE_PROMISE;
@@ -1003,7 +1019,6 @@ function replacePathInText(value,sourceOriginal,lookup,outputMap){
   const finalTarget=outputMap.get(sourceTarget);
   if(!finalTarget)return value;
   
-  // Maintain relative path format correctly according to FS20 standards
   const srcDir = dirname(sourceOriginal);
   const targetDir = dirname(finalTarget);
   
@@ -1011,7 +1026,6 @@ function replacePathInText(value,sourceOriginal,lookup,outputMap){
     return finalTarget.split("/").pop();
   }
   
-  // Compute relative path from srcDir to finalTarget
   const srcParts = srcDir ? srcDir.split("/") : [];
   const tgtParts = finalTarget.split("/");
   
@@ -1061,7 +1075,7 @@ async function convertMod(){
     return;
   }
 
-  const rawName=modNameInput.value.trim();
+  const rawName = modNameInput.value.trim();
   const folderName = sanitizeModFolderName(rawName);
   const fileSlug = createFileSlug(rawName);
 
@@ -1077,20 +1091,34 @@ async function convertMod(){
   $("progress").style.display="block";
   clearReport();
   clearDiagnostics();
-  setProgress(5);
 
-  add("Iniciando conexão com Supabase para IIVC Engine...");
-  
-  try {
+  const add = (message) => {
+    addReport(message);
+  };
+
+  try{
+    // 5% — Inicialização
+    setProgress(5);
+    status("Inicializando conversor e preparando o ambiente...", "warning");
+    add("Iniciando processo de conversão (Método 2)...");
+
+    // 10% — Conexão Supabase
+    setProgress(10);
+    status("Conectando com o Supabase (IIVC Engine)...", "warning");
+    add("Conectando ao Supabase para IIVC Engine...");
+    
     const iivcInit = await initializeIIVCForAnalysis();
     if (!iivcInit.success) {
       throw new Error("Erro ao carregar a base IIVC do Supabase: " + iivcInit.error);
     }
-    setProgress(15);
 
-    const entries=await loadSourceZip();
-    const lookup=new Map();
-    // Security check: prevent absolute or traversal paths outside folder
+    // 20% — Leitura do ZIP
+    setProgress(20);
+    status("Lendo o arquivo ZIP original...", "warning");
+    add("Carregando arquivos do ZIP...");
+    
+    const entries = await loadSourceZip();
+    const lookup = new Map();
     for(const e of entries) {
       const cleanP = cleanPath(e.path);
       if(!cleanP || cleanP.startsWith("..") || cleanP.includes(":/")) {
@@ -1137,6 +1165,11 @@ async function convertMod(){
         }
       }
     }
+
+    // 35% — Análise dos XMLs
+    setProgress(35);
+    status("Analisando estruturas XML e referências...", "warning");
+    add("Analisando arquivos XML e referências de recursos...");
 
     for(const xml of xmlFiles){
       const doc=parseXML(xml.text);
@@ -1222,34 +1255,10 @@ async function convertMod(){
     const convertedBytes=new Map();
     const finalDestPaths=new Set(Array.from(outputMap.values()).map(p=>p.toLowerCase()));
 
-    let processed=0;
-    for(const e of entries){
-      const currentExt = ext(e.path);
-      if(currentExt==="dds"){
-        try{
-          const decoded=decodeDDS(await e.file.async("uint8array"));
-          const pngBytes=await pixelsToPNG(decoded);
-          const desired=outputMap.get(e.path).replace(/\.dds$/i,".png");
-          const pngPath=getAvailablePngPath(desired,finalDestPaths);
-          outputMap.set(e.path,pngPath);
-          convertedBytes.set(e.path,pngBytes);
-          convertedDDSFiles.add(e.path);
-          add("DDS CONVERTIDO PARA PNG: "+e.path);
-        }catch(err){
-          failedDDSFiles.add(e.path);
-          warningsCount++;
-          add("DDS COM FALHA NA CONVERSÃO (mantido original): "+e.path+" — "+err.message);
-          addDiagnostic("warnings", {
-            arquivo: e.path.split("/").pop(),
-            localizacao: e.path,
-            mensagem: "Falha na conversão de DDS para PNG. Arquivo mantido no formato original.",
-            detalhe: err.message
-          });
-        }
-      }
-      processed++;
-      setProgress(20+Math.round(processed/entries.length*30));
-    }
+    // 50% — Identificação IIVC
+    setProgress(50);
+    status("Identificando componentes via IIVC Engine...", "warning");
+    add("Executando mapeamento de componentes via Supabase...");
 
     const transformed=new Map();
     for(const item of xmlFiles){
@@ -1289,6 +1298,49 @@ async function convertMod(){
         }
       }
 
+      transformed.set(item.path, text);
+    }
+
+    // 65% — Conversão DDS e organização dos arquivos
+    setProgress(65);
+    status("Convertendo texturas DDS e organizando arquivos...", "warning");
+    add("Processando e convertendo texturas DDS...");
+
+    let processed=0;
+    for(const e of entries){
+      const currentExt = ext(e.path);
+      if(currentExt==="dds"){
+        try{
+          const decoded=decodeDDS(await e.file.async("uint8array"));
+          const pngBytes=await pixelsToPNG(decoded);
+          const desired=outputMap.get(e.path).replace(/\.dds$/i,".png");
+          const pngPath=getAvailablePngPath(desired,finalDestPaths);
+          outputMap.set(e.path,pngPath);
+          convertedBytes.set(e.path,pngBytes);
+          convertedDDSFiles.add(e.path);
+          add("DDS CONVERTIDO PARA PNG: "+e.path);
+        }catch(err){
+          failedDDSFiles.add(e.path);
+          warningsCount++;
+          add("DDS COM FALHA NA CONVERSÃO (mantido original): "+e.path+" — "+err.message);
+          addDiagnostic("warnings", {
+            arquivo: e.path.split("/").pop(),
+            localizacao: e.path,
+            mensagem: "Falha na conversão de DDS para PNG. Arquivo mantido no formato original.",
+            detalhe: err.message
+          });
+        }
+      }
+      processed++;
+    }
+
+    // 75% — Atualização das referências
+    setProgress(75);
+    status("Atualizando referências internas e caminhos...", "warning");
+    add("Atualizando referências internas nos XMLs e I3Ds...");
+
+    for(const item of xmlFiles){
+      let text = transformed.get(item.path) || item.text;
       const after=updateXMLReferences(text,item.path,lookup,outputMap);
       transformed.set(item.path,after);
 
@@ -1304,6 +1356,11 @@ async function convertMod(){
         modifiedXMLFiles.add(item.path);
       }
     }
+
+    // 85% — Montagem do ZIP
+    setProgress(85);
+    status("Montando o arquivo ZIP final...", "warning");
+    add("Empacotando estrutura na pasta do mod...");
 
     const outZip=new JSZip();
     for(const e of entries){
@@ -1325,23 +1382,27 @@ async function convertMod(){
       }
     }
 
-    setProgress(85);
-    outputBlob=await outZip.generateAsync({
+    const tempBlob = await outZip.generateAsync({
       type:"blob",
       compression:"DEFLATE",
       compressionOptions:{level:5}
     });
 
-    outputName="FS20_"+fileSlug+"_METODO2.zip";
+    // 95% — Auditoria
+    setProgress(95);
+    status("Executando auditoria final do ZIP...", "warning");
+    add("Realizando auditoria de integridade do pacote gerado...");
 
-    // --- AUDITORIA REAL DO ZIP ---
-    const auditZip = await JSZip.loadAsync(outputBlob);
+    const auditZip = await JSZip.loadAsync(tempBlob);
     const auditFiles = Object.keys(auditZip.files);
-    if(!auditFiles.length || !outputBlob || outputBlob.size === 0) {
+    if(!auditFiles.length || !tempBlob || tempBlob.size === 0) {
       throw new Error("Falha na auditoria final: o arquivo ZIP gerado é inválido ou vazio.");
     }
 
-    $("conversionSummary").textContent=`Mod: ${rawName} | Pasta raiz: ${folderName}/ | Arquivo gerado: ${outputName}`;
+    outputBlob = tempBlob;
+    outputName = "FS20_"+fileSlug+"_METODO2.zip";
+
+    $("conversionSummary").textContent = `Mod: ${rawName} | Pasta raiz: ${folderName}/ | Arquivo gerado: ${outputName}`;
 
     const convStatsGrid = $("conversionStatsGrid");
     convStatsGrid.innerHTML = "";
@@ -1444,6 +1505,8 @@ async function convertMod(){
 
     $("conversionResults").style.display="block";
     $("downloadBtn").disabled=false;
+    
+    // 100% — ZIP gerado
     setProgress(100);
 
     status("ZIP GERADO. O processamento e a auditoria foram concluídos. Extraia a pasta dentro de data/mods/ e teste o mod no Farming Simulator 20. A compatibilidade final depende da estrutura, dos recursos e das funções suportadas pelo jogo.", "success");
@@ -1461,12 +1524,31 @@ async function convertMod(){
       detalhe: err.message
     });
     $("countErrors").textContent = diagnosticData.errors.length;
-    renderGroupList("errorsList", diagnosticData.errors);
+    
+    const containerErr = $("errorsList");
+    if (containerErr) {
+      containerErr.innerHTML = "";
+      for (const item of diagnosticData.errors) {
+        const card = document.createElement("div");
+        card.className = "diagnostic-card";
+        const heading = document.createElement("strong");
+        heading.textContent = item.arquivo || "Registro";
+        const msg = document.createElement("div");
+        msg.textContent = item.mensagem;
+        card.append(heading, msg);
+        if (item.detalhe) {
+          const dt = document.createElement("small");
+          dt.textContent = item.detalhe;
+          card.appendChild(dt);
+        }
+        containerErr.appendChild(card);
+      }
+    }
+    
     $("conversionResults").style.display="block";
   }finally{
     isConverting = false;
     updateConvertButtonState();
-    setProgress(0);
   }
 }
 

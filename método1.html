@@ -1,1 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conversor de mods FS19 para FS20</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root {
+  --bg: #080d18;
+  --card: #111b2e;
+  --card2: #16243b;
+  --fg: #f4f7ff;
+  --mut: #9aabc5;
+  --ac: #1677ff;
+  --ac2: #0755c9;
+  --bd: #263957;
+  --warn: #ffbd59;
+}
 
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px 15px;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(25px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 system-ui, Arial, sans-serif;
+  max-width: 650px;
+  margin-inline: auto;
+}
+
+header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.gear-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px #00000030;
+  transition: color .2s, border-color .2s, transform .2s;
+}
+
+.gear-btn:hover {
+  color: var(--fg);
+  border-color: var(--ac);
+}
+
+.gear-btn.active svg {
+  transform: rotate(60deg);
+  color: #3290ff;
+}
+
+.gear-btn svg {
+  transition: transform .25s ease;
+}
+
+.settings-popover {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 245px;
+  background: linear-gradient(145deg, var(--card2), #0d1627);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: left;
+  box-shadow: 0 12px 30px #00000070;
+  z-index: 20;
+  display: none;
+  animation: popIn .18s ease-out;
+}
+
+.settings-popover.open {
+  display: block;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #1684ff, #0646ae);
+  color: white;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 5px 20px #0066ff40;
+}
+
+.brand {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  margin-bottom: 2px;
+  background: linear-gradient(90deg, #ffffff 0%, #7ec0ff 40%, #ffffff 80%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shineBrand 3.5s linear infinite;
+}
+
+.brand span {
+  background: linear-gradient(90deg, #3290ff 0%, #8ac6ff 40%, #1677ff 80%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shineBrand 3.5s linear infinite;
+}
+
+@keyframes shineBrand {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.subtitle {
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.hero {
+  margin-bottom: 25px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 27px;
+  line-height: 1.2;
+  margin: 0 0 10px;
+  letter-spacing: -.7px;
+}
+
+.hero h1 span {
+  color: #328dff;
+}
+
+.hero p {
+  color: var(--mut);
+  font-size: 14px;
+  margin: 0;
+}
+
+.method2-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 18px;
+  margin: 20px 0;
+  border: 1px solid #287bff;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #123c80, #071a38);
+  color: #ffffff;
+  text-decoration: none;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: filter .2s, transform .15s, box-shadow .2s;
+}
+
+.method2-btn:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px #123c8050;
+}
+
+.method2-btn:active {
+  transform: scale(.98);
+}
+
+.method2-btn small {
+  color: #b8d5ff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.card {
+  background: linear-gradient(145deg, var(--card), #0e1728);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 17px;
+  margin-top: 13px;
+  box-shadow: 0 8px 25px #00000020;
+}
+
+label.pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #238cff, #0756c5);
+  border: 1px solid #4ca3ff45;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 6px 20px #0875ff40;
+  transition: transform .15s, box-shadow .2s, filter .2s;
+}
+
+label.pick:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 25px #0875ff60;
+}
+
+.pick-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff22;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pick-text {
+  text-align: left;
+  line-height: 1.25;
+}
+
+.pick-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pick-text small {
+  display: block;
+  font-size: 12px;
+  color: #dceaff;
+  font-weight: 400;
+}
+
+input[type=file] {
+  display: none;
+}
+
+select {
+  background: #0a1425;
+  color: white;
+  border: 1px solid var(--bd);
+  padding: 9px 12px;
+  border-radius: 9px;
+  margin-left: 8px;
+  font: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aabc5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  padding-right: 32px;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+select:hover {
+  border-color: var(--ac);
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 2px #1677ff35;
+}
+
+.card h2 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  height: 7px;
+  background: #263957;
+  border-radius: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #0875ff, #51b5ff);
+  border-radius: 10px;
+  transition: width .2s;
+}
+
+.log {
+  font-size: 12px;
+  color: var(--mut);
+  padding-left: 19px;
+  margin: 10px 0;
+}
+
+.log li {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.log .w {
+  color: var(--warn);
+}
+
+button {
+  margin-top: 12px;
+  width: 100%;
+  border: 0;
+  border-radius: 11px;
+  padding: 14px;
+  font: inherit;
+  font-weight: 800;
+  background: linear-gradient(135deg, #238cff, #0756c5);
+  color: white;
+  cursor: pointer;
+}
+
+button:active,
+label.pick:active {
+  transform: scale(.98);
+}
+
+/* CLASSIFICAÇÃO E DETALHES */
+.type-tag {
+  display: inline-block;
+  padding: 5px 10px;
+  margin: 7px 0;
+  border-radius: 8px;
+  background: #123765;
+  border: 1px solid #2468b5;
+  color: #83bdff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.analysis {
+  margin-top: 12px;
+  border: 1px solid var(--bd);
+  border-radius: 11px;
+  overflow: hidden;
+  background: #0b1424;
+}
+
+.analysis summary {
+  padding: 12px;
+  color: #83bdff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.analysis summary::-webkit-details-marker {
+  display: none;
+}
+
+.analysis summary::after {
+  content: "+";
+  float: right;
+  font-size: 17px;
+}
+
+.analysis[open] summary::after {
+  content: "−";
+}
+
+.analysis-content {
+  padding: 0 12px 12px;
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.analysis-content h3 {
+  color: var(--fg);
+  font-size: 12px;
+  margin: 12px 0 5px;
+}
+
+.analysis-content ul {
+  padding-left: 17px;
+  margin: 5px 0;
+}
+
+.analysis-content li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.analysis-content .warning {
+  color: var(--warn);
+}
+
+.analysis-content .success {
+  color: #65d99b;
+}
+
+.analysis-content .file-list {
+  max-height: 220px;
+  overflow-y: auto;
+  background: #080f1c;
+  padding: 8px 8px 8px 23px;
+  border-radius: 7px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <button id="gearBtn" class="gear-btn" type="button" aria-label="Configurações" title="Configurações">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+
+  <div id="settingsPanel" class="settings-popover">
+    <div style="font-size: 12px; font-weight: 800; color: #8ca9d1; letter-spacing: .8px; margin-bottom: 10px;">
+      FORMATO DE CONVERSÃO
+    </div>
+    <select id="cvMode" style="width: 100%; margin: 0; font-weight: 600; font-size: 13px; padding: 10px 12px; border-radius: 10px;">
+      <option value="png" selected>DDS para PNG</option>
+    </select>
+    <div style="font-size: 11px; color: var(--mut); margin-top: 8px; line-height: 1.4;">
+      Formato padrão ativo para compatibilidade com FS20.
+    </div>
+  </div>
+
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="7" cy="17" r="4"/>
+      <circle cx="7" cy="17" r="1.2" fill="currentColor" stroke="none"/>
+      <circle cx="18" cy="18.5" r="2.5"/>
+      <path d="M5 13V7h6l1.5 5H20a1.5 1.5 0 0 1 1.5 1.5V16"/>
+      <path d="M3 7h9"/>
+      <path d="M16 12V8.5h1.5"/>
+      <path d="M11 17h4.5"/>
+    </svg>
+  </div>
+  <div>
+    <div class="brand">FS <span>CONVERT</span></div>
+    <div class="subtitle">Ferramenta de conversão de mods</div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Converta seus mods do FS19<br>para <span>Farming Simulator 20</span></h1>
+  <p>Selecione os arquivos ZIP originais do FS19 e deixe o conversor adaptá-los para rodar no FS20.</p>
+</section>
+
+<a href="metodo2.html" target="_blank" class="method2-btn">
+  MÉTODO 2 — ADICIONAR MODS
+  <small>Conversor experimental para FS20</small>
+</a>
+
+<label class="pick">
+  <span class="pick-icon">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+  </span>
+  <span class="pick-text">
+    <strong>Selecionar arquivos ZIP</strong>
+    <small>Toque para escolher um ou vários mods</small>
+  </span>
+  <input id="f" type="file" accept=".zip,application/zip" multiple>
+</label>
+
+<div id="out" style="margin-top: 20px;"></div>
+
+<script>
+/*CORE*/
+const bin=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
+const unbin=s=>{const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const rel=(t,d)=>{const a=t.split('/'),b=d?d.split('/'):[];let i=0;while(i<b.length&&i<a.length-1&&a[i]===b[i])i++;return '../'.repeat(b.length-i)+a.slice(i).join('/')};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KT=new Set('attachableCombine,attachableCombineCutterFruitPreparer,attachableFrontloader,augerWagon,baleGrab,baleLoader,baleWrapper,baler,balerWrapper,base,baseAttachable,baseDrivable,baseFillable,baseGroundTool,baseGroundToolFillable,baseTipper,buyableBale,carFillable,carFillable1,carFillable2,combineCutterFruitPreparer,combineDrivable,conveyorBelt,cottonHarvester,crane,cultivatingSowingMachine,cultivator,cutter,cutterFruitPreparer,dolly,drivableMixerWagon,dynamicMountAttacherFork,dynamicMountAttacherShovel,dynamicMountAttacherTrailer,fertilizingCultivator,fertilizingSowingMachine,fillableImplement,forageWagon,forwarder,forwarderTrailer,frontloaderTool,fruitPreparer,fuelTrailer,hookLiftContainerTrailer,hookLiftTrailer,horse,implement,implementDynamicMountAttacher,leveler,livestockTrailer,loaderVehicle,locomotive,logGrab,logGrab_attacherJointControl,manureBarrel,manureSpreader,manureTrailer,mixerWagon,mower,pallet,pickupConveyorBelt,plow,receivingHopper,roller,selfPropelledMower,selfPropelledSprayer,semiTrailerFront,shovel,silageRoller,sowingMachine,sprayer,spreader,strawBlower,stumpCutter,tedder,teleHandler,tippingAugerWagon,tractor,tractorCrabSteering,tractorReverseDriving,trailer,trainTimberTrailer,trainTrailer,transportTrailer,treePlanter,treeSaw,treeSaw_attacherJointControl,turnOnCultivator,waterTrailer,weeder,weederSowingmachine,windrower,windrowerUnpowered,woodCrusherTrailer,woodCrusherTrailerDrivable,woodHarvester,woodTruck'.split(','));
+const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+async function png(w,h,px,al){
+ const bp=al?4:3,raw=new Uint8Array(h*(1+w*bp));
+ for(let y=0,o=0;y<h;y++){raw[o++]=0;if(al){raw.set(px.subarray(y*w*4,(y+1)*w*4),o);o+=w*4}else for(let x=0,i=y*w*4;x<w;x++,i+=4){raw[o++]=px[i];raw[o++]=px[i+1];raw[o++]=px[i+2]}}
+ const d=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+ const ch=(t,b)=>{const u=new Uint8Array(12+b.length),v=new DataView(u.buffer);v.setUint32(0,b.length);for(let i=0;i<4;i++)u[4+i]=t.charCodeAt(i);u.set(b,8);v.setUint32(8+b.length,crc(u.subarray(4,8+b.length)));return u};
+ const ih=new Uint8Array(13),iv=new DataView(ih.buffer);iv.setUint32(0,w);iv.setUint32(4,h);ih[8]=8;ih[9]=al?6:2;
+ return cat(new Uint8Array([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',d),ch('IEND',new Uint8Array(0)));
+}
+const T8=new Uint8Array(8);
+const bc4=(u,p,r)=>{const a=u[p],b=u[p+1];T8[0]=a;T8[1]=b;if(a>b)for(let i=1;i<7;i++)T8[i+1]=((7-i)*a+i*b)/7|0;else{for(let i=1;i<5;i++)T8[i+1]=((5-i)*a+i*b)/5|0;T8[6]=0;T8[7]=255}
+ const lo=u[p+2]|u[p+3]<<8|u[p+4]<<16,hi=u[p+5]|u[p+6]<<8|u[p+7]<<16;for(let i=0;i<16;i++)r[i]=T8[i<8?(lo>>>(3*i))&7:(hi>>>(3*(i-8)))&7]};
+const c565=(c,o,i)=>{const r=c>>11&31,g=c>>5&63,b=c&31;o[i]=r<<3|r>>2;o[i+1]=g<<2|g>>4;o[i+2]=b<<3|b>>2};
+function dds(u){
+ const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ if(u.length<128||v.getUint32(0,true)!==0x20534444)return null;
+ const h=v.getUint32(12,true),w=v.getUint32(16,true),fl=v.getUint32(80,true),cc=String.fromCharCode(u[84],u[85],u[86],u[87]);
+ let off=128,k=null;
+ if(cc==='DXT1')k=1;else if(cc==='DXT3')k=2;else if(cc==='DXT5')k=3;else if(cc==='ATI1'||cc==='BC4U')k=4;else if(cc==='ATI2'||cc==='BC5U')k=5;
+ else if(cc==='DX10'){off=148;k={71:1,74:2,77:3,80:4,83:5}[v.getUint32(128,true)]||null}
+ else if((fl&0x40)&&v.getUint32(88,true)>=24)k='raw';
+ if(!k||!w||!h)return null;
+ const out=new Uint8Array(w*h*4);
+ if(k==='raw'){const bb=v.getUint32(88,true)>>3,m=[92,96,100,104].map(o=>v.getUint32(o,true)),s=m.map(x=>x?31-Math.clz32(x&-x):-1);
+  for(let i=0;i<w*h;i++){let px=0;for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);for(let c=0;c<4;c++)out[i*4+c]=s[c]<0?255:(px>>>s[c])&255}return{w,h,px:out}}
+ const bw=(w+3)>>2,bh=(h+3)>>2,bs=(k===1||k===4)?8:16,px=new Uint8Array(64),pal=new Uint8Array(16),al=new Uint8Array(16),al2=new Uint8Array(16);
+ for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+  const p=off+(by*bw+bx)*bs;
+  if(k<=3){const q=p+(k===1?0:8),c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8,f4=c0>c1||k>1;
+   c565(c0,pal,0);c565(c1,pal,4);
+   for(let i=0;i<3;i++){const a=pal[i],b=pal[4+i];if(f4){pal[8+i]=(2*a+b)/3|0;pal[12+i]=(a+2*b)/3|0}else{pal[8+i]=(a+b)>>1;pal[12+i]=0}}
+   const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
+   for(let i=0;i<16;i++){const n=(ix>>>(2*i))&3;px[i*4]=pal[n*4];px[i*4+1]=pal[n*4+1];px[i*4+2]=pal[n*4+2];px[i*4+3]=(k===1&&!f4&&n===3)?0:255}
+   if(k===2)for(let i=0;i<16;i++)px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
+   else if(k===3){bc4(u,p,al);for(let i=0;i<16;i++)px[i*4+3]=al[i]}}
+  else if(k===4){bc4(u,p,al);for(let i=0;i<16;i++){px[i*4]=px[i*4+1]=px[i*4+2]=al[i];px[i*4+3]=255}}
+  else{bc4(u,p,al);bc4(u,p+8,al2);for(let i=0;i<16;i++){const x=al[i]/127.5-1,y=al2[i]/127.5-1,z=Math.sqrt(Math.max(0,1-x*x-y*y));px[i*4]=al[i];px[i*4+1]=al2[i];px[i*4+2]=(z*.5+.5)*255|0;px[i*4+3]=255}}
+  for(let i=0;i<16;i++){const x=bx*4+(i&3),y=by*4+(i>>2);if(x<w&&y<h){const o=(y*w+x)*4,j=i*4;out[o]=px[j];out[o+1]=px[j+1];out[o+2]=px[j+2];out[o+3]=px[j+3]}}
+ }
+ return{w,h,px:out};
+}
+function shrink(r,f){
+ const nw=Math.max(1,r.w/f|0),nh=Math.max(1,r.h/f|0),o=new Uint8Array(nw*nh*4),fx=Math.max(1,r.w/nw|0),fy=Math.max(1,r.h/nh|0),n=fx*fy,P=r.px;
+ for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){let a=0,b=0,c=0,d=0;
+  for(let j=0;j<fy;j++){let q=((y*fy+j)*r.w+x*fx)*4;for(let i=0;i<fx;i++,q+=4){a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3]}}
+  const t=(y*nw+x)*4;o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0}
+ return{w:nw,h:nh,px:o};
+}
+async function ddsStep(files,log,o){
+ const done=new Set(),bad=[],L=[...files.keys()].filter(p=>/\.dds$/i.test(p));let ok=0,i=0;
+ for(const p of L){
+  const d=files.get(p),b=p.slice(0,-4),nm=b.split('/').pop().toLowerCase();
+  if(o.prog)o.prog('Textura '+(++i)+'/'+L.length+': '+nm,i/L.length);
+  await new Promise(r=>setTimeout(r));
+  if(files.has(b+'.png')||files.has(b+'.ast')){files.delete(p);done.add(nm);continue}
+  try{let r=dds(d);if(!r){bad.push(p);continue}
+   if(o.flip){const t=new Uint8Array(r.px.length);for(let y=0;y<r.h;y++)t.set(r.px.subarray(y*r.w*4,(y+1)*r.w*4),(r.h-1-y)*r.w*4);r={w:r.w,h:r.h,px:t}}
+   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale)r=shrink(r,o.scale);
+   let al=false;for(let q=3;q<r.px.length;q+=4)if(r.px[q]<255){al=true;break}
+   files.set(b+'.png',await png(r.w,r.h,r.px,al));files.delete(p);done.add(nm);ok++}
+  catch(e){bad.push(p)}
+ }
+ if(ok)log.push('• '+ok+' texturas .dds convertidas para PNG e otimizadas'+(o.scale>1?' (metade do tamanho original)':''));
+ if(bad.length)log.push('<w>• '+bad.length+' .dds em formato não suportado (ex.: BC7), mantidos como estavam: '+bad.slice(0,3).join(', '));
+ if(done.size)for(const [p,d] of files){if(!/\.(xml|i3d)$/i.test(p))continue;const s=bin(d),t=s.replace(/([^"<>\/]+)\.dds(["<])/gi,(m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m);if(t!==s)files.set(p,unbin(t))}
+}
+async function fixZip(JSZ,buf,fname,opt){
+ const log=[],pg=(t,x)=>{if(opt&&opt.prog)opt.prog(t,x)};pg('Lendo o ZIP…',.05);const z=await JSZ.loadAsync(buf),ents=[];
+ z.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/(\.DS_Store|\.swatch|\.psd|Thumbs\.db)$/i.test(p))ents.push(p)});
+ let top='';
+ if(!ents.includes('modDesc.xml')){const t=new Set(ents.map(p=>p.split('/')[0]));if(t.size===1&&ents.every(p=>p.includes('/')))top=[...t][0]+'/'}
+ const files=new Map();
+ for(const p of ents)files.set(p.slice(top.length),await z.file(p).async('uint8array'));
+
+ // IDENTIFICAÇÃO AUTOMÁTICA DO CONTEÚDO
+ const originalFiles = [...files.keys()];
+ const mapFiles = originalFiles.filter(p => /(^|\/)(map|map01|map02)\.(i3d|xml)$/i.test(p) || /(^|\/)maps?\//i.test(p) || /(^|\/)(defaultItems|farmlands|densityMap|mapUS|mapDE)\.xml$/i.test(p) );
+ const isMap = mapFiles.length > 0;
+ const extensionCounts = {};
+ originalFiles.forEach(p => {
+   const ext = (p.split('.').pop() || 'sem extensão').toLowerCase();
+   extensionCounts[ext] = (extensionCounts[ext] || 0) + 1;
+ });
+ const changedFiles = new Set();
+
+ if(top)log.push('• Pasta interna removida: '+top);
+ let n=0,w=0,fx=0;pg('Ajustando caminhos…',.15);
+ for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+  let s=bin(d);const dir=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'',isI=/\.i3d$/i.test(p),o=s;
+  s=s.replace(/(filename=")\$?data\/mods\/[^\/"]+\/([^"]*)"/g,(m,a,t)=>{n++;return a+(isI?rel(t,dir):t)+'"'});
+  s=s.replace(/\$?data\/mods\/[^\/"<]+\//g,()=>{n++;return ''});
+  s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>files.has(b+'.ogg')?(w++,a+b+'.ogg"'):m);
+  if(!isI){const m=s.match(/(<\/([A-Za-z0-9_]+)>)\s*<\/\2>\s*$/);if(m){const q=m[2],oc=(s.match(new RegExp('<'+q+'[\\s>/]','g'))||[]).length,cl=(s.match(new RegExp('</'+q+'>','g'))||[]).length;if(cl===oc+1){s=s.replace(/(<\/([A-Za-z0-9_]+)>)\s*<\/\2>\s*$/,'$1');fx++}}}
+  if(s!==o) { files.set(p,unbin(s)); changedFiles.add(p); }
+ }
+ if(n > 0) {
+   log.push('• Estrutura de pastas e caminhos adaptada para o FS20');
+ } else {
+   log.push('• Nenhum caminho de pasta precisou ser alterado');
+ }
+ const originalDDS = originalFiles.filter(p => /\.dds$/i.test(p));
+ if(opt&&opt.png) {
+   await ddsStep(files,log,opt);
+   originalDDS.forEach(p => {
+     const pngPath = p.replace(/\.dds$/i,'.png');
+     if(!files.has(p) && files.has(pngPath)) {
+       changedFiles.add(pngPath);
+     }
+   });
+ }
+ if(fx)log.push('• XML com tag de fechamento duplicada corrigido');
+ if(w)log.push('• '+w+' referências .wav convertidas para .ogg');
+ const vx=[...files].filter(([p,d])=>{
+   if(!/\.xml$/i.test(p)||p==='modDesc.xml')return false;
+   const s=bin(d);
+   return /<vehicle[\s>]/.test(s) && /<storeData>/.test(s);
+ }).map(x=>x[0]).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+
+ // CLASSIFICAÇÃO DO MOD
+ const implementTypes = /trailer|plow|cultivator|sowingMachine|sprayer|spreader|mower|baler|tedder|windrower|forageWagon|mixerWagon|manure|fertilizer|cutter|header|frontloader|shovel|roller|weeder|augerWagon|bale|loader|implement/i;
+ let modType = 'Conteúdo não identificado';
+ if(isMap && vx.length) {
+   modType = 'Pacote de mapa e veículos';
+ } else if(isMap) {
+   modType = 'Mapa';
+ } else if(vx.length > 1) {
+   modType = 'Pacote de mods';
+ } else if(vx.length === 1) {
+   const vehicleSource = bin(files.get(vx[0]));
+   const typeMatch = vehicleSource.match(/<vehicle[^>]*\btype="([^"]+)"/);
+   if(typeMatch && implementTypes.test(typeMatch[1])) {
+     modType = 'Implemento';
+   } else {
+     modType = 'Veículo';
+   }
+ }
+
+ const NM=/(<storeData>\s*<(?:name|n)>\s*(?:<en>)?)([^<]+)/,cnt={};
+ vx.forEach(p=>{const m=bin(files.get(p)).match(NM);if(m){const k=m[2].trim();cnt[k]=(cnt[k]||0)+1}});
+ let dup=0;
+ vx.forEach(p=>{const s=bin(files.get(p)),m=s.match(NM);if(m&&cnt[m[2].trim()]>1){dup++;files.set(p,unbin(s.replace(NM,(x,a,t)=>a+t.trim()+' ['+p.replace(/\.xml$/i,'')+']')))}});
+ if(dup)log.push('• '+dup+' veículos com nome repetido: nome do arquivo adicionado à loja');
+ const base=fname.replace(/\.zip$/i,'');
+ let md=files.has('modDesc.xml')?bin(files.get('modDesc.xml')):null;
+ const items=md?[...md.matchAll(/xmlFilename="([^"]+)"/g)].map(m=>m[1]):[];
+ if(!(md&&items.length&&items.every(i=>files.has(i)))){
+  if(!vx.length && !isMap) {
+    log.push('<w>• Nenhum XML de veículo com storeData encontrado no ZIP.');
+  }
+  if(isMap) {
+    log.push('• Mapa identificado: verificação de veículos não é obrigatória.');
+  }
+  const ix='<storeItems>\r\n'+vx.map(p=>'        <storeItem xmlFilename="'+p+'"/>').join('\r\n')+'\r\n    </storeItems>';
+  if(md&&/<storeItems>/.test(md)){md=md.replace(/<storeItems>[\s\S]*?<\/storeItems>/,ix);log.push('• modDesc.xml existente: itens da loja atualizados ('+vx.length+')')}
+  else if(!isMap){
+   const ks=[...files.keys()],ic=ks.find(p=>/(^|\/)icon\.(png|dds|ast)$/i.test(p))||ks.find(p=>/store[^\/]*\.(png|dds|ast)$/i.test(p)),m0=vx.length&&bin(files.get(vx[0])).match(NM),
+   title=esc(m0?m0[2].trim().replace(/ \[[^\]]*\]$/,''):base);
+   md=['<?xml version="1.0" encoding="utf-8" standalone="no" ?>','<modDesc descVersion="40">','    <author>Desconhecido</author>','    <version>1.0.0.0</version>','    <title>','        <en>'+title+'</en>','    </title>','    <description>','        <en><![CDATA['+title+']]></en>','    </description>',ic?'    <iconFilename>'+ic.replace(/\.ast$/i,'.png')+'</iconFilename>':'','    <multiplayer supported="true"/>','','    '+ix,'','</modDesc>',''].filter(l=>l!==null).join('\r\n');
+   log.push('• modDesc.xml criado com sucesso ('+vx.length+' item(ns) na loja)');
+  }
+ }else log.push('• Arquivo de configuração (modDesc.xml) já estava correto');
+
+ if(md) {
+   const dv = +((md.match(/descVersion="(\d+)"/)||[])[1]);
+   if(isNaN(dv)||dv<40||dv>53) {
+     md = /descVersion="/.test(md) ? md.replace(/descVersion="\d+"/,'descVersion="53"') : md.replace(/<modDesc/,'<modDesc descVersion="53"');
+     log.push('<w>• Versão do mod ajustada para 53. Mods muito complexos podem precisar de adaptação manual.');
+   }
+   // SALVAR SOMENTE DEPOIS DE TODAS AS ALTERAÇÕES
+   files.set('modDesc.xml',unbin(md));
+ }
+
+ if(/extraSourceFiles|<specializations>|<vehicleTypes>/.test(md||'')||[...files.keys()].some(p=>/\.lua$/i.test(p)))log.push('<w>• Atenção: O mod possui scripts em Lua ou especializações. Mods com códigos complexos podem não funcionar perfeitamente no FS20.');
+ const dd=[...files.keys()].filter(p=>/\.dds$/i.test(p)).length;
+ if(dd)log.push('<w>• Existem texturas .dds restantes: se ficarem brancas no jogo, converta-as com o BH AST Converter.');
+ const cu=new Set([...(md||'').matchAll(/<type name="([^"]+)"/g)].map(m=>m[1])),bt=new Set();
+ for(const p of vx){const m=bin(files.get(p)).match(/<vehicle[^>]*\btype="([^"]+)"/);if(m&&!KT.has(m[1])&&!cu.has(m[1]))bt.add(m[1])}
+ if(bt.size)log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
+ const miss=new Set(),ex=p=>files.has(p)||files.has(p.replace(/\.(png|dds)$/i,'.ast'))||files.has(p.replace(/\.png$/i,'.dds'))||files.has(p.replace(/\.wav$/i,'.ogg'));
+ for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+  const s=bin(d),b=/\.i3d$/i.test(p)&&p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
+  for(const m of s.matchAll(/(?:filename|Filename|xmlFilename|iconFilename|externalShapesFile|externalSoundFile|file)="([^"]+)"|<(?:filename|image)>([^<]+)</g)){
+   const r=(m[1]||m[2]).trim();if(!r||r==='-'||r[0]==='$')continue;
+   const parts=(b+r).split('/'),st=[];for(const x of parts){if(x==='..')st.pop();else if(x!=='.')st.push(x)}
+   if(!ex(st.join('/')))miss.add(r);
+  }
+ }
+ if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
+ pg('Compactando…',.9);const o=new JSZ(),stp=/\.(png|ast|ogg)$/i;
+ if(files.has('modDesc.xml')) o.file('modDesc.xml',files.get('modDesc.xml'));
+ for(const [p,d] of files)if(p!=='modDesc.xml')o.file(p,d,{compression:stp.test(p)?'STORE':'DEFLATE'});
+ let nm=base.replace(/[^A-Za-z0-9_]/g,'_');if(/^\d/.test(nm)){nm='_'+nm;log.push('• Nome do arquivo ajustado para iniciar com letra: '+nm+'.zip')}
+
+ // GERAÇÃO AUTOMÁTICA DO NOME FS20
+ let modName = base
+   .replace(/^FS19_/i, '')
+   .replace(/^FS20_/i, '')
+   .replace(/_FSCONVERT$/i, '')
+   .replace(/[^A-Za-z0-9_]/g, '_');
+
+ if (!modName) modName = 'MOD';
+
+ const outputName = 'FS20_' + modName + '_FSCONVERT.zip';
+
+ const data=await o.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}},m=>pg('Compactando… '+(m.percent|0)+'%',.9+m.percent/1000));
+ 
+ // RELATÓRIO DETALHADO DA ANÁLISE
+ const remainingDDS = [...files.keys()].filter(p => /\.dds$/i.test(p));
+ const warnings = log
+   .filter(t => t.startsWith('<w>'))
+   .map(t => t.slice(3));
+ const analysis = {
+   type: modType,
+   totalFiles: originalFiles.length,
+   totalVehicles: vx.length,
+   totalMaps: mapFiles.length,
+   changedFiles: [...changedFiles],
+   files: originalFiles,
+   extensions: extensionCounts,
+   warnings: warnings,
+   operations: log
+     .filter(t => !t.startsWith('<w>')),
+   remainingDDS: remainingDDS
+ };
+ return{name:outputName,data,log,analysis};
+}
+/*ENDCORE*/
+const $=id=>document.getElementById(id),K='fs20conv';
+const gearBtn=$('gearBtn'),settingsPanel=$('settingsPanel');
+gearBtn.addEventListener('click',e=>{
+ e.stopPropagation();
+ const open=settingsPanel.classList.toggle('open');
+ gearBtn.classList.toggle('active',open);
+});
+document.addEventListener('click',e=>{
+ if(!settingsPanel.contains(e.target)&&e.target!==gearBtn){
+  settingsPanel.classList.remove('open');
+  gearBtn.classList.remove('active');
+ }
+});
+try{const s=JSON.parse(localStorage.getItem(K)||'{}');if(s.cv===false)$('cvMode').value='png'}catch(e){}
+const keep=()=>{try{localStorage.setItem(K,JSON.stringify({cv:$('cvMode').value==='png'}))}catch(e){}};
+$('cvMode').addEventListener('change',keep);
+async function dl(r,b){
+ try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:r.name,data:r.data});return}}
+ catch(x){if(x&&x.code==='declined'){b.textContent='Cancelado. Toque para tentar de novo';return}}
+ const u=URL.createObjectURL(new Blob([r.data],{type:'application/zip'})),a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+}
+$('f').onchange=async e=>{
+ const out=$('out'),files=[...e.target.files];out.innerHTML='';
+ for(const f of files){
+  const c=document.createElement('div'),h=document.createElement('h2'),st=document.createElement('p'),bar=document.createElement('div'),fill=document.createElement('i');
+  c.className='card';h.textContent=f.name;st.style.margin='0';st.textContent='Iniciando…';bar.className='bar';bar.appendChild(fill);c.append(h,st,bar);out.appendChild(c);
+  let last='';
+  try{
+   const r=await fixZip(window.JSZip,await f.arrayBuffer(),f.name,{png:$('cvMode').value==='png',scale:2,flip:false,prog:(t,x)=>{if(t===last)return;last=t;st.textContent=t;fill.style.width=Math.round(x*100)+'%'}});
+   
+   // CLASSIFICAÇÃO DO MOD
+   const tag = document.createElement('div');
+   tag.className = 'type-tag';
+   tag.textContent = 'TIPO: ' + r.analysis.type;
+
+   // RESUMO DA CONVERSÃO
+   const ul=document.createElement('ul');ul.className='log';
+   r.log.forEach(t=>{const li=document.createElement('li');if(t.startsWith('<w>')){li.className='w';t=t.slice(3)}li.textContent=t;ul.appendChild(li)});
+   
+   // DETALHES EXPANSÍVEIS
+   const details = document.createElement('details');
+   details.className = 'analysis';
+   const summary = document.createElement('summary');
+   summary.textContent = 'Detalhes completos da análise';
+   const content = document.createElement('div');
+   content.className = 'analysis-content';
+
+   function addSection(title, items, className = '', maxItems = Infinity) {
+     const h = document.createElement('h3');
+     h.textContent = title;
+     content.appendChild(h);
+     if(!items.length) {
+       const p = document.createElement('p');
+       p.textContent = 'Nenhum registro.';
+       content.appendChild(p);
+       return;
+     }
+     const list = document.createElement('ul');
+     if(className) list.className = className;
+     items.forEach(item => {
+       const li = document.createElement('li');
+       li.textContent = item;
+       list.appendChild(li);
+     });
+     if(items.length > maxItems) {
+       list.style.maxHeight = '220px';
+       list.style.overflowY = 'auto';
+     }
+     content.appendChild(list);
+   }
+
+   // IDENTIFICAÇÃO
+   addSection('IDENTIFICAÇÃO', [
+     'Tipo: ' + r.analysis.type,
+     'Arquivos encontrados: ' + r.analysis.totalFiles,
+     'XMLs de veículos: ' + r.analysis.totalVehicles,
+     'Arquivos relacionados ao mapa: ' + r.analysis.totalMaps
+   ]);
+
+   // EXTENSÕES
+   addSection('TIPOS DE ARQUIVOS ENCONTRADOS',
+     Object.entries(r.analysis.extensions).map(([ext, total]) => '.' + ext + ': ' + total + ' arquivo(s)')
+   );
+
+   // ALTERAÇÕES
+   addSection('ARQUIVOS ALTERADOS OU CONVERTIDOS', r.analysis.changedFiles, 'success');
+
+   // OPERAÇÕES
+   addSection('OPERAÇÕES REALIZADAS', r.analysis.operations.map(t => t.replace(/^•\s*/, '')), 'success');
+
+   // AVISOS
+   addSection('AVISOS', r.analysis.warnings, 'warning');
+
+   // DDS RESTANTES
+   addSection('TEXTURAS DDS NÃO CONVERTIDAS', r.analysis.remainingDDS, 'warning');
+
+   // ARQUIVOS ORIGINAIS
+   addSection('ARQUIVOS ORIGINAIS ANALISADOS', r.analysis.files, '', 30);
+
+   details.append(summary, content);
+
+   // BOTÃO DE DOWNLOAD
+   const b=document.createElement('button');b.textContent='Salvar '+r.name;b.onclick=()=>dl(r,b);
+   
+   st.replaceWith(tag, ul, details);
+   bar.remove();
+   c.appendChild(b);
+  }catch(x){st.textContent='Erro: '+(x&&x.message||x)+'. O arquivo é mesmo um ZIP?';bar.remove()}
+ }
+ e.target.value='';
+};
+</script>
+</body>
+</html>

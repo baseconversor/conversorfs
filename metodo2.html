@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,7 +6,6 @@
 <title>CONVERSOR FS - Método 2</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="fs20-database.js"></script>
 
 <style>
 :root {
@@ -200,7 +198,7 @@ input:focus,select:focus{border-color:var(--orange)}
   <h2>1. Selecionar mod original</h2>
   <div class="description">
     Envie o ZIP original do mod FS19. O sistema analisará os arquivos,
-    os XMLs, os modelos 3D e as referências internas.
+    os XMLs, os modelos 3D e as referências internas via IIVC Engine.
   </div>
 
   <label class="file-area" for="zipFile">
@@ -287,7 +285,7 @@ input:focus,select:focus{border-color:var(--orange)}
     <strong>IIVC Engine</strong><br>
     Identificação Inteligente de Veículos e Componentes
   </div>
-  <div class="version">v1.0.0</div>
+  <div class="version">v2.0.0 Supabase</div>
 </footer>
 
 </div>
@@ -303,27 +301,280 @@ let analyzed = false;
 let outputBlob = null;
 let outputName = "";
 let analysisComponents = [];
+let cachedIIVCIndex = null;
 
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
-const STANDARD_CATEGORIES = new Set([
-"tractors","tractorss","tractorsm","tractorsl","trucks","harvesters",
-"forageharvesters","potatovehicles","beetvehicles","sugarcanevehicles",
-"cottonvehicles","woodharvesting","animalsvehicles","sprayervehicles",
-"mowervehicles","frontloadervehicles","wheelloadervehicles","teleloadvehicles",
-"teleloaders","skidsteers","miscvehicles","trailers","cutters","cornheaders",
-"forageharvestercutters","potatoharvesting","beetharvesting",
-"sugarcaneharvesting","cottonharvesting","plows","cultivators","discharrows",
-"powerharrows","subsoilers","seeders","planters","cropprotection","sprayers",
-"fertilisationtechnology","fertilizerspreaders","manurespreaders","slurrytanks",
-"weeders","mowers","tedders","windrowers","loaderwagons","baling","chainsaws",
-"wood","animals","animaltransport","leveler","frontloaders","wheelloaders",
-"teleloaders","skidsteers","dollys","lowloaders","cuttertrailers","weights",
-"belts","misc","augerwagons","cars","bigbags","pallets","bales",
-"objectanimal","objectmisc","animalpens","silos","sheds","placeablemisc",
-"decoration","farmhouses","containers","sales"
-]);
+// ================================================
+// IIVC ENGINE — SUPABASE DATABASE
+// ================================================
+const IIVC_SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
+const IIVC_SUPABASE_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+const IIVC_SUPABASE_ENDPOINT = IIVC_SUPABASE_URL + "/rest/v1/iivc_database";
+let IIVC_DATABASE = null;
+let IIVC_DATABASE_PROMISE = null;
+
+async function loadIIVCDatabase(forceReload = false) {
+  if (IIVC_DATABASE && !forceReload) {
+    return IIVC_DATABASE;
+  }
+  if (IIVC_DATABASE_PROMISE && !forceReload) {
+    return IIVC_DATABASE_PROMISE;
+  }
+  IIVC_DATABASE_PROMISE = (async () => {
+    const url = IIVC_SUPABASE_ENDPOINT + "?select=function,type,category,aliases&approved=eq.true";
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "apikey": IIVC_SUPABASE_KEY,
+        "Accept": "application/json"
+      },
+      cache: "no-store"
+    });
+    if (!response.ok) {
+      const details = await response.text();
+      throw new Error(
+        "Falha ao consultar o Supabase. HTTP " + response.status + ": " + details
+      );
+    }
+    const records = await response.json();
+    if (!Array.isArray(records)) {
+      throw new Error(
+        "A resposta do Supabase não contém uma lista válida."
+      );
+    }
+    const validRecords = records.filter(record => {
+      return (
+        record &&
+        typeof record.function === "string" &&
+        typeof record.type === "string" &&
+        typeof record.category === "string" &&
+        Array.isArray(record.aliases)
+      );
+    });
+    if (validRecords.length !== records.length) {
+      console.warn(
+        "IIVC: existem registros inválidos na resposta do banco."
+      );
+    }
+    IIVC_DATABASE = validRecords;
+    if (IIVC_DATABASE.length === 0) {
+      console.warn(
+        "IIVC: nenhum mapeamento aprovado foi encontrado."
+      );
+    }
+    console.info(
+      "IIVC: banco carregado com",
+      IIVC_DATABASE.length,
+      "mapeamentos aprovados."
+    );
+    return IIVC_DATABASE;
+  })();
+  try {
+    return await IIVC_DATABASE_PROMISE;
+  } catch (error) {
+    IIVC_DATABASE = null;
+    throw error;
+  } finally {
+    IIVC_DATABASE_PROMISE = null;
+  }
+}
+
+function normalizeIIVCFunction(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  let normalized = value.trim().toLowerCase();
+  normalized = normalized.replace(
+    /^\$?l10n_function_/,
+    ""
+  );
+  normalized = normalized
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  normalized = normalized.replace(
+    /[^a-z0-9]/g,
+    ""
+  );
+  return normalized;
+}
+
+function buildIIVCIndex(records) {
+  const index = new Map();
+  function addEntry(key, record) {
+    const normalizedKey = normalizeIIVCFunction(key);
+    if (!normalizedKey) {
+      return;
+    }
+    if (!index.has(normalizedKey)) {
+      index.set(normalizedKey, []);
+    }
+    const entries = index.get(normalizedKey);
+    if (!entries.some(item => item.function === record.function)) {
+      entries.push(record);
+    }
+  }
+  for (const record of records) {
+    addEntry(record.function, record);
+    for (const alias of record.aliases || []) {
+      if (typeof alias === "string") {
+        addEntry(alias, record);
+      }
+    }
+  }
+  return index;
+}
+
+function extractIIVCFunctionsFromVehicle(vehicleElement) {
+  const found = new Set();
+  function collectFunctionValue(value) {
+    if (typeof value !== "string") {
+      return;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return;
+    }
+    const normalized = normalizeIIVCFunction(trimmed);
+    if (normalized) {
+      found.add(normalized);
+    }
+  }
+  function inspectElement(element) {
+    if (
+      element !== vehicleElement &&
+      element.tagName.toLowerCase() === "vehicle"
+    ) {
+      return;
+    }
+    if (element.tagName.toLowerCase() === "function") {
+      collectFunctionValue(element.textContent);
+    }
+    for (const attribute of Array.from(element.attributes)) {
+      const value = attribute.value || "";
+      const matches = value.match(
+        /\$?l10n_function_[a-zA-Z0-9_]+/gi
+      );
+      if (matches) {
+        for (const match of matches) {
+          collectFunctionValue(match);
+        }
+      }
+    }
+    for (const child of Array.from(element.children)) {
+      inspectElement(child);
+    }
+  }
+  inspectElement(vehicleElement);
+  return Array.from(found);
+}
+
+function resolveIIVCMapping(functionName, index) {
+  const normalized = normalizeIIVCFunction(functionName);
+  if (!normalized) {
+    return { status: "unknown", message: "Função não identificada." };
+  }
+  const matches = index.get(normalized) || [];
+  if (matches.length === 0) {
+    return { status: "unknown", function: normalized, message: "Função não cadastrada no Supabase." };
+  }
+  if (matches.length > 1) {
+    return { status: "ambiguous", function: normalized, message: "Existem mapeamentos conflitantes para esta função." };
+  }
+  const record = matches[0];
+  return { status: "approved", function: record.function, type: record.type, category: record.category };
+}
+
+function updateIIVCVehicleElement(vehicleElement, mapping) {
+  if (!mapping || mapping.status !== "approved") {
+    return false;
+  }
+  vehicleElement.setAttribute("type", mapping.type);
+  function updateDescendants(element) {
+    for (const child of Array.from(element.children)) {
+      if (
+        child.tagName.toLowerCase() === "vehicle"
+      ) {
+        continue;
+      }
+      if (child.hasAttribute("vehicleType")) {
+        child.setAttribute(
+          "vehicleType",
+          mapping.type
+        );
+      }
+      if (
+        child.tagName.toLowerCase() === "storedata"
+      ) {
+        const categories = Array.from(
+          child.children
+        ).filter(item => item.tagName.toLowerCase() === "category");
+        for (const categoryElement of categories) {
+          categoryElement.textContent = mapping.category;
+        }
+      }
+      updateDescendants(child);
+    }
+  }
+  updateDescendants(vehicleElement);
+  return true;
+}
+
+function analyzeIIVCXML(xmlText, index) {
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(
+    xmlText,
+    "application/xml"
+  );
+  if (xmlDoc.querySelector("parsererror")) {
+    return { status: "error", xml: xmlText, message: "XML inválido ou impossível de interpretar." };
+  }
+  const vehicles = Array.from(
+    xmlDoc.getElementsByTagName("vehicle")
+  );
+  const results = [];
+  for (const vehicleElement of vehicles) {
+    const functions = extractIIVCFunctionsFromVehicle(vehicleElement);
+    if (functions.length === 0) {
+      results.push({ status: "unknown", message: "Nenhuma função identificada neste componente." });
+      continue;
+    }
+    if (functions.length > 1) {
+      results.push({ status: "ambiguous", functions, message: "Mais de uma função foi encontrada no componente." });
+      continue;
+    }
+    const mapping = resolveIIVCMapping(
+      functions[0],
+      index
+    );
+    if (mapping.status !== "approved") {
+      results.push(mapping);
+      continue;
+    }
+    const updated = updateIIVCVehicleElement(
+      vehicleElement,
+      mapping
+    );
+    results.push({ ...mapping, status: updated ? "converted" : "error" });
+  }
+  const serializer = new XMLSerializer();
+  return { status: "analyzed", xml: serializer.serializeToString(xmlDoc), results };
+}
+
+async function initializeIIVCForAnalysis() {
+  try {
+    const records = await loadIIVCDatabase(true);
+    const index = buildIIVCIndex(records);
+    cachedIIVCIndex = index;
+    return { success: true, records, index };
+  } catch (error) {
+    console.error("IIVC:", error);
+    cachedIIVCIndex = null;
+    return { success: false, error: error.message };
+  }
+}
+// ================================================
 
 function formatSize(n){
   if(n<1024)return n+" B";
@@ -444,6 +695,7 @@ zipInput.addEventListener("change",()=>{
   analyzed=false;
   analysisComponents=[];
   outputBlob=null;
+  cachedIIVCIndex = null;
   $("fileName").textContent=selectedFile?
     selectedFile.name+" • "+formatSize(selectedFile.size):
     "Nenhum arquivo selecionado";
@@ -468,123 +720,7 @@ function getVehicleRoot(xmlDoc){
   }
   return null;
 }
-function normalizeIIVCFunction(value){
-  if(!value)return "";
-  return String(value).trim().toLowerCase()
-    .replace(/^.*l10n_function_/,"")
-    .replace(/[^a-z0-9]/g,"");
-}
 
-/* Cada XML é analisado individualmente.
-   Não usa hierarquia parent do modDesc.xml. */
-function extractIIVCFunction(vehicleElement){
-  if(!vehicleElement)return "";
-  const values=[];
-  const elements=[vehicleElement,...vehicleElement.querySelectorAll("*")];
-
-  elements.forEach(el=>{
-    if(el!==vehicleElement && el.closest("vehicle")!==vehicleElement)return;
-
-    if(el.tagName.toLowerCase()==="function"){
-      if(el.textContent)values.push(el.textContent.trim());
-      if(el.getAttribute("name"))values.push(el.getAttribute("name"));
-    }
-    Array.from(el.attributes||[]).forEach(attr=>{
-      if(/l10n_function_/i.test(attr.value))values.push(attr.value);
-    });
-  });
-
-  const normalized=values.map(normalizeIIVCFunction).filter(Boolean);
-  return normalized[0]||"";
-}
-
-function analyzeIIVCComponent(fileName,xmlText){
-  const doc=parseXML(xmlText);
-  if(doc.getElementsByTagName("parsererror").length)
-    return {fileName,valid:false};
-
-  const vehicle=getVehicleRoot(doc);
-  if(!vehicle)return {fileName,valid:true,isVehicle:false};
-
-  return {
-    fileName,
-    valid:true,
-    isVehicle:true,
-    oldType:vehicle.getAttribute("type")||"",
-    function:extractIIVCFunction(vehicle),
-    storeCategory:getStoreCategory(xmlText)
-  };
-}
-async function analyzeAllIIVCComponents(xmlFiles){
-  const components=[];
-  for(const file of xmlFiles){
-    const result=analyzeIIVCComponent(file.path,file.text);
-    if(result.valid&&result.isVehicle)components.push(result);
-  }
-  return components;
-}
-
-/* A base FS20 não é usada para adivinhar equivalências
-   por substring de nomes ou de types. */
-function resolveIIVCType(component){
-  if(!component||!component.isVehicle)
-    return {resolved:false,reason:"XML não contém um veículo principal."};
-
-  const fn=component.function;
-
-  // Regra global definida: caminhões recebem carFillable.
-  if(fn==="truck"){
-    return {
-      resolved:true,
-      type:"carFillable",
-      reason:"Regra global IIVC: função truck → carFillable."
-    };
-  }
-
-  const database=window.FS20_DATABASE;
-  if(!database||!Array.isArray(database.vehicles)){
-    return {
-      resolved:false,
-      reason:"Banco FS20 ausente. Tipo original preservado."
-    };
-  }
-
-  // Somente aceita associação explícita e exata, se o banco
-  // possuir o campo semântico function.
-  const matches=database.vehicles.filter(v=>
-    normalizeIIVCFunction(v.function) &&
-    normalizeIIVCFunction(v.function)===fn &&
-    v.type
-  );
-  const types=[...new Set(matches.map(v=>String(v.type)))];
-
-  if(types.length===1){
-    return {
-      resolved:true,
-      type:types[0],
-      reason:"Correspondência exata no campo function do banco FS20."
-    };
-  }
-
-  return {
-    resolved:false,
-    reason:fn
-      ?"A função '"+fn+"' não possui equivalência técnica inequívoca no banco FS20."
-      :"O XML não apresenta uma função semântica identificável."
-  };
-}
-
-function getStoreCategory(text){
-  try{
-    const doc=parseXML(text);
-    const stores=doc.getElementsByTagName("storeData");
-    for(let i=0;i<stores.length;i++){
-      const categories=stores[i].getElementsByTagName("category");
-      if(categories.length)return categories[0].textContent.trim();
-    }
-  }catch(err){}
-  return "";
-}
 function getReferencedFiles(text){
   const found=[];
   const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast))["']/gi;
@@ -862,37 +998,8 @@ function updateXMLReferences(text,sourceOriginal,lookup,outputMap,slug){
   return new XMLSerializer().serializeToString(doc);
 }
 
-/* Atualiza somente o veículo principal deste XML.
-   Não altera vehicleType dentro de veículos aninhados independentes. */
-function updateIIVCComponentType(xmlText,newType){
-  const doc=parseXML(xmlText);
-  if(doc.getElementsByTagName("parsererror").length)
-    return {updatedText:xmlText,typeCount:0,vehicleTypeCount:0};
-
-  const vehicle=getVehicleRoot(doc);
-  if(!vehicle||!newType)
-    return {updatedText:xmlText,typeCount:0,vehicleTypeCount:0};
-
-  vehicle.setAttribute("type",newType);
-  let vehicleTypeCount=0;
-
-  const elements=[...vehicle.querySelectorAll("[vehicleType]")];
-  elements.forEach(el=>{
-    if(el.closest("vehicle")===vehicle){
-      el.setAttribute("vehicleType",newType);
-      vehicleTypeCount++;
-    }
-  });
-
-  return {
-    updatedText:new XMLSerializer().serializeToString(doc),
-    typeCount:1,
-    vehicleTypeCount
-  };
-}
-
 /* =========================
-   ANÁLISE DO MOD
+   ANÁLISE DO MOD (IIVC SUPABASE)
 ========================= */
 async function analyzeMod(){
   if(!selectedFile){
@@ -901,12 +1008,24 @@ async function analyzeMod(){
   }
 
   $("analyzeBtn").disabled=true;
-  $("analyzeBtn").textContent="ANALISANDO...";
+  $("analyzeBtn").textContent="CONECTANDO AO SUPABASE...";
   $("convertBtn").disabled=true;
   $("results").style.display="none";
   $("conversionResults").style.display="none";
   $("progress").style.display="block";
   setProgress(5);
+
+  const iivcInit = await initializeIIVCForAnalysis();
+  if (!iivcInit.success) {
+    status("Erro ao carregar a base IIVC do Supabase: " + iivcInit.error, "error");
+    $("analyzeBtn").disabled = false;
+    $("analyzeBtn").textContent = "ANALISAR MOD";
+    $("progress").style.display = "none";
+    return;
+  }
+
+  $("analyzeBtn").textContent="ANALISANDO...";
+  setProgress(15);
 
   try{
     const entries=await loadSourceZip();
@@ -947,7 +1066,7 @@ async function analyzeMod(){
       if(ext(e.path)==="xml"||ext(e.path)==="i3d"){
         try{
           const text=await e.file.async("text");
-          xmlFiles.push({path:e.path,text});
+          xmlFiles.path ? null : xmlFiles.push({path:e.path,text});
           if(ext(e.path)==="xml")xmlAnalyzed++;
         }catch(err){
           errors++;
@@ -999,35 +1118,61 @@ async function analyzeMod(){
     }
 
     const componentXMLs=xmlFiles.filter(f=>ext(f.path)==="xml");
-    analysisComponents=await analyzeAllIIVCComponents(componentXMLs);
+    analysisComponents = [];
 
-    for(const comp of analysisComponents){
-      const resolution=resolveIIVCType(comp);
+    for(const file of componentXMLs){
+      const analysisResult = analyzeIIVCXML(file.text, cachedIIVCIndex);
+      if(analysisResult.status === "error"){
+        errors++;
+        continue;
+      }
+      for(const res of analysisResult.results){
+        analysisComponents.push({
+          fileName: file.path,
+          status: res.status,
+          function: res.function || (res.functions ? res.functions.join(", ") : ""),
+          type: res.type || "",
+          category: res.category || "",
+          message: res.message || ""
+        });
 
-      if(resolution.resolved){
-        identified++;
-        infos++;
-        addDiagnosticItem(diagnostic,{
-          tipo:"Informação",
-          arquivo:comp.fileName.split("/").pop(),
-          localizacao:comp.fileName,
-          problema:"Componente identificado com regra segura.",
-          motivo:resolution.reason,
-          consequencia:"O tipo técnico poderá ser atualizado neste XML.",
-          correcao:"Nenhuma ação necessária."
-        });
-      }else{
-        unconfirmed++;
-        attention++;
-        addDiagnosticItem(diagnostic,{
-          tipo:"Atenção",
-          arquivo:comp.fileName.split("/").pop(),
-          localizacao:comp.fileName,
-          problema:"Tipo FS20 não confirmado automaticamente.",
-          motivo:resolution.reason,
-          consequencia:"O tipo original será preservado para evitar uma alteração incorreta.",
-          correcao:"Verifique manualmente a função e a compatibilidade deste componente."
-        });
+        if(res.status === "approved" || res.status === "converted"){
+          identified++;
+          infos++;
+          addDiagnosticItem(diagnostic,{
+            tipo:"Informação",
+            arquivo:file.path.split("/").pop(),
+            localizacao:file.path,
+            problema:"Componente identificado e mapeado via Supabase.",
+            motivo:"Função mapeada para type: " + res.type + " / category: " + res.category,
+            consequencia:"O tipo técnico foi atualizado com segurança neste XML.",
+            correcao:"Nenhuma ação necessária."
+          });
+        } else if(res.status === "ambiguous"){
+          attention++;
+          unconfirmed++;
+          addDiagnosticItem(diagnostic,{
+            tipo:"Atenção",
+            arquivo:file.path.split("/").pop(),
+            localizacao:file.path,
+            problema:"Mapeamento ambíguo detectado.",
+            motivo:res.message,
+            consequencia:"O tipo original foi preservado para evitar conflitos.",
+            correcao:"Verifique a duplicidade de aliases ou funções no Supabase."
+          });
+        } else {
+          attention++;
+          unconfirmed++;
+          addDiagnosticItem(diagnostic,{
+            tipo:"Atenção",
+            arquivo:file.path.split("/").pop(),
+            localizacao:file.path,
+            problema:"Função não cadastrada ou não identificada.",
+            motivo:res.message,
+            consequencia:"O tipo original foi preservado.",
+            correcao:"Cadastre a função no Supabase se desejar mapeamento automático."
+          });
+        }
       }
     }
 
@@ -1037,7 +1182,7 @@ async function analyzeMod(){
         tipo:"Atenção",
         arquivo:selectedFile.name,
         localizacao:"Estrutura principal do mod",
-        problema:"Nenhum XML de veículo foi identificado.",
+        problema:"Nenhum XML de veículo válido foi identificado.",
         motivo:"Não foi encontrado um elemento vehicle principal nos XMLs analisados.",
         consequencia:"A conversão automática de tipos não será aplicada.",
         correcao:"Verifique se o ZIP contém os XMLs corretos do mod."
@@ -1058,7 +1203,7 @@ async function analyzeMod(){
     }
 
     $("summary").textContent=
-      `Arquivo: ${selectedFile.name} | Tamanho: ${formatSize(selectedFile.size)} | Pastas: ${dirs.size}`;
+      `Arquivo: ${selectedFile.name} | Tamanho: ${formatSize(selectedFile.size)} | Pastas: ${dirs.size} | Mapeamentos Supabase: ${iivcInit.records.length}`;
 
     $("resultGrid").innerHTML="";
     addGrid($("resultGrid"),"Arquivos encontrados",counts.total);
@@ -1086,7 +1231,7 @@ async function analyzeMod(){
     $("convertBtn").disabled=false;
     setProgress(100);
     status(
-      "Análise concluída. Confira os avisos e os componentes que precisam de confirmação.",
+      "Análise IIVC concluída via Supabase. Confira os avisos e componentes identificados.",
       attention||warnings||errors?"warning":"success"
     );
   }catch(e){
@@ -1100,7 +1245,7 @@ async function analyzeMod(){
 $("analyzeBtn").addEventListener("click",analyzeMod);
 
 /* =========================
-   CONVERSÃO MÉTODO 2
+   CONVERSÃO MÉTODO 2 (IIVC SUPABASE)
 ========================= */
 async function convertMod(){
   if(!selectedFile||!analyzed){
@@ -1148,9 +1293,12 @@ async function convertMod(){
       }
     }
 
-    const iivcComponents=await analyzeAllIIVCComponents(
-      xmlFiles.filter(f=>ext(f.path)==="xml")
-    );
+    if (!cachedIIVCIndex) {
+      const initRes = await initializeIIVCForAnalysis();
+      if (!initRes.success) {
+        throw new Error("Falha ao revalidar conexão com Supabase: " + initRes.error);
+      }
+    }
 
     const vehicleXMLs=xmlFiles.filter(x=>{
       const doc=parseXML(x.text);
@@ -1177,7 +1325,6 @@ async function convertMod(){
 
       let foundShapes=null;
       if(foundI3D){
-        // Procura o SHAPES na mesma pasta do I3D.
         const stem=foundI3D.split("/").pop()
           .replace(/\.i3d$/i,"")+".i3d.shapes";
         const expected=joinPath(dirname(foundI3D),stem);
@@ -1218,20 +1365,26 @@ async function convertMod(){
     const transformed=new Map();
     for(const item of xmlFiles){
       let text=item.text;
-      const comp=iivcComponents.find(c=>c.fileName===item.path);
 
-      if(comp){
-        const resolution=resolveIIVCType(comp);
-        if(resolution.resolved){
-          const updated=updateIIVCComponentType(text,resolution.type);
-          text=updated.updatedText;
-          counts.typesUpdated++;
-          add("TIPO ATUALIZADO: "+item.path+" → "+resolution.type+
-            " ("+resolution.reason+")");
-        }else{
-          counts.componentsPreserved++;
-          add("TIPO PRESERVADO: "+item.path+
-            " — "+resolution.reason);
+      if(ext(item.path)==="xml"){
+        const analysisRes = analyzeIIVCXML(text, cachedIIVCIndex);
+        if(analysisRes.status === "analyzed"){
+          text = analysisRes.xml;
+          let convertedCount = 0;
+          let preservedCount = 0;
+          for(const r of analysisRes.results){
+            if(r.status === "converted"){
+              convertedCount++;
+              counts.typesUpdated++;
+              add("TIPO ATUALIZADO: "+item.path+" → "+r.type+" (Função: "+r.function+")");
+            } else {
+              preservedCount++;
+              counts.componentsPreserved++;
+            }
+          }
+          if(convertedCount > 0){
+            counts.xmlUpdated++;
+          }
         }
       }
 
@@ -1239,12 +1392,14 @@ async function convertMod(){
         text,item.path,lookup,outputMap,slug
       );
       transformed.set(item.path,after);
-      if(after!==item.text)counts.xmlUpdated++;
+      if(after!==item.text && !transformed.has(item.path+"_updated")) {
+        counts.xmlUpdated++;
+        transformed.set(item.path+"_updated", true);
+      }
     }
 
     const outZip=new JSZip();
     for(const e of entries){
-      // modDesc.xml não deve ser incluído no Método 2.
       if(e.path.split("/").pop().toLowerCase()==="moddesc.xml"){
         add("REMOVIDO DA SAÍDA: "+e.path);
         continue;
@@ -1284,7 +1439,7 @@ async function convertMod(){
     addGrid($("conversionGrid"),"Componentes preservados",counts.componentsPreserved);
     addGrid($("conversionGrid"),"Tamanho do ZIP",formatSize(outputBlob.size));
 
-    add("CONVERSÃO FINALIZADA.");
+    add("CONVERSÃO FINALIZADA VIA SUPABASE.");
     add("Arquivo gerado: "+outputName);
     add("Pasta de destino dentro do APK: data/mods/"+slug+"/");
 

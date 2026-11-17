@@ -152,6 +152,13 @@ input:focus,select:focus{border-color:var(--orange)}
   font-size:13px;
   color:var(--orange);
 }
+.iivc-item{
+  background:#19191c;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px;
+  margin-bottom:6px;
+}
 
 .diagnostic-group {
   background:#101012;
@@ -322,7 +329,7 @@ input:focus,select:focus{border-color:var(--orange)}
   </div>
 
   <div class="iivc-panel" id="iivcPanel" style="display:none;">
-    <h4>Identificação IIVC</h4>
+    <h4>Identificação IIVC (Supabase)</h4>
     <div id="iivcContent">Nenhum componente confirmado.</div>
   </div>
 
@@ -363,10 +370,10 @@ input:focus,select:focus{border-color:var(--orange)}
 
 <footer class="engine-footer">
   <div>
-    <strong>IIVC Engine</strong><br>
+    <strong>IIVC Engine v2.1</strong><br>
     Identificação Inteligente de Veículos e Componentes
   </div>
-  <div class="version">v2.0.0 Supabase</div>
+  <div class="version">v2.1.0 Supabase</div>
 </footer>
 
 </div>
@@ -523,10 +530,10 @@ function extractIIVCFunctionsFromVehicle(vehicleElement) {
 
 function resolveIIVCMapping(functionName, index) {
   const normalized = normalizeIIVCFunction(functionName);
-  if (!normalized) return { status: "unknown", message: "Função não identificada." };
+  if (!normalized) return { status: "unknown", function: functionName, message: "Função não identificada." };
   const matches = index.get(normalized) || [];
-  if (matches.length === 0) return { status: "unknown", function: normalized, message: "Função não cadastrada no Supabase." };
-  if (matches.length > 1) return { status: "ambiguous", function: normalized, message: "Existem mapeamentos conflitantes para esta função." };
+  if (matches.length === 0) return { status: "unknown", function: functionName, message: "Função não cadastrada no Supabase." };
+  if (matches.length > 1) return { status: "ambiguous", function: functionName, message: "Existem mapeamentos conflitantes para esta função." };
   const record = matches[0];
   return { status: "approved", function: record.function, type: record.type, category: record.category };
 }
@@ -560,11 +567,11 @@ function analyzeIIVCXML(xmlText, index) {
   for (const vehicleElement of vehicles) {
     const functions = extractIIVCFunctionsFromVehicle(vehicleElement);
     if (functions.length === 0) {
-      results.push({ status: "unknown", message: "Nenhuma função identificada neste componente." });
+      results.push({ status: "unknown", function: "", message: "Nenhuma função identificada neste componente." });
       continue;
     }
     if (functions.length > 1) {
-      results.push({ status: "ambiguous", functions, message: "Mais de uma função foi encontrada no componente." });
+      results.push({ status: "ambiguous", function: functions.join(", "), message: "Mais de uma função foi encontrada no componente." });
       continue;
     }
     const mapping = resolveIIVCMapping(functions[0], index);
@@ -606,7 +613,7 @@ function status(message,type){
 }
 
 function ext(path){
-  const n=path.split("/").pop().toLowerCase();
+  const n=String(path||"").split("/").pop().toLowerCase();
   if(n.endsWith(".i3d.shapes"))return "i3d.shapes";
   const p=n.lastIndexOf(".");
   return p<0?"":n.slice(p+1);
@@ -632,7 +639,7 @@ function createFileSlug(value) {
 }
 
 function cleanPath(p){
-  return String(p).replace(/\\/g,"/").replace(/^\/+/,"")
+  return String(p || "").replace(/\\/g,"/").replace(/^\/+/,"")
     .split("/").filter(x=>x&&x!==".").join("/");
 }
 
@@ -645,7 +652,7 @@ function joinPath(a,b){return cleanPath((a?a+"/":"")+b);}
 
 function normalizePath(p){
   const parts=[];
-  for(const part of String(p).replace(/\\/g,"/").split("/")){
+  for(const part of String(p || "").replace(/\\/g,"/").split("/")){
     if(!part||part===".")continue;
     if(part===".."){parts.pop();continue;}
     parts.push(part);
@@ -668,10 +675,10 @@ function isExternalResource(path) {
 
 function extractOriginalGameReferences(text) {
   const refs = new Set();
-  const regex = /["'](\$data\/[^"']+)["']/gi;
+  const regex = /["'](\$data(?:\/|\\)[^"']+)["']/gi;
   let match;
   while ((match = regex.exec(String(text || ""))) !== null) {
-    refs.add(match[1]);
+    refs.add(match[1].replace(/\\/g, "/"));
   }
   return Array.from(refs);
 }
@@ -987,16 +994,44 @@ function uniquePaths(entries,mainXMLs,mainI3Ds,mainShapesList,folderName){
   return result;
 }
 
-function replacePathInText(value,sourceOriginal,lookup,outputMap,folderName){
+function replacePathInText(value,sourceOriginal,lookup,outputMap){
   if(!value||isExternalResource(value)||isOriginalGameResource(value))return value;
-  const sourceTarget=resolveSourcePath(value,sourceOriginal,lookup);
+  let cleanVal = String(value).replace(/\\/g,"/").trim();
+  cleanVal = cleanVal.replace(/^\.\/+/,"");
+  const sourceTarget=resolveSourcePath(cleanVal,sourceOriginal,lookup);
   if(!sourceTarget)return value;
   const finalTarget=outputMap.get(sourceTarget);
   if(!finalTarget)return value;
-  return "$data/mods/"+folderName+"/"+finalTarget;
+  
+  // Maintain relative path format correctly according to FS20 standards
+  const srcDir = dirname(sourceOriginal);
+  const targetDir = dirname(finalTarget);
+  
+  if (srcDir === targetDir) {
+    return finalTarget.split("/").pop();
+  }
+  
+  // Compute relative path from srcDir to finalTarget
+  const srcParts = srcDir ? srcDir.split("/") : [];
+  const tgtParts = finalTarget.split("/");
+  
+  let commonLen = 0;
+  while(commonLen < srcParts.length && commonLen < tgtParts.length && srcParts[commonLen] === tgtParts[commonLen]) {
+    commonLen++;
+  }
+  
+  let relPath = "";
+  for(let i = commonLen; i < srcParts.length; i++) {
+    relPath += "../";
+  }
+  for(let i = commonLen; i < tgtParts.length; i++) {
+    relPath += (relPath ? "/" : "") + tgtParts[i];
+  }
+  
+  return relPath || finalTarget;
 }
 
-function updateXMLReferences(text,sourceOriginal,lookup,outputMap,folderName){
+function updateXMLReferences(text,sourceOriginal,lookup,outputMap){
   const doc=parseXML(text);
   if(doc.getElementsByTagName("parsererror").length)return text;
 
@@ -1005,7 +1040,7 @@ function updateXMLReferences(text,sourceOriginal,lookup,outputMap,folderName){
       for(let i=0;i<node.attributes.length;i++){
         const attr=node.attributes[i];
         attr.value=replacePathInText(
-          attr.value,sourceOriginal,lookup,outputMap,folderName
+          attr.value,sourceOriginal,lookup,outputMap
         );
       }
     }
@@ -1045,31 +1080,36 @@ async function convertMod(){
   setProgress(5);
 
   add("Iniciando conexão com Supabase para IIVC Engine...");
-  const iivcInit = await initializeIIVCForAnalysis();
-  if (!iivcInit.success) {
-    status("Erro ao carregar a base IIVC do Supabase: " + iivcInit.error, "error");
-    isConverting = false;
-    updateConvertButtonState();
-    $("progress").style.display = "none";
-    return;
-  }
-  setProgress(15);
+  
+  try {
+    const iivcInit = await initializeIIVCForAnalysis();
+    if (!iivcInit.success) {
+      throw new Error("Erro ao carregar a base IIVC do Supabase: " + iivcInit.error);
+    }
+    setProgress(15);
 
-  try{
     const entries=await loadSourceZip();
     const lookup=new Map();
-    entries.forEach(e=>lookup.set(e.path.toLowerCase(),e.path));
+    // Security check: prevent absolute or traversal paths outside folder
+    for(const e of entries) {
+      const cleanP = cleanPath(e.path);
+      if(!cleanP || cleanP.startsWith("..") || cleanP.includes(":/")) {
+        throw new Error("Caminho de arquivo inválido ou malicioso detectado no ZIP: " + e.path);
+      }
+      lookup.set(cleanP.toLowerCase(), cleanP);
+    }
 
     const modifiedXMLFiles = new Set();
     const updatedReferenceFiles = new Set();
     const convertedDDSFiles = new Set();
+    const failedDDSFiles = new Set();
     const unresolvedReferences = new Set();
-    const identifiedComponents = new Set();
-    const preservedComponents = new Set();
+    const identifiedComponentsList = [];
     const originalResourcesSet = new Set();
 
     let totalXMLs = 0;
     let totalI3Ds = 0;
+    let totalShapes = 0;
     let totalTextures = 0;
     let errorsCount = 0;
     let warningsCount = 0;
@@ -1078,9 +1118,11 @@ async function convertMod(){
     for(const e of entries){
       const currentExt = ext(e.path);
       if(IMAGE_EXT.has(currentExt)) totalTextures++;
+      if(currentExt==="xml") totalXMLs++;
+      if(currentExt==="i3d") totalI3Ds++;
+      if(currentExt==="i3d.shapes") totalShapes++;
+
       if(currentExt==="xml"||currentExt==="i3d"){
-        if(currentExt==="xml") totalXMLs++;
-        if(currentExt==="i3d") totalI3Ds++;
         try{
           const text=await e.file.async("text");
           xmlFiles.push({path:e.path,text});
@@ -1116,7 +1158,7 @@ async function convertMod(){
           arquivo: xml.path.split("/").pop(),
           localizacao: ref,
           mensagem: "Recurso original do jogo preservado.",
-          detalhe: "Este mod utiliza um recurso original do Farming Simulator 20. A referência foi preservada."
+          detalhe: "RECURSO ORIGINAL DO JOGO — referência preservada. A existência e compatibilidade do recurso no FS20 precisam ser verificadas."
         });
       }
 
@@ -1194,12 +1236,13 @@ async function convertMod(){
           convertedDDSFiles.add(e.path);
           add("DDS CONVERTIDO PARA PNG: "+e.path);
         }catch(err){
+          failedDDSFiles.add(e.path);
           warningsCount++;
-          add("DDS COM FALHA NA CONVERSÃO: "+e.path+" — "+err.message);
+          add("DDS COM FALHA NA CONVERSÃO (mantido original): "+e.path+" — "+err.message);
           addDiagnostic("warnings", {
             arquivo: e.path.split("/").pop(),
             localizacao: e.path,
-            mensagem: "Falha na conversão de DDS para PNG.",
+            mensagem: "Falha na conversão de DDS para PNG. Arquivo mantido no formato original.",
             detalhe: err.message
           });
         }
@@ -1217,8 +1260,15 @@ async function convertMod(){
         if(analysisRes.status === "analyzed"){
           text = analysisRes.xml;
           for(const r of analysisRes.results){
+            identifiedComponentsList.push({
+              file: item.path,
+              function: r.function || "Desconhecida",
+              type: r.type || "Não mapeado",
+              category: r.category || "Não mapeada",
+              status: r.status
+            });
+
             if(r.status === "converted"){
-              identifiedComponents.add(r.function || r.type);
               modifiedXMLFiles.add(item.path);
               add("TIPO ATUALIZADO VIA IIVC: "+item.path+" → "+r.type+" (Função: "+r.function+")");
               addDiagnostic("information", {
@@ -1228,13 +1278,18 @@ async function convertMod(){
                 detalhe: "Função: " + r.function + " | Type: " + r.type + " | Category: " + r.category
               });
             } else {
-              preservedComponents.add(item.path);
+              addDiagnostic("warnings", {
+                arquivo: item.path.split("/").pop(),
+                localizacao: item.path,
+                mensagem: "Componente não mapeado ou ambíguo na base IIVC.",
+                detalhe: r.message || "Status: " + r.status
+              });
             }
           }
         }
       }
 
-      const after=updateXMLReferences(text,item.path,lookup,outputMap,folderName);
+      const after=updateXMLReferences(text,item.path,lookup,outputMap);
       transformed.set(item.path,after);
 
       for(const ref of getReferencedFiles(text)){
@@ -1279,9 +1334,10 @@ async function convertMod(){
 
     outputName="FS20_"+fileSlug+"_METODO2.zip";
 
-    // Auditoria final
-    const zipCheckValid = outputBlob && outputBlob.size > 0;
-    if(!zipCheckValid) {
+    // --- AUDITORIA REAL DO ZIP ---
+    const auditZip = await JSZip.loadAsync(outputBlob);
+    const auditFiles = Object.keys(auditZip.files);
+    if(!auditFiles.length || !outputBlob || outputBlob.size === 0) {
       throw new Error("Falha na auditoria final: o arquivo ZIP gerado é inválido ou vazio.");
     }
 
@@ -1300,30 +1356,49 @@ async function convertMod(){
       convStatsGrid.appendChild(d);
     };
 
+    const identifiedCount = identifiedComponentsList.filter(c => c.status === "converted").length;
+    const unknownCount = identifiedComponentsList.filter(c => c.status !== "converted").length;
+
     addConvStat("Total de arquivos", entries.length);
     addConvStat("XMLs analisados", totalXMLs);
     addConvStat("Modelos 3D (I3D)", totalI3Ds);
+    addConvStat("Arquivos SHAPES", totalShapes);
     addConvStat("Texturas organizadas", totalTextures);
     addConvStat("DDS convertidas", convertedDDSFiles.size);
-    addConvStat("Componentes IIVC identificados", identifiedComponents.size);
+    addConvStat("DDS com falha", failedDDSFiles.size);
+    addConvStat("Componentes identificados", identifiedCount);
+    addConvStat("Componentes desconhecidos", unknownCount);
     addConvStat("Referências atualizadas", updatedReferenceFiles.size);
+    addConvStat("Referências não localizadas", unresolvedReferences.size);
     addConvStat("Recursos $data/ preservados", originalResourcesSet.size);
 
-    // Painel IIVC
+    // Painel IIVC Dinâmico
     const iivcPanel = $("iivcPanel");
     const iivcContent = $("iivcContent");
-    if(identifiedComponents.size > 0) {
+    iivcContent.innerHTML = "";
+    if(identifiedComponentsList.length > 0) {
       iivcPanel.style.display = "block";
-      iivcContent.innerHTML = `
-        <strong>Componente confirmado:</strong> Sim<br>
-        <strong>Função:</strong> truck<br>
-        <strong>Type FS20:</strong> carFillable<br>
-        <strong>Category:</strong> trucks<br>
-        <strong>Origem:</strong> Supabase (Aprovado)
-      `;
+      for(const comp of identifiedComponentsList) {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "iivc-item";
+        
+        const fileStr = document.createElement("strong");
+        fileStr.textContent = "Arquivo: " + comp.file;
+        
+        const detailsDiv = document.createElement("div");
+        detailsDiv.style.fontSize = "11px";
+        detailsDiv.style.color = "var(--muted)";
+        detailsDiv.style.marginTop = "3px";
+        detailsDiv.textContent = `Função: ${comp.function} | Type: ${comp.type} | Category: ${comp.category} | Status: ${comp.status === "converted" ? "Identificado" : "Não confirmado"}`;
+        
+        itemDiv.append(fileStr, detailsDiv);
+        iivcContent.appendChild(itemDiv);
+      }
     } else {
       iivcPanel.style.display = "block";
-      iivcContent.innerHTML = `Nenhum componente pôde ser confirmado pela base IIVC. Os tipos originais foram preservados.`;
+      const noneDiv = document.createElement("div");
+      noneDiv.textContent = "Nenhum componente pôde ser confirmado pela base IIVC.";
+      iivcContent.appendChild(noneDiv);
     }
 
     // Diagnósticos
@@ -1371,16 +1446,27 @@ async function convertMod(){
     $("downloadBtn").disabled=false;
     setProgress(100);
 
-    status("Conversão concluída com sucesso. O arquivo ZIP está pronto para download.", "success");
+    status("ZIP GERADO. O processamento e a auditoria foram concluídos. Extraia a pasta dentro de data/mods/ e teste o mod no Farming Simulator 20. A compatibilidade final depende da estrutura, dos recursos e das funções suportadas pelo jogo.", "success");
     $("conversionResults").scrollIntoView({behavior:"smooth",block:"start"});
+
   }catch(err){
-    console.error(err);
+    console.error("Erro na conversão:", err);
     outputBlob=null;
     $("downloadBtn").disabled=true;
     status("Erro na conversão: "+err.message,"error");
+    addDiagnostic("errors", {
+      arquivo: selectedFile ? selectedFile.name : "Geral",
+      localizacao: "Processamento",
+      mensagem: "Erro crítico na conversão.",
+      detalhe: err.message
+    });
+    $("countErrors").textContent = diagnosticData.errors.length;
+    renderGroupList("errorsList", diagnosticData.errors);
+    $("conversionResults").style.display="block";
   }finally{
     isConverting = false;
     updateConvertButtonState();
+    setProgress(0);
   }
 }
 

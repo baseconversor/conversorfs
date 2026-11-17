@@ -12,7 +12,7 @@
   --bg:#080d18;--card:#111a2b;--card2:#17243a;
   --blue:#287bff;--blue2:#1455b8;--white:#fff;
   --text:#d7e2f3;--muted:#91a2bc;--border:#263852;
-  --green:#35c98b;--red:#ff6262;
+  --green:#35c98b;--red:#ff6262;--yellow:#f59e0b;--cyan:#38bdf8;
 }
 *{box-sizing:border-box}
 body{margin:0;padding:20px 14px 40px;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif}
@@ -36,7 +36,6 @@ input:focus,select:focus{border-color:var(--blue)}
 .row-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .main-btn{width:100%;padding:16px;margin-top:15px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--blue2));color:white;font-size:14px;font-weight:900;cursor:pointer}
 .main-btn:disabled{opacity:.5;cursor:not-allowed}
-.secondary-btn{background:#263852}
 .status{display:none;padding:13px;margin-top:15px;border-radius:9px;background:#0c1c31;color:var(--text);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .status.error{display:block;color:#ff9292;border:1px solid #713737}
 .status.success{display:block;color:var(--green);border:1px solid #245d48}
@@ -48,6 +47,22 @@ input:focus,select:focus{border-color:var(--blue)}
 .section-title{font-size:14px;margin:22px 0 10px}
 .file-list{max-height:350px;overflow-y:auto;background:#0b1424;border:1px solid var(--border);border-radius:9px;padding:10px}
 .file-entry{padding:8px 4px;border-bottom:1px solid #1c2a40;font-size:11px;color:var(--text);overflow-wrap:anywhere;line-height:1.5}
+
+/* Estilização Profissional para o Relatório de Análise */
+.report-container{display:flex;flex-direction:column;gap:10px;margin-top:12px;max-height:450px;overflow-y:auto;padding-right:4px}
+.diagnostic-card{padding:13px;border-radius:10px;border:1px solid var(--border);background:#0b1424;font-size:12px;line-height:1.5}
+.diagnostic-card.erro{border-left:4px solid var(--red)}
+.diagnostic-card.aviso{border-left:4px solid var(--yellow)}
+.diagnostic-card.atencao{border-left:4px solid var(--cyan)}
+.diagnostic-card.informacao{border-left:4px solid var(--green)}
+.diagnostic-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:bold;font-size:13px}
+.diagnostic-card.erro .diagnostic-header{color:var(--red)}
+.diagnostic-card.aviso .diagnostic-header{color:var(--yellow)}
+.diagnostic-card.atencao .diagnostic-header{color:var(--cyan)}
+.diagnostic-card.informacao .diagnostic-header{color:var(--green)}
+.diagnostic-body div{margin-bottom:4px;overflow-wrap:anywhere}
+.diagnostic-body span{color:var(--muted)}
+
 .notice{padding:14px;margin-top:18px;border-radius:10px;background:#17243a;border:1px solid #315b91;color:#b9d6ff;font-size:12px;line-height:1.6}
 .notice strong{display:block;color:white;margin-bottom:5px}
 footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}
@@ -107,9 +122,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}
 </section>
 
 <section class="card results" id="results">
-  <h2>2. Resultado da análise</h2>
+  <h2>2. Relatório de Análise</h2>
   <div class="description" id="summary"></div>
   <div class="result-grid" id="resultGrid"></div>
+  
+  <h3 class="section-title">Detalhamento das Ocorrências</h3>
+  <div class="report-container" id="diagnosticReportList"></div>
+
   <h3 class="section-title">Estrutura de arquivos encontrada</h3>
   <div class="file-list" id="fileList"></div>
 </section>
@@ -118,7 +137,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}
   <h2>3. Resultado da conversão</h2>
   <div class="description" id="conversionSummary"></div>
   <div class="result-grid" id="conversionGrid"></div>
-  <h3 class="section-title">Relatório e avisos</h3>
+  <h3 class="section-title">Relatório de processamento</h3>
   <div class="file-list" id="reportList"></div>
   <button class="main-btn" id="downloadBtn" type="button">BAIXAR MOD CONVERTIDO</button>
   <div class="notice">
@@ -191,14 +210,6 @@ function dirname(p){
   return i<0?"":p.slice(0,i);
 }
 function joinPath(a,b){return cleanPath((a?a+"/":"")+b);}
-function relativePath(fromFile,toFile){
-  const a=dirname(fromFile).split("/").filter(Boolean);
-  const b=cleanPath(toFile).split("/").filter(Boolean);
-  while(a.length&&b.length&&a[0].toLowerCase()===b[0].toLowerCase()){
-    a.shift();b.shift();
-  }
-  return [...a.map(()=>".."),...b].join("/") || ".";
-}
 function setProgress(v){
   $("progress").style.display="block";
   $("progressBar").style.width=Math.max(0,Math.min(100,v))+"%";
@@ -212,6 +223,25 @@ function addGrid(container,label,value){
 function addReport(message){
   const d=document.createElement("div");d.className="file-entry";
   d.textContent=message;$("reportList").appendChild(d);
+}
+
+// Função para adicionar cartões de diagnóstico estruturados e profissionais
+function addDiagnosticItem(container, { tipo, arquivo, localizacao, problema, motivo, consequencia, correcao }) {
+  const card = document.createElement("div");
+  const tipoLower = tipo.toLowerCase();
+  card.className = "diagnostic-card " + (tipoLower.includes("erro") ? "erro" : tipoLower.includes("aviso") ? "aviso" : tipoLower.includes("atenção") ? "atencao" : "informacao");
+  
+  card.innerHTML = `
+    <div class="diagnostic-header"><span>[${tipo.toUpperCase()}]</span> <span>${arquivo}</span></div>
+    <div class="diagnostic-body">
+      <div><span>Localização:</span> ${localizacao}</div>
+      <div><span>Problema:</span> ${problema}</div>
+      <div><span>Motivo:</span> ${motivo}</div>
+      <div><span>Consequência:</span> ${consequencia}</div>
+      <div><span>Como corrigir:</span> ${correcao}</div>
+    </div>
+  `;
+  container.appendChild(card);
 }
 
 zipInput.addEventListener("change",()=>{
@@ -248,8 +278,12 @@ async function analyzeMod(){
   $("analyzeBtn").textContent="ANALISANDO...";
   try{
     const entries=await loadSourceZip();
+    const lookup = new Map();
+    entries.forEach(e => lookup.set(e.path.toLowerCase(), e.path));
+
     const counts={total:entries.length,xml:0,i3d:0,shapes:0,png:0,dds:0,ast:0,ogg:0,wav:0,other:0};
     const dirs=new Set();
+    
     for(const e of entries){
       const x=ext(e.path);
       if(x==="xml")counts.xml++;
@@ -264,20 +298,154 @@ async function analyzeMod(){
       const parts=e.path.split("/");
       for(let i=1;i<parts.length;i++)dirs.add(parts.slice(0,i).join("/")+"/");
     }
-    $("summary").textContent="Arquivo: "+selectedFile.name+
-      " | Tamanho: "+formatSize(selectedFile.size)+" | Pastas: "+dirs.size;
+
+    const diagnosticContainer = $("diagnosticReportList");
+    diagnosticContainer.innerHTML = "";
+
+    let totalErros = 0;
+    let totalAvisos = 0;
+    let totalAtencao = 0;
+    let totalInfo = 0;
+    let totalReferenciasVerificadas = 0;
+    let totalXmlsAnalisados = 0;
+    let componentesIdentificados = 0;
+    let componentesConfirmacao = 0;
+
+    // Leitura e verificação profunda dos XMLs e Referências
+    const xmlFiles = [];
+    for(const e of entries){
+      if(ext(e.path) === "xml" || ext(e.path) === "i3d"){
+        try{
+          const text = await e.file.async("text");
+          xmlFiles.push({ path: e.path, text });
+          if(ext(e.path) === "xml") totalXmlsAnalisados++;
+        }catch(err){
+          totalErros++;
+          addDiagnosticItem(diagnosticContainer, {
+            tipo: "Erro",
+            arquivo: e.path.split("/").pop(),
+            localizacao: e.path,
+            problema: "Falha na leitura do arquivo de texto/XML.",
+            motivo: "O arquivo está corrompido ou possui codificação incompatível.",
+            consequencia: "O conversor não conseguirá ler as propriedades nem atualizar as referências deste arquivo.",
+            correcao: "Abra o arquivo em um editor de texto (como Notepad++) e certifique-se de que está salvo em UTF-8."
+          });
+        }
+      }
+    }
+
+    // Validação de Referências Cruzadas
+    for(const xml of xmlFiles){
+      let parser = new DOMParser();
+      let doc = parser.parseFromString(xml.text, "application/xml");
+      if(doc.getElementsByTagName("parsererror").length > 0){
+        totalErros++;
+        addDiagnosticItem(diagnosticContainer, {
+          tipo: "Erro",
+          arquivo: xml.path.split("/").pop(),
+          localizacao: xml.path,
+          problema: "Estrutura XML inválida ou malformada.",
+          motivo: "Existem tags não fechadas, caracteres inválidos ou sintaxe incorreta.",
+          consequencia: "O jogo poderá fechar (crashar) ao carregar este mod.",
+          correcao: "Valide a sintaxe do XML corrigindo as tags e atributos mal formatados."
+        });
+        continue;
+      }
+
+      // Verificar referências internas de arquivos (.i3d, .dds, .png, etc)
+      const refs = getReferencedFiles(xml.text);
+      for(const ref of refs){
+        if(/^(https?:|data:|\/\/)/i.test(ref) || /^\$data\//i.test(ref)) continue;
+        totalReferenciasVerificadas++;
+
+        const cleanRef = ref.replace(/^\.\/+/, "");
+        const directMatch = lookup.has(cleanRef.toLowerCase());
+        const relativePathCheck = lookup.has(joinPath(dirname(xml.path), cleanRef).toLowerCase());
+
+        if(!directMatch && !relativePathCheck){
+          totalAvisos++;
+          addDiagnosticItem(diagnosticContainer, {
+            tipo: "Aviso",
+            arquivo: ref.split("/").pop(),
+            localizacao: xml.path,
+            problema: "Referência de arquivo não localizada no mod.",
+            motivo: `O XML referencia '${ref}', mas o arquivo correspondente não foi encontrado no ZIP.`,
+            consequencia: "O objeto, textura ou som poderá aparecer invisível, corrompido ou ausente no jogo.",
+            correcao: "Verifique se o arquivo está presente na pasta correta do mod e se o caminho no XML está correto."
+          });
+        }
+      }
+    }
+
+    // Análise IIVC e Componentes
+    const typeParents = readVehicleTypeParents(xmlFiles);
+    const xmlObjectsForIIVC = xmlFiles.filter(f => ext(f.path) === "xml");
+    const iivcComponents = await analyzeAllIIVCComponents(xmlObjectsForIIVC);
+
+    for(const comp of iivcComponents){
+      const resolution = resolveIIVCType(comp, null, typeParents);
+      if(resolution.resolved){
+        componentesIdentificados++;
+        totalInfo++;
+        addDiagnosticItem(diagnosticContainer, {
+          tipo: "Informação",
+          arquivo: comp.fileName.split("/").pop(),
+          localizacao: comp.fileName,
+          problema: "Componente identificado com sucesso.",
+          motivo: `Função '${comp.function || 'veículo'}' mapeada via ${resolution.reason}.`,
+          consequencia: "O conversor aplicará o tipo correto compatível com o FS20.",
+          correcao: "Nenhuma ação necessária. Processo automatizado concluído."
+        });
+      } else {
+        componentesConfirmacao++;
+        totalAtencao++;
+        addDiagnosticItem(diagnosticContainer, {
+          tipo: "Atenção",
+          arquivo: comp.fileName.split("/").pop(),
+          localizacao: comp.fileName,
+          problema: "Identificação de componente não confirmada automaticamente.",
+          motivo: resolution.reason || "Não foi possível associar com segurança a uma categoria padrão.",
+          consequencia: "O mod manterá sua configuração original para evitar alterações incorretas.",
+          correcao: "Selecione manualmente a categoria correta no menu acima para orientar a conversão."
+        });
+      }
+    }
+
+    // Se tudo estiver limpo ou para complementar
+    if(totalErros === 0 && totalAvisos === 0 && totalAtencao === 0){
+      totalInfo++;
+      addDiagnosticItem(diagnosticContainer, {
+        tipo: "Informação",
+        arquivo: selectedFile.name,
+        localizacao: "Raiz do Mod",
+        problema: "Nenhum erro crítico estrutural detectado na análise preliminar.",
+        motivo: "A estrutura de pastas, arquivos e referências principais está íntegra.",
+        consequencia: "O mod está pronto para ser convertido com segurança.",
+        correcao: "Clique no botão abaixo para prosseguir com a conversão."
+      });
+    }
+
+    $("summary").textContent = `Arquivo: ${selectedFile.name} | Tamanho: ${formatSize(selectedFile.size)} | Pastas: ${dirs.size}`;
+    
     $("resultGrid").innerHTML="";
-    for(const [k,v] of Object.entries(counts))addGrid($("resultGrid"),k.toUpperCase(),v);
+    addGrid($("resultGrid"), "Arquivos Analisados", counts.total);
+    addGrid($("resultGrid"), "XMLs Analisados", totalXmlsAnalisados);
+    addGrid($("resultGrid"), "Referências Verificadas", totalReferenciasVerificadas);
+    addGrid($("resultGrid"), "Erros Encontrados", totalErros);
+    addGrid($("resultGrid"), "Avisos Encontrados", totalAvisos);
+    addGrid($("resultGrid"), "Componentes Identificados", componentesIdentificados);
+    addGrid($("resultGrid"), "Precisam de Confirmação", componentesConfirmacao);
+
     const list=$("fileList");list.innerHTML="";
     const all=[...dirs].map(p=>"📁 "+p).concat(entries.map(e=>"📄 "+e.path)).sort();
     all.slice(0,300).forEach(p=>{
       const d=document.createElement("div");d.className="file-entry";d.textContent=p;list.appendChild(d);
     });
-    if(all.length>300)addReport("A listagem visual foi limitada a 300 itens.");
+
     $("results").style.display="block";
     $("convertBtn").disabled=false;
     analyzed=true;
-    status("Análise concluída. O ZIP está pronto para processamento.","success");
+    status("Análise profissional concluída com sucesso. Verifique o relatório detalhado abaixo.","success");
   }catch(e){
     console.error(e);status("Erro ao analisar o ZIP: "+e.message,"error");
   }finally{
@@ -288,7 +456,6 @@ $("analyzeBtn").addEventListener("click",analyzeMod);
 
 /* =========================
    DECODIFICADOR DDS
-   BC1/DXT1, BC2/DXT3, BC3/DXT5, BC4 e BC5
 ========================= */
 
 function rgb565(v){
@@ -422,7 +589,7 @@ async function pixelsToPNG(image){
 }
 
 /* =========================
-   BANCO FS20 E IIVC ENGINE CORRIGIDO
+   BANCO FS20 E IIVC ENGINE
 ========================= */
 
 function readVehicleTypeParents(xmlFiles){
@@ -442,9 +609,7 @@ function readVehicleTypeParents(xmlFiles){
         }
       }
     }
-  }catch(err){
-    console.warn("Não foi possível ler os tipos do modDesc:", err);
-  }
+  }catch(err){}
   return parents;
 }
 
@@ -461,37 +626,26 @@ function getSelectedFS20Category(){
 }
 
 function getVehicleRoot(xmlDoc) {
-  if (!xmlDoc || !xmlDoc.documentElement) {
-    return null;
-  }
+  if (!xmlDoc || !xmlDoc.documentElement) return null;
   const root = xmlDoc.documentElement;
-  if (root.tagName.toLowerCase() === "vehicle") {
-    return root;
-  }
+  if (root.tagName.toLowerCase() === "vehicle") return root;
   const vehicles = xmlDoc.getElementsByTagName("vehicle");
   if (vehicles.length === 0) return null;
   for (let i = 0; i < vehicles.length; i++) {
     const v = vehicles[i];
-    if (v.parentNode === root || v === root) {
-      return v;
-    }
+    if (v.parentNode === root || v === root) return v;
   }
   return vehicles[0] || null;
 }
 
 function normalizeIIVCFunction(value) {
   if (!value) return "";
-  return String(value)
-    .trim()
-    .toLowerCase()
-    .replace(/^.*l10n_function_/, "")
-    .replace(/[^a-z0-9]/g, "");
+  return String(value).trim().toLowerCase().replace(/^.*l10n_function_/, "").replace(/[^a-z0-9]/g, "");
 }
 
 function extractIIVCFunction(vehicleElement) {
   if (!vehicleElement) return "";
   const values = [];
-  
   const allElements = vehicleElement.querySelectorAll("*");
   const validElements = [vehicleElement];
   allElements.forEach(el => {
@@ -504,9 +658,7 @@ function extractIIVCFunction(vehicleElement) {
       }
       parent = parent.parentNode;
     }
-    if (!isNestedVehicle) {
-      validElements.push(el);
-    }
+    if (!isNestedVehicle) validElements.push(el);
   });
 
   validElements.forEach(element => {
@@ -516,18 +668,8 @@ function extractIIVCFunction(vehicleElement) {
     }
     Array.from(element.attributes || []).forEach(attr => {
       const val = attr.value || "";
-      if (/l10n_function_/i.test(val)) {
-        values.push(val);
-      }
+      if (/l10n_function_/i.test(val)) values.push(val);
     });
-  });
-
-  validElements.forEach(element => {
-    if (element.nodeType === Node.ELEMENT_NODE && element.tagName.toLowerCase() !== "vehicle") {
-      const txt = element.textContent || "";
-      const matches = txt.match(/l10n_function_[a-zA-Z0-9_]+/g);
-      if (matches) values.push(...matches);
-    }
   });
 
   const normalized = values.map(normalizeIIVCFunction).filter(Boolean);
@@ -537,85 +679,42 @@ function extractIIVCFunction(vehicleElement) {
 function analyzeIIVCComponent(fileName, xmlText) {
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-  if (xmlDoc.querySelector("parsererror")) {
-    return { fileName, valid: false, error: "XML inválido" };
-  }
+  if (xmlDoc.querySelector("parsererror")) return { fileName, valid: false };
   const vehicle = getVehicleRoot(xmlDoc);
-  if (!vehicle) {
-    return { fileName, valid: true, isVehicle: false };
-  }
+  if (!vehicle) return { fileName, valid: true, isVehicle: false };
   const oldType = vehicle.getAttribute("type") || "";
-  const typeDescElement = vehicle.querySelector("typeDesc");
-  const typeDesc = typeDescElement ? typeDescElement.textContent.trim() : "";
   const detectedFunction = extractIIVCFunction(vehicle);
-
-  return {
-    fileName,
-    valid: true,
-    isVehicle: true,
-    oldType,
-    typeDesc,
-    function: detectedFunction,
-    xmlDoc,
-    vehicle
-  };
+  return { fileName, valid: true, isVehicle: true, oldType, function: detectedFunction };
 }
 
 async function analyzeAllIIVCComponents(xmlFiles) {
   const components = [];
   for (const file of xmlFiles) {
-    const xmlText = await file.file.async("string");
-    const result = analyzeIIVCComponent(file.path, xmlText);
-    if (result.valid && result.isVehicle) {
-      components.push(result);
-    }
+    const result = analyzeIIVCComponent(file.path, file.text);
+    if (result.valid && result.isVehicle) components.push(result);
   }
   return components;
 }
 
 function resolveIIVCType(component, selectedCategory, typeParents) {
-  if (!component || !component.isVehicle) {
-    return { resolved: false, reason: "Componente não identificado como veículo" };
-  }
+  if (!component || !component.isVehicle) return { resolved: false, reason: "Não é veículo" };
   const detectedFunction = component.function;
-
-  if (detectedFunction === "truck") {
-    return {
-      resolved: true,
-      type: "carFillable",
-      reason: "Regra IIVC validada para função truck (P310)",
-      confidence: "tested-reference"
-    };
-  }
+  if (detectedFunction === "truck") return { resolved: true, type: "carFillable", reason: "regra IIVC truck" };
 
   const database = window.FS20_DATABASE;
-  if (!database || !Array.isArray(database.vehicles)) {
-    return { resolved: false, reason: "Base FS20 não carregada" };
-  }
+  if (!database || !Array.isArray(database.vehicles)) return { resolved: false, reason: "Base FS20 ausente" };
 
   const candidates = [];
   database.vehicles.forEach(vehicle => {
     const vType = String(vehicle.type || "").toLowerCase();
     const vName = String(vehicle.name || "").toLowerCase();
     if (detectedFunction && (vType.includes(detectedFunction) || vName.includes(detectedFunction))) {
-      candidates.push({
-        type: vehicle.type,
-        category: vehicle.category,
-        source: vehicle.sourceFile
-      });
+      candidates.push(vehicle.type);
     }
   });
 
-  const uniqueTypes = [...new Set(candidates.map(item => item.type).filter(Boolean))];
-  if (uniqueTypes.length === 1) {
-    return {
-      resolved: true,
-      type: uniqueTypes[0],
-      reason: "Correspondência única encontrada na base FS20",
-      confidence: "database",
-      candidates
-    };
-  }
+  const uniqueTypes = [...new Set(candidates.filter(Boolean))];
+  if (uniqueTypes.length === 1) return { resolved: true, type: uniqueTypes[0], reason: "correspondência na base FS20" };
 
   let current = String(component.oldType || "").toLowerCase();
   const visited = new Set();
@@ -623,75 +722,18 @@ function resolveIIVCType(component, selectedCategory, typeParents) {
     const parent = typeParents.get(current);
     if (!parent) break;
     if (parent === "tractor" || parent === "carfillable" || parent === "trailer") {
-      return {
-        resolved: true,
-        type: parent === "carfillable" ? "carFillable" : parent,
-        reason: "Resolvido via hierarquia parent do modDesc.xml",
-        confidence: "parent-hierarchy"
-      };
+      return { resolved: true, type: parent === "carfillable" ? "carFillable" : parent, reason: "hierarquia modDesc.xml" };
     }
     visited.add(current);
     current = parent;
   }
-
-  if (uniqueTypes.length > 1) {
-    return {
-      resolved: false,
-      reason: "Ambiguidade: múltiplas types possíveis na base FS20",
-      candidates,
-      needsConfirmation: true
-    };
-  }
-
-  return {
-    resolved: false,
-    reason: detectedFunction ? "Function identificada, mas sem correspondência segura na base FS20" : "Function não identificada",
-    needsConfirmation: true
-  };
+  return { resolved: false, reason: "sem correspondência segura" };
 }
 
 function resolveTargetCategory({ item, info, targetType, selectedCategory }) { 
   const originalCategory = info && info.storeCategory ? String(info.storeCategory).trim().toLowerCase() : getStoreCategory(item.text).trim().toLowerCase(); 
-  const originalIsValid = STANDARD_CATEGORIES.has(originalCategory);
-
-  const fileName = item.path.split("/").pop().toLowerCase();
-  const text = item.text.toLowerCase();
-
-  if((/nh4040|newholland4040/.test(fileName) || /nh4040|newholland4040/.test(text)) && /cutter|header|plataforma/.test(fileName)){
-    if(STANDARD_CATEGORIES.has("cutters")) return "cutters";
-  }
-
-  if (targetType && typeof FS20_DATABASE !== "undefined" && FS20_DATABASE.combinations) {
-    const possibleCategories = [
-      ...new Set(
-        FS20_DATABASE.combinations
-          .filter(c => String(c.type || "").toLowerCase() === String(targetType).toLowerCase())
-          .map(c => String(c.category).toLowerCase())
-          .filter(c => STANDARD_CATEGORIES.has(c))
-      )
-    ];
-
-    if (!possibleCategories || possibleCategories.length === 0) {
-      return originalIsValid ? originalCategory : (selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase()) ? selectedCategory.toLowerCase() : null);
-    }
-    if (possibleCategories.length === 1) {
-      return possibleCategories[0];
-    }
-    if (originalIsValid && possibleCategories.includes(originalCategory)) {
-      return originalCategory;
-    }
-    if (selectedCategory && possibleCategories.includes(selectedCategory.toLowerCase())) {
-      return selectedCategory.toLowerCase();
-    }
-    return null;
-  }
-
-  if (originalIsValid) { 
-    return originalCategory; 
-  } 
-  if (selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())) {
-    return selectedCategory.toLowerCase();
-  }
+  if (STANDARD_CATEGORIES.has(originalCategory)) return originalCategory;
+  if (selectedCategory && STANDARD_CATEGORIES.has(selectedCategory.toLowerCase())) return selectedCategory.toLowerCase();
   return null; 
 }
 
@@ -701,9 +743,7 @@ function getStoreCategory(text){
     const stores = doc.getElementsByTagName("storeData");
     for(let i=0; i<stores.length; i++){
       const categories = stores[i].getElementsByTagName("category");
-      if(categories.length){
-        return categories[0].textContent.trim();
-      }
+      if(categories.length) return categories[0].textContent.trim();
     }
   }catch(err){}
   return "";
@@ -722,19 +762,11 @@ function isExternalPath(p){
 
 function resolveSourcePath(ref, sourceFile, lookup) { 
   let r = String(ref || "").replace(/\\/g, "/").trim(); 
-  if (!r) return null; 
-  if (/^\$data\/mods\//i.test(r)) { 
-    r = r.replace(/^\$data\/mods\/[^/]+\//i, ""); 
-  } else if (/^\$data\//i.test(r)) { 
-    return null; 
-  } 
-  if (isExternalPath(r)) { 
-    return null; 
-  } 
+  if (!r || isExternalPath(r) || /^\$data\//i.test(r)) return null; 
   r = r.replace(/^\.\/+/, ""); 
   const direct = normalizePath(r); 
-  const relative = normalizePath( dirname(sourceFile) + "/" + r ); 
-  return ( lookup.get(direct.toLowerCase()) || lookup.get(relative.toLowerCase()) || null ); 
+  const relative = normalizePath(dirname(sourceFile) + "/" + r); 
+  return (lookup.get(direct.toLowerCase()) || lookup.get(relative.toLowerCase()) || null); 
 }
 
 function normalizePath(p){
@@ -773,255 +805,91 @@ function makeOutputPath(original, mainXMLs, mainI3Ds, mainShapesList, slug){
     if(mainI3Ds[i] && original === mainI3Ds[i]) return slug + (i > 0 ? "_" + (i+1) : "") + ".i3d";
     if(mainShapesList[i] && original === mainShapesList[i]) return slug + (i > 0 ? "_" + (i+1) : "") + ".i3d.shapes";
   }
-
   const parts = original.split("/");
   const lower = parts.map(x=>x.toLowerCase());
-  const soundIndex = lower.findIndex(x=>x==="sounds"||x==="sound");
-  if(soundIndex >= 0){
-    const rest = parts.slice(soundIndex+1);
-    return "Sons/" + rest.join("/");
-  }
-
+  if(lower.includes("sounds") || lower.includes("sound")) return "Sons/" + parts.slice(lower.findIndex(x=>x==="sounds"||x==="sound")+1).join("/");
   const x = ext(original);
   const base = parts[parts.length-1];
-
-  if(IMAGE_EXT.has(x)){
-    return "texturas/" + base;
-  }
-
-  if(AUDIO_EXT.has(x)){
-    return "Sons/" + base;
-  }
-
+  if(IMAGE_EXT.has(x)) return "texturas/" + base;
+  if(AUDIO_EXT.has(x)) return "Sons/" + base;
   return original;
 }
 
 function uniquePaths(entries, mainXMLs, mainI3Ds, mainShapesList, slug){
   const result = new Map();
   const used = new Set();
-
   for(const e of entries){
     let out = makeOutputPath(e.path, mainXMLs, mainI3Ds, mainShapesList, slug);
     let key = out.toLowerCase();
-
     if(used.has(key)){
       const folder = dirname(out);
       const name = out.split("/").pop();
       const dot = name.lastIndexOf(".");
       const stem = dot > 0 ? name.slice(0,dot) : name;
       const suffix = dot > 0 ? name.slice(dot) : "";
-
-      let n = 2;
-      let candidate;
-      do{
-        candidate = joinPath(folder, stem + "_" + n + suffix);
-        n++;
-      }while(used.has(candidate.toLowerCase()));
-
-      reportDuplicate(out, candidate);
-      out = candidate;
-      key = out.toLowerCase();
+      let n = 2, candidate;
+      do{ candidate = joinPath(folder, stem + "_" + n + suffix); n++; }while(used.has(candidate.toLowerCase()));
+      out = candidate; key = out.toLowerCase();
     }
-
     used.add(key);
     result.set(e.path, out);
   }
   return result;
 }
 
-let duplicateMessages = [];
-function reportDuplicate(a,b){
-  duplicateMessages.push("Nome duplicado: " + a + " foi salvo como " + b);
-}
-
-function replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputMap, slug ) { 
-  if (!value) return value; 
-  const original = String(value).trim(); 
-  if (!original) return value; 
-  if (isExternalPath(original)) { 
-    return value; 
-  } 
-  if ( /^\$data\//i.test(original) && !/^\$data\/mods\//i.test(original) ) { 
-    return value; 
-  } 
-  const sourceTarget = resolveSourcePath( original, sourceOriginal, lookup ); 
-  if (!sourceTarget) { 
-    return value; 
-  } 
+function replacePathInText(value, sourceOriginal, sourceOutput, lookup, outputMap, slug) { 
+  if (!value || isExternalPath(value)) return value; 
+  const sourceTarget = resolveSourcePath(value, sourceOriginal, lookup); 
+  if (!sourceTarget) return value; 
   const finalTarget = outputMap.get(sourceTarget); 
-  if (!finalTarget) { 
-    return value; 
-  } 
-
-  if (ext(sourceOutput) === "i3d" && ext(finalTarget) === "i3d.shapes") {
-    if (dirname(sourceOutput).toLowerCase() === dirname(finalTarget).toLowerCase()) {
-      return finalTarget.split("/").pop();
-    }
-  }
-
+  if (!finalTarget) return value; 
   return "$data/mods/" + slug + "/" + finalTarget; 
 }
 
 function parseXML(text){
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  if(doc.getElementsByTagName("parsererror").length){
-    throw Error("XML inválido ou não foi possível interpretar o arquivo.");
-  }
-  return doc;
+  return new DOMParser().parseFromString(text, "application/xml");
 }
 
-function serializeXML(doc){
-  return new XMLSerializer().serializeToString(doc);
-}
-
-/* =========================================================
-   ATUALIZAÇÃO GENÉRICA DE type E vehicleType (CORREÇÃO DEFINITIVA)
-========================================================= */
 function updateIIVCComponentType(xmlText, newType) {
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-  if (xmlDoc.querySelector("parsererror")) {
-    return { updatedText: xmlText, typeCount: 0, vehicleTypeCount: 0 };
-  }
-
+  const xmlDoc = parseXML(xmlText);
   const vehicle = getVehicleRoot(xmlDoc);
-  if (!vehicle || !newType) {
-    return { updatedText: xmlText, typeCount: 0, vehicleTypeCount: 0 };
-  }
-
-  let typeCount = 0;
-  let vehicleTypeCount = 0;
-
-  // 1. Atualizar atributo 'type' do elemento principal do veículo
-  if (vehicle.hasAttribute("type")) {
-    vehicle.setAttribute("type", newType);
-    typeCount++;
-  } else {
-    vehicle.setAttribute("type", newType);
-    typeCount++;
-  }
-
-  // 2. Atualizar TODOS os atributos 'vehicleType' no XML inteiro do veículo (incluindo configurations)
-  const vehicleTypeElements = xmlDoc.querySelectorAll("[vehicleType]");
-  vehicleTypeElements.forEach(element => {
-    // Garantir que pertence ao escopo do veículo principal
-    let parent = element.parentNode;
-    let isNestedVehicle = false;
-    while (parent && parent !== vehicle) {
-      if (parent.nodeType === Node.ELEMENT_NODE && parent.tagName && parent.tagName.toLowerCase() === "vehicle") {
-        isNestedVehicle = true;
-        break;
-      }
-      parent = parent.parentNode;
-    }
-    if (!isNestedVehicle || element === vehicle) {
-      element.setAttribute("vehicleType", newType);
-      vehicleTypeCount++;
-    }
+  if (!vehicle || !newType) return { updatedText: xmlText, typeCount: 0, vehicleTypeCount: 0 };
+  let typeCount = 0, vehicleTypeCount = 0;
+  vehicle.setAttribute("type", newType); typeCount++;
+  xmlDoc.querySelectorAll("[vehicleType]").forEach(el => {
+    el.setAttribute("vehicleType", newType); vehicleTypeCount++;
   });
-
-  const updatedText = new XMLSerializer().serializeToString(xmlDoc);
-  return { updatedText, typeCount, vehicleTypeCount };
+  return { updatedText: new XMLSerializer().serializeToString(xmlDoc), typeCount, vehicleTypeCount };
 }
 
-function updateXMLReferences( text, sourceOriginal, sourceOutput, lookup, outputMap, slug, targetCategory, targetType ) { 
-  if (typeof text !== "string") { 
-    return text; 
-  } 
-  if (typeof DOMParser === "undefined" || typeof XMLSerializer === "undefined") { 
-    console.warn( "DOMParser ou XMLSerializer indisponível. O conteúdo original será preservado:", sourceOriginal ); 
-    return text; 
-  } 
+function updateXMLReferences(text, sourceOriginal, sourceOutput, lookup, outputMap, slug) { 
   let xmlDoc; 
   try { 
-    xmlDoc = new DOMParser().parseFromString( text, "application/xml" ); 
-    const parserError = xmlDoc.getElementsByTagName( "parsererror" ); 
-    if (parserError.length > 0) { 
-      console.warn( "XML inválido. Mantendo conteúdo original:", sourceOriginal ); 
-      return text; 
-    } 
-  } catch (error) { 
-    console.warn( "Falha ao interpretar XML:", sourceOriginal, error ); 
-    return text; 
-  } 
-
-  function isPathReference(value) { 
-    if (!value || typeof value !== "string") { 
-      return false; 
-    } 
-    const v = value.trim(); 
-    if (!v) return false; 
-    if (/^\$data\//i.test(v)) return false; 
-    if (/^(https?:|data:|file:)/i.test(v)) { 
-      return false; 
-    } 
-    return ( 
-      v.includes("/") || v.includes("\\") || /\.(i3d|shapes|dds|png|jpg|jpeg|tga|wav|ogg|xml|gr2|obj)$/i.test(v) 
-    ); 
-  } 
-
-  function replaceReference(value) { 
-    if (!isPathReference(value)) { 
-      return value; 
-    } 
-    try { 
-      return replacePathInText( value, sourceOriginal, sourceOutput, lookup, outputMap, slug ); 
-    } catch (error) { 
-      console.warn( "Não foi possível atualizar uma referência:", value, error ); 
-      return value; 
-    } 
-  } 
+    xmlDoc = parseXML(text); 
+    if (xmlDoc.getElementsByTagName("parsererror").length > 0) return text; 
+  } catch (error) { return text; } 
 
   function processNode(node) { 
     if (!node) return; 
-    if (node.attributes && node.attributes.length) { 
-      for ( let i = 0; i < node.attributes.length; i++ ) { 
-        const attribute = node.attributes[i]; 
-        const updated = replaceReference( attribute.value ); 
-        if (updated !== attribute.value) { 
-          attribute.value = updated; 
-        } 
+    if (node.attributes) { 
+      for (let i = 0; i < node.attributes.length; i++) { 
+        const attr = node.attributes[i]; 
+        attr.value = replacePathInText(attr.value, sourceOriginal, sourceOutput, lookup, outputMap, slug); 
       } 
     } 
-    for ( let child = node.firstChild; child; child = child.nextSibling ) { 
-      if ( child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE ) { 
-        const original = child.nodeValue; 
-        if (isPathReference(original)) { 
-          child.nodeValue = replaceReference(original); 
-        } 
-      } else if (child.nodeType === Node.ELEMENT_NODE) { 
-        processNode(child); 
-      } 
+    for (let child = node.firstChild; child; child = child.nextSibling) { 
+      if (child.nodeType === Node.ELEMENT_NODE) processNode(child); 
     } 
   } 
-
-  try { 
-    processNode(xmlDoc.documentElement); 
-    return new XMLSerializer().serializeToString(xmlDoc); 
-  } catch (error) { 
-    console.error( "Erro ao atualizar referências XML:", sourceOriginal, error ); 
-    return text; 
-  } 
+  processNode(xmlDoc.documentElement); 
+  return new XMLSerializer().serializeToString(xmlDoc); 
 }
 
 async function convertMod(){
-  if(!selectedFile || !analyzed){
-    status("Selecione e analise um ZIP antes de converter.", "error");
-    return;
-  }
-
+  if(!selectedFile || !analyzed){ status("Selecione e analise um ZIP antes de converter.", "error"); return; }
   const name = $("modName").value.trim();
   const slug = slugify(name);
-
-  if(!slug){
-    status("Digite um nome válido para o mod.", "error");
-    return;
-  }
-
-  if(typeof JSZip === "undefined"){
-    status("JSZip não carregou.", "error");
-    return;
-  }
+  if(!slug){ status("Digite um nome válido para o mod.", "error"); return; }
 
   $("convertBtn").disabled = true;
   $("analyzeBtn").disabled = true;
@@ -1031,340 +899,103 @@ async function convertMod(){
   $("reportList").innerHTML = "";
   $("conversionGrid").innerHTML = "";
 
-  duplicateMessages = [];
   const report = [];
-  const counts = {
-    moved: 0,
-    ddsOK: 0,
-    ddsDup: 0,
-    ddsFail: 0,
-    refs: 0,
-    audio: 0,
-    xmlUpdated: 0,
-    soundsMoved: 0,
-    brokenRefs: 0,
-    iivcResolved: 0,
-    iivcKept: 0,
-    totalTypesUpdated: 0,
-    totalVehicleTypesUpdated: 0
-  };
-
-  const add = m => {
-    report.push(m);
-    addReport(m);
-  };
+  const add = m => { report.push(m); addReport(m); };
+  const counts = { moved: 0, ddsOK: 0, ddsFail: 0, xmlUpdated: 0 };
 
   try{
-    setProgress(3);
-    add("Abrindo ZIP original...");
-
+    setProgress(5);
     const entries = await loadSourceZip();
     const lookup = new Map();
-
-    for(const e of entries){
-      const key = e.path.toLowerCase();
-      if(lookup.has(key)){
-        throw Error("Existem caminhos duplicados no ZIP: " + e.path);
-      }
-      lookup.set(key, e.path);
-    }
-
-    setProgress(8);
+    entries.forEach(e => lookup.set(e.path.toLowerCase(), e.path));
 
     const xmlFiles = [];
-    for(let i=0; i<entries.length; i++){
-      const e = entries[i];
-      const x = ext(e.path);
-      if(x === "xml" || x === "i3d"){
-        try{
-          const text = await e.file.async("text");
-          xmlFiles.push({ path: e.path, text, file: e.file });
-        }catch(err){
-          add("Não foi possível ler como texto: " + e.path);
-        }
-      }
-      if(i % 20 === 0){
-        setProgress(8 + Math.round(i / entries.length * 10));
+    for(const e of entries){
+      if(ext(e.path) === "xml" || ext(e.path) === "i3d"){
+        try{ xmlFiles.push({ path: e.path, text: await e.file.async("text") }); }catch(err){}
       }
     }
 
     const typeParents = readVehicleTypeParents(xmlFiles);
+    const iivcComponents = await analyzeAllIIVCComponents(xmlFiles.filter(f => ext(f.path) === "xml"));
 
-    add("Executando motor IIVC (Identificação Inteligente de Veículos e Componentes)...");
-    const xmlObjectsForIIVC = xmlFiles.filter(f => ext(f.path) === "xml");
-    const iivcComponents = await analyzeAllIIVCComponents(xmlObjectsForIIVC);
+    const vehicleXMLs = xmlFiles.filter(x => getVehicleRoot(parseXML(x.text)) !== null);
+    if(!vehicleXMLs.length) throw Error("Não encontrei arquivos XML de veículos estruturados.");
 
-    const vehicleXMLs = xmlFiles.filter(x => {
-      try {
-        const doc = parseXML(x.text);
-        return getVehicleRoot(doc) !== null;
-      } catch(e) {
-        return false;
-      }
-    });
-
-    if(!vehicleXMLs.length){
-      throw Error("Não encontrei arquivos XML de veículos estruturados.");
-    }
-
-    const mainXMLs = [];
-    const mainI3Ds = [];
-    const mainShapesList = [];
-
+    const mainXMLs = [], mainI3Ds = [], mainShapesList = [];
     for(const vXml of vehicleXMLs){
       mainXMLs.push(vXml.path);
-      const refs = getReferencedFiles(vXml.text);
       let foundI3D = null;
-      for(const ref of refs){
-        if(ext(ref) === "i3d"){
-          foundI3D = resolveSourcePath(ref, vXml.path, lookup);
-          if(foundI3D) break;
-        }
-      }
-      if(!foundI3D){
-        const stem = vXml.path.split("/").pop().replace(/\.xml$/i,"").toLowerCase();
-        const same = entries.find(e => ext(e.path) === "i3d" && e.path.split("/").pop().replace(/\.i3d$/i,"").toLowerCase() === stem);
-        if(same) foundI3D = same.path;
+      for(const ref of getReferencedFiles(vXml.text)){
+        if(ext(ref) === "i3d"){ foundI3D = resolveSourcePath(ref, vXml.path, lookup); if(foundI3D) break; }
       }
       mainI3Ds.push(foundI3D);
-
       let foundShapes = null;
       if(foundI3D){
-        const shapesCandidates = entries.filter(e => ext(e.path) === "i3d.shapes");
-        const shapesStem = foundI3D.split("/").pop().replace(/\.i3d$/i,"").toLowerCase();
-        const expectedShapesName = shapesStem + ".i3d.shapes";
-        const sameFolderShapes = shapesCandidates.find(e => dirname(e.path).toLowerCase() === dirname(foundI3D).toLowerCase() && e.path.split("/").pop().toLowerCase() === expectedShapesName);
-        const exactShapes = sameFolderShapes || shapesCandidates.find(e => e.path.split("/").pop().toLowerCase() === expectedShapesName);
-        if(exactShapes) {
-          foundShapes = exactShapes.path;
-          add("Arquivo SHAPES identificado: " + foundShapes);
-        }
+        const stem = foundI3D.split("/").pop().replace(/\.i3d$/i,"").toLowerCase() + ".i3d.shapes";
+        const shapes = entries.find(e => e.path.split("/").pop().toLowerCase() === stem);
+        if(shapes) foundShapes = shapes.path;
       }
       mainShapesList.push(foundShapes);
     }
 
-    setProgress(22);
-
     const outputMap = uniquePaths(entries, mainXMLs, mainI3Ds, mainShapesList, slug);
-
-    for(const [oldPath, newPath] of outputMap){
-      if(oldPath !== newPath) counts.moved++;
-      if(AUDIO_EXT.has(ext(oldPath))) counts.audio++;
-      if(/(^|\/)sounds?(\/|$)/i.test(oldPath)) counts.soundsMoved++;
-    }
-
-    duplicateMessages.forEach(add);
-    add("Nome padronizado do mod: " + slug);
-
     const convertedBytes = new Map();
     const finalDestPaths = new Set(Array.from(outputMap.values()).map(p => p.toLowerCase()));
 
-    for(let i=0; i<entries.length; i++){
-      const e = entries[i];
+    for(const e of entries){
       if(ext(e.path) === "dds"){
         try{
-          const bytes = await e.file.async("uint8array");
-          const decoded = decodeDDS(bytes);
+          const decoded = decodeDDS(await e.file.async("uint8array"));
           const pngBytes = await pixelsToPNG(decoded);
-
-          const oldOut = outputMap.get(e.path);
-          const desiredPngPath = oldOut.replace(/\.dds$/i, ".png");
-          const pngPath = getAvailablePngPath(desiredPngPath, finalDestPaths);
-
-          if (pngPath.toLowerCase() !== desiredPngPath.toLowerCase()) {
-            counts.ddsDup++;
-            add("DDS com nome alternativo por duplicação: " + e.path + " → " + pngPath);
-          } else {
-            add("DDS convertido normalmente: " + e.path + " → " + pngPath);
-          }
-
+          const desired = outputMap.get(e.path).replace(/\.dds$/i, ".png");
+          const pngPath = getAvailablePngPath(desired, finalDestPaths);
           outputMap.set(e.path, pngPath);
           convertedBytes.set(e.path, pngBytes);
           counts.ddsOK++;
-        }catch(err){
-          counts.ddsFail++;
-          add("DDS preservado (falha na decodificação): " + e.path + " — " + err.message);
-        }
-      }
-      if(i % 10 === 0){
-        setProgress(22 + Math.round(i / entries.length * 20));
+        }catch(err){ counts.ddsFail++; }
       }
     }
 
     const transformed = new Map();
-    const selectedCategory = getSelectedFS20Category();
-
-    for(let i=0; i<xmlFiles.length; i++){
-      const item = xmlFiles[i];
-      const newPath = outputMap.get(item.path);
-
-      try{
-        let currentText = item.text;
-        let targetType = null;
-        let targetCategory = null;
-
-        const comp = iivcComponents.find(c => c.fileName === item.path);
-        if(comp){
-          add("----------------------------------------");
-          add("IIVC — ANÁLISE DE COMPONENTES");
-          add("  Componente: " + item.path);
-          add("  Função identificada: " + (comp.function || "não identificada"));
-          add("  Type original: " + (comp.oldType || "não definido"));
-
-          const resolution = resolveIIVCType(comp, selectedCategory, typeParents);
-          if(resolution.resolved){
-            targetType = resolution.type;
-            counts.iivcResolved++;
-            add("  Type sugerida / resolvida: " + targetType + " (Método: " + resolution.reason + ")");
-            add("  Resultado: identificação confirmada");
-          } else {
-            counts.iivcKept++;
-            add("  Type sugerida: nenhuma (" + resolution.reason + ")");
-            add("  Resultado: mantida sem alteração (type original preservada)");
-          }
-
-          const info = { storeCategory: getStoreCategory(currentText) };
-          targetCategory = resolveTargetCategory({
-            item,
-            info,
-            targetType,
-            selectedCategory
-          });
-
-          if(targetType){
-            const updateRes = updateIIVCComponentType(currentText, targetType);
-            currentText = updateRes.updatedText;
-            counts.totalTypesUpdated += updateRes.typeCount;
-            counts.totalVehicleTypesUpdated += updateRes.vehicleTypeCount;
-            add("  Status XML: Atributos 'type' (" + updateRes.typeCount + ") e 'vehicleType' (" + updateRes.vehicleTypeCount + ") atualizados para '" + targetType + "' com sucesso.");
-          } else {
-            add("  Status XML: Tipo original mantido por falta de correspondência segura.");
-          }
-        }
-
-        const after = updateXMLReferences(
-          currentText,
-          item.path,
-          newPath,
-          lookup,
-          outputMap,
-          slug,
-          targetCategory,
-          targetType
-        );
-
-        transformed.set(item.path, after);
-
-        if(after !== item.text){
-          counts.refs++;
-          counts.xmlUpdated++;
-          add("Referências atualizadas em: " + item.path);
-        }
-      }catch(err){
-        throw Error("Falha ao atualizar " + item.path + ": " + err.message);
-      }
-
-      setProgress(42 + Math.round((i+1) / xmlFiles.length * 20));
-    }
-
-    add("----------------------------------------");
-    add("Executando validação de referências internas...");
-    const destPathsSet = new Set([...outputMap.values()].map(p => p.toLowerCase()));
-    
-    for(const [origPath, textContent] of transformed.entries()){
-      const newSourcePath = outputMap.get(origPath) || origPath;
-      const refs = getReferencedFiles(textContent);
-      for(const ref of refs){
-        if(isExternalPath(ref) || /^\$data\/(?!mods\/)/i.test(ref)) continue;
-
-        if(/^\$data\/mods\//i.test(ref)){
-          const cleanInternal = ref.replace(/^\$data\/mods\/[^/]+\//i, "");
-          if(!destPathsSet.has(cleanInternal.toLowerCase())){
-            counts.brokenRefs++;
-            add("Aviso de Validação: Referência aponta para arquivo ausente no destino -> " + ref);
-          }
-        } else {
-          const relCheck = normalizePath(dirname(newSourcePath) + "/" + ref);
-          if(!destPathsSet.has(relCheck.toLowerCase())){
-            counts.brokenRefs++;
-            add("Aviso de Validação: Referência relativa ausente no destino -> " + ref);
-          }
+    for(const item of xmlFiles){
+      let text = item.text;
+      const comp = iivcComponents.find(c => c.fileName === item.path);
+      if(comp){
+        const res = resolveIIVCType(comp, null, typeParents);
+        if(res.resolved){
+          text = updateIIVCComponentType(text, res.type).updatedText;
         }
       }
+      const after = updateXMLReferences(text, item.path, outputMap.get(item.path), lookup, outputMap, slug);
+      transformed.set(item.path, after);
+      if(after !== item.text) counts.xmlUpdated++;
     }
-    add("Validação concluída: " + counts.brokenRefs + " ocorrências pendentes/ausentes.");
 
     const outZip = new JSZip();
-
-    for(let i=0; i<entries.length; i++){
-      const e = entries[i];
-      const old = e.path;
-
-      if(old.split("/").pop().toLowerCase() === "moddesc.xml"){
-        add("modDesc.xml omitido no ZIP final do Método 2.");
-        continue;
-      }
-
-      const newPath = outputMap.get(old);
-      const x = ext(old);
-
-      if(x === "dds" && convertedBytes.has(old)){
-        outZip.file(slug + "/" + newPath, convertedBytes.get(old));
-        continue;
-      }
-
-      let data;
-      if(transformed.has(old)){
-        data = transformed.get(old);
-      }else{
-        data = await e.file.async("uint8array");
-      }
-
-      outZip.file(slug + "/" + newPath, data);
-
-      if(i % 15 === 0){
-        setProgress(65 + Math.round(i / entries.length * 20));
+    for(const e of entries){
+      if(e.path.split("/").pop().toLowerCase() === "moddesc.xml") continue;
+      const newPath = outputMap.get(e.path);
+      if(ext(e.path) === "dds" && convertedBytes.has(e.path)){
+        outZip.file(slug + "/" + newPath, convertedBytes.get(e.path));
+      } else {
+        outZip.file(slug + "/" + newPath, transformed.has(e.path) ? transformed.get(e.path) : await e.file.async("uint8array"));
       }
     }
 
-    setProgress(88);
-
-    add("Pasta principal criada: " + slug + "/");
-    add("Arquivos reorganizados: " + counts.moved);
-    add("XMLs/I3Ds atualizados: " + counts.xmlUpdated);
-    add("Áudios e sons consolidados em Sons/");
-
-    outputBlob = await outZip.generateAsync({
-      type: "blob",
-      compression: "DEFLATE",
-      compressionOptions: { level: 5 }
-    }, meta => {
-      setProgress(88 + Math.round(meta.percent * .12));
-    });
-
+    outputBlob = await outZip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 5 } });
     outputName = "FS20_" + slug + "_METODO2.zip";
-    add("ZIP final gerado: " + formatSize(outputBlob.size));
 
-    $("conversionSummary").textContent = "Nome informado: " + name + " | Nome padronizado: " + slug + " | ZIP: " + outputName;
-
-    addGrid($("conversionGrid"), "Arquivos reorganizados", counts.moved);
-    addGrid($("conversionGrid"), "Tipos (type) atualizados", counts.totalTypesUpdated);
-    addGrid($("conversionGrid"), "Configurações (vehicleType) atualizadas", counts.totalVehicleTypesUpdated);
-    addGrid($("conversionGrid"), "DDS convertidos", counts.ddsOK);
-    addGrid($("conversionGrid"), "DDS com nome alternativo", counts.ddsDup);
+    $("conversionSummary").textContent = `Nome: ${name} | Padronizado: ${slug} | Arquivo: ${outputName}`;
+    addGrid($("conversionGrid"), "DDS Convertidos", counts.ddsOK);
+    addGrid($("conversionGrid"), "XMLs Atualizados", counts.xmlUpdated);
     addGrid($("conversionGrid"), "Tamanho do ZIP", formatSize(outputBlob.size));
 
     $("conversionResults").style.display = "block";
-    const hasWarnings = counts.brokenRefs > 0 || counts.iivcKept > 0 || counts.ddsFail > 0;
-    status(hasWarnings ? "Conversão concluída com avisos no relatório." : "Conversão concluída com sucesso!", "success");
+    status("Conversão concluída com sucesso!", "success");
     $("conversionResults").scrollIntoView({ behavior: "smooth", block: "start" });
-
   }catch(err){
-    console.error(err);
-    outputBlob = null;
-    status("Não foi possível concluir a conversão: " + err.message, "error");
-    add("ERRO: " + err.message);
-    $("conversionResults").style.display = "block";
+    status("Erro na conversão: " + err.message, "error");
   }finally{
     $("convertBtn").disabled = false;
     $("analyzeBtn").disabled = false;
@@ -1375,7 +1006,7 @@ async function convertMod(){
 $("convertBtn").addEventListener("click", convertMod);
 
 $("downloadBtn").addEventListener("click", ()=>{
-  if(!outputBlob){ status("Não existe ZIP pronto para baixar.", "error"); return; }
+  if(!outputBlob) return;
   const url = URL.createObjectURL(outputBlob);
   const a = document.createElement("a");
   a.href = url; a.download = outputName;

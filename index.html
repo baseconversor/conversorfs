@@ -43,59 +43,6 @@ header {
   margin-bottom: 30px;
 }
 
-.gear-btn {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  padding: 0;
-  border-radius: 12px;
-  background: var(--card);
-  border: 1px solid var(--bd);
-  color: var(--mut);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  box-shadow: 0 4px 12px #00000030;
-  transition: color .2s, border-color .2s, transform .2s;
-}
-
-.gear-btn:hover {
-  color: var(--fg);
-  border-color: var(--ac);
-}
-
-.gear-btn.active svg {
-  transform: rotate(60deg);
-  color: #3290ff;
-}
-
-.gear-btn svg {
-  transition: transform .25s ease;
-}
-
-.settings-popover {
-  position: absolute;
-  top: 48px;
-  right: 0;
-  width: 245px;
-  background: linear-gradient(145deg, var(--card2), #0d1627);
-  border: 1px solid var(--bd);
-  border-radius: 14px;
-  padding: 14px;
-  text-align: left;
-  box-shadow: 0 12px 30px #00000070;
-  z-index: 20;
-  display: none;
-  animation: popIn .18s ease-out;
-}
-
-.settings-popover.open {
-  display: block;
-}
-
 @keyframes popIn {
   from {
     opacity: 0;
@@ -185,107 +132,355 @@ header {
      0px    2.5px 0 #090d16;
 }
 
-/* SEÇÕES E CARDS DA PÁGINA INICIAL */
-.home-section {
-  margin-bottom: 24px;
+/* EFEITO DE DESFOQUE NO CONTEÚDO AO ABRIR OS MÉTODOS */
+.page-shell {
+  transition: filter .32s cubic-bezier(0.22, 1, 0.36, 1), transform .32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.section-heading {
-  text-align: center;
-  margin-bottom: 14px;
+body.modal-open {
+  overflow: hidden;
 }
 
-.section-heading .eyebrow {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #ff9d3b;
-  margin-bottom: 4px;
+body.modal-open .page-shell {
+  filter: blur(8px) brightness(0.65);
+  transform: scale(0.985);
+  pointer-events: none;
+  user-select: none;
 }
 
-.section-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--fg);
-  line-height: 1.25;
-}
-
-.section-heading p {
-  margin: 5px 0 0;
-  font-size: 13px;
-  color: var(--mut);
-}
-
+/* CARD PRINCIPAL DE CONVERSÃO PREMIUM */
 .conv-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: 14px;
   margin-bottom: 24px;
 }
 
 .conv-card {
   position: relative;
-  aspect-ratio: 1 / 1.08;
-  background: linear-gradient(155deg, #131e33, #0b1220);
-  border: 1px solid var(--bd);
-  border-top: 3px solid #ff7b1c;
-  border-radius: 16px;
-  padding: 15px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 136, 0, 0.16) 0%, transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(22, 119, 255, 0.12) 0%, transparent 55%),
+    linear-gradient(155deg, #15223b 0%, #0b1323 65%, #09101d 100%);
+  border: 1px solid rgba(255, 157, 59, 0.32);
+  border-top: 3px solid #ff8c1a;
+  border-radius: 20px;
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  gap: 16px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transition: transform .28s cubic-bezier(0.22, 1, 0.36, 1), border-color .28s ease, box-shadow .28s ease;
+}
+
+.conv-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.06) 50%, transparent 80%);
+  transform: skewX(-18deg);
+  animation: cardShimmer 6.5s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes cardShimmer {
+  0%, 62% { left: -120%; }
+  100% { left: 165%; }
 }
 
 .conv-card:hover {
-  transform: translateY(-2px);
-  border-color: #ff9d3b;
-  box-shadow: 0 14px 30px rgba(255, 115, 0, 0.14);
+  transform: translateY(-3px);
+  border-color: rgba(255, 168, 76, 0.72);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.58),
+    0 0 28px rgba(255, 123, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .conv-card-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.conv-icon {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(145deg, rgba(255, 145, 0, 0.22), rgba(217, 56, 0, 0.12));
-  border: 1px solid rgba(255, 145, 0, 0.45);
-  color: #ff9d3b;
+.conv-title-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.conv-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(255, 145, 0, 0.25), rgba(230, 81, 0, 0.14));
+  border: 1px solid rgba(255, 165, 70, 0.45);
+  color: #ffad5c;
   display: grid;
   place-items: center;
+  box-shadow: 0 6px 16px rgba(255, 115, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  animation: floatPulse 3.4s ease-in-out infinite;
   flex-shrink: 0;
+}
+
+@keyframes floatPulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+.conv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #ffc078;
+  background: rgba(255, 123, 0, 0.14);
+  border: 1px solid rgba(255, 157, 59, 0.35);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.conv-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff9d3b;
+  box-shadow: 0 0 8px #ff9d3b;
+  animation: dotBlink 1.8s infinite ease-in-out;
+}
+
+@keyframes dotBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
 }
 
 .conv-card h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.2px;
   line-height: 1.2;
-  color: var(--fg);
+  background: linear-gradient(180deg, #ffffff 30%, #cbd8ee 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .conv-card p {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #b4c4de;
+}
+
+.conv-modes-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  background: rgba(7, 12, 22, 0.65);
+  border: 1px solid rgba(255, 157, 59, 0.18);
+  border-radius: 14px;
+  padding: 13px 14px;
+}
+
+.conv-mode-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: #e2ebfa;
+}
+
+.conv-mode-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(255, 136, 0, 0.16);
+  border: 1px solid rgba(255, 157, 59, 0.35);
+  color: #ffad5c;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.conv-mode-item strong {
+  color: #ffad5c;
+}
+
+/* OVERLAY CENTRALIZADO PARA OS DOIS CARDS DE MÉTODO LADO A LADO */
+.methods-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(4, 7, 15, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .28s ease, visibility .28s ease;
+}
+
+.methods-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.methods-dialog {
+  width: 100%;
+  max-width: 490px;
+  transform: translateY(18px) scale(0.94);
+  transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.methods-overlay.open .methods-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.methods-close-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.methods-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 165, 70, 0.5);
+  background: rgba(16, 24, 41, 0.92);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.methods-close-btn:hover {
+  background: rgba(255, 123, 0, 0.35);
+  border-color: #ff9d3b;
+  transform: rotate(90deg);
+}
+
+.sub-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.sub-method-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #16233d 0%, #0b1323 100%);
+  border: 1px solid rgba(255, 165, 70, 0.42);
+  border-top: 3px solid #ff8c1a;
+  border-radius: 16px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition: transform .25s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.methods-overlay.open .sub-method-card:nth-child(1) {
+  animation: subCardIn .36s cubic-bezier(0.22, 1, 0.36, 1) .05s forwards;
+}
+
+.methods-overlay.open .sub-method-card:nth-child(2) {
+  animation: subCardIn .36s cubic-bezier(0.22, 1, 0.36, 1) .13s forwards;
+}
+
+@keyframes subCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sub-method-card:hover {
+  border-color: #ffb057;
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.72), 0 0 20px rgba(255, 123, 0, 0.22);
+}
+
+.sub-method-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.sub-method-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #ffb86c;
+  background: rgba(255, 123, 0, 0.16);
+  border: 1px solid rgba(255, 157, 59, 0.35);
+  padding: 3px 7px;
+  border-radius: 999px;
+}
+
+.sub-method-icon {
+  color: #ff9d3b;
+  display: grid;
+  place-items: center;
+}
+
+.sub-method-card h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--fg);
+  line-height: 1.2;
+}
+
+.sub-method-card p {
+  margin: 6px 0 0;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.42;
   color: var(--mut);
 }
 
+/* BOTÃO LARANJA */
 .btn-orange {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -293,23 +488,28 @@ header {
   width: 100%;
   margin: 0;
   padding: 13px 16px;
-  border-radius: 11px;
-  border: 1px solid #ffb35c45;
-  background: linear-gradient(135deg, #ff8c1a 0%, #e65100 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 198, 128, 0.45);
+  background: linear-gradient(135deg, #ff9924 0%, #f06000 55%, #d64500 100%);
   color: #ffffff;
   font: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 800;
   text-decoration: none;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(230, 81, 0, 0.32);
-  transition: filter .2s ease, transform .15s ease, box-shadow .2s ease;
+  box-shadow:
+    0 8px 22px rgba(230, 81, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: filter .2s ease, transform .18s ease, box-shadow .22s ease;
 }
 
 .btn-orange:hover {
   filter: brightness(1.08);
-  box-shadow: 0 8px 22px rgba(255, 123, 0, 0.42);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 26px rgba(255, 123, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .btn-orange:active {
@@ -339,79 +539,6 @@ header {
   background: rgba(255, 123, 0, 0.22);
   border-color: #ff9d3b;
   color: #ffffff;
-}
-
-.btn-outline-orange:active {
-  transform: scale(.98);
-}
-
-/* ETAPAS COMO UTILIZAR */
-.steps-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 11px;
-}
-
-@media (min-width: 520px) {
-  .steps-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.step-card {
-  background: linear-gradient(145deg, var(--card), #0b1322);
-  border: 1px solid var(--bd);
-  border-radius: 14px;
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color .2s ease;
-}
-
-.step-card:hover {
-  border-color: rgba(255, 140, 36, 0.6);
-}
-
-.step-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.step-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #ff9d3b;
-  background: rgba(255, 123, 0, 0.14);
-  border: 1px solid rgba(255, 140, 36, 0.35);
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-
-.step-icon {
-  color: #ff9d3b;
-  display: grid;
-  place-items: center;
-}
-
-.step-card h3 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: 0.2px;
-  color: var(--fg);
-}
-
-.step-card p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--mut);
 }
 
 /* TECNOLOGIAS */
@@ -627,7 +754,7 @@ header {
   padding-top: 10px;
 }
 
-/* ABAS EXPANSÍVEIS (COLLAPSIBLE SECTIONS) */
+/* ABAS EXPANSÍVEIS */
 .collapsible-section {
   background: linear-gradient(145deg, var(--card), #0b1322);
   border: 1px solid var(--bd);
@@ -839,306 +966,369 @@ header {
 </head>
 <body>
 
-<header>
-  <div>
-    <div class="conversor-logo" aria-label="CONVERSOR FS">
+<div class="page-shell">
+  <header>
+    <div>
+      <div class="conversor-logo" aria-label="CONVERSOR FS">
+        <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
+        <div class="fs-badge"><span>FS</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section id="inicio" class="inst-section" aria-label="Apresentação principal do CONVERSOR FS">
+    <div class="inst-header" style="margin-bottom: 0;">
+      <h2>Seus mods preparados para o <span style="white-space: nowrap;">Farming Simulator 20!</span></h2>
+      <p>Uma plataforma desenvolvida para converter e adaptar mods de outras versões do Farming Simulator para utilização no FS20.</p>
+    </div>
+  </section>
+
+  <section class="conv-grid" aria-label="Opção de conversão">
+    <article class="conv-card">
+      <div>
+        <div class="conv-card-header">
+          <div class="conv-title-group">
+            <div class="conv-emblem" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"/>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <polyline points="7 23 3 19 7 15"/>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+            </div>
+            <h3>FS19 para FS20</h3>
+          </div>
+          <span class="conv-pill"><span class="conv-pill-dot"></span> Engine Ativa</span>
+        </div>
+        <p>Converta e adapte mods do Farming Simulator 19 para rodar no FS20 ajustando estruturas XML, I3D e texturas compatíveis:</p>
+      </div>
+
+      <div class="conv-modes-list">
+        <div class="conv-mode-item">
+          <span class="conv-mode-dot">1</span>
+          <span><strong>Método 1 (ZIP):</strong> gera o pacote pronto para colocar direto na pasta <code>mods</code> do celular, sem extrair.</span>
+        </div>
+        <div class="conv-mode-item">
+          <span class="conv-mode-dot">2</span>
+          <span><strong>Método 2 (APK):</strong> organiza os arquivos para inserir manualmente dentro do APK do FS20.</span>
+        </div>
+      </div>
+
+      <button type="button" id="toggleMethodsBtn" class="btn-orange" aria-expanded="false">
+        <span>FS19 para FS20</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </article>
+  </section>
+
+  <!-- SEÇÃO TECNOLOGIAS DA PLATAFORMA -->
+  <details class="collapsible-section" aria-label="Tecnologias da Plataforma">
+    <summary class="collapsible-trigger">
+      <div class="collapsible-trigger-info">
+        <div class="collapsible-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"/>
+            <rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/>
+            <line x1="15" y1="1" x2="15" y2="4"/>
+            <line x1="9" y1="20" x2="9" y2="23"/>
+            <line x1="15" y1="20" x2="15" y2="23"/>
+            <line x1="20" y1="9" x2="23" y2="9"/>
+            <line x1="20" y1="14" x2="23" y2="14"/>
+            <line x1="1" y1="9" x2="4" y2="9"/>
+            <line x1="1" y1="14" x2="4" y2="14"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Tecnologias da Plataforma</h2>
+          <small>Toque para ver detalhes das Engines, IIVC e análise</small>
+        </div>
+      </div>
+      <span class="collapsible-chevron" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </span>
+    </summary>
+
+    <div class="collapsible-body">
+      <div class="tech-grid" style="margin-top: 12px;">
+        <div class="tech-card">
+          <div class="tech-top">
+            <div class="tech-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                <rect x="9" y="9" width="6" height="6"/>
+                <line x1="9" y1="1" x2="9" y2="4"/>
+                <line x1="15" y1="1" x2="15" y2="4"/>
+                <line x1="9" y1="20" x2="9" y2="23"/>
+                <line x1="15" y1="20" x2="15" y2="23"/>
+                <line x1="20" y1="9" x2="23" y2="9"/>
+                <line x1="20" y1="14" x2="23" y2="14"/>
+                <line x1="1" y1="9" x2="4" y2="9"/>
+                <line x1="1" y1="14" x2="4" y2="14"/>
+              </svg>
+            </div>
+            <h3>ENGINES PRÓPRIAS</h3>
+          </div>
+          <p>Motores de conversão desenvolvidos para processar e adaptar arquivos de mods.</p>
+        </div>
+
+        <div class="tech-card">
+          <div class="tech-top">
+            <div class="tech-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
+                <circle cx="6.5" cy="16.5" r="2.5"/>
+                <circle cx="16.5" cy="16.5" r="2.5"/>
+              </svg>
+            </div>
+            <h3>IIVC</h3>
+          </div>
+          <p>Identificação Inteligente de Veículos e Componentes, responsável por analisar individualmente os componentes dos mods.</p>
+        </div>
+
+        <div class="tech-card">
+          <div class="tech-top">
+            <div class="tech-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"/>
+                <polyline points="8 6 2 12 8 18"/>
+              </svg>
+            </div>
+            <h3>ANÁLISE XML E I3D</h3>
+          </div>
+          <p>Análise e adaptação de arquivos estruturais, referências e configurações dos mods.</p>
+        </div>
+
+        <div class="tech-card">
+          <div class="tech-top">
+            <div class="tech-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <h3>CONVERSÃO DE TEXTURAS</h3>
+          </div>
+          <p>Processamento e conversão de texturas DDS para formatos compatíveis quando suportados.</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- GUIA DE INSTALAÇÃO -->
+  <details id="tutoriais" class="collapsible-section" aria-label="Guia de Instalação">
+    <summary class="collapsible-trigger">
+      <div class="collapsible-trigger-info">
+        <div class="collapsible-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Guia de Instalação</h2>
+          <small>Toque para abrir as instruções de instalação ZIP e APK</small>
+        </div>
+      </div>
+      <span class="collapsible-chevron" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </span>
+    </summary>
+
+    <div class="collapsible-body">
+      <div class="guide-grid" style="margin-top: 12px;">
+        <div class="guide-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9d3b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8v13H3V8"/>
+              <path d="M1 3h22v5H1z"/>
+              <path d="M10 12h4"/>
+            </svg>
+            GUIA DE INSTALAÇÃO ZIP
+          </h3>
+          <p>Acesse a memória do celular, abra a pasta <strong>Download</strong>, crie uma pasta chamada <strong>mods</strong> e coloque os arquivos ZIP convertidos dentro dela, sem extrair.</p>
+          <button type="button" class="btn-outline-orange" data-tutorial="zip">Ver tutorial ZIP</button>
+        </div>
+
+        <div class="guide-card">
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9d3b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+              <line x1="12" y1="18" x2="12.01" y2="18"/>
+            </svg>
+            GUIA DE INSTALAÇÃO APK
+          </h3>
+          <p>Extraia a pasta convertida, insira os arquivos dentro do APK do jogo utilizando um gerenciador de arquivos, recompile e instale o APK modificado.</p>
+          <button type="button" class="btn-outline-orange" data-tutorial="apk">Ver tutorial APK</button>
+        </div>
+      </div>
+
+      <div id="tutorialDrawer" class="tutorial-drawer" aria-live="polite">
+        <div class="tutorial-drawer-head">
+          <h4 id="tutorialTitle">Tutorial de Instalação</h4>
+          <button type="button" id="closeTutorialBtn" class="tutorial-close">Fechar</button>
+        </div>
+        <ol id="tutorialSteps"></ol>
+      </div>
+    </div>
+  </details>
+
+  <!-- PERGUNTAS FREQUENTES -->
+  <details id="faq" class="collapsible-section" aria-label="Perguntas Frequentes">
+    <summary class="collapsible-trigger">
+      <div class="collapsible-trigger-info">
+        <div class="collapsible-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Perguntas Frequentes</h2>
+          <small>Toque para ver dúvidas sobre compatibilidade e uso</small>
+        </div>
+      </div>
+      <span class="collapsible-chevron" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </span>
+    </summary>
+
+    <div class="collapsible-body">
+      <div class="faq-list" style="margin-top: 12px;">
+        <details class="faq-item">
+          <summary>O que é o CONVERSOR FS?</summary>
+          <div class="faq-answer">
+            O CONVERSOR FS é uma plataforma web criada para analisar, estruturar e adaptar arquivos de modificações (mods) de outras versões do Farming Simulator para uso no Farming Simulator 20 em dispositivos móveis.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Quais versões do Farming Simulator são suportadas?</summary>
+          <div class="faq-answer">
+            A plataforma foi projetada principalmente para adaptar mods originários do Farming Simulator 19 (e estruturas equivalentes) visando compatibilidade com o Farming Simulator 20.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Qual a diferença entre Conversão ZIP e Conversão APK?</summary>
+          <div class="faq-answer">
+            A Conversão ZIP gera um pacote pronto para ser colocado na pasta <code>Download/mods</code> do aparelho sem precisar extrair. Já a Conversão APK prepara a estrutura de arquivos e pastas para quem deseja inserir os mods manualmente dentro do arquivo APK do jogo e recompilá-lo.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Todos os mods são compatíveis?</summary>
+          <div class="faq-answer">
+            Não. Embora o sistema adapte caminhos, XMLs, I3Ds e texturas suportadas, mods que dependem de scripts Lua personalizados, shaders exclusivos de PC ou recursos inexistentes no FS20 podem não funcionar ou exigir ajustes manuais adicionais.
+          </div>
+        </details>
+      </div>
+    </div>
+  </details>
+
+  <!-- AVISOS IMPORTANTES -->
+  <section class="notice-box" aria-label="Avisos importantes">
+    <div class="notice-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      Avisos Importantes
+    </div>
+    <p>A conversão adapta os arquivos dos mods para o Farming Simulator 20, mas a compatibilidade pode variar conforme a estrutura e os recursos utilizados em cada mod. Alguns arquivos podem exigir ajustes adicionais.</p>
+    <p>O <strong>CONVERSOR FS</strong> é uma ferramenta independente desenvolvida pela comunidade e não possui vínculo, afiliação ou endosso da <strong>GIANTS Software</strong>, não sendo um produto oficial.</p>
+  </section>
+
+  <!-- RODAPÉ -->
+  <footer id="contato" class="site-footer">
+    <div class="conversor-logo" aria-label="CONVERSOR FS" style="transform: scale(0.76); margin: 0 auto;">
       <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
       <div class="fs-badge"><span>FS</span></div>
     </div>
-  </div>
-</header>
+    <p class="footer-desc">
+      Plataforma dedicada à análise, otimização e adaptação de mods para Farming Simulator 20.
+    </p>
+    <nav class="footer-nav" aria-label="Links do rodapé">
+      <a href="#inicio">Página inicial</a>
+      <a href="#tutoriais">Tutoriais</a>
+      <a href="#faq">Perguntas frequentes</a>
+      <a href="#contato">Contato</a>
+    </nav>
+    <p class="footer-disclaimer">
+      Ferramenta independente. Não é um produto oficial da GIANTS Software. Farming Simulator é uma marca registrada de seus respectivos proprietários.
+    </p>
+    <p class="footer-copy">© CONVERSOR FS — Todos os direitos reservados.</p>
+  </footer>
+</div>
 
-<section id="inicio" class="inst-section" aria-label="Apresentação principal do CONVERSOR FS">
-  <div class="inst-header" style="margin-bottom: 0;">
-    <h2>Seus mods preparados para o <span style="white-space: nowrap;">Farming Simulator 20!</span></h2>
-    <p>Uma plataforma desenvolvida para converter e adaptar mods de outras versões do Farming Simulator para utilização no FS20.</p>
-  </div>
-</section>
-
-<section class="conv-grid" aria-label="Opções de conversão">
-  <!-- CARD 1 — CONVERSÃO ZIP -->
-  <article class="conv-card">
-    <div>
-      <div class="conv-card-header">
-        <h3>Conversão ZIP</h3>
-      </div>
-      <p>Converta seus mods e instale direto na pasta mods do celular, sem extrair.</p>
+<!-- OVERLAY COM OS 2 CARDS PEQUENOS LADO A LADO NA FRENTE DE TUDO -->
+<div id="methodsOverlay" class="methods-overlay" role="dialog" aria-modal="true" aria-label="Métodos de conversão">
+  <div class="methods-dialog">
+    <div class="methods-close-row">
+      <button type="button" id="closeMethodsBtn" class="methods-close-btn" aria-label="Fechar">✕</button>
     </div>
-    <a href="metodo1.html" class="btn-orange" style="padding: 10px 10px; font-size: 12.5px;">
-      Converter
-    </a>
-  </article>
 
-  <!-- CARD 2 — CONVERSÃO APK -->
-  <article class="conv-card">
-    <div>
-      <div class="conv-card-header">
-        <h3>Conversão APK</h3>
-      </div>
-      <p>Prepare a pasta para inserir manualmente dentro do APK do FS20.</p>
-    </div>
-    <a href="metodo2.html" target="_blank" class="btn-orange" style="padding: 10px 10px; font-size: 12.5px;">
-      Converter
-    </a>
-  </article>
-</section>
-
-<!-- SEÇÃO TECNOLOGIAS DA PLATAFORMA -->
-<details class="collapsible-section" aria-label="Tecnologias da Plataforma">
-  <summary class="collapsible-trigger">
-    <div class="collapsible-trigger-info">
-      <div class="collapsible-icon" aria-hidden="true">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="4" width="16" height="16" rx="2"/>
-          <rect x="9" y="9" width="6" height="6"/>
-          <line x1="9" y1="1" x2="9" y2="4"/>
-          <line x1="15" y1="1" x2="15" y2="4"/>
-          <line x1="9" y1="20" x2="9" y2="23"/>
-          <line x1="15" y1="20" x2="15" y2="23"/>
-          <line x1="20" y1="9" x2="23" y2="9"/>
-          <line x1="20" y1="14" x2="23" y2="14"/>
-          <line x1="1" y1="9" x2="4" y2="9"/>
-          <line x1="1" y1="14" x2="4" y2="14"/>
-        </svg>
-      </div>
-      <div>
-        <h2>Tecnologias da Plataforma</h2>
-        <small>Toque para ver detalhes das Engines, IIVC e análise</small>
-      </div>
-    </div>
-    <span class="collapsible-chevron" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-    </span>
-  </summary>
-
-  <div class="collapsible-body">
-    <div class="tech-grid" style="margin-top: 12px;">
-      <div class="tech-card">
-        <div class="tech-top">
-          <div class="tech-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="2"/>
-              <rect x="9" y="9" width="6" height="6"/>
-              <line x1="9" y1="1" x2="9" y2="4"/>
-              <line x1="15" y1="1" x2="15" y2="4"/>
-              <line x1="9" y1="20" x2="9" y2="23"/>
-              <line x1="15" y1="20" x2="15" y2="23"/>
-              <line x1="20" y1="9" x2="23" y2="9"/>
-              <line x1="20" y1="14" x2="23" y2="14"/>
-              <line x1="1" y1="9" x2="4" y2="9"/>
-              <line x1="1" y1="14" x2="4" y2="14"/>
-            </svg>
+    <div class="sub-methods-grid">
+      <div class="sub-method-card">
+        <div>
+          <div class="sub-method-top">
+            <span class="sub-method-badge">Método 1</span>
+            <span class="sub-method-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8v13H3V8"/>
+                <path d="M1 3h22v5H1z"/>
+                <path d="M10 12h4"/>
+              </svg>
+            </span>
           </div>
-          <h3>ENGINES PRÓPRIAS</h3>
+          <h4>Conversão ZIP</h4>
+          <p>Gera o arquivo ZIP pronto para colocar direto na pasta mods do celular.</p>
         </div>
-        <p>Motores de conversão desenvolvidos para processar e adaptar arquivos de mods.</p>
+        <a href="metodo1.html" class="btn-orange" style="padding: 10px 10px; font-size: 12.5px;">
+          Acessar Método 1
+        </a>
       </div>
 
-      <div class="tech-card">
-        <div class="tech-top">
-          <div class="tech-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
-              <circle cx="6.5" cy="16.5" r="2.5"/>
-              <circle cx="16.5" cy="16.5" r="2.5"/>
-            </svg>
+      <div class="sub-method-card">
+        <div>
+          <div class="sub-method-top">
+            <span class="sub-method-badge">Método 2</span>
+            <span class="sub-method-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                <line x1="12" y1="18" x2="12.01" y2="18"/>
+              </svg>
+            </span>
           </div>
-          <h3>IIVC</h3>
+          <h4>Conversão APK</h4>
+          <p>Prepara os arquivos para inserir manualmente dentro do APK do FS20.</p>
         </div>
-        <p>Identificação Inteligente de Veículos e Componentes, responsável por analisar individualmente os componentes dos mods.</p>
-      </div>
-
-      <div class="tech-card">
-        <div class="tech-top">
-          <div class="tech-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="16 18 22 12 16 6"/>
-              <polyline points="8 6 2 12 8 18"/>
-            </svg>
-          </div>
-          <h3>ANÁLISE XML E I3D</h3>
-        </div>
-        <p>Análise e adaptação de arquivos estruturais, referências e configurações dos mods.</p>
-      </div>
-
-      <div class="tech-card">
-        <div class="tech-top">
-          <div class="tech-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-              <circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
-          </div>
-          <h3>CONVERSÃO DE TEXTURAS</h3>
-        </div>
-        <p>Processamento e conversão de texturas DDS para formatos compatíveis quando suportados.</p>
+        <a href="metodo2.html" class="btn-orange" style="padding: 10px 10px; font-size: 12.5px;">
+          Acessar Método 2
+        </a>
       </div>
     </div>
   </div>
-</details>
-
-<!-- GUIA DE INSTALAÇÃO -->
-<details id="tutoriais" class="collapsible-section" aria-label="Guia de Instalação">
-  <summary class="collapsible-trigger">
-    <div class="collapsible-trigger-info">
-      <div class="collapsible-icon" aria-hidden="true">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-        </svg>
-      </div>
-      <div>
-        <h2>Guia de Instalação</h2>
-        <small>Toque para abrir as instruções de instalação ZIP e APK</small>
-      </div>
-    </div>
-    <span class="collapsible-chevron" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-    </span>
-  </summary>
-
-  <div class="collapsible-body">
-    <div class="guide-grid" style="margin-top: 12px;">
-      <div class="guide-card">
-        <h3>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9d3b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 8v13H3V8"/>
-            <path d="M1 3h22v5H1z"/>
-            <path d="M10 12h4"/>
-          </svg>
-          GUIA DE INSTALAÇÃO ZIP
-        </h3>
-        <p>Acesse a memória do celular, abra a pasta <strong>Download</strong>, crie uma pasta chamada <strong>mods</strong> e coloque os arquivos ZIP convertidos dentro dela, sem extrair.</p>
-        <button type="button" class="btn-outline-orange" data-tutorial="zip">Ver tutorial ZIP</button>
-      </div>
-
-      <div class="guide-card">
-        <h3>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9d3b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-            <line x1="12" y1="18" x2="12.01" y2="18"/>
-          </svg>
-          GUIA DE INSTALAÇÃO APK
-        </h3>
-        <p>Extraia a pasta convertida, insira os arquivos dentro do APK do jogo utilizando um gerenciador de arquivos, recompile e instale o APK modificado.</p>
-        <button type="button" class="btn-outline-orange" data-tutorial="apk">Ver tutorial APK</button>
-      </div>
-    </div>
-
-    <div id="tutorialDrawer" class="tutorial-drawer" aria-live="polite">
-      <div class="tutorial-drawer-head">
-        <h4 id="tutorialTitle">Tutorial de Instalação</h4>
-        <button type="button" id="closeTutorialBtn" class="tutorial-close">Fechar</button>
-      </div>
-      <ol id="tutorialSteps"></ol>
-    </div>
-  </div>
-</details>
-
-<!-- PERGUNTAS FREQUENTES -->
-<details id="faq" class="collapsible-section" aria-label="Perguntas Frequentes">
-  <summary class="collapsible-trigger">
-    <div class="collapsible-trigger-info">
-      <div class="collapsible-icon" aria-hidden="true">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      </div>
-      <div>
-        <h2>Perguntas Frequentes</h2>
-        <small>Toque para ver dúvidas sobre compatibilidade e uso</small>
-      </div>
-    </div>
-    <span class="collapsible-chevron" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-    </span>
-  </summary>
-
-  <div class="collapsible-body">
-    <div class="faq-list" style="margin-top: 12px;">
-      <details class="faq-item">
-        <summary>O que é o CONVERSOR FS?</summary>
-        <div class="faq-answer">
-          O CONVERSOR FS é uma plataforma web criada para analisar, estruturar e adaptar arquivos de modificações (mods) de outras versões do Farming Simulator para uso no Farming Simulator 20 em dispositivos móveis.
-        </div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Quais versões do Farming Simulator são suportadas?</summary>
-        <div class="faq-answer">
-          A plataforma foi projetada principalmente para adaptar mods originários do Farming Simulator 19 (e estruturas equivalentes) visando compatibilidade com o Farming Simulator 20.
-        </div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Qual a diferença entre Conversão ZIP e Conversão APK?</summary>
-        <div class="faq-answer">
-          A Conversão ZIP gera um pacote pronto para ser colocado na pasta <code>Download/mods</code> do aparelho sem precisar extrair. Já a Conversão APK prepara a estrutura de arquivos e pastas para quem deseja inserir os mods manualmente dentro do arquivo APK do jogo e recompilá-lo.
-        </div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Todos os mods são compatíveis?</summary>
-        <div class="faq-answer">
-          Não. Embora o sistema adapte caminhos, XMLs, I3Ds e texturas suportadas, mods que dependem de scripts Lua personalizados, shaders exclusivos de PC ou recursos inexistentes no FS20 podem não funcionar ou exigir ajustes manuais adicionais.
-        </div>
-      </details>
-    </div>
-  </div>
-</details>
-
-<!-- AVISOS IMPORTANTES -->
-<section class="notice-box" aria-label="Avisos importantes">
-  <div class="notice-title">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-      <line x1="12" y1="9" x2="12" y2="13"/>
-      <line x1="12" y1="17" x2="12.01" y2="17"/>
-    </svg>
-    Avisos Importantes
-  </div>
-  <p>A conversão adapta os arquivos dos mods para o Farming Simulator 20, mas a compatibilidade pode variar conforme a estrutura e os recursos utilizados em cada mod. Alguns arquivos podem exigir ajustes adicionais.</p>
-  <p>O <strong>CONVERSOR FS</strong> é uma ferramenta independente desenvolvida pela comunidade e não possui vínculo, afiliação ou endosso da <strong>GIANTS Software</strong>, não sendo um produto oficial.</p>
-</section>
-
-<!-- RODAPÉ -->
-<footer id="contato" class="site-footer">
-  <div class="conversor-logo" aria-label="CONVERSOR FS" style="transform: scale(0.76); margin: 0 auto;">
-    <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
-    <div class="fs-badge"><span>FS</span></div>
-  </div>
-  <p class="footer-desc">
-    Plataforma dedicada à análise, otimização e adaptação de mods para Farming Simulator 20.
-  </p>
-  <nav class="footer-nav" aria-label="Links do rodapé">
-    <a href="#inicio">Página inicial</a>
-    <a href="#tutoriais">Tutoriais</a>
-    <a href="#faq">Perguntas frequentes</a>
-    <a href="#contato">Contato</a>
-  </nav>
-  <p class="footer-disclaimer">
-    Ferramenta independente. Não é um produto oficial da GIANTS Software. Farming Simulator é uma marca registrada de seus respectivos proprietários.
-  </p>
-  <p class="footer-copy">© CONVERSOR FS — Todos os direitos reservados.</p>
-</footer>
+</div>
 
 <script>
-// Controle visual dos tutoriais e navegação por âncoras na página inicial
 (() => {
   const drawer = document.getElementById('tutorialDrawer');
   const titleEl = document.getElementById('tutorialTitle');
   const stepsEl = document.getElementById('tutorialSteps');
   const closeBtn = document.getElementById('closeTutorialBtn');
-  if (!drawer || !titleEl || !stepsEl) return;
 
   const tutorials = {
     zip: {
@@ -1163,25 +1353,27 @@ header {
     }
   };
 
-  document.querySelectorAll('[data-tutorial]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-tutorial');
-      const data = tutorials[key];
-      if (!data) return;
-      titleEl.textContent = data.title;
-      stepsEl.innerHTML = '';
-      data.steps.forEach(text => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        stepsEl.appendChild(li);
+  if (drawer && titleEl && stepsEl) {
+    document.querySelectorAll('[data-tutorial]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-tutorial');
+        const data = tutorials[key];
+        if (!data) return;
+        titleEl.textContent = data.title;
+        stepsEl.innerHTML = '';
+        data.steps.forEach(text => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          stepsEl.appendChild(li);
+        });
+        drawer.classList.add('open');
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
-      drawer.classList.add('open');
-      drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
-  });
 
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => drawer.classList.remove('open'));
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => drawer.classList.remove('open'));
+    }
   }
 
   document.querySelectorAll('a[href="#tutoriais"], a[href="#faq"]').forEach(link => {
@@ -1192,6 +1384,42 @@ header {
       }
     });
   });
+
+  const toggleMethodsBtn = document.getElementById('toggleMethodsBtn');
+  const methodsOverlay = document.getElementById('methodsOverlay');
+  const closeMethodsBtn = document.getElementById('closeMethodsBtn');
+
+  function openMethodsModal() {
+    if (!methodsOverlay) return;
+    methodsOverlay.classList.add('open');
+    document.body.classList.add('modal-open');
+    if (toggleMethodsBtn) toggleMethodsBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeMethodsModal() {
+    if (!methodsOverlay) return;
+    methodsOverlay.classList.remove('open');
+    document.body.classList.remove('modal-open');
+    if (toggleMethodsBtn) toggleMethodsBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (toggleMethodsBtn && methodsOverlay) {
+    toggleMethodsBtn.addEventListener('click', openMethodsModal);
+
+    if (closeMethodsBtn) {
+      closeMethodsBtn.addEventListener('click', closeMethodsModal);
+    }
+
+    methodsOverlay.addEventListener('click', (e) => {
+      if (e.target === methodsOverlay) closeMethodsModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && methodsOverlay.classList.contains('open')) {
+        closeMethodsModal();
+      }
+    });
+  }
 })();
 </script>
 </body>

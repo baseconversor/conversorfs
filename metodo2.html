@@ -370,7 +370,7 @@ input:focus,select:focus{border-color:var(--orange)}
     <strong>IIVC Engine v2.4</strong><br>
     Identificação Inteligente de Veículos e Componentes
   </div>
-  <div class="version">v2.4.0 Supabase</div>
+  <div class="version">v2.4.1 · texturas/</div>
 </footer>
 
 </div>
@@ -390,8 +390,10 @@ let isConverting = false;
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
-// Como o FS20 enxerga o mod: $data/mods/<nome do mod>/<pasta>/<arquivo>
+// Arquivos do mod (xml, i3d, sons...): $data/mods/<nome do mod>/<pasta>/<arquivo>
 // O "$" no começo é o que faz o jogo procurar dentro da pasta data.
+// Texturas do mod ficam só como texturas/<arquivo>.png (sem o prefixo acima).
+// Texturas do próprio jogo ($data/...) nunca são alteradas.
 const GAME_PREFIX = "$data/mods";
 const TEXTURE_FOLDER = "texturas";
 
@@ -505,6 +507,22 @@ function createFileRegistry() {
     get(originalPath) {
       if (!originalPath) return null;
       return this.files.get(normalizeArchivePath(originalPath).toLowerCase()) || null;
+    },
+    // Quando o caminho exato não existe: acha a textura do mod com outra extensão
+    // (ex.: referência .png e arquivo .dds) ou pelo mesmo nome em outra pasta (só se for único).
+    findTexture(candidates) {
+      const noExt = p => p.replace(/\.[^./]+$/, "");
+      for (const c of candidates) {
+        for (const e of ["dds", "png", "jpg", "jpeg"]) {
+          const r = this.get(noExt(c) + "." + e);
+          if (r && r.texture) return r;
+        }
+      }
+      const stem = noExt(candidates[0].split("/").pop()).toLowerCase();
+      const matches = [...this.files.values()].filter(
+        r => r.texture && noExt(r.original.split("/").pop()).toLowerCase() === stem
+      );
+      return matches.length === 1 ? matches[0] : null;
     }
   };
 }
@@ -751,7 +769,14 @@ async function loadSourceZip(){
 // Lê o texto de um arquivo do ZIP sem o BOM (\uFEFF). Muitos XMLs do FS19 começam com BOM
 // e o DOMParser do navegador rejeita esse caractere antes de <?xml ... ?>.
 async function readEntryText(entry) {
-  return (await entry.async("text")).replace(/^\uFEFF/, "");
+  const bytes = await entry.async("uint8array");
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (e) {
+    text = new TextDecoder("iso-8859-1").decode(bytes); // XML antigo com acentos (ç, ã...)
+  }
+  return text.replace(/^\uFEFF/, "");
 }
 
 function updateConvertButtonState() {
@@ -971,6 +996,7 @@ async function convertExistingDDSToPNG(sourceArrayBuffer) {
 // =========================
 const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
 const PATH_ELEMENTS = new Set(["filename", "filepath", "model", "texture", "file", "image"]);
+const IMAGE_REF_RE = /\.(dds|png|jpg|jpeg|bmp|tga)$/i;
 const LOCAL_FILE_RE = /\.(i3d|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast)$/i;
 
 function resolveReferencePath(reference, sourceFile) {
@@ -990,9 +1016,7 @@ function resolveReferencePath(reference, sourceFile) {
 }
 
 function resolveConvertedPath(candidatePath) {
-  const reg = fileRegistry.get(candidatePath);
-  if (reg) return reg.destination;
-  return null;
+  return fileRegistry.get(candidatePath);
 }
 
 function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
@@ -1015,11 +1039,24 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
     }
 
     for (const cand of candidates) {
-      const resolved = resolveConvertedPath(cand);
-      if (resolved) {
+      const reg = resolveConvertedPath(cand);
+      if (reg) {
         referencesUpdatedCount++;
-        // Ex.: $data/mods/p310/texturas/Store.png
-        return `${GAME_PREFIX}/${modRoot}/${resolved}`;
+        // Textura do mod: texturas/Arquivo.png  |  demais arquivos: $data/mods/<mod>/<caminho>
+        return reg.texture ? reg.destination : `${GAME_PREFIX}/${modRoot}/${reg.destination}`;
+      }
+    }
+    if (IMAGE_REF_RE.test(originalValue)) {
+      const loose = fileRegistry.findTexture(candidates);
+      if (loose) {
+        referencesUpdatedCount++;
+        addDiagnostic("information", {
+          arquivo: sourceXmlPath.split("/").pop(),
+          localizacao: sourceXmlPath,
+          mensagem: "Textura encontrada por nome: " + originalValue + " → " + loose.destination,
+          detalhe: "O caminho exato não existia no mod (outra extensão ou outra pasta)."
+        });
+        return loose.destination;
       }
     }
     if (LOCAL_FILE_RE.test(originalValue)) unresolved.push(originalValue);
@@ -1054,9 +1091,10 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
   }
 
   const serialized = new XMLSerializer().serializeToString(document);
+  const declaration = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
   const xml = serialized.startsWith("<?xml")
-    ? serialized
-    : '<?xml version="1.0" encoding="utf-8" standalone="no"?>\n' + serialized;
+    ? serialized.replace(/^<\?xml[^>]*\?>/, declaration)
+    : declaration + "\n" + serialized;
   return { xml, referencesUpdated: referencesUpdatedCount, unresolved };
 }
 
@@ -1214,7 +1252,10 @@ async function convertMod(){
         counter++;
       }
       occupiedDestPaths.add(candidate.toLowerCase());
-      fileRegistry.register(e.relativePath, candidate, { originalFullPath: e.originalFullPath });
+      fileRegistry.register(e.relativePath, candidate, {
+        originalFullPath: e.originalFullPath,
+        texture: dest.startsWith(TEXTURE_FOLDER + "/")
+      });
     }
 
     // 50% — Análise IIVC

@@ -390,6 +390,11 @@ let isConverting = false;
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
+// Como o FS20 enxerga o mod: $data/mods/<nome do mod>/<pasta>/<arquivo>
+// O "$" no começo é o que faz o jogo procurar dentro da pasta data.
+const GAME_PREFIX = "$data/mods";
+const TEXTURE_FOLDER = "texturas";
+
 const diagnosticData = {
   errors: [],
   warnings: [],
@@ -465,6 +470,19 @@ function dirname(p){
   return i < 0 ? "" : normalized.slice(0, i);
 }
 
+// Nome da pasta do mod no FS20: minúsculo, sem espaços, sem o prefixo "FS19_".
+// Ex.: "FS19_P310.zip" -> "p310"
+function sanitizeModName(name) {
+  const clean = String(name || "")
+    .trim()
+    .replace(/\.zip$/i, "")
+    .replace(/^fs19[_\-\s]*/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return clean || "modconvertido";
+}
+
 function createFileRegistry() {
   return {
     files: new Map(),
@@ -478,6 +496,11 @@ function createFileRegistry() {
         throw new Error("Arquivo de origem registrado mais de uma vez: " + original);
       }
       this.files.set(original.toLowerCase(), { original, destination, ...metadata });
+    },
+    // Troca o destino de um arquivo já registrado (ex.: DDS que não pôde virar PNG)
+    update(originalPath, newDestination) {
+      const entry = this.get(originalPath);
+      if (entry) entry.destination = normalizeArchivePath(newDestination);
     },
     get(originalPath) {
       if (!originalPath) return null;
@@ -499,7 +522,8 @@ function detectModRoot(entries) {
     .filter(parts => parts.length > 1)
     .map(parts => parts[0]);
   const uniqueRoots = [...new Set(firstSegments)];
-  if (uniqueRoots.length === 1) {
+  // Só é "pasta raiz" se TODOS os arquivos estiverem dentro dela
+  if (uniqueRoots.length === 1 && firstSegments.length === paths.length) {
     return uniqueRoots[0];
   }
   return "";
@@ -724,6 +748,12 @@ async function loadSourceZip(){
   return entries;
 }
 
+// Lê o texto de um arquivo do ZIP sem o BOM (\uFEFF). Muitos XMLs do FS19 começam com BOM
+// e o DOMParser do navegador rejeita esse caractere antes de <?xml ... ?>.
+async function readEntryText(entry) {
+  return (await entry.async("text")).replace(/^\uFEFF/, "");
+}
+
 function updateConvertButtonState() {
   const hasFile = selectedFile !== null;
   $("convertBtn").disabled = !hasFile || isConverting;
@@ -936,20 +966,12 @@ async function convertExistingDDSToPNG(sourceArrayBuffer) {
   return pngBytes;
 }
 
-/* =========================
-   ORGANIZAÇÃO DE TEXTURAS
-========================= */
-function getTextureDestination(originalPath) {
-  const normalized = normalizeArchivePath(originalPath);
-  const filename = normalized.split("/").pop();
-  return `textura/${filename}`;
-}
-
 // =========================
 // RECONSTRUÇÃO E EDIÇÃO DE XML / I3D
 // =========================
-const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile"]);
-const PATH_ELEMENTS = new Set(["filename", "filepath", "model", "texture", "file"]);
+const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
+const PATH_ELEMENTS = new Set(["filename", "filepath", "model", "texture", "file", "image"]);
+const LOCAL_FILE_RE = /\.(i3d|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast)$/i;
 
 function resolveReferencePath(reference, sourceFile) {
   const value = String(reference || "").trim();
@@ -960,11 +982,11 @@ function resolveReferencePath(reference, sourceFile) {
   if (/^(https?:|data:|#)/i.test(value)) return null;
   const normalized = normalizeArchivePath(value);
   const sourceDirectory = dirname(sourceFile);
-  const candidates = [
-    normalized,
-    normalizeRelativePath(`${sourceDirectory}/${normalized}`)
-  ];
-  return candidates;
+  const relativeToFile = normalizeRelativePath(`${sourceDirectory}/${normalized}`);
+  // Em .i3d o caminho é relativo ao próprio .i3d; em .xml é relativo à raiz do mod
+  return ext(sourceFile) === "i3d"
+    ? [relativeToFile, normalized]
+    : [normalized, relativeToFile];
 }
 
 function resolveConvertedPath(candidatePath) {
@@ -981,32 +1003,37 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
   }
 
   let referencesUpdatedCount = 0;
+  const unresolved = [];
 
-  function updateValue(value, isAttr = false) {
+  function updateValue(value) {
     const originalValue = String(value || "").trim();
     if (!originalValue) return value;
     const candidates = resolveReferencePath(originalValue, sourceXmlPath);
     if (!candidates) return value;
-    if (!Array.isArray(candidates) && candidates.originalGameResource) {
-      return candidates.original;
+    if (!Array.isArray(candidates)) {
+      return candidates.original; // recurso do próprio jogo ($data/...) fica como está
     }
 
     for (const cand of candidates) {
       const resolved = resolveConvertedPath(cand);
       if (resolved) {
         referencesUpdatedCount++;
-        // Retornar caminho estruturado para o mod no formato data/mods/MODROOT/dest
-        return `data/mods/${modRoot}/${resolved}`;
+        // Ex.: $data/mods/p310/texturas/Store.png
+        return `${GAME_PREFIX}/${modRoot}/${resolved}`;
       }
     }
+    if (LOCAL_FILE_RE.test(originalValue)) unresolved.push(originalValue);
     return value;
   }
 
   const elements = document.getElementsByTagName("*");
   for (const element of elements) {
     for (const attribute of Array.from(element.attributes)) {
-      if (PATH_ATTRIBUTES.has(attribute.name.toLowerCase()) || attribute.name.toLowerCase().includes("path") || attribute.name.toLowerCase().includes("file") || attribute.name.toLowerCase().includes("texture")) {
-        const updated = updateValue(attribute.value, true);
+      const attrName = attribute.name.toLowerCase();
+      // O .shapes fica ao lado do .i3d e é relativo a ele: não leva prefixo
+      if (attrName === "externalshapesfile") continue;
+      if (PATH_ATTRIBUTES.has(attrName) || attrName.includes("path") || attrName.includes("file") || attrName.includes("texture")) {
+        const updated = updateValue(attribute.value);
         if (updated !== attribute.value) {
           element.setAttribute(attribute.name, updated);
         }
@@ -1017,7 +1044,7 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
         const tagName = element.tagName.toLowerCase();
         if (PATH_ELEMENTS.has(tagName) || tagName.includes("path") || tagName.includes("file") || tagName.includes("texture")) {
           const original = child.nodeValue;
-          const updated = updateValue(original, false);
+          const updated = updateValue(original);
           if (updated !== original) {
             child.nodeValue = updated;
           }
@@ -1026,11 +1053,27 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
     }
   }
 
-  return { xml: new XMLSerializer().serializeToString(document), referencesUpdated: referencesUpdatedCount };
+  const serialized = new XMLSerializer().serializeToString(document);
+  const xml = serialized.startsWith("<?xml")
+    ? serialized
+    : '<?xml version="1.0" encoding="utf-8" standalone="no"?>\n' + serialized;
+  return { xml, referencesUpdated: referencesUpdatedCount, unresolved };
 }
 
 function rewriteI3DContent(i3dText, i3dPath, modRoot) {
   return rewriteXMLContent(i3dText, i3dPath, modRoot);
+}
+
+function reportUnresolved(unresolved, filePath, audit) {
+  for (const ref of unresolved) {
+    audit.referencesUnresolved++;
+    addDiagnostic("warnings", {
+      arquivo: filePath.split("/").pop(),
+      localizacao: filePath,
+      mensagem: "Referência a arquivo que não existe no mod: " + ref,
+      detalhe: "Mantida sem alteração."
+    });
+  }
 }
 
 // =========================
@@ -1098,12 +1141,14 @@ async function convertMod(){
     const rawEntries = await loadSourceZip();
     conversionAudit.totalFiles = rawEntries.length;
 
-    let modRoot = detectModRoot(rawEntries);
-    if (!modRoot) {
-      modRoot = "ModConvertido";
-      add("Aviso: Nenhuma pasta raiz única detectada. Utilizando raiz padrão: " + modRoot);
+    // detectedRoot: pasta que existe dentro do ZIP (será removida do caminho)
+    // modRoot: nome do mod no FS20 (usado em $data/mods/<modRoot>/...)
+    const detectedRoot = detectModRoot(rawEntries);
+    const modRoot = sanitizeModName(detectedRoot || selectedFile.name);
+    if (detectedRoot) {
+      add("Pasta raiz detectada: " + detectedRoot + " → nome do mod no FS20: " + modRoot);
     } else {
-      add("Pasta raiz detectada automaticamente: " + modRoot);
+      add("ZIP sem pasta raiz. Nome do mod definido pelo arquivo: " + modRoot);
     }
 
     // Normalizar entradas removendo o prefixo da pasta raiz se existir
@@ -1112,8 +1157,8 @@ async function convertMod(){
       if(entry.dir) continue;
       const normName = normalizeArchivePath(entry.name);
       let relativePath = normName;
-      if(modRoot && normName.startsWith(modRoot + "/")){
-        relativePath = normName.slice(modRoot.length + 1);
+      if(detectedRoot && normName.startsWith(detectedRoot + "/")){
+        relativePath = normName.slice(detectedRoot.length + 1);
       }
       if(!relativePath) continue;
       entries.push({
@@ -1121,11 +1166,6 @@ async function convertMod(){
         relativePath: relativePath,
         file: entry
       });
-    }
-
-    const lookup = new Map();
-    for(const e of entries){
-      lookup.set(e.relativePath.toLowerCase(), e.relativePath);
     }
 
     // 35% — Inventário de arquivos
@@ -1145,17 +1185,21 @@ async function convertMod(){
       else if(currExt === "i3d") { i3dEntries.push(e); conversionAudit.i3dFiles++; }
       else if(currExt === "i3d.shapes") { shapesEntries.push(e); conversionAudit.shapesFiles++; }
       else if(currExt === "dds") { ddsEntries.push(e); conversionAudit.textureFiles++; }
-      else { otherEntries.push(e); conversionAudit.textureFiles++; }
+      else {
+        otherEntries.push(e);
+        if(IMAGE_EXT.has(currExt)) conversionAudit.textureFiles++;
+      }
     }
 
-    // Determinar destinos físicos (garantindo pasta textura/ para texturas)
+    // Determinar destinos físicos. Texturas vão para texturas/ (DDS já entra como .png)
     const occupiedDestPaths = new Set();
     for(const e of entries){
       const currExt = ext(e.relativePath);
       let dest = e.relativePath;
       if(currExt === "dds" || currExt === "png" || currExt === "jpg" || currExt === "jpeg"){
-        const filename = e.relativePath.split("/").pop();
-        dest = `textura/${filename}`;
+        let filename = e.relativePath.split("/").pop();
+        if(currExt === "dds") filename = filename.replace(/\.dds$/i, ".png");
+        dest = `${TEXTURE_FOLDER}/${filename}`;
       }
       
       let candidate = dest;
@@ -1183,7 +1227,7 @@ async function convertMod(){
 
     for(const e of xmlEntries){
       try {
-        const text = await e.file.async("text");
+        const text = await readEntryText(e.file);
         loadedXmlContents.set(e.relativePath, text);
 
         const origRefs = extractOriginalGameReferences(text);
@@ -1249,8 +1293,8 @@ async function convertMod(){
 
     for(const e of ddsEntries){
       const reg = fileRegistry.get(e.relativePath);
-      const destPath = reg ? reg.destination.replace(/\.dds$/i, ".png") : `textura/${e.relativePath.split("/").pop().replace(/\.dds$/i, ".png")}`;
-      
+      const destPath = reg.destination; // já termina em .png
+
       try {
         const buffer = await e.file.async("arraybuffer");
         const pngBytes = await convertExistingDDSToPNG(buffer);
@@ -1261,8 +1305,11 @@ async function convertMod(){
         add("DDS CONVERTIDO: " + e.relativePath + " → " + destPath);
       } catch(err) {
         conversionAudit.ddsFailed++;
-        modFolder.file(reg ? reg.destination : e.relativePath, await e.file.async("uint8array"));
-        add("DDS MANTIDO ORIGINAL (Falha na conversão): " + e.relativePath);
+        // Não deu para converter: mantém o .dds e corrige a referência para apontar para ele
+        const ddsDest = destPath.replace(/\.png$/i, ".dds");
+        fileRegistry.update(e.relativePath, ddsDest);
+        modFolder.file(ddsDest, await e.file.async("uint8array"));
+        add("DDS MANTIDO ORIGINAL (Falha na conversão): " + e.relativePath + " → " + ddsDest);
         addDiagnostic("warnings", {
           arquivo: e.relativePath.split("/").pop(),
           localizacao: e.relativePath,
@@ -1294,17 +1341,19 @@ async function convertMod(){
       modFolder.file(dest, rewritten.xml);
       conversionAudit.xmlFilesModified++;
       conversionAudit.referencesUpdated += rewritten.referencesUpdated;
+      reportUnresolved(rewritten.unresolved, e.relativePath, conversionAudit);
     }
 
     for(const e of i3dEntries){
       const reg = fileRegistry.get(e.relativePath);
       const dest = reg ? reg.destination : e.relativePath;
       try {
-        const text = await e.file.async("text");
+        const text = await readEntryText(e.file);
         const rewritten = rewriteI3DContent(text, e.relativePath, modRoot);
         modFolder.file(dest, rewritten.xml);
         conversionAudit.i3dFilesModified++;
         conversionAudit.referencesUpdated += rewritten.referencesUpdated;
+        reportUnresolved(rewritten.unresolved, e.relativePath, conversionAudit);
       } catch(err) {
         modFolder.file(dest, await e.file.async("uint8array"));
         add("I3D mantido binário: " + e.relativePath);
@@ -1336,7 +1385,7 @@ async function convertMod(){
     outputBlob = tempBlob;
     outputName = "FS20_" + modRoot + "_METODO2.zip";
 
-    $("conversionSummary").textContent = `Pasta Raiz: ${modRoot}/ | Arquivo gerado: ${outputName}`;
+    $("conversionSummary").textContent = `Pasta do mod: ${modRoot}/ | Arquivo gerado: ${outputName}`;
 
     const convStatsGrid = $("conversionStatsGrid");
     convStatsGrid.innerHTML = "";
@@ -1358,6 +1407,7 @@ async function convertMod(){
     addConvStat("DDS com falha", conversionAudit.ddsFailed);
     addConvStat("Componentes IIVC", conversionAudit.iivcIdentified);
     addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
+    addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);
     addConvStat("Recursos $data/ preservados", conversionAudit.originalGameReferencesPreserved);
 
     // Painel IIVC Dinâmico
@@ -1433,7 +1483,7 @@ async function convertMod(){
     // 100% — Concluído
     setProgress(100);
 
-    status("ZIP GERADO COM SUCESSO. Extraia a pasta raiz dentro de data/mods/ no FS20 e teste o mod.", "success");
+    status("ZIP GERADO COM SUCESSO. Extraia a pasta do mod dentro de data/mods/ no FS20 e teste o mod.", "success");
     $("conversionResults").scrollIntoView({behavior:"smooth",block:"start"});
 
   }catch(err){

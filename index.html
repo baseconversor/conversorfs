@@ -2,8 +2,264 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Preview Avançado — CONVERSOR FS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background-color: #050811;
+    color: #f4f7ff;
+    overflow-x: hidden;
+  }
+
+  /* Fundo quadriculado sutil estilo estúdio de design */
+  .studio-canvas {
+    background-color: #060a14;
+    background-image:
+      radial-gradient(circle at 50% 15%, rgba(255, 136, 0, 0.08), transparent 45%),
+      linear-gradient(rgba(38, 57, 87, 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(38, 57, 87, 0.22) 1px, transparent 1px);
+    background-size: 100% 100%, 26px 26px, 26px 26px;
+  }
+
+  /* Moldura do dispositivo simulado */
+  .device-frame {
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                border-radius 0.35s ease,
+                transform 0.3s ease;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(255, 157, 59, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .device-frame.mobile-bezel {
+    border: 10px solid #131c31;
+    border-radius: 38px;
+  }
+
+  .device-frame.tablet-bezel {
+    border: 12px solid #131c31;
+    border-radius: 28px;
+  }
+
+  .device-frame.desktop-bezel {
+    border: 2px solid #1e2d4a;
+    border-radius: 16px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #080d18;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #263957;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #ff8c1a;
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIOR DO ESTÚDIO DE PREVIEW -->
+  <header class="sticky top-0 z-40 bg-[#0b1222]/95 backdrop-blur-md border-b border-[#223452] px-3 sm:px-5 py-2.5 shadow-xl">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+
+      <!-- Identidade do Preview -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff9924] to-[#d64500] flex items-center justify-center shadow-lg shadow-orange-600/25 border border-orange-300/30">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-sm sm:text-base tracking-tight text-white">PREVIEW AVANÇADO</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/20 text-[#ffad5c] border border-orange-400/30">
+              CONVERSOR FS
+            </span>
+          </div>
+          <p id="viewportStats" class="text-[11px] text-[#9aabc5] hidden sm:block">
+            Dispositivo: Celular (390 × 780 px) • Zoom: 100%
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles de Dispositivo & Orientação -->
+      <div class="flex items-center gap-1.5 bg-[#070c17] p-1 rounded-xl border border-[#1f304d]">
+        <button type="button" data-device="mobile" class="device-btn active px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-[#ff9924] to-[#e05500] text-white shadow transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>Celular</span>
+        </button>
+        <button type="button" data-device="tablet" class="device-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-[#9aabc5] hover:text-white transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>Tablet</span>
+        </button>
+        <button type="button" data-device="desktop" class="device-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-[#9aabc5] hover:text-white transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Desktop</span>
+        </button>
+
+        <div class="w-px h-5 bg-[#223452] mx-0.5"></div>
+
+        <button type="button" id="rotateBtn" title="Girar orientação (Retrato / Paisagem)" class="p-1.5 rounded-lg text-[#ffad5c] hover:bg-orange-500/15 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <polyline points="21 3 21 8 16 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Controles de Zoom & Inspetor de Código -->
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-1 bg-[#070c17] p-1 rounded-xl border border-[#1f304d]">
+          <button type="button" data-zoom="0.85" class="zoom-btn px-2 py-1 rounded-lg text-[11px] font-bold text-[#9aabc5] hover:text-white transition">85%</button>
+          <button type="button" data-zoom="1" class="zoom-btn active px-2 py-1 rounded-lg text-[11px] font-bold bg-[#182742] text-white transition">100%</button>
+          <button type="button" data-zoom="1.1" class="zoom-btn px-2 py-1 rounded-lg text-[11px] font-bold text-[#9aabc5] hover:text-white transition">110%</button>
+        </div>
+
+        <button type="button" id="reloadPreviewBtn" title="Reiniciar estado do site" class="p-2 rounded-xl bg-[#111b2e] border border-[#263957] text-[#dce6f7] hover:border-[#ff9d3b] hover:text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+
+        <button type="button" id="toggleCodeBtn" class="px-3 py-2 rounded-xl bg-[#111b2e] border border-[#263957] hover:border-[#ff9d3b] text-xs font-extrabold text-[#ffad5c] flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+          <span>Código</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA DE TESTE RÁPIDO DE ESTADOS E MODAIS DO SITE -->
+    <div class="max-w-7xl mx-auto mt-2.5 pt-2 border-t border-[#1b2a44] flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#9aabc5] shrink-0 mr-1">Testar Estados:</span>
+
+      <button type="button" data-action="home" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Tela Inicial
+      </button>
+
+      <button type="button" data-action="methods" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-orange-500/15 hover:bg-orange-500/25 text-[#ffb86c] border border-orange-400/40 transition">
+        Modal Métodos (ZIP / APK)
+      </button>
+
+      <button type="button" data-action="auth-login" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Modal Entrar
+      </button>
+
+      <button type="button" data-action="auth-register" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Modal Cadastrar
+      </button>
+
+      <button type="button" data-action="auth-recover" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Recuperar Senha
+      </button>
+
+      <button type="button" data-action="guide-zip" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Guia ZIP
+      </button>
+
+      <button type="button" data-action="guide-apk" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        Guia APK
+      </button>
+
+      <button type="button" data-action="faq" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#142038] hover:bg-[#1d2e4f] text-[#e2ebfa] border border-[#2a4066] transition">
+        FAQ Aberto
+      </button>
+
+      <button type="button" data-action="report-bug" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-400/40 transition">
+        Reportar Problema
+      </button>
+
+      <button type="button" data-action="admin-inbox" class="state-chip shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 transition">
+        Painel Admin (Tag Admin)
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL DO SIMULADOR -->
+  <main class="studio-canvas flex-1 flex flex-col items-center justify-start p-3 sm:p-6 overflow-auto">
+
+    <!-- Toast de feedback visual do simulador -->
+    <div id="studioToast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-[#111b2e] border border-[#ff9d3b]/60 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-[#ff9d3b] animate-pulse"></span>
+      <span id="studioToastText">Ação executada no preview</span>
+    </div>
+
+    <!-- Container com suporte a Zoom -->
+    <div id="zoomWrapper" class="w-full flex justify-center items-start transition-transform duration-200 origin-top">
+      <!-- Moldura do dispositivo -->
+      <div id="deviceFrame" class="device-frame mobile-bezel relative bg-[#080d18] overflow-hidden flex flex-col" style="width: 390px; max-width: 100%; height: 780px;">
+
+        <!-- Barra superior simulada do navegador / celular -->
+        <div id="deviceTopBar" class="bg-[#0b1322] border-b border-[#1d2c47] px-4 py-2 flex items-center justify-between text-[11px] text-[#9aabc5] select-none shrink-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></span>
+          </div>
+          <div class="px-3 py-0.5 rounded-md bg-[#060a13] border border-[#1d2c47] text-[10.5px] font-semibold text-[#cbd7eb] truncate max-w-[210px]">
+            https://conversorfs.app
+          </div>
+          <span class="text-[10px] font-bold text-[#ff9d3b]">LIVE</span>
+        </div>
+
+        <!-- Iframe onde o site CONVERSOR FS roda isolado -->
+        <iframe id="previewIframe" title="Preview CONVERSOR FS" class="w-full flex-1 border-0 bg-[#080d18]"></iframe>
+      </div>
+    </div>
+
+    <!-- Gaveta de Código-Fonte HTML -->
+    <section id="codeDrawer" class="hidden w-full max-w-4xl mt-6 bg-[#0b1222] border border-[#263957] rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-[#111b2e] border-b border-[#263957] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ff8c1a]"></span>
+          <h2 class="text-xs sm:text-sm font-extrabold text-white">Código-Fonte Completo do Site (index.html)</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="copyCodeBtn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#ff9924] to-[#e05500] text-white text-xs font-extrabold hover:brightness-110 transition">
+            Copiar HTML
+          </button>
+          <button type="button" id="closeCodeDrawerBtn" class="px-2.5 py-1.5 rounded-lg bg-[#192742] text-[#cbd7eb] text-xs font-bold hover:text-white transition">
+            Fechar
+          </button>
+        </div>
+      </div>
+      <pre id="rawCodeDisplay" class="p-4 text-xs text-[#cbd7eb] overflow-x-auto max-h-96 leading-relaxed select-all"></pre>
+    </section>
+  </main>
+
+<script>
+(() => {
+  // Código-fonte completo do site CONVERSOR FS (injetado de forma isolada no iframe)
+  const siteSourceHTML = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Conversor de mods FS19 para FS20</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>
 <style>
 :root {
   --bg: #080d18;
@@ -41,6 +297,313 @@ header {
   text-align: center;
   gap: 10px;
   margin-bottom: 30px;
+  padding-top: 44px;
+}
+
+.top-actions-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-left-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+}
+
+.auth-top-btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #16243b, #0d1627);
+  border: 1px solid rgba(255, 157, 59, 0.42);
+  color: #f4f7ff;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  transition: border-color .2s ease, transform .18s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.auth-top-btn svg {
+  color: #ff9d3b;
+  flex-shrink: 0;
+}
+
+.auth-top-btn:hover {
+  border-color: #ff9d3b;
+  background: linear-gradient(145deg, #1d2f4d, #111c32);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(255, 123, 0, 0.22);
+}
+
+.auth-top-btn:active {
+  transform: scale(.97);
+}
+
+.account-name {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffad5c;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.logout-btn {
+  border: 1px solid rgba(255, 157, 59, 0.42);
+  background: #111b2e;
+  color: #f4f7ff;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.logout-btn:hover { border-color: #ff9d3b; color: #ffad5c; }
+
+.inbox-badge-btn {
+  position: relative;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #16243b, #0d1627);
+  border: 1px solid rgba(255, 157, 59, 0.42);
+  color: #f4f7ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  transition: border-color .2s ease, transform .18s ease;
+}
+
+.inbox-badge-btn:hover {
+  border-color: #ff9d3b;
+  transform: translateY(-1px);
+}
+
+.inbox-count {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff6200;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* MODAL DE LOGIN / CADASTRO */
+.auth-dialog {
+  width: 100%;
+  max-width: 390px;
+  background: linear-gradient(160deg, #16233d 0%, #0b1323 100%);
+  border: 1px solid rgba(255, 165, 70, 0.42);
+  border-top: 3px solid #ff8c1a;
+  border-radius: 18px;
+  padding: 20px 18px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform: translateY(18px) scale(0.94);
+  transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.methods-overlay.open .auth-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.auth-logo-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-top: 2px;
+}
+
+.auth-logo-wrap .methods-close-btn {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+}
+
+.auth-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.auth-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--fg);
+}
+
+.auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  background: linear-gradient(145deg, #060b16, #0d1628);
+  border: 1px solid rgba(255, 157, 59, 0.32);
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 16px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 123, 0, 0.08);
+}
+
+.auth-tab-glider {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff9924 0%, #f06000 55%, #d64500 100%);
+  border: 1px solid rgba(255, 210, 150, 0.45);
+  box-shadow: 0 4px 14px rgba(255, 115, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.auth-tabs[data-active="register"] .auth-tab-glider {
+  transform: translateX(100%);
+}
+
+.auth-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 999px;
+  padding: 9px 12px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: color .25s ease, transform .15s ease;
+}
+
+.auth-tab:hover {
+  color: #ffffff;
+}
+
+.auth-tab.active {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.auth-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd7eb;
+}
+
+.auth-field input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: #080e1a;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color .2s ease;
+}
+
+.auth-field input:focus {
+  border-color: #ff9d3b;
+}
+
+.auth-feedback {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7ee787;
+  background: rgba(46, 160, 67, 0.14);
+  border: 1px solid rgba(46, 160, 67, 0.4);
+  border-radius: 10px;
+  padding: 9px 11px;
+  text-align: center;
+}
+
+.auth-feedback.show {
+  display: block;
+}
+
+.auth-recover-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.auth-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #ffad5c;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease;
+}
+
+.auth-link-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 140, 36, 0.14);
+}
+
+.auth-recover-hint {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mut);
+  text-align: left;
 }
 
 @keyframes popIn {
@@ -100,6 +663,8 @@ header {
 }
 
 .fs-badge {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -110,7 +675,41 @@ header {
   margin-top: 3px;
   margin-right: 2px;
   transform: skewX(-14deg);
-  box-shadow: 0 4px 0 #090d16, 0 8px 16px rgba(0, 0, 0, 0.7), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+  animation: fsBadgeFloat 3.2s ease-in-out infinite;
+}
+
+.fs-badge::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -130%;
+  width: 65%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(20deg);
+  animation: fsBadgeShine 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes fsBadgeFloat {
+  0%, 100% {
+    transform: skewX(-14deg) translateY(0) scale(1);
+    box-shadow: none;
+  }
+  50% {
+    transform: skewX(-14deg) translateY(-2.5px) scale(1.05);
+    box-shadow: none;
+  }
+}
+
+@keyframes fsBadgeShine {
+  0%, 55% {
+    left: -130%;
+  }
+  100% {
+    left: 165%;
+  }
 }
 
 .fs-badge span {
@@ -132,7 +731,7 @@ header {
      0px    2.5px 0 #090d16;
 }
 
-/* EFEITO DE DESFOQUE NO CONTEÚDO AO ABRIR OS MÉTODOS */
+/* EFEITO DE DESFOQUE NO CONTEÚDO AO ABRIR MODAIS */
 .page-shell {
   transition: filter .32s cubic-bezier(0.22, 1, 0.36, 1), transform .32s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -237,35 +836,6 @@ body.modal-open .page-shell {
   50% { transform: translateY(-2.5px); }
 }
 
-.conv-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: #ffc078;
-  background: rgba(255, 123, 0, 0.14);
-  border: 1px solid rgba(255, 157, 59, 0.35);
-  padding: 5px 10px;
-  border-radius: 999px;
-}
-
-.conv-pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ff9d3b;
-  box-shadow: 0 0 8px #ff9d3b;
-  animation: dotBlink 1.8s infinite ease-in-out;
-}
-
-@keyframes dotBlink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.8); }
-}
-
 .conv-card h3 {
   margin: 0;
   font-size: 20px;
@@ -322,7 +892,7 @@ body.modal-open .page-shell {
   color: #ffad5c;
 }
 
-/* OVERLAY CENTRALIZADO PARA OS DOIS CARDS DE MÉTODO LADO A LADO */
+/* OVERLAY CENTRALIZADO PARA MODAIS */
 .methods-overlay {
   position: fixed;
   inset: 0;
@@ -539,67 +1109,6 @@ body.modal-open .page-shell {
   background: rgba(255, 123, 0, 0.22);
   border-color: #ff9d3b;
   color: #ffffff;
-}
-
-/* TECNOLOGIAS */
-.tech-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 11px;
-}
-
-@media (min-width: 520px) {
-  .tech-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.tech-card {
-  background: linear-gradient(145deg, #10192b, #0a111e);
-  border: 1px solid var(--bd);
-  border-radius: 14px;
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color .2s ease, transform .2s ease;
-}
-
-.tech-card:hover {
-  border-color: #ff8c24;
-  transform: translateY(-1px);
-}
-
-.tech-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tech-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(255, 123, 0, 0.14);
-  border: 1px solid rgba(255, 140, 36, 0.35);
-  color: #ff9d3b;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.tech-card h3 {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 800;
-  color: var(--fg);
-}
-
-.tech-card p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--mut);
 }
 
 /* GUIA DE INSTALAÇÃO */
@@ -931,6 +1440,7 @@ body.modal-open .page-shell {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 10px 18px;
   margin-bottom: 14px;
   padding-bottom: 14px;
@@ -949,6 +1459,30 @@ body.modal-open .page-shell {
   color: #ff9d3b;
 }
 
+.report-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 140, 36, 0.48);
+  background: rgba(255, 123, 0, 0.12);
+  color: #ffb86c;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease;
+}
+
+.report-trigger-btn:hover {
+  background: rgba(255, 123, 0, 0.24);
+  border-color: #ff9d3b;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
 .footer-disclaimer {
   font-size: 11.5px;
   line-height: 1.45;
@@ -962,12 +1496,174 @@ body.modal-open .page-shell {
   color: #cbd7eb;
   margin: 0;
 }
+
+/* FORMULÁRIO DE REPORTAR PROBLEMA E CAIXA DE ENTRADA ADMIN */
+.detected-user-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 140, 36, 0.1);
+  border: 1px solid rgba(255, 157, 59, 0.35);
+  font-size: 12.5px;
+  color: #dce6f7;
+}
+
+.detected-user-badge strong {
+  color: #ffad5c;
+}
+
+.report-select,
+.report-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: #080e1a;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s ease;
+}
+
+.report-select:focus,
+.report-textarea:focus {
+  border-color: #ff9d3b;
+}
+
+.report-textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.admin-inbox-dialog {
+  width: 100%;
+  max-width: 440px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, #16233d 0%, #0b1323 100%);
+  border: 1px solid rgba(255, 165, 70, 0.45);
+  border-top: 3px solid #ff8c1a;
+  border-radius: 18px;
+  padding: 18px 16px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.76);
+  transform: translateY(18px) scale(0.94);
+  transition: transform .32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.methods-overlay.open .admin-inbox-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 2px;
+  margin-top: 10px;
+}
+
+.inbox-item {
+  background: #080e1a;
+  border: 1px solid var(--bd);
+  border-left: 3px solid #ff8c1a;
+  border-radius: 12px;
+  padding: 11px 12px;
+  text-align: left;
+}
+
+.inbox-item.read {
+  opacity: 0.72;
+  border-left-color: #3a527a;
+}
+
+.inbox-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.inbox-cat {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 123, 0, 0.16);
+  color: #ffb86c;
+  border: 1px solid rgba(255, 157, 59, 0.35);
+}
+
+.inbox-meta {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.inbox-msg {
+  margin: 4px 0 8px;
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: #e6eefc;
+  word-break: break-word;
+}
+
+.inbox-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.inbox-mini-btn {
+  border: 1px solid var(--bd);
+  background: #111b2e;
+  color: #cbd7eb;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.inbox-mini-btn:hover {
+  border-color: #ff9d3b;
+  color: #ffffff;
+}
 </style>
 </head>
 <body>
 
 <div class="page-shell">
   <header>
+    <div class="admin-left-slot">
+      <!-- Visível SOMENTE quando a conta logada possui a tag de administrador (Supabase: role === 'admin' ou is_admin === true) -->
+      <button type="button" id="openAdminInboxBtn" class="inbox-badge-btn" style="display: none;" aria-label="Caixa de Entrada de Reports (Administrador)" title="Caixa de Entrada de Reports (Administrador)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9d3b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+        <span id="adminUnreadCount" class="inbox-count">0</span>
+      </button>
+    </div>
+
+    <div class="top-actions-bar">
+      <span id="loggedUserName" class="account-name" style="display: none;"></span>
+      <button type="button" id="logoutBtn" class="logout-btn" style="display: none;">Sair</button>
+      <button type="button" id="openAuthBtn" class="auth-top-btn" aria-label="Entrar ou cadastrar" title="Entrar / Cadastrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </button>
+    </div>
+
     <div>
       <div class="conversor-logo" aria-label="CONVERSOR FS">
         <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
@@ -998,7 +1694,6 @@ body.modal-open .page-shell {
             </div>
             <h3>FS19 para FS20</h3>
           </div>
-          <span class="conv-pill"><span class="conv-pill-dot"></span> Engine Ativa</span>
         </div>
         <p>Converta e adapte mods do Farming Simulator 19 para rodar no FS20 ajustando estruturas XML, I3D e texturas compatíveis:</p>
       </div>
@@ -1023,103 +1718,6 @@ body.modal-open .page-shell {
       </button>
     </article>
   </section>
-
-  <!-- SEÇÃO TECNOLOGIAS DA PLATAFORMA -->
-  <details class="collapsible-section" aria-label="Tecnologias da Plataforma">
-    <summary class="collapsible-trigger">
-      <div class="collapsible-trigger-info">
-        <div class="collapsible-icon" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="4" width="16" height="16" rx="2"/>
-            <rect x="9" y="9" width="6" height="6"/>
-            <line x1="9" y1="1" x2="9" y2="4"/>
-            <line x1="15" y1="1" x2="15" y2="4"/>
-            <line x1="9" y1="20" x2="9" y2="23"/>
-            <line x1="15" y1="20" x2="15" y2="23"/>
-            <line x1="20" y1="9" x2="23" y2="9"/>
-            <line x1="20" y1="14" x2="23" y2="14"/>
-            <line x1="1" y1="9" x2="4" y2="9"/>
-            <line x1="1" y1="14" x2="4" y2="14"/>
-          </svg>
-        </div>
-        <div>
-          <h2>Tecnologias da Plataforma</h2>
-          <small>Toque para ver detalhes das Engines, IIVC e análise</small>
-        </div>
-      </div>
-      <span class="collapsible-chevron" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
-      </span>
-    </summary>
-
-    <div class="collapsible-body">
-      <div class="tech-grid" style="margin-top: 12px;">
-        <div class="tech-card">
-          <div class="tech-top">
-            <div class="tech-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="2"/>
-                <rect x="9" y="9" width="6" height="6"/>
-                <line x1="9" y1="1" x2="9" y2="4"/>
-                <line x1="15" y1="1" x2="15" y2="4"/>
-                <line x1="9" y1="20" x2="9" y2="23"/>
-                <line x1="15" y1="20" x2="15" y2="23"/>
-                <line x1="20" y1="9" x2="23" y2="9"/>
-                <line x1="20" y1="14" x2="23" y2="14"/>
-                <line x1="1" y1="9" x2="4" y2="9"/>
-                <line x1="1" y1="14" x2="4" y2="14"/>
-              </svg>
-            </div>
-            <h3>ENGINES PRÓPRIAS</h3>
-          </div>
-          <p>Motores de conversão desenvolvidos para processar e adaptar arquivos de mods.</p>
-        </div>
-
-        <div class="tech-card">
-          <div class="tech-top">
-            <div class="tech-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
-                <circle cx="6.5" cy="16.5" r="2.5"/>
-                <circle cx="16.5" cy="16.5" r="2.5"/>
-              </svg>
-            </div>
-            <h3>IIVC</h3>
-          </div>
-          <p>Identificação Inteligente de Veículos e Componentes, responsável por analisar individualmente os componentes dos mods.</p>
-        </div>
-
-        <div class="tech-card">
-          <div class="tech-top">
-            <div class="tech-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="16 18 22 12 16 6"/>
-                <polyline points="8 6 2 12 8 18"/>
-              </svg>
-            </div>
-            <h3>ANÁLISE XML E I3D</h3>
-          </div>
-          <p>Análise e adaptação de arquivos estruturais, referências e configurações dos mods.</p>
-        </div>
-
-        <div class="tech-card">
-          <div class="tech-top">
-            <div class="tech-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21 15 16 10 5 21"/>
-              </svg>
-            </div>
-            <h3>CONVERSÃO DE TEXTURAS</h3>
-          </div>
-          <p>Processamento e conversão de texturas DDS para formatos compatíveis quando suportados.</p>
-        </div>
-      </div>
-    </div>
-  </details>
 
   <!-- GUIA DE INSTALAÇÃO -->
   <details id="tutoriais" class="collapsible-section" aria-label="Guia de Instalação">
@@ -1261,10 +1859,15 @@ body.modal-open .page-shell {
       Plataforma dedicada à análise, otimização e adaptação de mods para Farming Simulator 20.
     </p>
     <nav class="footer-nav" aria-label="Links do rodapé">
-      <a href="#inicio">Página inicial</a>
       <a href="#tutoriais">Tutoriais</a>
       <a href="#faq">Perguntas frequentes</a>
-      <a href="#contato">Contato</a>
+      <button type="button" id="openReportBtn" class="report-trigger-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+          <line x1="4" y1="22" x2="4" y2="15"/>
+        </svg>
+        <span>Reportar problema</span>
+      </button>
     </nav>
     <p class="footer-disclaimer">
       Ferramenta independente. Não é um produto oficial da GIANTS Software. Farming Simulator é uma marca registrada de seus respectivos proprietários.
@@ -1273,7 +1876,7 @@ body.modal-open .page-shell {
   </footer>
 </div>
 
-<!-- OVERLAY COM OS 2 CARDS PEQUENOS LADO A LADO NA FRENTE DE TUDO -->
+<!-- OVERLAY COM OS 2 CARDS PEQUENOS LADO A LADO -->
 <div id="methodsOverlay" class="methods-overlay" role="dialog" aria-modal="true" aria-label="Métodos de conversão">
   <div class="methods-dialog">
     <div class="methods-close-row">
@@ -1323,8 +1926,165 @@ body.modal-open .page-shell {
   </div>
 </div>
 
+<!-- MODAL DE LOGIN / CADASTRO -->
+<div id="authOverlay" class="methods-overlay" role="dialog" aria-modal="true" aria-label="Login ou Cadastro">
+  <div class="auth-dialog">
+    <div class="auth-logo-wrap">
+      <div class="conversor-logo" aria-label="CONVERSOR FS" style="transform: scale(0.68); margin: 0;">
+        <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
+        <div class="fs-badge"><span>FS</span></div>
+      </div>
+      <button type="button" id="closeAuthBtn" class="methods-close-btn" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="auth-head">
+      <h3 id="authModalTitle">Entrar na conta</h3>
+    </div>
+
+    <div id="authTabsContainer" class="auth-tabs" data-active="login" role="tablist">
+      <span class="auth-tab-glider" aria-hidden="true"></span>
+      <button type="button" class="auth-tab active" data-auth-tab="login">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+          <polyline points="10 17 15 12 10 7"/>
+          <line x1="15" y1="12" x2="3" y2="12"/>
+        </svg>
+        <span>Entrar</span>
+      </button>
+      <button type="button" class="auth-tab" data-auth-tab="register">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="8.5" cy="7" r="4"/>
+          <line x1="20" y1="8" x2="20" y2="14"/>
+          <line x1="23" y1="11" x2="17" y2="11"/>
+        </svg>
+        <span>Cadastrar</span>
+      </button>
+    </div>
+
+    <form id="authForm" class="auth-form">
+      <div id="authNameWrap" class="auth-field" style="display: none;">
+        <label for="authName">Nome de usuário</label>
+        <input type="text" id="authName" placeholder="Ex: Carlinho FS">
+      </div>
+
+      <div class="auth-field">
+        <label for="authEmail">E-mail</label>
+        <input type="email" id="authEmail" placeholder="seuemail@exemplo.com" required>
+      </div>
+
+      <div id="authPassWrap" class="auth-field">
+        <label for="authPass">Senha</label>
+        <input type="password" id="authPass" placeholder="••••••••" required>
+      </div>
+
+      <p id="authRecoverHint" class="auth-recover-hint" style="display: none;">
+        Informe o e-mail cadastrado abaixo para enviarmos as instruções de redefinição da sua senha.
+      </p>
+
+      <div id="authFeedback" class="auth-feedback"></div>
+
+      <button type="submit" id="authSubmitBtn" class="btn-orange" style="margin-top: 4px;">
+        Entrar
+      </button>
+
+      <div id="authRecoverWrap" class="auth-recover-wrap">
+        <button type="button" id="openRecoverBtn" class="auth-link-btn">
+          Recuperar senha
+        </button>
+      </div>
+
+      <div id="authBackLoginWrap" class="auth-recover-wrap" style="display: none;">
+        <button type="button" id="backToLoginBtn" class="auth-link-btn">
+          ← Voltar para o login
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL DE REPORTAR PROBLEMA (DETECTA CONTA LOGADA E ENVIA AOS ADMINISTRADORES) -->
+<div id="reportOverlay" class="methods-overlay" role="dialog" aria-modal="true" aria-label="Reportar problema">
+  <div class="auth-dialog">
+    <div class="auth-logo-wrap">
+      <div class="conversor-logo" aria-label="CONVERSOR FS" style="transform: scale(0.68); margin: 0;">
+        <span class="conversor-text" data-text="CONVERSOR">CONVERSOR</span>
+        <div class="fs-badge"><span>FS</span></div>
+      </div>
+      <button type="button" id="closeReportBtn" class="methods-close-btn" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="auth-head" style="flex-direction: column; gap: 4px;">
+      <h3>Reportar Problema</h3>
+      <span style="font-size: 12px; color: var(--mut);">O reporte será enviado diretamente aos <strong style="color: #ffad5c;">administradores</strong> do site</span>
+    </div>
+
+    <!-- Aviso caso o usuário não esteja logado -->
+    <div id="reportLoginRequired" style="display: none; text-align: center; padding: 8px 4px;">
+      <p style="margin: 0 0 12px; font-size: 13px; color: #dce6f7; line-height: 1.5;">
+        Para evitar reports falsos, é necessário estar conectado à sua conta antes de enviar um reporte.
+      </p>
+      <button type="button" id="reportGoLoginBtn" class="btn-orange">
+        Entrar ou Cadastrar Conta
+      </button>
+    </div>
+
+    <form id="reportForm" class="auth-form">
+      <div class="detected-user-badge">
+        <span>Conta identificada:</span>
+        <strong id="reportDetectedUser">—</strong>
+      </div>
+
+      <div class="auth-field">
+        <label for="reportCategory">Tipo de problema</label>
+        <select id="reportCategory" class="report-select" required>
+          <option value="Type não cadastrada">Type não cadastrada</option>
+          <option value="Erro na conversão ZIP (Método 1)">Erro na conversão ZIP (Método 1)</option>
+          <option value="Erro na conversão APK (Método 2)">Erro na conversão APK (Método 2)</option>
+          <option value="Problema na navegação / layout">Problema na navegação / layout</option>
+          <option value="Outro problema">Outro problema</option>
+        </select>
+      </div>
+
+      <div class="auth-field">
+        <label for="reportMessage">Descreva o problema encontrado</label>
+        <textarea id="reportMessage" class="report-textarea" placeholder="Explique o que aconteceu, nome do mod ou qual type está faltando..." required></textarea>
+      </div>
+
+      <div id="reportFeedback" class="auth-feedback"></div>
+
+      <button type="submit" class="btn-orange" style="margin-top: 4px;">
+        Enviar reporte aos administradores
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CAIXA DE ENTRADA DE REPORTS (EXCLUSIVA PARA QUEM POSSUI A TAG DE ADMINISTRADOR) -->
+<div id="adminInboxOverlay" class="methods-overlay" role="dialog" aria-modal="true" aria-label="Reports recebidos pelos administradores">
+  <div class="admin-inbox-dialog">
+    <div class="auth-head" style="justify-content: space-between; margin-bottom: 6px;">
+      <div style="text-align: left;">
+        <h3 style="margin: 0;">Caixa de Reports — Admin</h3>
+        <span style="font-size: 11.5px; color: var(--mut);">Acesso restrito a contas com tag de administrador</span>
+      </div>
+      <button type="button" id="closeAdminInboxBtn" class="methods-close-btn" aria-label="Fechar">✕</button>
+    </div>
+
+    <div id="adminInboxList" class="inbox-list"></div>
+  </div>
+</div>
+
 <script>
 (() => {
+  const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  let currentUser = null;
+  let pendingDestination = null;
+
   const drawer = document.getElementById('tutorialDrawer');
   const titleEl = document.getElementById('tutorialTitle');
   const stepsEl = document.getElementById('tutorialSteps');
@@ -1385,6 +2145,7 @@ body.modal-open .page-shell {
     });
   });
 
+  // Modal de Métodos (ZIP / APK)
   const toggleMethodsBtn = document.getElementById('toggleMethodsBtn');
   const methodsOverlay = document.getElementById('methodsOverlay');
   const closeMethodsBtn = document.getElementById('closeMethodsBtn');
@@ -1405,21 +2166,649 @@ body.modal-open .page-shell {
 
   if (toggleMethodsBtn && methodsOverlay) {
     toggleMethodsBtn.addEventListener('click', openMethodsModal);
-
-    if (closeMethodsBtn) {
-      closeMethodsBtn.addEventListener('click', closeMethodsModal);
-    }
-
+    if (closeMethodsBtn) closeMethodsBtn.addEventListener('click', closeMethodsModal);
     methodsOverlay.addEventListener('click', (e) => {
       if (e.target === methodsOverlay) closeMethodsModal();
     });
+  }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && methodsOverlay.classList.contains('open')) {
-        closeMethodsModal();
+  // Autenticação real pelo Supabase Auth.
+  const openAuthBtn = document.getElementById('openAuthBtn');
+  const authOverlay = document.getElementById('authOverlay');
+  const closeAuthBtn = document.getElementById('closeAuthBtn');
+  const authTabsContainer = document.getElementById('authTabsContainer');
+  const authTabs = document.querySelectorAll('[data-auth-tab]');
+  const authNameWrap = document.getElementById('authNameWrap');
+  const authNameInput = document.getElementById('authName');
+  const authPassWrap = document.getElementById('authPassWrap');
+  const authPassInput = document.getElementById('authPass');
+  const authRecoverHint = document.getElementById('authRecoverHint');
+  const authRecoverWrap = document.getElementById('authRecoverWrap');
+  const openRecoverBtn = document.getElementById('openRecoverBtn');
+  const authBackLoginWrap = document.getElementById('authBackLoginWrap');
+  const backToLoginBtn = document.getElementById('backToLoginBtn');
+  const authEmailInput = document.getElementById('authEmail');
+  const authModalTitle = document.getElementById('authModalTitle');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const authForm = document.getElementById('authForm');
+  const authFeedback = document.getElementById('authFeedback');
+  const loggedUserName = document.getElementById('loggedUserName');
+  const logoutBtn = document.getElementById('logoutBtn');
+  let currentAuthMode = 'login';
+
+  function isGmailAddress(email) {
+    return /^[a-z0-9._%+-]+@gmail\.com$/i.test(String(email || '').trim());
+  }
+
+  function showAuthFeedback(message, isError = false) {
+    if (!authFeedback) return;
+    authFeedback.textContent = message;
+    authFeedback.style.color = isError ? '#ff9b9b' : '#7ee787';
+    authFeedback.style.background = isError ? 'rgba(248,81,73,.12)' : 'rgba(46,160,67,.14)';
+    authFeedback.style.borderColor = isError ? 'rgba(248,81,73,.4)' : 'rgba(46,160,67,.4)';
+    authFeedback.classList.add('show');
+  }
+
+  function getUserDisplayName(user) {
+    return user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Usuário';
+  }
+
+  function hasAdminTag(user) {
+    return Boolean(user?.app_metadata?.role === 'admin');
+  }
+
+  function setCurrentUser(user) {
+    currentUser = user ? {
+      id: user.id,
+      name: getUserDisplayName(user),
+      email: user.email || '',
+      isAdmin: hasAdminTag(user)
+    } : null;
+
+    const logged = Boolean(currentUser);
+    if (openAuthBtn) openAuthBtn.style.display = logged ? 'none' : 'grid';
+    if (loggedUserName) {
+      loggedUserName.style.display = logged ? 'inline-block' : 'none';
+      loggedUserName.textContent = logged ? currentUser.name : '';
+      loggedUserName.title = logged ? currentUser.email : '';
+    }
+    if (logoutBtn) logoutBtn.style.display = logged ? 'inline-flex' : 'none';
+    // Evita iniciar consultas ao banco dentro do callback síncrono do onAuthStateChange.
+    setTimeout(() => updateAdminBadge(), 0);
+    if (logged && pendingDestination) redirectAfterLogin();
+  }
+
+  function redirectAfterLogin() {
+    let destination = pendingDestination;
+    try {
+      destination = destination || sessionStorage.getItem('conversorfs_pending_destination');
+      sessionStorage.removeItem('conversorfs_pending_destination');
+    } catch (_) {}
+    pendingDestination = null;
+    if (destination === 'metodo1.html' || destination === 'metodo2.html') {
+      window.location.href = destination;
+    }
+  }
+
+  function setAuthMode(mode) {
+    currentAuthMode = mode;
+    const isRegister = mode === 'register';
+    const isRecover = mode === 'recover';
+    const isNewPassword = mode === 'new-password';
+    const isSpecialMode = isRecover || isNewPassword;
+
+    if (authTabsContainer) {
+      authTabsContainer.style.display = isSpecialMode ? 'none' : 'grid';
+      if (!isSpecialMode) authTabsContainer.setAttribute('data-active', mode);
+    }
+    authTabs.forEach(t => t.classList.toggle('active', t.getAttribute('data-auth-tab') === mode));
+    if (authNameWrap) authNameWrap.style.display = isRegister ? 'flex' : 'none';
+    if (authNameInput) authNameInput.required = isRegister;
+    if (authPassWrap) authPassWrap.style.display = isRecover ? 'none' : 'flex';
+    if (authPassInput) {
+      authPassInput.required = !isRecover;
+      authPassInput.value = '';
+      authPassInput.autocomplete = isNewPassword ? 'new-password' : (isRegister ? 'new-password' : 'current-password');
+      authPassInput.placeholder = isNewPassword ? 'Digite sua nova senha' : '••••••••';
+      const passLabel = authPassWrap?.querySelector('label');
+      if (passLabel) passLabel.textContent = isNewPassword ? 'Nova senha' : 'Senha';
+    }
+    if (authRecoverHint) authRecoverHint.style.display = isRecover ? 'block' : 'none';
+    if (authRecoverWrap) authRecoverWrap.style.display = mode === 'login' ? 'flex' : 'none';
+    if (authBackLoginWrap) authBackLoginWrap.style.display = isSpecialMode ? 'flex' : 'none';
+    if (authModalTitle) {
+      authModalTitle.textContent = isRecover ? 'Recuperar senha' :
+        (isNewPassword ? 'Criar nova senha' : (isRegister ? 'Criar nova conta' : 'Entrar na conta'));
+    }
+    if (authSubmitBtn) {
+      authSubmitBtn.textContent = isRecover ? 'Enviar link de recuperação' :
+        (isNewPassword ? 'Salvar nova senha' : (isRegister ? 'Cadastrar' : 'Entrar'));
+    }
+    if (authFeedback) authFeedback.classList.remove('show');
+  }
+
+  function openAuthModal(mode = 'login') {
+    if (!authOverlay) return;
+    setAuthMode(mode);
+    authOverlay.classList.add('open');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeAuthModal() {
+    if (!authOverlay) return;
+    authOverlay.classList.remove('open');
+    document.body.classList.remove('modal-open');
+  }
+
+  if (openAuthBtn && authOverlay) {
+    openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+    if (closeAuthBtn) closeAuthBtn.addEventListener('click', closeAuthModal);
+    authOverlay.addEventListener('click', e => { if (e.target === authOverlay) closeAuthModal(); });
+    authTabs.forEach(tab => tab.addEventListener('click', () => setAuthMode(tab.getAttribute('data-auth-tab'))));
+    if (openRecoverBtn) openRecoverBtn.addEventListener('click', () => setAuthMode('recover'));
+    if (backToLoginBtn) backToLoginBtn.addEventListener('click', () => setAuthMode('login'));
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      logoutBtn.disabled = true;
+      const { error } = await supabaseClient.auth.signOut();
+      logoutBtn.disabled = false;
+      if (error) alert('Não foi possível sair da conta: ' + error.message);
+      else setCurrentUser(null);
+    });
+  }
+
+  if (authForm) {
+    authForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = authEmailInput?.value.trim().toLowerCase() || '';
+      const password = authPassInput?.value || '';
+      const displayName = authNameInput?.value.trim() || '';
+      if (!isGmailAddress(email)) {
+        showAuthFeedback('Use um endereço Gmail terminado em @gmail.com.', true);
+        return;
+      }
+      if (currentAuthMode !== 'recover' && password.length < 6) {
+        showAuthFeedback('A senha precisa ter pelo menos 6 caracteres.', true);
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      const originalText = authSubmitBtn.textContent;
+      authSubmitBtn.textContent = 'Aguarde...';
+      try {
+        if (currentAuthMode === 'register') {
+          if (!displayName) throw new Error('Informe seu nome de usuário.');
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: { data: { display_name: displayName } }
+          });
+          if (error) throw error;
+          if (data.session) {
+            showAuthFeedback('Conta criada e conectada com sucesso! Bem-vindo, ' + displayName + '.');
+            setCurrentUser(data.user);
+            setTimeout(() => { closeAuthModal(); redirectAfterLogin(); }, 900);
+          } else {
+            showAuthFeedback('Cadastro recebido! Confira seu Gmail e confirme o endereço para ativar a conta.');
+          }
+        } else if (currentAuthMode === 'recover') {
+          const redirectTo = window.location.origin + window.location.pathname;
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+          if (error) throw error;
+          showAuthFeedback('Enviamos o link de recuperação para ' + email + '. Confira sua caixa de entrada.');
+        } else if (currentAuthMode === 'new-password') {
+          const { error } = await supabaseClient.auth.updateUser({ password });
+          if (error) throw error;
+          showAuthFeedback('Senha alterada com sucesso. Você já pode entrar com a nova senha.');
+          setTimeout(() => setAuthMode('login'), 1300);
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          setCurrentUser(data.user);
+          showAuthFeedback('Login realizado! Bem-vindo, ' + getUserDisplayName(data.user) + '.');
+          setTimeout(() => {
+            closeAuthModal();
+            if (pendingDestination) redirectAfterLogin();
+          }, 650);
+        }
+      } catch (error) {
+        showAuthFeedback(error.message || 'Não foi possível concluir a operação.', true);
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = originalText;
       }
     });
   }
+
+  // Exige sessão antes de abrir os conversores; os próprios arquivos metodo1.html e metodo2.html
+  // também precisam validar a sessão para bloquear acesso por URL direta.
+  document.querySelectorAll('a[href="metodo1.html"], a[href="metodo2.html"]').forEach(link => {
+    link.addEventListener('click', e => {
+      if (currentUser) return;
+      e.preventDefault();
+      pendingDestination = link.getAttribute('href');
+      try { sessionStorage.setItem('conversorfs_pending_destination', pendingDestination); } catch (_) {}
+      openAuthModal('login');
+      showAuthFeedback('Entre na sua conta para acessar o conversor.');
+    });
+  });
+
+  // Reports armazenados no Supabase. A tabela e as políticas RLS são configuradas pelo SQL entregue junto.
+  const openReportBtn = document.getElementById('openReportBtn');
+  const reportOverlay = document.getElementById('reportOverlay');
+  const closeReportBtn = document.getElementById('closeReportBtn');
+  const reportLoginRequired = document.getElementById('reportLoginRequired');
+  const reportGoLoginBtn = document.getElementById('reportGoLoginBtn');
+  const reportForm = document.getElementById('reportForm');
+  const reportDetectedUser = document.getElementById('reportDetectedUser');
+  const reportCategoryInput = document.getElementById('reportCategory');
+  const reportMessageInput = document.getElementById('reportMessage');
+  const reportFeedback = document.getElementById('reportFeedback');
+  const openAdminInboxBtn = document.getElementById('openAdminInboxBtn');
+  const adminUnreadCount = document.getElementById('adminUnreadCount');
+  const adminInboxOverlay = document.getElementById('adminInboxOverlay');
+  const closeAdminInboxBtn = document.getElementById('closeAdminInboxBtn');
+  const adminInboxList = document.getElementById('adminInboxList');
+
+  // Sincroniza a sessão persistente e trata o retorno do link de recuperação.
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    setCurrentUser(session?.user || null);
+    if (event === 'PASSWORD_RECOVERY') openAuthModal('new-password');
+  });
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) console.error('Erro ao recuperar sessão Supabase:', error.message);
+    setCurrentUser(data?.session?.user || null);
+  });
+
+
+  function formatReportDate(value) {
+    const date = value ? new Date(value) : new Date();
+    return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  async function updateAdminBadge() {
+    const isAdmin = Boolean(currentUser?.isAdmin);
+    if (openAdminInboxBtn) openAdminInboxBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (!isAdmin || !adminUnreadCount) {
+      if (adminUnreadCount) adminUnreadCount.textContent = '0';
+      return;
+    }
+    const { count, error } = await supabaseClient.from('conversor_reports')
+      .select('id', { count: 'exact', head: true }).eq('is_read', false);
+    if (!error) adminUnreadCount.textContent = String(count || 0);
+    else console.error('Erro ao consultar reports:', error.message);
+  }
+
+  async function renderAdminInbox() {
+    if (!adminInboxList || !currentUser?.isAdmin) return;
+    adminInboxList.textContent = 'Carregando reports...';
+    const { data, error } = await supabaseClient.from('conversor_reports')
+      .select('id, sender, email, category, message, created_at, is_read')
+      .order('created_at', { ascending: false });
+    if (error) {
+      adminInboxList.textContent = 'Não foi possível carregar os reports. Verifique a tabela e as políticas RLS do Supabase.';
+      console.error('Erro ao carregar reports:', error.message);
+      return;
+    }
+    if (!data?.length) {
+      adminInboxList.innerHTML = '<p style="text-align:center;color:var(--mut);font-size:13px;padding:18px 8px;">Nenhum reporte recebido até o momento.</p>';
+      return;
+    }
+    adminInboxList.innerHTML = '';
+    data.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'inbox-item' + (item.is_read ? ' read' : '');
+      const head = document.createElement('div');
+      head.className = 'inbox-item-head';
+      const category = document.createElement('span');
+      category.className = 'inbox-cat';
+      category.textContent = item.category || 'Outro problema';
+      const date = document.createElement('span');
+      date.className = 'inbox-meta';
+      date.textContent = formatReportDate(item.created_at);
+      head.append(category, date);
+      const sender = document.createElement('div');
+      sender.className = 'inbox-meta';
+      sender.textContent = 'Enviado pela conta: ' + (item.sender || 'Usuário') + (item.email ? ' (' + item.email + ')' : '');
+      const message = document.createElement('p');
+      message.className = 'inbox-msg';
+      message.textContent = item.message || '';
+      const actions = document.createElement('div');
+      actions.className = 'inbox-actions';
+      const readBtn = document.createElement('button');
+      readBtn.type = 'button';
+      readBtn.className = 'inbox-mini-btn';
+      readBtn.textContent = item.is_read ? 'Marcar como não lido' : 'Marcar como lido';
+      readBtn.addEventListener('click', async () => {
+        const { error: updateError } = await supabaseClient.from('conversor_reports')
+          .update({ is_read: !item.is_read }).eq('id', item.id);
+        if (updateError) alert('Não foi possível atualizar o report: ' + updateError.message);
+        else { await updateAdminBadge(); await renderAdminInbox(); }
+      });
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'inbox-mini-btn';
+      deleteBtn.textContent = 'Excluir';
+      deleteBtn.addEventListener('click', async () => {
+        if (!confirm('Deseja excluir este reporte?')) return;
+        const { error: deleteError } = await supabaseClient.from('conversor_reports').delete().eq('id', item.id);
+        if (deleteError) alert('Não foi possível excluir o report: ' + deleteError.message);
+        else { await updateAdminBadge(); await renderAdminInbox(); }
+      });
+      actions.append(readBtn, deleteBtn);
+      card.append(head, sender, message, actions);
+      adminInboxList.appendChild(card);
+    });
+  }
+
+  function openReportModal() {
+    if (!reportOverlay) return;
+    const isLogged = Boolean(currentUser?.id);
+    if (reportLoginRequired) reportLoginRequired.style.display = isLogged ? 'none' : 'block';
+    if (reportForm) reportForm.style.display = isLogged ? 'flex' : 'none';
+    if (reportDetectedUser && isLogged) reportDetectedUser.textContent = currentUser.name + ' (' + currentUser.email + ')';
+    reportOverlay.classList.add('open');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeReportModal() {
+    if (!reportOverlay) return;
+    reportOverlay.classList.remove('open');
+    document.body.classList.remove('modal-open');
+  }
+
+  function openAdminInbox() {
+    if (!adminInboxOverlay || !currentUser?.isAdmin) return;
+    renderAdminInbox();
+    adminInboxOverlay.classList.add('open');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeAdminInbox() {
+    if (!adminInboxOverlay) return;
+    adminInboxOverlay.classList.remove('open');
+    document.body.classList.remove('modal-open');
+  }
+
+  if (openReportBtn) openReportBtn.addEventListener('click', openReportModal);
+  if (closeReportBtn) closeReportBtn.addEventListener('click', closeReportModal);
+  if (reportGoLoginBtn) reportGoLoginBtn.addEventListener('click', () => { closeReportModal(); openAuthModal('login'); });
+  if (reportOverlay) reportOverlay.addEventListener('click', e => { if (e.target === reportOverlay) closeReportModal(); });
+  if (openAdminInboxBtn) openAdminInboxBtn.addEventListener('click', openAdminInbox);
+  if (closeAdminInboxBtn) closeAdminInboxBtn.addEventListener('click', closeAdminInbox);
+  if (adminInboxOverlay) adminInboxOverlay.addEventListener('click', e => { if (e.target === adminInboxOverlay) closeAdminInbox(); });
+
+  if (reportForm) {
+    reportForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!currentUser?.id) return;
+      const category = reportCategoryInput?.value || 'Outro problema';
+      const message = reportMessageInput?.value.trim() || '';
+      if (!message) return;
+      const submitBtn = reportForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      const { error } = await supabaseClient.from('conversor_reports').insert({
+        user_id: currentUser.id,
+        sender: currentUser.name,
+        email: currentUser.email,
+        category,
+        message
+      });
+      if (submitBtn) submitBtn.disabled = false;
+      if (error) {
+        if (reportFeedback) {
+          reportFeedback.textContent = 'Não foi possível enviar. Verifique a configuração da tabela conversor_reports no Supabase.';
+          reportFeedback.style.color = '#ff9b9b';
+          reportFeedback.classList.add('show');
+        }
+        console.error('Erro ao enviar report:', error.message);
+        return;
+      }
+      if (reportFeedback) {
+        reportFeedback.textContent = 'Reporte enviado aos administradores com sucesso!';
+        reportFeedback.style.color = '#7ee787';
+        reportFeedback.classList.add('show');
+      }
+      if (reportMessageInput) reportMessageInput.value = '';
+      setTimeout(() => { closeReportModal(); if (reportFeedback) reportFeedback.classList.remove('show'); }, 1200);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeMethodsModal();
+      closeAuthModal();
+      closeReportModal();
+      closeAdminInbox();
+    }
+  });
+
+  updateAdminBadge();
+})();
+<\/script>
+</body>
+</html>`;
+
+  const iframe = document.getElementById('previewIframe');
+  const deviceFrame = document.getElementById('deviceFrame');
+  const viewportStats = document.getElementById('viewportStats');
+  const zoomWrapper = document.getElementById('zoomWrapper');
+  const rawCodeDisplay = document.getElementById('rawCodeDisplay');
+  const codeDrawer = document.getElementById('codeDrawer');
+  const toastEl = document.getElementById('studioToast');
+  const toastText = document.getElementById('studioToastText');
+
+  let currentDevice = 'mobile';
+  let isLandscape = false;
+  let currentZoom = 1;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    if (!toastEl || !toastText) return;
+    toastText.textContent = msg;
+    toastEl.classList.remove('opacity-0', 'translate-y-2');
+    toastEl.classList.add('opacity-100', 'translate-y-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.add('opacity-0', 'translate-y-2');
+      toastEl.classList.remove('opacity-100', 'translate-y-0');
+    }, 2200);
+  }
+
+  function loadPreview() {
+    iframe.srcdoc = siteSourceHTML;
+    iframe.onload = () => {
+      try {
+        const doc = iframe.contentDocument;
+        if (!doc) return;
+        doc.querySelectorAll('a[href="metodo1.html"], a[href="metodo2.html"]').forEach(link => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = link.getAttribute('href');
+            showToast(`Navegação simulada para: ${target}`);
+          });
+        });
+      } catch (err) {
+        console.warn('Erro ao anexar interceptador de links no preview:', err);
+      }
+    };
+  }
+
+  function updateViewport() {
+    const presets = {
+      mobile: { label: 'Celular', w: 390, h: 780, bezel: 'mobile-bezel' },
+      tablet: { label: 'Tablet', w: 768, h: 860, bezel: 'tablet-bezel' },
+      desktop: { label: 'Desktop', w: 1024, h: 820, bezel: 'desktop-bezel' }
+    };
+
+    const cfg = presets[currentDevice];
+    let width = cfg.w;
+    let height = cfg.h;
+
+    if (isLandscape && currentDevice !== 'desktop') {
+      width = cfg.h;
+      height = cfg.w;
+    }
+
+    deviceFrame.classList.remove('mobile-bezel', 'tablet-bezel', 'desktop-bezel');
+    deviceFrame.classList.add(cfg.bezel);
+
+    if (currentDevice === 'desktop' && !isLandscape) {
+      deviceFrame.style.width = '100%';
+      deviceFrame.style.maxWidth = '1040px';
+    } else {
+      deviceFrame.style.width = `${width}px`;
+      deviceFrame.style.maxWidth = '100%';
+    }
+    deviceFrame.style.height = `${height}px`;
+
+    const orientLabel = currentDevice === 'desktop' ? 'Tela Cheia' : (isLandscape ? 'Paisagem' : 'Retrato');
+    viewportStats.textContent = `Dispositivo: ${cfg.label} (${width} × ${height} px • ${orientLabel}) • Zoom: ${Math.round(currentZoom * 100)}%`;
+  }
+
+  document.querySelectorAll('.device-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentDevice = btn.getAttribute('data-device');
+      isLandscape = false;
+      document.querySelectorAll('.device-btn').forEach(b => {
+        b.classList.remove('bg-gradient-to-r', 'from-[#ff9924]', 'to-[#e05500]', 'text-white', 'shadow');
+        b.classList.add('text-[#9aabc5]');
+      });
+      btn.classList.add('bg-gradient-to-r', 'from-[#ff9924]', 'to-[#e05500]', 'text-white', 'shadow');
+      btn.classList.remove('text-[#9aabc5]');
+      updateViewport();
+    });
+  });
+
+  document.getElementById('rotateBtn').addEventListener('click', () => {
+    if (currentDevice === 'desktop') {
+      showToast('Modo Desktop já está em largura expandida');
+      return;
+    }
+    isLandscape = !isLandscape;
+    updateViewport();
+    showToast(isLandscape ? 'Orientação: Paisagem' : 'Orientação: Retrato');
+  });
+
+  document.querySelectorAll('.zoom-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentZoom = parseFloat(btn.getAttribute('data-zoom'));
+      document.querySelectorAll('.zoom-btn').forEach(b => {
+        b.classList.remove('bg-[#182742]', 'text-white');
+        b.classList.add('text-[#9aabc5]');
+      });
+      btn.classList.add('bg-[#182742]', 'text-white');
+      btn.classList.remove('text-[#9aabc5]');
+      zoomWrapper.style.transform = `scale(${currentZoom})`;
+      updateViewport();
+    });
+  });
+
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.getAttribute('data-action');
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+
+      const closeMethods = doc.getElementById('closeMethodsBtn');
+      const closeAuth = doc.getElementById('closeAuthBtn');
+      const closeReport = doc.getElementById('closeReportBtn');
+      const closeAdmin = doc.getElementById('closeAdminInboxBtn');
+      if (closeMethods) closeMethods.click();
+      if (closeAuth) closeAuth.click();
+      if (closeReport) closeReport.click();
+      if (closeAdmin) closeAdmin.click();
+
+      if (action === 'home') {
+        doc.querySelectorAll('details').forEach(d => d.open = false);
+        doc.defaultView.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Tela inicial restaurada');
+      } else if (action === 'methods') {
+        const openMethods = doc.getElementById('toggleMethodsBtn');
+        if (openMethods) openMethods.click();
+        showToast('Modal de Métodos (ZIP / APK) aberto');
+      } else if (action === 'auth-login') {
+        const openAuth = doc.getElementById('openAuthBtn');
+        if (openAuth) openAuth.click();
+        showToast('Modal de Login aberto');
+      } else if (action === 'auth-register') {
+        const openAuth = doc.getElementById('openAuthBtn');
+        if (openAuth) openAuth.click();
+        const regTab = doc.querySelector('[data-auth-tab="register"]');
+        if (regTab) regTab.click();
+        showToast('Aba Cadastrar selecionada');
+      } else if (action === 'auth-recover') {
+        const openAuth = doc.getElementById('openAuthBtn');
+        if (openAuth) openAuth.click();
+        const recBtn = doc.getElementById('openRecoverBtn');
+        if (recBtn) recBtn.click();
+        showToast('Tela de Recuperar Senha aberta');
+      } else if (action === 'guide-zip') {
+        const tutDetails = doc.getElementById('tutoriais');
+        if (tutDetails) tutDetails.open = true;
+        const zipBtn = doc.querySelector('[data-tutorial="zip"]');
+        if (zipBtn) zipBtn.click();
+        showToast('Tutorial de Instalação ZIP aberto');
+      } else if (action === 'guide-apk') {
+        const tutDetails = doc.getElementById('tutoriais');
+        if (tutDetails) tutDetails.open = true;
+        const apkBtn = doc.querySelector('[data-tutorial="apk"]');
+        if (apkBtn) apkBtn.click();
+        showToast('Tutorial de Instalação APK aberto');
+      } else if (action === 'faq') {
+        const faqDetails = doc.getElementById('faq');
+        if (faqDetails) {
+          faqDetails.open = true;
+          faqDetails.querySelectorAll('.faq-item').forEach((item, idx) => {
+            item.open = idx === 0;
+          });
+          faqDetails.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('Seção Perguntas Frequentes expandida');
+      } else if (action === 'report-bug') {
+        const repBtn = doc.getElementById('openReportBtn');
+        if (repBtn) repBtn.click();
+        showToast('Reportar Problema aberto — requer conta conectada');
+      } else if (action === 'admin-inbox') {
+        const inboxBtn = doc.getElementById('openAdminInboxBtn');
+        if (inboxBtn && inboxBtn.style.display !== 'none') inboxBtn.click();
+        else showToast('Acesso restrito a uma conta administradora autenticada');
+      }
+    });
+  });
+
+  document.getElementById('reloadPreviewBtn').addEventListener('click', () => {
+    loadPreview();
+    showToast('Preview reiniciado');
+  });
+
+  if (rawCodeDisplay) rawCodeDisplay.textContent = siteSourceHTML;
+
+  document.getElementById('toggleCodeBtn').addEventListener('click', () => {
+    codeDrawer.classList.toggle('hidden');
+    if (!codeDrawer.classList.contains('hidden')) {
+      codeDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  document.getElementById('closeCodeDrawerBtn').addEventListener('click', () => {
+    codeDrawer.classList.add('hidden');
+  });
+
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = siteSourceHTML;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+    showToast('Código HTML copiado para a área de transferência!');
+  });
+
+  updateViewport();
+  loadPreview();
 })();
 </script>
 </body>

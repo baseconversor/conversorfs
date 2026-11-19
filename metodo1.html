@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -379,6 +378,8 @@ footer {
     .pro-title p{font-size:11px}
     .file-area{min-height:150px}
 }
+
+.live-report { margin-top:14px; background:#09090b; border:1px solid #35353a; border-radius:10px; padding:12px; } .live-report-header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; font-weight:bold; } .live-report-content { height:260px; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-family:monospace; font-size:11px; line-height:1.7; color:#bdbdc3; } .report-info {color:#bdbdc3} .report-ok {color:#22c55e} .report-success {color:#22c55e} .report-warning {color:#ffc18f} .report-error {color:#ff7777} .report-actions { display:flex; gap:8px; margin-top:10px; } .report-actions button { flex:1; padding:10px; border:1px solid #45454b; background:#202023; color:white; border-radius:7px; font-size:11px; cursor:pointer; }
 </style>
 </head>
 
@@ -675,6 +676,7 @@ async function ddsStep(files,log,o){
 
  for(const p of L){
   const d=files.get(p),b=p.slice(0,-4);
+  if(o.report){ o.report({ time:new Date().toLocaleTimeString('pt-BR'), stage:'Conversão DDS', file:p, message:'Iniciando leitura e conversão da textura.', type:'info' }); }
   const nm=b.split('/').pop().toLowerCase();
 
   if(o.prog)o.prog('Textura '+(++i)+'/'+L.length+': '+nm,i/L.length);
@@ -705,7 +707,7 @@ async function ddsStep(files,log,o){
    files.set(b+'.png',await png(r.w,r.h,r.px,al));
    files.delete(p);
    done.add(nm);ok++;
-  }catch(e){bad.push(p)}
+  }catch(e){ bad.push(p); if(o.report){ o.report({ time:new Date().toLocaleTimeString('pt-BR'), stage:'Conversão DDS', file:p, message:'Falha ao converter textura: '+(e.message||e), type:'error' }); } }
  }
 
  if(ok)log.push('• '+ok+' texturas .dds convertidas para PNG e otimizadas'+(o.scale>1?' (metade do tamanho original)':''));
@@ -720,8 +722,7 @@ async function ddsStep(files,log,o){
 }
 
 async function fixZip(JSZ,buf,fname,opt){
- const log=[];
- const pg=(t,x)=>{if(opt&&opt.prog)opt.prog(t,x)};
+ const log=[]; let currentStage='Inicialização'; let currentFile='Nenhum'; let operationCount=0; const report=(message,type='info')=>{ operationCount++; if(opt&&opt.report){ opt.report({ time:new Date().toLocaleTimeString('pt-BR'), stage:currentStage, file:currentFile, message, type, count:operationCount }); } }; const stage=(name,file='Nenhum')=>{ currentStage=name; currentFile=file; report('Iniciando etapa: '+name); }; const checkpoint=async()=>{ await new Promise(resolve=>setTimeout(resolve,0)); }; const pg=(t,x)=>{ currentStage=t; if(opt&&opt.prog)opt.prog(t,x); };
 
  pg('Lendo o ZIP…',.05);
  const z=await JSZ.loadAsync(buf),ents=[];
@@ -738,8 +739,10 @@ async function fixZip(JSZ,buf,fname,opt){
  }
 
  const files=new Map();
- for(const p of ents)
+ for(const p of ents){
   files.set(p.slice(top.length),await z.file(p).async('uint8array'));
+  await checkpoint();
+ }
 
  const originalFiles=[...files.keys()];
  const mapFiles=originalFiles.filter(p=>
@@ -764,6 +767,7 @@ async function fixZip(JSZ,buf,fname,opt){
 
  for(const [p,d] of files){
   if(!/\.(xml|i3d)$/i.test(p))continue;
+  stage( /\.i3d$/i.test(p)?'Análise de arquivo I3D':'Análise de arquivo XML', p ); report('Lendo conteúdo do arquivo.'); await checkpoint();
 
   let s=bin(d);
   const dir=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
@@ -792,7 +796,7 @@ async function fixZip(JSZ,buf,fname,opt){
    }
   }
 
-  if(s!==o){files.set(p,unbin(s));changedFiles.add(p)}
+  if(s!==o){ report('Alterações realizadas no arquivo.'); files.set(p,unbin(s)); changedFiles.add(p); }else{ report('Arquivo analisado. Nenhuma alteração necessária.'); } await checkpoint();
  }
 
  if(n>0)log.push('• Estrutura de pastas e caminhos adaptada para o FS20');
@@ -943,9 +947,12 @@ async function fixZip(JSZ,buf,fname,opt){
    }
    if(!ex(st.join('/')))miss.add(r);
   }
+  await checkpoint();
  }
 
  if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
+
+ stage('Compactação ZIP'); report('Preparando arquivos para gerar o pacote final.'); await checkpoint();
 
  pg('Compactando…',.9);
 
@@ -971,10 +978,14 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const outputName='FS20_'+modName+'_CONVERSORFS.zip';
 
+ report('Iniciando geração do ZIP final.');
+
  const data=await o.generateAsync(
   {type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}},
   m=>pg('Compactando… '+(m.percent|0)+'%',.9+m.percent/1000)
  );
+
+ report('ZIP final gerado com sucesso. Tamanho: '+data.length+' bytes.','success');
 
  const remainingDDS=[...files.keys()].filter(p=>/\.dds$/i.test(p));
  const warnings=log.filter(t=>t.startsWith('<w>')).map(t=>t.slice(3));
@@ -1074,7 +1085,7 @@ fInput.addEventListener('change',async e=>{
   c.append(h,st,bar);
   out.appendChild(c);
 
-  let last='';
+  let last=''; const reportLines=[]; const live=document.createElement('div'); live.className='live-report'; const liveHeader=document.createElement('div'); liveHeader.className='live-report-header'; const liveTitle=document.createElement('span'); liveTitle.textContent='RELATÓRIO EM TEMPO REAL'; const liveStatus=document.createElement('span'); liveStatus.textContent='PROCESSANDO'; liveHeader.append(liveTitle,liveStatus); const liveContent=document.createElement('div'); liveContent.className='live-report-content'; const actions=document.createElement('div'); actions.className='report-actions'; const copyBtn=document.createElement('button'); copyBtn.textContent='Copiar relatório'; copyBtn.onclick=async()=>{ try{ await navigator.clipboard.writeText(reportLines.join('\n')); copyBtn.textContent='Copiado!'; setTimeout(()=>copyBtn.textContent='Copiar relatório',1500); }catch(e){ copyBtn.textContent='Falha ao copiar'; } }; const saveBtn=document.createElement('button'); saveBtn.textContent='Baixar relatório TXT'; saveBtn.onclick=()=>{ const blob=new Blob([reportLines.join('\n')],{ type:'text/plain;charset=utf-8' }); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='RELATORIO_'+f.name.replace(/\.zip$/i,'')+'.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }; actions.append(copyBtn,saveBtn); live.append(liveHeader,liveContent,actions); c.appendChild(live); const addReport=entry=>{ const line= '['+entry.time+'] ['+entry.type.toUpperCase()+'] '+ '['+entry.stage+'] '+ '['+entry.file+'] '+ entry.message; reportLines.push(line); const item=document.createElement('div'); item.className='report-'+entry.type; item.textContent=line; liveContent.appendChild(item); liveContent.scrollTop=liveContent.scrollHeight; };
 
   try{
    if(!window.JSZip)throw new Error('Biblioteca JSZip não carregada.');
@@ -1087,14 +1098,11 @@ fInput.addEventListener('change',async e=>{
      png:true,
      scale:2,
      flip:false,
-     prog:(t,x)=>{
-      if(t===last)return;
-      last=t;
-      st.textContent=t;
-      fill.style.width=Math.round(x*100)+'%';
-     }
+     report:addReport, prog:(t,x)=>{ if(t!==last){ last=t; st.textContent=t; fill.style.width=Math.round(x*100)+'%'; addReport({ time:new Date().toLocaleTimeString('pt-BR'), stage:'Progresso', file:f.name, message:t, type:'info' }); } }
     }
    );
+
+   liveStatus.textContent='CONCLUÍDO'; liveStatus.style.color='#22c55e'; addReport({ time:new Date().toLocaleTimeString('pt-BR'), stage:'FINALIZAÇÃO', file:r.name, message:'Conversão finalizada com sucesso.', type:'success' });
 
    const tag=document.createElement('div');
    tag.className='result-tag';
@@ -1162,11 +1170,7 @@ fInput.addEventListener('change',async e=>{
    bar.remove();
    c.appendChild(b);
 
-  }catch(x){
-   st.className='status error';
-   st.textContent='Erro: '+(x&&x.message||x)+'. Verifique se o arquivo é um ZIP válido.';
-   bar.remove();
-  }
+  }catch(x){ const errorMessage=x&&x.message?x.message:String(x); const stack=x&&x.stack?x.stack:'Stack não disponível.'; addReport({ time:new Date().toLocaleTimeString('pt-BR'), stage:'ERRO FATAL', file:f.name, message:errorMessage, type:'error' }); addReport({ time:new Date().toLocaleTimeString('pt-BR'), stage:'RASTREAMENTO', file:f.name, message:stack, type:'error' }); liveStatus.textContent='FALHA NA CONVERSÃO'; liveStatus.style.color='#ff7777'; st.className='status error'; st.textContent='Conversão interrompida: '+errorMessage; bar.remove(); }
  }
 
  e.target.value='';

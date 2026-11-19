@@ -539,14 +539,28 @@ const c565=(c,o,i)=>{
  o[i+2]=b<<3|b>>2;
 };
 
-async function dds(u){
+async function dds(u,onProgress){
  const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
- if(u.length<128||v.getUint32(0,true)!==0x20534444)return null;
+ if(!u||u.length<128||v.getUint32(0,true)!==0x20534444){
+  if(onProgress){
+   onProgress({
+    stage:'Validação DDS',
+    invalid:true,
+    reason:'Cabeçalho DDS ausente ou arquivo menor que 128 bytes ('+(u?u.length:0)+' bytes).',
+    format:null,
+    width:0,
+    height:0,
+    row:0,
+    totalRows:0
+   });
+  }
+  return null;
+ }
 
  const h=v.getUint32(12,true),w=v.getUint32(16,true);
  const fl=v.getUint32(80,true);
  const cc=String.fromCharCode(u[84],u[85],u[86],u[87]);
- let off=128,k=null;
+ let off=128,k=null,formatLabel=cc.trim()||'DESCONHECIDO';
 
  if(cc==='DXT1')k=1;
  else if(cc==='DXT3')k=2;
@@ -555,99 +569,218 @@ async function dds(u){
  else if(cc==='ATI2'||cc==='BC5U')k=5;
  else if(cc==='DX10'){
   off=148;
-  k={71:1,74:2,77:3,80:4,83:5}[v.getUint32(128,true)]||null;
- }else if((fl&0x40)&&v.getUint32(88,true)>=24)k='raw';
-
- if(!k||!w||!h)return null;
-
- const out=new Uint8Array(w*h*4);
-
- if(k==='raw'){
-  const bb=v.getUint32(88,true)>>3;
-  const m=[92,96,100,104].map(o=>v.getUint32(o,true));
-  const s=m.map(x=>x?31-Math.clz32(x&-x):-1);
-  for(let i=0;i<w*h;i++){
-   let px=0;
-   for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
-   for(let c=0;c<4;c++)
-    out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
-   if((i&65535)===65535){ await new Promise(resolve=>setTimeout(resolve,0)); }
+  if(u.length<148){
+   if(onProgress){
+    onProgress({
+     stage:'Validação DDS',
+     invalid:true,
+     reason:'Cabeçalho DX10 incompleto (tamanho '+u.length+' bytes, mínimo 148 bytes).',
+     format:'DX10',
+     width:w,
+     height:h,
+     row:0,
+     totalRows:0
+    });
+   }
+   return null;
   }
-  return{w,h,px:out};
+  const dx10Fmt=v.getUint32(128,true);
+  formatLabel='DX10 ('+dx10Fmt+')';
+  k={71:1,74:2,77:3,80:4,83:5}[dx10Fmt]||null;
+ }else if((fl&0x40)&&v.getUint32(88,true)>=24){
+  k='raw';
+  formatLabel='RAW ('+v.getUint32(88,true)+' bits)';
+ }
+
+ if(!w||!h){
+  if(onProgress){
+   onProgress({
+    stage:'Validação DDS',
+    invalid:true,
+    reason:'Dimensões inválidas na textura ('+w+'x'+h+').',
+    format:formatLabel,
+    width:w,
+    height:h,
+    row:0,
+    totalRows:0
+   });
+  }
+  return null;
+ }
+
+ if(!k){
+  if(onProgress){
+   onProgress({
+    stage:'Validação DDS',
+    invalid:true,
+    reason:'Formato DDS não suportado ou não identificado ('+formatLabel+').',
+    format:formatLabel,
+    width:w,
+    height:h,
+    row:0,
+    totalRows:0
+   });
+  }
+  return null;
  }
 
  const bw=(w+3)>>2,bh=(h+3)>>2;
  const bs=(k===1||k===4)?8:16;
- const px=new Uint8Array(64),pal=new Uint8Array(16);
- const al=new Uint8Array(16),al2=new Uint8Array(16);
+ const requiredBytes=k==='raw'
+  ?off+w*h*(v.getUint32(88,true)>>3)
+  :off+bw*bh*bs;
 
- for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
-  const p=off+(by*bw+bx)*bs;
+ if(u.length<requiredBytes){
+  if(onProgress){
+   onProgress({
+    stage:'Validação DDS',
+    invalid:true,
+    reason:'Dados insuficientes no arquivo (possui '+u.length+' bytes, necessários '+requiredBytes+' bytes para '+w+'x'+h+' em '+formatLabel+').',
+    format:formatLabel,
+    width:w,
+    height:h,
+    row:0,
+    totalRows:k==='raw'?h:bh
+   });
+  }
+  return null;
+ }
 
-  if(k<=3){
-   const q=p+(k===1?0:8);
-   const c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8;
-   const f4=c0>c1||k>1;
+ if(onProgress){
+  onProgress({
+   stage:'Identificação DDS',
+   width:w,
+   height:h,
+   format:formatLabel,
+   blockWidth:Math.ceil(w/4),
+   blockHeight:Math.ceil(h/4),
+   fileSize:u.length
+  });
+ }
 
-   c565(c0,pal,0);c565(c1,pal,4);
+ const out=new Uint8Array(w*h*4);
+ let currentRow=0;
+ const totalRows=k==='raw'?h:bh;
 
-   for(let i=0;i<3;i++){
-    const a=pal[i],b=pal[4+i];
-    if(f4){
-     pal[8+i]=(2*a+b)/3|0;
-     pal[12+i]=(a+2*b)/3|0;
-    }else{
-     pal[8+i]=(a+b)>>1;
-     pal[12+i]=0;
+ try{
+  if(k==='raw'){
+   const bb=v.getUint32(88,true)>>3;
+   const m=[92,96,100,104].map(o=>v.getUint32(o,true));
+   const s=m.map(x=>x?31-Math.clz32(x&-x):-1);
+   for(let i=0;i<w*h;i++){
+    currentRow=(i/w|0)+1;
+    let px=0;
+    for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
+    for(let c=0;c<4;c++)
+     out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
+    if((i&65535)===65535){ await new Promise(resolve=>setTimeout(resolve,0)); }
+    if((i%w===w-1||i===w*h-1)&&onProgress){
+     onProgress({
+      stage:'Decodificação DDS',
+      row:currentRow,
+      totalRows:h,
+      percent:Math.round((currentRow/h)*100)
+     });
+    }
+   }
+   return{w,h,px:out};
+  }
+
+  const px=new Uint8Array(64),pal=new Uint8Array(16);
+  const al=new Uint8Array(16),al2=new Uint8Array(16);
+
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+   currentRow=by+1;
+   const p=off+(by*bw+bx)*bs;
+
+   if(k<=3){
+    const q=p+(k===1?0:8);
+    const c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8;
+    const f4=c0>c1||k>1;
+
+    c565(c0,pal,0);c565(c1,pal,4);
+
+    for(let i=0;i<3;i++){
+     const a=pal[i],b=pal[4+i];
+     if(f4){
+      pal[8+i]=(2*a+b)/3|0;
+      pal[12+i]=(a+2*b)/3|0;
+     }else{
+      pal[8+i]=(a+b)>>1;
+      pal[12+i]=0;
+     }
+    }
+
+    const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
+
+    for(let i=0;i<16;i++){
+     const n=(ix>>>(2*i))&3;
+     px[i*4]=pal[n*4];
+     px[i*4+1]=pal[n*4+1];
+     px[i*4+2]=pal[n*4+2];
+     px[i*4+3]=(k===1&&!f4&&n===3)?0:255;
+    }
+
+    if(k===2){
+     for(let i=0;i<16;i++)
+      px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
+    }else if(k===3){
+     bc4(u,p,al);
+     for(let i=0;i<16;i++)px[i*4+3]=al[i];
+    }
+   }else if(k===4){
+    bc4(u,p,al);
+    for(let i=0;i<16;i++){
+     px[i*4]=px[i*4+1]=px[i*4+2]=al[i];
+     px[i*4+3]=255;
+    }
+   }else{
+    bc4(u,p,al);bc4(u,p+8,al2);
+    for(let i=0;i<16;i++){
+     const x=al[i]/127.5-1,y=al2[i]/127.5-1;
+     const z=Math.sqrt(Math.max(0,1-x*x-y*y));
+     px[i*4]=al[i];
+     px[i*4+1]=al2[i];
+     px[i*4+2]=(z*.5+.5)*255|0;
+     px[i*4+3]=255;
     }
    }
 
-   const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
-
    for(let i=0;i<16;i++){
-    const n=(ix>>>(2*i))&3;
-    px[i*4]=pal[n*4];
-    px[i*4+1]=pal[n*4+1];
-    px[i*4+2]=pal[n*4+2];
-    px[i*4+3]=(k===1&&!f4&&n===3)?0:255;
+    const x=bx*4+(i&3),y=by*4+(i>>2);
+    if(x<w&&y<h){
+     const o=(y*w+x)*4,j=i*4;
+     out[o]=px[j];out[o+1]=px[j+1];
+     out[o+2]=px[j+2];out[o+3]=px[j+3];
+    }
    }
-
-   if(k===2){
-    for(let i=0;i<16;i++)
-     px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
-   }else if(k===3){
-    bc4(u,p,al);
-    for(let i=0;i<16;i++)px[i*4+3]=al[i];
+   if(bx===bw-1 && onProgress){
+    onProgress({
+     stage:'Decodificação DDS',
+     row:by+1,
+     totalRows:bh,
+     percent:Math.round(((by+1)/bh)*100)
+    });
    }
-  }else if(k===4){
-   bc4(u,p,al);
-   for(let i=0;i<16;i++){
-    px[i*4]=px[i*4+1]=px[i*4+2]=al[i];
-    px[i*4+3]=255;
-   }
-  }else{
-   bc4(u,p,al);bc4(u,p+8,al2);
-   for(let i=0;i<16;i++){
-    const x=al[i]/127.5-1,y=al2[i]/127.5-1;
-    const z=Math.sqrt(Math.max(0,1-x*x-y*y));
-    px[i*4]=al[i];
-    px[i*4+1]=al2[i];
-    px[i*4+2]=(z*.5+.5)*255|0;
-    px[i*4+3]=255;
-   }
+   if( bx===bw-1 && (by%4===3 || by===bh-1) ){ await new Promise(resolve=>setTimeout(resolve,0)); }
   }
-
-  for(let i=0;i<16;i++){
-   const x=bx*4+(i&3),y=by*4+(i>>2);
-   if(x<w&&y<h){
-    const o=(y*w+x)*4,j=i*4;
-    out[o]=px[j];out[o+1]=px[j+1];
-    out[o+2]=px[j+2];out[o+3]=px[j+3];
-   }
+  return{w,h,px:out};
+ }catch(err){
+  if(onProgress){
+   onProgress({
+    stage:'Decodificação DDS',
+    error:true,
+    format:formatLabel,
+    width:w,
+    height:h,
+    row:currentRow,
+    totalRows,
+    message:err&&err.message?err.message:String(err),
+    stack:err&&err.stack?err.stack:'Stack não disponível.'
+   });
   }
-  if((by*bw+bx+1)%32===0){ await new Promise(resolve=>setTimeout(resolve,0)); }
+  throw err;
  }
- return{w,h,px:out};
 }
 
 async function shrink(r,f){
@@ -704,12 +837,46 @@ async function ddsStep(files,log,o){
    report('Conversão DDS',p,'Textura já possui formato alternativo. DDS descartado.');
    continue;
   }
+  let texMeta={format:'Não identificado',width:'?',height:'?',row:0,totalRows:0};
   try{
    report('Decodificação DDS',p,'Decodificando blocos da textura.');
-   let r=await dds(d);
+   let r=await dds(d,info=>{
+    if(info.format)texMeta.format=info.format;
+    if(info.width)texMeta.width=info.width;
+    if(info.height)texMeta.height=info.height;
+    if(typeof info.row==='number')texMeta.row=info.row;
+    if(typeof info.totalRows==='number')texMeta.totalRows=info.totalRows;
+
+    if(info.stage==='Validação DDS'&&info.invalid){
+     report(
+      'Validação DDS',
+      p,
+      'Arquivo DDS incompleto ou inválido. Motivo: '+info.reason,
+      'error'
+     );
+    }
+    if(info.stage==='Identificação DDS'){
+     report(
+      'Identificação DDS',
+      p,
+      'Formato: '+info.format+
+      ' | Dimensões: '+info.width+'x'+info.height+
+      ' | Blocos: '+info.blockWidth+'x'+info.blockHeight+
+      ' | Tamanho: '+info.fileSize+' bytes'
+     );
+    }
+    if(info.stage==='Decodificação DDS'&&!info.error){
+     report(
+      'Decodificação DDS',
+      p,
+      'Linha de blocos '+info.row+'/'+info.totalRows+
+      ' ('+info.percent+'%)'
+     );
+    }
+   });
    if(!r){
     bad.push(p);
-    report('Decodificação DDS',p,'Formato DDS não suportado. Arquivo preservado.','warning');
+    report('Decodificação DDS',p,'Formato DDS não suportado ou arquivo inválido. Arquivo original preservado.','warning');
     continue;
    }
    report('Decodificação DDS',p,'Decodificação concluída: '+r.w+'x'+r.h,'success');
@@ -745,10 +912,16 @@ async function ddsStep(files,log,o){
    report('Conversão DDS',p,'Textura convertida com sucesso.','success');
   }catch(e){
    bad.push(p);
+   const errMsg=e&&e.message?e.message:String(e);
+   const errStack=e&&e.stack?e.stack:'Stack não disponível.';
    report(
     'Conversão DDS',
     p,
-    'Falha ao converter textura: '+(e.message||e),
+    'Falha ao converter textura ('+p+') | Formato: '+texMeta.format+
+    ' | Dimensões: '+texMeta.width+'x'+texMeta.height+
+    ' | Linha de blocos: '+texMeta.row+'/'+texMeta.totalRows+
+    ' | Erro: '+errMsg+
+    ' | Stack: '+errStack,
     'error'
    );
   }

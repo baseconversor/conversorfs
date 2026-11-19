@@ -539,7 +539,7 @@ const c565=(c,o,i)=>{
  o[i+2]=b<<3|b>>2;
 };
 
-function dds(u){
+async function dds(u){
  const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
  if(u.length<128||v.getUint32(0,true)!==0x20534444)return null;
 
@@ -571,6 +571,7 @@ function dds(u){
    for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
    for(let c=0;c<4;c++)
     out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
+   if((i&65535)===65535){ await new Promise(resolve=>setTimeout(resolve,0)); }
   }
   return{w,h,px:out};
  }
@@ -644,27 +645,31 @@ function dds(u){
     out[o+2]=px[j+2];out[o+3]=px[j+3];
    }
   }
+  if((by*bw+bx+1)%32===0){ await new Promise(resolve=>setTimeout(resolve,0)); }
  }
  return{w,h,px:out};
 }
 
-function shrink(r,f){
+async function shrink(r,f){
  const nw=Math.max(1,r.w/f|0),nh=Math.max(1,r.h/f|0);
  const o=new Uint8Array(nw*nh*4);
  const fx=Math.max(1,r.w/nw|0),fy=Math.max(1,r.h/nh|0);
  const n=fx*fy,P=r.px;
 
- for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
-  let a=0,b=0,c=0,d=0;
-  for(let j=0;j<fy;j++){
-   let q=((y*fy+j)*r.w+x*fx)*4;
-   for(let i=0;i<fx;i++,q+=4){
-    a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3];
+ for(let y=0;y<nh;y++){
+  for(let x=0;x<nw;x++){
+   let a=0,b=0,c=0,d=0;
+   for(let j=0;j<fy;j++){
+    let q=((y*fy+j)*r.w+x*fx)*4;
+    for(let i=0;i<fx;i++,q+=4){
+     a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3];
+    }
    }
+   const t=(y*nw+x)*4;
+   o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;
+   o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0;
   }
-  const t=(y*nw+x)*4;
-  o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;
-  o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0;
+  if(y%8===7){ await new Promise(resolve=>setTimeout(resolve,0)); }
  }
  return{w:nw,h:nh,px:o};
 }
@@ -673,52 +678,123 @@ async function ddsStep(files,log,o){
  const done=new Set(),bad=[];
  const L=[...files.keys()].filter(p=>/\.dds$/i.test(p));
  let ok=0,i=0;
-
+ const report=(stage,file,message,type='info')=>{
+  if(o.report){
+   o.report({
+    time:new Date().toLocaleTimeString('pt-BR'),
+    stage,
+    file,
+    message,
+    type
+   });
+  }
+ };
  for(const p of L){
   const d=files.get(p),b=p.slice(0,-4);
-  if(o.report){ o.report({ time:new Date().toLocaleTimeString('pt-BR'), stage:'Conversão DDS', file:p, message:'Iniciando leitura e conversão da textura.', type:'info' }); }
   const nm=b.split('/').pop().toLowerCase();
-
-  if(o.prog)o.prog('Textura '+(++i)+'/'+L.length+': '+nm,i/L.length);
-  await new Promise(r=>setTimeout(r));
-
-  if(files.has(b+'.png')||files.has(b+'.ast')){
-   files.delete(p);done.add(nm);continue;
+  i++;
+  if(o.prog){
+   o.prog('Textura '+i+'/'+L.length+': '+nm,i/L.length);
   }
-
+  report('Conversão DDS',p,'Iniciando processamento da textura.');
+  await new Promise(r=>setTimeout(r,0));
+  if(files.has(b+'.png')||files.has(b+'.ast')){
+   files.delete(p);
+   done.add(nm);
+   report('Conversão DDS',p,'Textura já possui formato alternativo. DDS descartado.');
+   continue;
+  }
   try{
-   let r=dds(d);
-   if(!r){bad.push(p);continue}
-
+   report('Decodificação DDS',p,'Decodificando blocos da textura.');
+   let r=await dds(d);
+   if(!r){
+    bad.push(p);
+    report('Decodificação DDS',p,'Formato DDS não suportado. Arquivo preservado.','warning');
+    continue;
+   }
+   report('Decodificação DDS',p,'Decodificação concluída: '+r.w+'x'+r.h,'success');
    if(o.flip){
+    report('Orientação da textura',p,'Invertendo imagem.');
     const t=new Uint8Array(r.px.length);
-    for(let y=0;y<r.h;y++)
-     t.set(r.px.subarray(y*r.w*4,(y+1)*r.w*4),(r.h-1-y)*r.w*4);
+    for(let y=0;y<r.h;y++){
+     t.set(
+      r.px.subarray(y*r.w*4,(y+1)*r.w*4),
+      (r.h-1-y)*r.w*4
+     );
+     if(y%16===15){ await new Promise(resolve=>setTimeout(resolve,0)); }
+    }
     r={w:r.w,h:r.h,px:t};
    }
-
-   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale)
-    r=shrink(r,o.scale);
-
+   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale){
+    report('Redimensionamento',p,'Reduzindo textura.');
+    r=await shrink(r,o.scale);
+    report('Redimensionamento',p,'Redimensionamento concluído.','success');
+   }
+   report('Análise de transparência',p,'Verificando canal alfa.');
    let al=false;
-   for(let q=3;q<r.px.length;q+=4)
-    if(r.px[q]<255){al=true;break}
-
-   files.set(b+'.png',await png(r.w,r.h,r.px,al));
+   for(let q=3;q<r.px.length;q+=4){
+    if(r.px[q]<255){ al=true; break; }
+    if(q%262144===0){ await new Promise(resolve=>setTimeout(resolve,0)); }
+   }
+   report('Geração PNG',p,'Gerando arquivo PNG.');
+   const result=await png(r.w,r.h,r.px,al);
+   files.set(b+'.png',result);
    files.delete(p);
-   done.add(nm);ok++;
-  }catch(e){ bad.push(p); if(o.report){ o.report({ time:new Date().toLocaleTimeString('pt-BR'), stage:'Conversão DDS', file:p, message:'Falha ao converter textura: '+(e.message||e), type:'error' }); } }
+   done.add(nm);
+   ok++;
+   report('Conversão DDS',p,'Textura convertida com sucesso.','success');
+  }catch(e){
+   bad.push(p);
+   report(
+    'Conversão DDS',
+    p,
+    'Falha ao converter textura: '+(e.message||e),
+    'error'
+   );
+  }
+  await new Promise(r=>setTimeout(r,0));
  }
-
- if(ok)log.push('• '+ok+' texturas .dds convertidas para PNG e otimizadas'+(o.scale>1?' (metade do tamanho original)':''));
- if(bad.length)log.push('<w>• '+bad.length+' .dds em formato não suportado (ex.: BC7), mantidos como estavam: '+bad.slice(0,3).join(', '));
-
- if(done.size)for(const [p,d] of files){
-  if(!/\.(xml|i3d)$/i.test(p))continue;
-  const s=bin(d);
-  const t=s.replace(/([^"<>\/]+)\.dds(["<])/gi,(m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m);
-  if(t!==s)files.set(p,unbin(t));
+ report(
+  'Conversão DDS',
+  'Todos os arquivos DDS',
+  'Processamento das texturas finalizado: '+ok+' convertidas e '+bad.length+' não convertidas.',
+  'success'
+ );
+ if(ok){
+  log.push(
+   '• '+ok+' texturas .dds convertidas para PNG e otimizadas'+
+   (o.scale>1?' (metade do tamanho original)':'')
+  );
  }
+ if(bad.length){
+  log.push(
+   '<w>• '+bad.length+
+   ' .dds em formato não suportado ou com erro, mantidos como estavam: '+
+   bad.slice(0,3).join(', ')
+  );
+ }
+ if(done.size){
+  report('Atualização das referências XML/I3D','Arquivos XML/I3D','Atualizando referências de texturas convertidas para PNG.');
+  for(const [p,d] of files){
+   if(!/\.(xml|i3d)$/i.test(p))continue;
+   const s=bin(d);
+   const t=s.replace(
+    /([^"<>\/]+)\.dds(["<])/gi,
+    (m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m
+   );
+   if(t!==s){
+    files.set(p,unbin(t));
+    report('Atualização das referências XML/I3D',p,'Referências de texturas atualizadas no arquivo.');
+   }
+   await new Promise(r=>setTimeout(r,0));
+  }
+ }
+ report(
+  'Atualização das referências XML/I3D',
+  'Referências XML/I3D',
+  'Atualização das referências de texturas finalizada.',
+  'success'
+ );
 }
 
 async function fixZip(JSZ,buf,fname,opt){
@@ -810,10 +886,17 @@ async function fixZip(JSZ,buf,fname,opt){
    const pngPath=p.replace(/\.dds$/i,'.png');
    if(!files.has(p)&&files.has(pngPath))changedFiles.add(pngPath);
   });
+  stage('Finalização da conversão DDS','Texturas DDS');
+  report('Conversão DDS concluída e retornada ao fluxo principal.','success');
+  await checkpoint();
  }
 
  if(fx)log.push('• XML com tag de fechamento duplicada corrigido');
  if(w)log.push('• '+w+' referências .wav convertidas para .ogg');
+
+ stage('Análise dos veículos','Arquivos XML');
+ report('Identificando veículos e tipo de conteúdo do mod.');
+ await checkpoint();
 
  const vx=[...files].filter(([p,d])=>{
   if(!/\.xml$/i.test(p)||p==='modDesc.xml')return false;
@@ -854,6 +937,12 @@ async function fixZip(JSZ,buf,fname,opt){
  });
 
  if(dup)log.push('• '+dup+' veículos com nome repetido: nome do arquivo adicionado à loja');
+ report('Análise de veículos concluída: '+vx.length+' veículo(s) encontrado(s). Tipo: '+modType+'.','success');
+ await checkpoint();
+
+ stage('Atualização do modDesc.xml','modDesc.xml');
+ report('Verificando e atualizando configuração do modDesc.xml.');
+ await checkpoint();
 
  const base=fname.replace(/\.zip$/i,'');
  let md=files.has('modDesc.xml')?bin(files.get('modDesc.xml')):null;
@@ -914,6 +1003,12 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const dd=[...files.keys()].filter(p=>/\.dds$/i.test(p)).length;
  if(dd)log.push('<w>• Existem texturas .dds restantes: se ficarem brancas no jogo, converta-as com o BH AST Converter.');
+ report('Atualização do modDesc.xml concluída.','success');
+ await checkpoint();
+
+ stage('Verificação de tipos de veículos','Veículos');
+ report('Verificando compatibilidade dos tipos de veículos com o FS20.');
+ await checkpoint();
 
  const cu=new Set([...(md||'').matchAll(/<type name="([^"]+)"/g)].map(m=>m[1]));
  const bt=new Set();
@@ -923,7 +1018,17 @@ async function fixZip(JSZ,buf,fname,opt){
   if(m&&!KT.has(m[1])&&!cu.has(m[1]))bt.add(m[1]);
  }
 
- if(bt.size)log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
+ if(bt.size){
+  log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
+  report('Tipos de veículos não suportados nativamente encontrados: '+[...bt].join(', '),'warning');
+ }else{
+  report('Verificação de tipos de veículos concluída.','success');
+ }
+ await checkpoint();
+
+ stage('Verificação de arquivos ausentes','Referências do pacote');
+ report('Verificando arquivos referenciados nos XML e I3D.');
+ await checkpoint();
 
  const miss=new Set();
  const ex=p=>files.has(p)||
@@ -950,17 +1055,30 @@ async function fixZip(JSZ,buf,fname,opt){
   await checkpoint();
  }
 
- if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
+ if(miss.size){
+  log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
+  report('Arquivos ausentes detectados: '+miss.size+' referência(s) não encontrada(s).','warning');
+ }else{
+  report('Nenhum arquivo referenciado ausente encontrado.','success');
+ }
+ await checkpoint();
 
- stage('Compactação ZIP'); report('Preparando arquivos para gerar o pacote final.'); await checkpoint();
+ stage('Preparação do ZIP');
+ report('Preparando arquivos para gerar o pacote final.');
+ await checkpoint();
 
  pg('Compactando…',.9);
 
  const o=new JSZ(),stp=/\.(png|ast|ogg)$/i;
  if(files.has('modDesc.xml'))o.file('modDesc.xml',files.get('modDesc.xml'));
 
- for(const [p,d] of files)
+ stage('Inclusão dos arquivos na compactação','Pacote ZIP');
+ report('Adicionando '+files.size+' arquivo(s) ao pacote ZIP.');
+ for(const [p,d] of files){
   if(p!=='modDesc.xml')o.file(p,d,{compression:stp.test(p)?'STORE':'DEFLATE'});
+  await checkpoint();
+ }
+ report('Inclusão dos arquivos na compactação concluída.','success');
 
  let nm=base.replace(/[^A-Za-z0-9_]/g,'_');
  if(/^\d/.test(nm)){
@@ -978,6 +1096,7 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const outputName='FS20_'+modName+'_CONVERSORFS.zip';
 
+ stage('Geração do ZIP',outputName);
  report('Iniciando geração do ZIP final.');
 
  const data=await o.generateAsync(

@@ -377,7 +377,7 @@
                     <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
                 </button>
 
-                <!-- Botão Publicar dentro das três barrinhas: pede senha e redireciona para centraldemods.html -->
+                <!-- Botão Publicar: verifica a TAG publicador no Supabase e abre centralmods.html -->
                 <button onclick="openPublisherGateFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
                     <span class="flex items-center gap-4">
                         <i class="fa-solid fa-cloud-arrow-up w-6 text-center text-fs-green text-lg"></i>
@@ -399,7 +399,7 @@
                     </div>
                     <div>
                         <h3 class="font-display text-lg font-bold text-white leading-tight">Acesso do Publicador</h3>
-                        <p class="text-[11px] text-gray-400">Digite a senha para abrir <code class="text-fs-green">centraldemods</code></p>
+                        <p class="text-[11px] text-gray-400">O acesso é validado pela TAG publicador no Supabase</p>
                     </div>
                 </div>
                 <button type="button" onclick="forceClosePublisherGateModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
@@ -409,20 +409,20 @@
 
             <form id="publisherGateForm" onsubmit="handlePublisherGateSubmit(event)" class="space-y-3.5">
                 <div>
-                    <label for="publisherPasswordInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Senha de Publicador (10 dígitos)</label>
+                    <label for="publisherPasswordInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Acesso de Publicador</label>
                     <input
                         type="text"
                         id="publisherPasswordInput"
                         maxlength="20"
                         required
-                        placeholder="Digite a senha de publicador..."
+                        placeholder="A verificação agora é automática pela sua conta"
                         class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white tracking-wider focus:outline-none"
                     >
                     <p id="publisherGateError" class="hidden text-xs text-rose-400 mt-1.5 font-medium"></p>
                 </div>
 
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all cursor-pointer">
-                    Confirmar e Ir para Central de Mods
+                    Verificar acesso
                 </button>
             </form>
 
@@ -721,64 +721,15 @@
                     </div>
                 </div>
 
-                <!-- Recursos da Conversão & Guia de Instalação -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Checklist de Recursos -->
-                    <div class="bg-[#121417] border border-fs-border rounded-xl p-4 space-y-3">
-                        <h4 class="font-bold text-white text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-circle-check text-fs-green"></i>
-                            Recursos &amp; Otimizações
-                        </h4>
-                        <ul id="modalFeatures" class="space-y-2 text-xs text-gray-300">
-                            <!-- Preenchido via JS -->
-                        </ul>
-                    </div>
-
-                    <!-- Mini-Guia de Instalação -->
-                    <div class="bg-[#121417] border border-fs-border rounded-xl p-4 space-y-3">
-                        <h4 class="font-bold text-white text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-folder-open text-fs-amber"></i>
-                            Como Instalar no FS20 (Android)
-                        </h4>
-                        <ol class="space-y-2 text-xs text-gray-300 list-decimal list-inside">
-                            <li>Baixe o pacote <span class="text-white font-medium">.ZIP</span> do mod clicando no botão abaixo.</li>
-                            <li>Abra seu gerenciador de arquivos (ZArchiver) e extraia a pasta do mod.</li>
-                            <li>Copie os arquivos para <code class="text-fs-green bg-black/40 px-1.5 py-0.5 rounded">Android/obb/com.giantssoftware.fs20.google/</code> (ou insira via APK Editor na pasta <code class="text-fs-amber">assets/data/vehicles</code>).</li>
-                            <li>Abra o jogo e compre a máquina na concessionária!</li>
-                        </ol>
-                    </div>
-                </div>
-
                 <!-- Botão de Download Principal -->
-                <div class="bg-gradient-to-r from-[#121417] to-[#1a2218] border border-fs-green/40 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div>
-                        <div class="text-white font-bold text-sm">Pronto para baixar este mod?</div>
-                        <div class="text-xs text-gray-400">Arquivo verificado sem erros de shader • <span id="modalDownloadCount" class="text-fs-green font-semibold">0</span> downloads realizados</div>
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs text-gray-300">
+                        <span id="modalDownloadCount" class="text-fs-green font-semibold">0</span> downloads realizados
                     </div>
                     <button id="modalDownloadBtn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer">
                         <i class="fa-solid fa-download"></i>
-                        <span>Baixar Arquivo Mod</span>
+                        <span>Baixar Mod</span>
                     </button>
-                </div>
-
-                <!-- Área de Comentários Rápidos da Comunidade -->
-                <div class="border-t border-fs-border pt-5 space-y-4">
-                    <h4 class="font-bold text-white text-sm flex items-center gap-2">
-                        <i class="fa-solid fa-comments text-sky-400"></i>
-                        Avaliações e Comentários (<span id="modalCommentCount">0</span>)
-                    </h4>
-
-                    <form onsubmit="addCommentToMod(event)" class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="commentAuthorInput" placeholder="Faça login para comentar" readonly class="sm:w-44 bg-[#121417] border border-fs-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fs-green">
-                        <input type="text" id="commentTextInput" placeholder="Funcionou perfeitamente no Android 13! Sem lag..." required class="flex-grow bg-[#121417] border border-fs-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fs-green">
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-fs-cardHover hover:bg-fs-green hover:text-black border border-fs-border text-white text-xs font-bold transition-colors">
-                            Comentar
-                        </button>
-                    </form>
-
-                    <div id="modalCommentsList" class="space-y-2.5 max-h-44 overflow-y-auto pr-1">
-                        <!-- Comentários dinâmicos -->
-                    </div>
                 </div>
             </div>
         </div>
@@ -854,7 +805,7 @@
                     </div>
                     <div id="pubOriginalAuthorGroup">
                         <label class="block text-xs font-semibold text-gray-300 mb-1.5">Autor Original no FS19</label>
-                        <input type="text" id="pubOriginalAuthor" placeholder="Ex: Connect Modding / SR Vertex" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                        <input type="text" id="pubOriginalAuthor" placeholder="Deixe em branco para Autor desconhecido" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
                     </div>
                 </div>
 
@@ -1134,7 +1085,14 @@
                 showToast('Erro ao carregar mods. Verifique as tabelas do Supabase.', 'info');
                 return;
             }
-            modsList = (data || []).map(mapModRow);
+            const loaded = (data || []).map(mapModRow).filter(mod => {
+                return !(
+                    String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
+                    Number(mod.size) === 21.1 &&
+                    String(mod.author || '').trim().toLowerCase() === 'renan'
+                );
+            });
+            modsList = loaded;
             renderAll();
         }
 
@@ -1422,25 +1380,46 @@
             return Boolean(currentUser.isAdmin);
         }
 
-        function openPublisherGateFromDrawer() {
+        async function openPublisherGateFromDrawer() {
             closeSideDrawer();
-            const modal = document.getElementById('publisherGateModal');
-            const input = document.getElementById('publisherPasswordInput');
-            const errEl = document.getElementById('publisherGateError');
-            const genSection = document.getElementById('generateCodeSection');
-            const codeBox = document.getElementById('generatedCodeBox');
 
-            input.value = '';
-            errEl.classList.add('hidden');
-            errEl.textContent = '';
-            codeBox.classList.add('hidden');
+            // O acesso à Central de Mods é controlado pela TAG publicador no Supabase.
+            if (!supabaseClient || !supabaseReady) {
+                showToast('A conexão com o Supabase ainda não está pronta. Tente novamente.', 'info');
+                return;
+            }
 
-            // Exibe o botão "Gerar senha" apenas para quem tem cargo autorizado
-            genSection.classList.toggle('hidden', !hasPublisherGeneratorRole());
+            try {
+                const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+                if (authError) throw authError;
 
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => input.focus(), 50);
+                const user = authData?.user;
+                if (!user?.email) {
+                    showToast('Entre na sua conta para verificar a autorização de Publicador.', 'info');
+                    openAuthTopSheet('login');
+                    return;
+                }
+
+                const email = user.email.trim().toLowerCase();
+                const { data: tagRecord, error: tagError } = await supabaseClient
+                    .from('user_tags')
+                    .select('id')
+                    .eq('email', email)
+                    .eq('tag', 'publicador')
+                    .maybeSingle();
+
+                if (tagError) throw tagError;
+
+                if (!tagRecord) {
+                    showToast('Você não está cadastrado como Publicador.', 'info');
+                    return;
+                }
+
+                window.location.href = 'centralmods.html';
+            } catch (error) {
+                console.error('Erro ao verificar TAG de Publicador:', error);
+                showToast('Não foi possível verificar sua TAG: ' + (error.message || 'erro desconhecido'), 'error');
+            }
         }
 
         function closePublisherGateModal(event) {
@@ -1503,22 +1482,9 @@
         }
 
         function handlePublisherGateSubmit(event) {
-            event.preventDefault();
-            const entered = document.getElementById('publisherPasswordInput').value.trim();
-            const errEl = document.getElementById('publisherGateError');
-            const issuedCodes = JSON.parse(localStorage.getItem('fs20_publisher_codes_v1') || '[]');
-            const isValid10DigitCode = /^\d{10}$/.test(entered) && issuedCodes.includes(entered);
-
-            if (!isValid10DigitCode) {
-                errEl.textContent = 'Senha de publicador invalida.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            errEl.classList.add('hidden');
-            sessionStorage.setItem('fs20_publisher_unlocked', 'true');
+            if (event) event.preventDefault();
+            showToast('O acesso agora é liberado pela TAG publicador cadastrada no Supabase.', 'info');
             forceClosePublisherGateModal();
-            window.location.href = 'centralmods.html';
         }
 
         function showAllModsView() {
@@ -1681,14 +1647,13 @@
 
             emptyState.classList.add('hidden');
             grid.innerHTML = filtered.map(mod => {
-                const isConverted = mod.origin === 'FS19->FS20';
                 return `
                     <div class="mod-card bg-fs-card border border-fs-border rounded-2xl overflow-hidden flex flex-col justify-between">
                         <div>
                             <div class="h-36 bg-[#121314] border-b border-fs-border p-4 flex flex-col justify-between relative">
                                 <div class="flex items-center justify-between">
-                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${isConverted ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-fs-green/20 text-fs-green border border-fs-green/30'}">
-                                        ${isConverted ? 'FS19 → FS20' : 'FS20 Nativo'}
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-green/20 text-fs-green border border-fs-green/30">
+                                        FS20
                                     </span>
                                     <span class="text-xs font-semibold text-gray-400">${mod.size} MB</span>
                                 </div>
@@ -1714,11 +1679,8 @@
                         <div class="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-fs-border/60">
                             <span class="text-[11px] text-gray-400 truncate"><i class="fa-solid fa-user mr-1 text-fs-green"></i>${escapeHTML(mod.author)}</span>
                             <div class="flex items-center gap-2 shrink-0">
-                                <button onclick="openConversionMethodsModal()" class="px-2.5 py-1.5 rounded-xl bg-[#22252a] hover:bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold text-[11px] cursor-pointer transition-colors">
-                                    CONV
-                                </button>
                                 <button onclick="openDetailsModal(${mod.id})" class="px-3.5 py-1.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs cursor-pointer">
-                                    Detalhes
+                                    Baixar
                                 </button>
                             </div>
                         </div>
@@ -1733,13 +1695,11 @@
         function openDetailsModal(modId) {
             const mod = modsList.find(m => m.id === modId);
             if (!mod) return;
-            document.getElementById('commentAuthorInput').value = currentUser?.name || '';
-            document.getElementById('commentAuthorInput').placeholder = currentUser ? 'Seu usuário' : 'Faça login para comentar';
             activeModalModId = modId;
 
             const isConverted = mod.origin === 'FS19->FS20';
-            document.getElementById('modalBadgeOrigin').textContent = isConverted ? 'Convertido FS19 → FS20' : 'Original FS20';
-            document.getElementById('modalBadgeOrigin').className = `px-2.5 py-1 rounded-md text-xs font-bold ${isConverted ? 'bg-amber-500/20 text-amber-400' : 'bg-fs-green/20 text-fs-green'}`;
+            document.getElementById('modalBadgeOrigin').textContent = 'FS20';
+            document.getElementById('modalBadgeOrigin').className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-fs-green/20 text-fs-green';
             document.getElementById('modalCategory').textContent = mod.category;
             document.getElementById('modalBrand').textContent = mod.brand;
             document.getElementById('modalTitle').textContent = mod.title;
@@ -1749,7 +1709,7 @@
             document.getElementById('modalPrice').textContent = mod.price || '$ 85.000';
             document.getElementById('modalSize').textContent = `${mod.size} MB`;
             document.getElementById('modalAuthor').textContent = mod.author;
-            document.getElementById('modalOriginalAuthor').textContent = mod.originalAuthor || 'Autor Original';
+            document.getElementById('modalOriginalAuthor').textContent = (mod.originalAuthor && mod.originalAuthor.trim()) ? mod.originalAuthor.trim() : 'Autor desconhecido';
             document.getElementById('modalOriginalAuthorRow').classList.toggle('hidden', !isConverted);
             document.getElementById('modalVersion').textContent = 'FS20 Android / iOS';
             document.getElementById('modalDownloadCount').textContent = mod.downloads || 0;
@@ -1761,11 +1721,8 @@
                 </div>
             `;
 
-            const features = mod.features || ['Texturas DDS otimizadas para Mobile', 'Shaders compatíveis OpenGL ES', 'XML calibrado sem erros'];
-            document.getElementById('modalFeatures').innerHTML = features.map(f => `<li class="flex items-center gap-2"><i class="fa-solid fa-check text-fs-green"></i><span>${f}</span></li>`).join('');
-
             document.getElementById('modalDownloadBtn').onclick = () => {
-                mod.downloads = (mod.downloads || 0) + 1;
+                mod.downloads = (Number(mod.downloads) || 0) + 1;
                 saveModDownloads(mod);
                 document.getElementById('modalDownloadCount').textContent = mod.downloads;
                 showToast(`Iniciando download de "${escapeHTML(mod.title)}"...`, 'success');
@@ -1773,8 +1730,6 @@
                     window.open(mod.link, '_blank');
                 }
             };
-
-            renderModalComments(mod);
 
             const modal = document.getElementById('detailsModal');
             modal.classList.remove('hidden');
@@ -1785,50 +1740,6 @@
             const modal = document.getElementById('detailsModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-        }
-
-        async function renderModalComments(mod) {
-            if (!mod) return;
-            const list = document.getElementById('modalCommentsList');
-            list.innerHTML = '<div class="text-xs text-gray-500">Carregando comentários...</div>';
-            const { data, error } = await supabaseClient.from('conversor_mod_comments')
-                .select('id, author, body, created_at').eq('mod_id', mod.id)
-                .order('created_at', { ascending: false }).limit(100);
-            if (error) {
-                console.error('Erro ao carregar comentários:', error.message);
-                list.innerHTML = '<div class="text-xs text-rose-300">Não foi possível carregar os comentários.</div>';
-                return;
-            }
-            mod.comments = data || [];
-            document.getElementById('modalCommentCount').textContent = mod.comments.length;
-            if (!mod.comments.length) {
-                list.innerHTML = '<div class="text-xs text-gray-500">Nenhum comentário ainda. Seja o primeiro a avaliar!</div>';
-                return;
-            }
-            list.innerHTML = mod.comments.map(c => `
-                <div class="bg-[#121417] border border-fs-border rounded-xl p-3 text-xs">
-                    <div class="font-bold text-fs-green">${escapeHTML(c.author)}</div>
-                    <div class="text-gray-300 mt-1">${escapeHTML(c.body)}</div>
-                </div>`).join('');
-        }
-
-        async function addCommentToMod(event) {
-            event.preventDefault();
-            const mod = modsList.find(m => m.id === activeModalModId);
-            if (!mod) return;
-            if (!currentUser?.id) { openAuthTopSheet('login'); showToast('Entre na sua conta para comentar.', 'info'); return; }
-            const body = document.getElementById('commentTextInput').value.trim();
-            if (!body) return;
-            const author = currentUser.name;
-            const { error } = await supabaseClient.from('conversor_mod_comments').insert({
-                mod_id: mod.id, user_id: currentUser.id, author, body
-            });
-            if (error) return showToast('Não foi possível publicar o comentário: ' + error.message, 'info');
-            document.getElementById('commentTextInput').value = '';
-            document.getElementById('commentAuthorInput').value = author;
-            await renderModalComments(mod);
-            await pushNotification('Seu comentário em "' + mod.title + '" foi publicado.');
-            showToast('Comentário publicado!', 'success');
         }
 
         function openPublishModal() {
@@ -1894,7 +1805,7 @@
                 power: document.getElementById('pubPower').value ? Number(document.getElementById('pubPower').value) : null,
                 size: Number(document.getElementById('pubSize').value),
                 author: currentUser.name,
-                original_author: document.getElementById('pubOriginalAuthor').value.trim(),
+                original_author: document.getElementById('pubOriginalAuthor').value.trim() || 'Autor desconhecido',
                 link: document.getElementById('pubLink').value.trim(),
                 description: document.getElementById('pubDescription').value.trim(),
                 downloads: 0

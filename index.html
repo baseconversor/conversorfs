@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
@@ -1085,12 +1086,44 @@
 
         function mapModRow(row) {
             return {
-                id: Number(row.id), userId: row.user_id, title: row.title, origin: row.origin,
+                id: Number(row.id), userId: row.user_id,
+                modCode: row.mod_code || generateModShortCode(row.id),
+                title: row.title, origin: row.origin,
                 category: row.category, brand: row.brand, power: row.power ?? '', size: row.size,
                 author: row.author, originalAuthor: row.original_author || '', link: row.link,
                 description: row.description, downloads: row.downloads || 0,
                 comments: [], createdAt: row.created_at
             };
+        }
+
+        function generateModShortCode(seed = 0) {
+            const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const digits = '0123456789';
+            let h = Math.abs(Number(seed) || Math.floor(Math.random() * 999999)) + 137;
+            const l1 = letters[h % letters.length];
+            h = Math.floor(h * 31 + 17);
+            const d1 = digits[h % digits.length];
+            h = Math.floor(h * 37 + 23);
+            const l2 = letters[h % letters.length];
+            h = Math.floor(h * 41 + 29);
+            const d2 = digits[h % digits.length];
+            h = Math.floor(h * 43 + 31);
+            const d3 = digits[h % digits.length];
+            return `${l1}${d1}${l2}${d2}${d3}`;
+        }
+
+        function copyModShortCode(event, code) {
+            event.stopPropagation();
+            if (!code) return;
+            const temp = document.createElement('textarea');
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+            } catch (_e) {}
+            document.body.removeChild(temp);
+            showToast(`ID ${code} copiado!`, 'success');
         }
 
         async function loadModsFromSupabase() {
@@ -1613,12 +1646,19 @@
 
             const isHomeDefaultView = currentCategoryFilter === 'ALL' && currentOriginFilter === 'ALL' && currentSearchQuery === '';
 
-            // 1. Filtrar
+            // 1. Filtrar (oculta registro de teste específico "Semeato 112 LINHAS")
             let filtered = modsList.filter(mod => {
+                const isHiddenTestMod =
+                    String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
+                    Number(mod.size) === 21.1 &&
+                    String(mod.author || '').trim().toLowerCase() === 'renan';
+                if (isHiddenTestMod) return false;
+
                 const matchOrigin = currentOriginFilter === 'ALL' || mod.origin === currentOriginFilter;
                 const matchCategory = currentCategoryFilter === 'ALL' || mod.category === currentCategoryFilter;
                 const matchSearch = currentSearchQuery === '' || 
                     mod.title.toLowerCase().includes(currentSearchQuery) ||
+                    (mod.modCode && mod.modCode.toLowerCase().includes(currentSearchQuery)) ||
                     mod.brand.toLowerCase().includes(currentSearchQuery) ||
                     mod.author.toLowerCase().includes(currentSearchQuery) ||
                     (mod.originalAuthor && mod.originalAuthor.toLowerCase().includes(currentSearchQuery));
@@ -1662,7 +1702,13 @@
                                 </div>
                             </div>
                             <div class="p-4 space-y-2">
-                                <h3 class="font-display text-lg font-bold text-white leading-snug line-clamp-2">${escapeHTML(mod.title)}</h3>
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="font-display text-lg font-bold text-white leading-snug line-clamp-2">${escapeHTML(mod.title)}</h3>
+                                    <button type="button" onclick="copyModShortCode(event, '${escapeHTML(mod.modCode)}')" title="Copiar ID do mod" class="px-2 py-1 rounded-lg bg-[#121314] hover:bg-fs-green/20 border border-fs-border hover:border-fs-green text-[11px] font-mono font-bold text-fs-green flex items-center gap-1 shrink-0 cursor-pointer transition-colors">
+                                        <span>${escapeHTML(mod.modCode)}</span>
+                                        <i class="fa-regular fa-copy text-[10px]"></i>
+                                    </button>
+                                </div>
                                 <p class="text-xs text-gray-400 line-clamp-2">${escapeHTML(mod.description)}</p>
                             </div>
                         </div>
@@ -1838,8 +1884,10 @@
         async function handlePublishSubmit(event) {
             event.preventDefault();
             if (!currentUser?.id) { openAuthTopSheet('login'); return; }
+            const shortCode = generateModShortCode(Date.now() + Math.floor(Math.random() * 999));
             const newMod = {
                 user_id: currentUser.id,
+                mod_code: shortCode,
                 title: document.getElementById('pubTitle').value.trim(),
                 origin: document.getElementById('pubOrigin').value,
                 category: document.getElementById('pubCategory').value,

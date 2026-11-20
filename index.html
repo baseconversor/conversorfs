@@ -1394,17 +1394,16 @@
                 if (authError) throw authError;
 
                 const user = authData?.user;
-                if (!user?.email) {
+                if (!user?.id) {
                     showToast('Entre na sua conta para verificar a autorização de Publicador.', 'info');
                     openAuthTopSheet('login');
                     return;
                 }
 
-                const email = user.email.trim().toLowerCase();
                 const { data: tagRecord, error: tagError } = await supabaseClient
                     .from('user_tags')
                     .select('id')
-                    .eq('email', email)
+                    .eq('user_id', user.id)
                     .eq('tag', 'publicador')
                     .maybeSingle();
 

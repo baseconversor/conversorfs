@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publicar Mods | Central de Publicação FS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Rajdhani e Teko -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                        logo: ['Teko', 'Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        fs: {
+                            bg: '#121314',
+                            card: '#1a1c1e',
+                            cardHover: '#222529',
+                            border: '#2c3035',
+                            orange: '#f97316',
+                            orangeDark: '#ea580c',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #121314;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .fs-logo-text {
+            font-family: 'Teko', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-style: italic;
+            letter-spacing: 0.04em;
+            line-height: 0.9;
+            transform: skewX(-8deg);
+            background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 50%, #9ca3af 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+        }
+        .fs-logo-badge {
+            font-family: 'Teko', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-style: italic;
+            line-height: 1;
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            color: #ffffff;
+            border: 2px solid #181a1d;
+            border-radius: 6px 14px 6px 14px;
+            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121314;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c3035;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f97316;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-fs-orange selection:text-black">
+
+    <!-- ==================== CABEÇALHO ==================== -->
+    <header class="sticky top-0 z-30 bg-[#121314]/95 backdrop-blur-md border-b border-fs-border">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <a href="#" onclick="resetPreviewEditor(); return false;" class="relative inline-flex items-end pr-8 py-1 group">
+                    <span class="fs-logo-text text-2xl sm:text-3xl uppercase">PUBLICAR</span>
+                    <span class="fs-logo-badge px-2 py-0.5 text-base sm:text-lg -ml-1 -mb-1">MODS</span>
+                </a>
+            </div>
+
+            <!-- Ações Rápidas -->
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    onclick="openAddPublisherModal()"
+                    class="px-3.5 py-2 rounded-xl bg-[#1a1c1e] hover:bg-fs-orange/15 text-fs-orange border border-fs-orange/35 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Add Publicador</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL: EDIÇÃO DIRETA NA PRÉVIA ==================== -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-7 space-y-10">
+
+        <!-- Card Interativo Editável (A Própria Prévia) -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between px-1">
+                <div>
+                    <h1 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">Edição Direta na Prévia</h1>
+                    <p class="text-xs text-gray-400">Clique e edite os campos diretamente no modelo do mod e publique quando estiver pronto</p>
+                </div>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fs-orange/15 text-fs-orange border border-fs-orange/30 text-[11px] font-bold">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    Modo Edição ao Vivo
+                </span>
+            </div>
+
+            <div id="liveEditableCard" class="max-w-md mx-auto bg-fs-card border border-fs-border hover:border-fs-orange rounded-2xl overflow-visible shadow-2xl transition-colors">
+                <!-- Capa do Card -->
+                <div class="relative h-48 rounded-t-2xl bg-[#121314] border-b border-fs-border p-4 flex flex-col justify-between overflow-visible">
+                    <!-- Imagem de Fundo da Capa -->
+                    <div id="cardImagePreviewBox" class="hidden absolute inset-0 rounded-t-2xl overflow-hidden pointer-events-none">
+                        <img id="cardImagePreviewImg" src="" alt="Prévia da imagem do mod" onerror="handlePreviewImageError()" class="w-full h-full object-cover opacity-85">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#121314] via-[#121314]/45 to-black/40"></div>
+                    </div>
+
+                    <!-- Linha Superior: Tag FS 20 + Botão Foto + Tamanho MB -->
+                    <div class="relative z-20 flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-orange/20 text-fs-orange border border-fs-orange/30 backdrop-blur-sm select-none">
+                            FS 20
+                        </span>
+
+                        <div class="flex items-center gap-1.5">
+                            <label for="cardModImageFile" title="Selecionar até 2 imagens do celular" class="px-2.5 py-1 rounded-md bg-black/65 hover:bg-fs-orange text-gray-200 hover:text-black border border-white/15 text-[11px] font-bold backdrop-blur-sm cursor-pointer transition-colors flex items-center gap-1">
+                                <i class="fa-solid fa-camera"></i>
+                                <span id="cardImageWeightBadge">Foto (0/2)</span>
+                            </label>
+                            <input type="file" id="cardModImageFile" accept="image/*" multiple onchange="handleModImageFile(event)" class="hidden">
+                            <button type="button" id="cardClearImageBtn" onclick="clearModImage()" title="Remover fotos" class="hidden px-2 py-1 rounded-md bg-black/65 hover:bg-rose-500 text-gray-300 hover:text-white border border-white/15 text-[11px] backdrop-blur-sm cursor-pointer transition-colors">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-1 bg-black/60 border border-white/10 rounded-md px-2 py-0.5 backdrop-blur-sm">
+                            <input
+                                type="number"
+                                id="modSize"
+                                step="0.1"
+                                min="0.1"
+                                placeholder="0.0"
+                                aria-label="Tamanho em MB"
+                                class="w-12 bg-transparent text-right text-xs font-semibold text-gray-200 focus:outline-none"
+                            >
+                            <span class="text-[11px] font-semibold text-gray-300">MB</span>
+                        </div>
+                    </div>
+
+                    <!-- Ícone Central de Fundo quando sem imagem -->
+                    <div id="cardCenterTractorIcon" class="relative z-10 flex justify-end pr-1 pointer-events-none">
+                        <i class="fa-solid fa-tractor text-4xl text-white/15"></i>
+                    </div>
+
+                    <!-- Base da Capa: Marca (Laranja) e Categoria -->
+                    <div class="relative z-20 flex items-end justify-between gap-2">
+                        <div class="w-full space-y-0.5">
+                            <div class="relative">
+                                <input
+                                    type="text"
+                                    id="modBrand"
+                                    autocomplete="off"
+                                    onfocus="showBrandSuggestions()"
+                                    oninput="showBrandSuggestions()"
+                                    placeholder="CLIQUE PARA MARCA..."
+                                    aria-label="Marca do Mod"
+                                    class="w-full bg-transparent hover:bg-black/35 focus:bg-black/70 rounded px-1.5 py-0.5 text-[11px] uppercase font-bold text-fs-orange placeholder-fs-orange/60 drop-shadow focus:outline-none focus:ring-1 focus:ring-fs-orange transition-colors"
+                                >
+                                <div
+                                    id="brandSuggestionsList"
+                                    class="hidden absolute left-0 right-0 mt-1 max-h-44 overflow-y-auto bg-fs-card border border-fs-border rounded-xl shadow-2xl z-30 divide-y divide-fs-border/50"
+                                ></div>
+                            </div>
+                            <select
+                                id="modCategory"
+                                aria-label="Categoria do Mod"
+                                class="bg-transparent hover:bg-black/35 focus:bg-black/70 rounded px-1 py-0.5 text-xs text-gray-300 drop-shadow focus:outline-none focus:ring-1 focus:ring-fs-orange transition-colors cursor-pointer"
+                            >
+                                <option value="Tratores" class="bg-fs-card text-white">Tratores</option>
+                                <option value="Caminhões" class="bg-fs-card text-white">Caminhões</option>
+                                <option value="Reboques" class="bg-fs-card text-white">Reboques</option>
+                                <option value="Implementos" class="bg-fs-card text-white">Implementos</option>
+                                <option value="Pesos" class="bg-fs-card text-white">Pesos</option>
+                                <option value="Mapas / Pacotes" class="bg-fs-card text-white">Mapas / Pacotes</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Corpo do Card: Título e Descrição Editáveis Inline -->
+                <div class="p-4 space-y-2">
+                    <input
+                        type="text"
+                        id="modTitle"
+                        placeholder="Clique para digitar o título do mod..."
+                        aria-label="Título do Mod"
+                        class="w-full bg-transparent hover:bg-[#121314]/70 focus:bg-[#121314] rounded-lg px-2 py-1 -mx-2 font-display text-lg sm:text-xl font-bold text-white placeholder-gray-500 leading-snug focus:outline-none focus:ring-1 focus:ring-fs-orange transition-colors"
+                    >
+
+                    <textarea
+                        id="modDescription"
+                        rows="2"
+                        placeholder="Clique para escrever a descrição curta do mod..."
+                        aria-label="Descrição do Mod"
+                        class="w-full bg-transparent hover:bg-[#121314]/70 focus:bg-[#121314] rounded-lg px-2 py-1 -mx-2 text-xs text-gray-400 focus:text-gray-200 placeholder-gray-600 leading-relaxed focus:outline-none focus:ring-1 focus:ring-fs-orange transition-colors resize-none"
+                    ></textarea>
+
+                    <!-- Detalhes Complementares Compactos -->
+                    <div class="pt-1 space-y-1.5 border-t border-fs-border/40">
+                        <div class="flex items-center gap-2 bg-[#121314] border border-fs-border focus-within:border-fs-orange rounded-lg px-2.5 py-1.5">
+                            <i class="fa-solid fa-link text-fs-orange text-[11px]"></i>
+                            <input
+                                type="url"
+                                id="modDownloadUrl"
+                                placeholder="Link de download (https://...)"
+                                aria-label="Link de Download"
+                                class="w-full bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none"
+                            >
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="flex items-center gap-1 bg-[#121314] border border-fs-border focus-within:border-fs-orange rounded-lg px-2.5 py-1.5">
+                                <i class="fa-solid fa-gauge-high text-gray-500 text-[11px]"></i>
+                                <input
+                                    type="number"
+                                    id="modPower"
+                                    min="0"
+                                    placeholder="Potência"
+                                    aria-label="Potência em CV"
+                                    class="w-full bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none"
+                                >
+                                <span class="text-[10px] font-bold text-gray-500">CV</span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 bg-[#121314] border border-fs-border focus-within:border-fs-orange rounded-lg px-2.5 py-1.5">
+                                <i class="fa-solid fa-code-branch text-fs-orange text-[11px]"></i>
+                                <input
+                                    type="text"
+                                    id="modOriginalAuthor"
+                                    placeholder="Autor original"
+                                    aria-label="Autor Original"
+                                    class="w-full bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none"
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé do Card: Autor (Usuário Logado) à Esquerda + Botão Publicar à Direita -->
+                <div class="px-4 pb-4 pt-2.5 border-t border-fs-border/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-grow">
+                        <i class="fa-solid fa-user text-fs-orange text-[11px] shrink-0"></i>
+                        <input
+                            type="text"
+                            id="modAuthor"
+                            readonly
+                            placeholder="Usuário logado"
+                            aria-label="Autor do Mod"
+                            class="w-full bg-transparent rounded px-1.5 py-1 text-[11px] font-semibold text-gray-200 placeholder-gray-500 focus:outline-none cursor-default"
+                        >
+                    </div>
+
+                    <button
+                        type="button"
+                        id="publishBtn"
+                        onclick="publishFromEditablePreview()"
+                        class="px-3.5 py-1.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-extrabold text-xs shadow-md shadow-fs-orange/20 flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer"
+                    >
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span id="publishBtnText">Publicar</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== LISTA DE MODS PUBLICADOS ==================== -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-white">Mods Publicados (<span id="publishedCount">0</span>)</h2>
+                    <p class="text-xs text-gray-400">Gerencie ou abra os links dos mods publicados localmente</p>
+                </div>
+                <input
+                    type="text"
+                    id="filterPublishedInput"
+                    oninput="renderPublishedMods()"
+                    placeholder="Filtrar publicados..."
+                    class="w-full sm:w-64 bg-fs-card border border-fs-border focus:border-fs-orange rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                >
+            </div>
+
+            <div id="publishedModsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Cards renderizados via JS -->
+            </div>
+
+            <div id="emptyPublishedState" class="bg-fs-card border border-fs-border rounded-2xl p-10 text-center space-y-2">
+                <i class="fa-solid fa-box-open text-3xl text-gray-600"></i>
+                <p class="text-sm font-semibold text-gray-300">Nenhum mod publicado ainda</p>
+                <p class="text-xs text-gray-500">Edite os campos no card acima e clique em Publicar.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL ADD PUBLICADOR ==================== -->
+    <div id="addPublisherModal" onclick="closeAddPublisherModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-fs-orange/20 text-fs-orange flex items-center justify-center">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-white leading-tight">Add Publicador</h3>
+                        <p class="text-xs text-gray-400">Informe o Gmail ou nome de usuário para acesso</p>
+                    </div>
+                </div>
+                <button type="button" onclick="forceCloseAddPublisherModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="addPublisherForm" onsubmit="handleAddPublisher(event)" class="space-y-3">
+                <div>
+                    <label for="publisherIdentifierInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Gmail ou Nome de Usuário</label>
+                    <input
+                        type="text"
+                        id="publisherIdentifierInput"
+                        required
+                        placeholder="ex: criador@gmail.com ou @usuario_fs"
+                        class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition-colors"
+                    >
+                </div>
+                <button
+                    type="submit"
+                    class="w-full py-2.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-extrabold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                    <i class="fa-solid fa-check"></i>
+                    <span>Conceder Acesso ao Painel</span>
+                </button>
+            </form>
+
+            <div class="pt-2 border-t border-fs-border space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] uppercase tracking-wider font-bold text-gray-400">Publicadores Autorizados (<span id="publishersCount">0</span>)</span>
+                </div>
+                <div id="publishersList" class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                    <!-- Lista renderizada via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CONFIGURAR SUPABASE ==================== -->
+    <div id="supabaseModal" onclick="closeSupabaseModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-white leading-tight">Conectar Supabase</h3>
+                        <p class="text-xs text-gray-400">Envia imagens e mods para aparecer para todos</p>
+                    </div>
+                </div>
+                <button type="button" onclick="forceCloseSupabaseModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveSupabaseSettings(event)" class="space-y-3">
+                <div>
+                    <label for="sbUrlInput" class="block text-xs font-semibold text-gray-300 mb-1">Project URL (Supabase)</label>
+                    <input
+                        type="url"
+                        id="sbUrlInput"
+                        required
+                        placeholder="https://seuprojeto.supabase.co"
+                        class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                    >
+                </div>
+                <div>
+                    <label for="sbAnonKeyInput" class="block text-xs font-semibold text-gray-300 mb-1">Anon Public Key</label>
+                    <input
+                        type="password"
+                        id="sbAnonKeyInput"
+                        required
+                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                        class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
+                    >
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="sbBucketInput" class="block text-xs font-semibold text-gray-300 mb-1">Bucket Storage</label>
+                        <input
+                            type="text"
+                            id="sbBucketInput"
+                            required
+                            value="mods-images"
+                            placeholder="mods-images"
+                            class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label for="sbTableInput" class="block text-xs font-semibold text-gray-300 mb-1">Tabela de Mods</label>
+                        <input
+                            type="text"
+                            id="sbTableInput"
+                            required
+                            value="mods"
+                            placeholder="mods"
+                            class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        >
+                    </div>
+                </div>
+                <p class="text-[11px] text-gray-400 leading-relaxed">
+                    Crie um bucket público (<code class="text-emerald-400">mods-images</code>) e uma tabela (<code class="text-emerald-400">mods</code> com colunas: <code class="text-gray-300">title, origin, category, brand, power, size, author, original_author, download_url, image_urls, description</code>).
+                </p>
+                <div class="flex items-center gap-2 pt-1">
+                    <button
+                        type="submit"
+                        class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-colors cursor-pointer"
+                    >
+                        Salvar e Sincronizar
+                    </button>
+                    <button
+                        type="button"
+                        onclick="disconnectSupabase()"
+                        class="px-3 py-2.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 text-gray-300 hover:text-rose-400 border border-fs-border text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                        Desconectar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CONTAINER DE TOASTS ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const STORAGE_KEY = 'fs_published_mods_v2';
+        const PUBLISHERS_KEY = 'fs_authorized_publishers_v1';
+        const SUPABASE_CFG_KEY = 'fs_supabase_config_v1';
+        const FS_BRANDS = [
+            'Massey Ferguson', 'John Deere', 'New Holland', 'Valtra', 'Case IH',
+            'Fendt', 'Claas', 'Deutz-Fahr', 'JCB', 'Challenger', 'Kubota',
+            'Ford', 'Fiat', 'CBT', 'Yanmar', 'LS Tractor', 'Mahindra',
+            'Scania', 'Volvo', 'Mercedes-Benz', 'Iveco', 'MAN', 'DAF', 'Volkswagen',
+            'Randon', 'Guerra', 'Noma', 'Facchini', 'Stara', 'Jacto', 'Kuhn', 'Krone', 'Joskin'
+        ];
+        let publishedMods = [];
+        let authorizedPublishers = [];
+        let currentModImages = [];
+        let currentSlideIndex = 0;
+        let previewRotationTimer = null;
+        let publishedRotationTimer = null;
+        let supabaseClient = null;
+        let supabaseConfig = null;
+        const MAX_LIGHT_IMAGE_BYTES = 500 * 1024; // 500 KB máximo por imagem
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initSupabaseFromStorage();
+            loadLoggedUserAuthor();
+            loadPublishedMods();
+            loadAuthorizedPublishers();
+            renderPublishedMods();
+            renderAuthorizedPublishers();
+            startPublishedCardsCarousel();
+
+            if (supabaseClient) {
+                await fetchModsFromSupabase();
+            }
+
+            document.addEventListener('click', (e) => {
+                const input = document.getElementById('modBrand');
+                const list = document.getElementById('brandSuggestionsList');
+                if (input && list && !input.contains(e.target) && !list.contains(e.target)) {
+                    hideBrandSuggestions();
+                }
+            });
+        });
+
+        function getLoggedUserName() {
+            const possibleKeys = [
+                'fs_logged_user',
+                'loggedUser',
+                'currentUser',
+                'user',
+                'fs_user',
+                'auth_user'
+            ];
+
+            for (const key of possibleKeys) {
+                try {
+                    const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+                    if (!raw) continue;
+                    if (raw.trim().startsWith('{')) {
+                        const parsed = JSON.parse(raw);
+                        const name = parsed.name || parsed.nome || parsed.username || parsed.user_metadata?.full_name || parsed.user_metadata?.name || parsed.email;
+                        if (name && String(name).trim()) return String(name).trim();
+                    } else if (raw.trim()) {
+                        return raw.trim();
+                    }
+                } catch (e) {}
+            }
+
+            if (authorizedPublishers.length > 0 && authorizedPublishers[0].identifier) {
+                return authorizedPublishers[0].identifier;
+            }
+
+            return 'Publicador FS';
+        }
+
+        async function loadLoggedUserAuthor() {
+            const authorInput = document.getElementById('modAuthor');
+            if (!authorInput) return;
+
+            let resolvedName = getLoggedUserName();
+
+            if (supabaseClient && supabaseClient.auth) {
+                try {
+                    const { data } = await supabaseClient.auth.getUser();
+                    const sbUser = data?.user;
+                    if (sbUser) {
+                        resolvedName =
+                            sbUser.user_metadata?.full_name ||
+                            sbUser.user_metadata?.name ||
+                            sbUser.user_metadata?.username ||
+                            sbUser.email ||
+                            resolvedName;
+                    }
+                } catch (e) {}
+            }
+
+            authorInput.value = resolvedName;
+        }
+
+            document.addEventListener('click', (e) => {
+                const input = document.getElementById('modBrand');
+                const list = document.getElementById('brandSuggestionsList');
+                if (input && list && !input.contains(e.target) && !list.contains(e.target)) {
+                    hideBrandSuggestions();
+                }
+            });
+        });
+
+        function showBrandSuggestions() {
+            const input = document.getElementById('modBrand');
+            const list = document.getElementById('brandSuggestionsList');
+            if (!input || !list) return;
+
+            const query = (input.value || '').trim().toLowerCase();
+            const matches = FS_BRANDS.filter(brand =>
+                !query || brand.toLowerCase().includes(query)
+            );
+
+            if (matches.length === 0) {
+                list.innerHTML = '<div class="px-3.5 py-2 text-xs text-gray-400">Nenhuma marca encontrada</div>';
+                list.classList.remove('hidden');
+                return;
+            }
+
+            list.innerHTML = matches.map(brand => `
+                <button
+                    type="button"
+                    onclick="selectBrandSuggestion('${escapeAttrText(brand)}')"
+                    class="w-full text-left px-3.5 py-2 text-xs font-medium text-gray-200 hover:bg-fs-orange/20 hover:text-fs-orange transition-colors cursor-pointer flex items-center justify-between"
+                >
+                    <span>${escapeHtml(brand)}</span>
+                    <i class="fa-solid fa-arrow-up-left text-[10px] opacity-60"></i>
+                </button>
+            `).join('');
+
+            list.classList.remove('hidden');
+        }
+
+        function hideBrandSuggestions() {
+            const list = document.getElementById('brandSuggestionsList');
+            if (list) list.classList.add('hidden');
+        }
+
+        function selectBrandSuggestion(brand) {
+            const input = document.getElementById('modBrand');
+            if (!input) return;
+            input.value = String(brand || '').trim();
+            hideBrandSuggestions();
+        }
+
+        function loadAuthorizedPublishers() {
+            try {
+                const raw = localStorage.getItem(PUBLISHERS_KEY);
+                authorizedPublishers = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(authorizedPublishers)) authorizedPublishers = [];
+            } catch (err) {
+                authorizedPublishers = [];
+            }
+        }
+
+        function saveAuthorizedPublishers() {
+            try {
+                localStorage.setItem(PUBLISHERS_KEY, JSON.stringify(authorizedPublishers));
+            } catch (err) {
+                showToast('Não foi possível salvar a lista de publicadores.', 'error');
+            }
+        }
+
+        function loadPublishedMods() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                publishedMods = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(publishedMods)) publishedMods = [];
+            } catch (err) {
+                publishedMods = [];
+                showToast('Erro ao carregar mods salvos.', 'error');
+            }
+        }
+
+        function savePublishedMods() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(publishedMods));
+            } catch (err) {
+                showToast('Não foi possível salvar no navegador.', 'error');
+            }
+        }
+
+        function initSupabaseFromStorage() {
+            try {
+                const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+                if (!raw) return;
+                const cfg = JSON.parse(raw);
+                if (cfg && cfg.url && cfg.anonKey && window.supabase) {
+                    supabaseConfig = {
+                        url: cfg.url.trim(),
+                        anonKey: cfg.anonKey.trim(),
+                        bucket: (cfg.bucket || 'mods-images').trim(),
+                        table: (cfg.table || 'mods').trim()
+                    };
+                    supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
+                    updateSupabaseStatusUI(true);
+                }
+            } catch (err) {
+                supabaseClient = null;
+            }
+        }
+
+        function updateSupabaseStatusUI(connected) {
+            const label = document.getElementById('supabaseBtnLabel');
+            if (label) {
+                label.textContent = connected ? 'Supabase Online' : 'Supabase';
+            }
+        }
+
+        function openSupabaseModal() {
+            if (supabaseConfig) {
+                document.getElementById('sbUrlInput').value = supabaseConfig.url || '';
+                document.getElementById('sbAnonKeyInput').value = supabaseConfig.anonKey || '';
+                document.getElementById('sbBucketInput').value = supabaseConfig.bucket || 'mods-images';
+                document.getElementById('sbTableInput').value = supabaseConfig.table || 'mods';
+            }
+            const modal = document.getElementById('supabaseModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSupabaseModal(event) {
+            if (event.target.id === 'supabaseModal') {
+                forceCloseSupabaseModal();
+            }
+        }
+
+        function forceCloseSupabaseModal() {
+            const modal = document.getElementById('supabaseModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveSupabaseSettings(event) {
+            event.preventDefault();
+            const url = document.getElementById('sbUrlInput').value.trim();
+            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
+            const bucket = document.getElementById('sbBucketInput').value.trim() || 'mods-images';
+            const table = document.getElementById('sbTableInput').value.trim() || 'mods';
+
+            if (!url || !anonKey) return;
+
+            supabaseConfig = { url, anonKey, bucket, table };
+            localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(supabaseConfig));
+            supabaseClient = window.supabase.createClient(url, anonKey);
+            updateSupabaseStatusUI(true);
+            forceCloseSupabaseModal();
+            showToast('Supabase conectado! Sincronizando mods...', 'success');
+            await fetchModsFromSupabase();
+        }
+
+        function disconnectSupabase() {
+            localStorage.removeItem(SUPABASE_CFG_KEY);
+            supabaseClient = null;
+            supabaseConfig = null;
+            updateSupabaseStatusUI(false);
+            forceCloseSupabaseModal();
+            showToast('Supabase desconectado.', 'info');
+        }
+
+        async function fetchModsFromSupabase() {
+            if (!supabaseClient || !supabaseConfig) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from(supabaseConfig.table)
+                    .select('*')
+                    .order('id', { ascending: false });
+
+                if (error) {
+                    showToast('Erro ao buscar mods do Supabase: ' + error.message, 'error');
+                    return;
+                }
+
+                if (Array.isArray(data)) {
+                    publishedMods = data.map(row => {
+                        const imgs = Array.isArray(row.image_urls)
+                            ? row.image_urls
+                            : (row.image_url ? [row.image_url] : []);
+                        return {
+                            id: row.id || Date.now(),
+                            title: row.title || '',
+                            origin: row.origin || 'FS 20',
+                            category: row.category || 'Tratores',
+                            brand: row.brand || '',
+                            power: row.power || '',
+                            size: row.size || '',
+                            author: row.author || '',
+                            originalAuthor: row.original_author || '',
+                            downloadUrl: row.download_url || '#',
+                            imageUrls: imgs,
+                            imageUrl: imgs[0] || '',
+                            description: row.description || '',
+                            createdAt: row.created_at
+                                ? new Date(row.created_at).toLocaleDateString('pt-BR')
+                                : new Date().toLocaleDateString('pt-BR')
+                        };
+                    });
+                    savePublishedMods();
+                    renderPublishedMods();
+                }
+            } catch (err) {
+                showToast('Falha ao conectar com Supabase.', 'error');
+            }
+        }
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            const binary = atob(parts[1]);
+            const array = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                array[i] = binary.charCodeAt(i);
+            }
+            return new Blob([array], { type: mime });
+        }
+
+        async function uploadImagesToSupabase(imagesArray) {
+            if (!supabaseClient || !supabaseConfig) {
+                return imagesArray.map(item => item.src);
+            }
+
+            const uploadedPublicUrls = [];
+            for (let i = 0; i < imagesArray.length; i++) {
+                const item = imagesArray[i];
+                if (!item.src.startsWith('data:image/')) {
+                    uploadedPublicUrls.push(item.src);
+                    continue;
+                }
+
+                const blob = dataUrlToBlob(item.src);
+                const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+                const filePath = `mod_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+                const { error: uploadError } = await supabaseClient.storage
+                    .from(supabaseConfig.bucket)
+                    .upload(filePath, blob, {
+                        contentType: blob.type,
+                        upsert: false
+                    });
+
+                if (uploadError) {
+                    throw new Error(`Falha ao enviar foto ${i + 1}: ${uploadError.message}`);
+                }
+
+                const { data: pubData } = supabaseClient.storage
+                    .from(supabaseConfig.bucket)
+                    .getPublicUrl(filePath);
+
+                if (pubData && pubData.publicUrl) {
+                    uploadedPublicUrls.push(pubData.publicUrl);
+                }
+            }
+            return uploadedPublicUrls;
+        }
+
+        function handleModImageUrlInput(urlValue) {
+            const cleanUrl = String(urlValue || '').trim();
+            if (!cleanUrl) return;
+
+            if (currentModImages.length >= 2) {
+                currentModImages[1] = { src: cleanUrl, weight: 'URL' };
+            } else {
+                currentModImages.push({ src: cleanUrl, weight: 'URL' });
+            }
+            currentSlideIndex = currentModImages.length - 1;
+            syncImagePreviews();
+        }
+
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file.type.startsWith('image/')) {
+                    reject(new Error('Selecione apenas imagens válidas.'));
+                    return;
+                }
+                if (file.size > 8 * 1024 * 1024) {
+                    reject(new Error('Imagem muito pesada (máx. 8 MB por foto).'));
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const maxWidth = 800;
+                        const maxHeight = 450;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth || height > maxHeight) {
+                            const ratio = Math.min(maxWidth / width, maxHeight / height);
+                            width = Math.round(width * ratio);
+                            height = Math.round(height * ratio);
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        let quality = 0.78;
+                        let compressedDataUrl = canvas.toDataURL('image/webp', quality);
+                        if (!compressedDataUrl.startsWith('data:image/webp')) {
+                            compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        }
+
+                        while (Math.round((compressedDataUrl.length * 3) / 4) > MAX_LIGHT_IMAGE_BYTES && quality > 0.3) {
+                            quality -= 0.12;
+                            compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        }
+
+                        const finalBytes = Math.round((compressedDataUrl.length * 3) / 4);
+                        if (finalBytes > MAX_LIGHT_IMAGE_BYTES) {
+                            reject(new Error('Não foi possível comprimir a foto abaixo de 500 KB.'));
+                            return;
+                        }
+
+                        const kbSize = Math.max(1, Math.round(finalBytes / 1024));
+                        resolve({ src: compressedDataUrl, weight: `${kbSize} KB` });
+                    };
+                    img.onerror = () => reject(new Error('Falha ao ler a foto selecionada.'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('Erro ao abrir foto do celular.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleModImageFile(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            const remainingSlots = 2 - currentModImages.length;
+            let selectedFiles = files;
+
+            if (remainingSlots <= 0) {
+                currentModImages = [];
+                selectedFiles = files.slice(0, 2);
+            } else if (files.length > remainingSlots) {
+                selectedFiles = files.slice(0, remainingSlots);
+                showToast('Limite de até 2 imagens por mod aplicado.', 'info');
+            }
+
+            try {
+                for (const file of selectedFiles) {
+                    const compressed = await compressImageFile(file);
+                    if (currentModImages.length < 2) {
+                        currentModImages.push(compressed);
+                    }
+                }
+                currentSlideIndex = 0;
+                const cardUrl = document.getElementById('cardModImageUrl');
+                if (cardUrl) cardUrl.value = '';
+                syncImagePreviews();
+                showToast(`${currentModImages.length} de 2 foto(s) pronta(s)!`, 'success');
+            } catch (err) {
+                showToast(err.message || 'Erro ao processar fotos.', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function clearModImage(clearInputs = true) {
+            currentModImages = [];
+            currentSlideIndex = 0;
+            if (previewRotationTimer) {
+                clearInterval(previewRotationTimer);
+                previewRotationTimer = null;
+            }
+            if (clearInputs) {
+                const fileEl = document.getElementById('cardModImageFile');
+                if (fileEl) fileEl.value = '';
+            }
+            syncImagePreviews();
+        }
+
+        function handlePreviewImageError() {
+            if (currentModImages.length === 0) return;
+            showToast('Não foi possível carregar uma das imagens.', 'error');
+            currentModImages.splice(currentSlideIndex, 1);
+            currentSlideIndex = 0;
+            syncImagePreviews();
+        }
+
+        function syncImagePreviews() {
+            const count = currentModImages.length;
+            const cardBox = document.getElementById('cardImagePreviewBox');
+            const cardImg = document.getElementById('cardImagePreviewImg');
+            const cardWeight = document.getElementById('cardImageWeightBadge');
+            const cardClear = document.getElementById('cardClearImageBtn');
+            const cardCenterIcon = document.getElementById('cardCenterTractorIcon');
+
+            if (previewRotationTimer) {
+                clearInterval(previewRotationTimer);
+                previewRotationTimer = null;
+            }
+
+            if (count > 0) {
+                if (currentSlideIndex >= count) currentSlideIndex = 0;
+                const active = currentModImages[currentSlideIndex];
+                if (cardBox && cardImg) {
+                    cardImg.src = active.src;
+                    cardBox.classList.remove('hidden');
+                }
+                if (cardCenterIcon) cardCenterIcon.classList.add('opacity-0');
+                if (cardWeight) {
+                    cardWeight.textContent = count === 2
+                        ? `Foto (${currentSlideIndex + 1}/2)`
+                        : `Foto (1/2 • ${active.weight})`;
+                }
+                if (cardClear) cardClear.classList.remove('hidden');
+
+                if (count === 2) {
+                    previewRotationTimer = setInterval(() => {
+                        if (currentModImages.length < 2) return;
+                        currentSlideIndex = (currentSlideIndex + 1) % currentModImages.length;
+                        const nextImg = currentModImages[currentSlideIndex];
+                        if (cardImg && nextImg) cardImg.src = nextImg.src;
+                        if (cardWeight) cardWeight.textContent = `Foto (${currentSlideIndex + 1}/2)`;
+                    }, 6000);
+                }
+            } else {
+                if (cardBox) cardBox.classList.add('hidden');
+                if (cardImg) cardImg.src = '';
+                if (cardCenterIcon) cardCenterIcon.classList.remove('opacity-0');
+                if (cardWeight) cardWeight.textContent = 'Foto (0/2)';
+                if (cardClear) cardClear.classList.add('hidden');
+            }
+        }
+
+        async function publishFromEditablePreview() {
+            const title = document.getElementById('modTitle').value.trim();
+            const category = document.getElementById('modCategory').value;
+            const brand = document.getElementById('modBrand').value.trim();
+            const power = document.getElementById('modPower').value.trim();
+            const size = document.getElementById('modSize').value.trim();
+            const author = document.getElementById('modAuthor').value.trim();
+            const originalAuthor = document.getElementById('modOriginalAuthor').value.trim();
+            const downloadUrl = document.getElementById('modDownloadUrl').value.trim();
+            const description = document.getElementById('modDescription').value.trim();
+
+            if (!title || !brand || !size || !author || !downloadUrl || !description) {
+                showToast('Preencha título, marca, tamanho, autor, link e descrição na prévia.', 'error');
+                return;
+            }
+
+            if (!/^https?:\/\//i.test(downloadUrl)) {
+                showToast('Informe um link de download válido começando com http:// ou https://.', 'error');
+                return;
+            }
+
+            const publishBtn = document.getElementById('publishBtn');
+            const publishBtnText = document.getElementById('publishBtnText');
+            if (publishBtn) publishBtn.disabled = true;
+            if (publishBtnText) publishBtnText.textContent = supabaseClient ? 'Enviando...' : 'Publicando...';
+
+            try {
+                const finalImageUrls = await uploadImagesToSupabase(currentModImages);
+
+                const newMod = {
+                    id: Date.now(),
+                    title,
+                    origin: 'FS 20',
+                    category,
+                    brand,
+                    power,
+                    size,
+                    author,
+                    originalAuthor,
+                    downloadUrl,
+                    imageUrls: finalImageUrls,
+                    imageUrl: finalImageUrls[0] || '',
+                    description,
+                    createdAt: new Date().toLocaleDateString('pt-BR')
+                };
+
+                if (supabaseClient && supabaseConfig) {
+                    const { data, error } = await supabaseClient
+                        .from(supabaseConfig.table)
+                        .insert([{
+                            title: newMod.title,
+                            origin: newMod.origin,
+                            category: newMod.category,
+                            brand: newMod.brand,
+                            power: newMod.power,
+                            size: newMod.size,
+                            author: newMod.author,
+                            original_author: newMod.originalAuthor,
+                            download_url: newMod.downloadUrl,
+                            image_urls: newMod.imageUrls,
+                            description: newMod.description
+                        }])
+                        .select()
+                        .single();
+
+                    if (error) {
+                        throw new Error('Supabase: ' + error.message);
+                    }
+                    if (data && data.id) {
+                        newMod.id = data.id;
+                    }
+                }
+
+                publishedMods.unshift(newMod);
+                savePublishedMods();
+                renderPublishedMods();
+                resetPreviewEditor();
+                showToast(
+                    supabaseClient
+                        ? `Mod "${newMod.title}" publicado no Supabase para todos!`
+                        : `Mod "${newMod.title}" publicado localmente!`,
+                    'success'
+                );
+            } catch (err) {
+                showToast(err.message || 'Erro ao publicar o mod.', 'error');
+            } finally {
+                if (publishBtn) publishBtn.disabled = false;
+                if (publishBtnText) publishBtnText.textContent = 'Publicar';
+            }
+        }
+
+        function resetPreviewEditor() {
+            ['modTitle', 'modBrand', 'modPower', 'modSize', 'modOriginalAuthor', 'modDownloadUrl', 'modDescription'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            clearModImage();
+            document.getElementById('modCategory').value = 'Tratores';
+            loadLoggedUserAuthor();
+        }
+
+        function startPublishedCardsCarousel() {
+            if (publishedRotationTimer) clearInterval(publishedRotationTimer);
+            publishedRotationTimer = setInterval(() => {
+                const cards = document.querySelectorAll('[data-mod-carousel]');
+                cards.forEach(imgEl => {
+                    try {
+                        const urls = JSON.parse(imgEl.getAttribute('data-mod-carousel') || '[]');
+                        if (urls.length < 2) return;
+                        const currentIdx = Number(imgEl.getAttribute('data-slide-idx') || '0');
+                        const nextIdx = (currentIdx + 1) % urls.length;
+                        imgEl.setAttribute('data-slide-idx', String(nextIdx));
+                        imgEl.src = urls[nextIdx];
+                        const badge = imgEl.parentElement?.querySelector('[data-slide-badge]');
+                        if (badge) badge.textContent = `${nextIdx + 1}/${urls.length}`;
+                    } catch (e) {}
+                });
+            }, 6000);
+        }
+
+        function renderPublishedMods() {
+            const grid = document.getElementById('publishedModsGrid');
+            const emptyState = document.getElementById('emptyPublishedState');
+            const countEl = document.getElementById('publishedCount');
+            const query = (document.getElementById('filterPublishedInput')?.value || '').trim().toLowerCase();
+
+            const filtered = publishedMods.filter(mod => {
+                if (!query) return true;
+                return (
+                    mod.title.toLowerCase().includes(query) ||
+                    mod.brand.toLowerCase().includes(query) ||
+                    mod.category.toLowerCase().includes(query) ||
+                    mod.author.toLowerCase().includes(query)
+                );
+            });
+
+            countEl.textContent = String(filtered.length);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(mod => {
+                const rawList = Array.isArray(mod.imageUrls) && mod.imageUrls.length > 0
+                    ? mod.imageUrls
+                    : (mod.imageUrl ? [mod.imageUrl] : []);
+                const safeList = rawList.map(u => sanitizeImageSrc(u)).filter(Boolean);
+                const firstImg = safeList[0] || '';
+                const carouselJson = escapeAttrText(JSON.stringify(safeList));
+
+                return `
+                    <div class="bg-fs-card border border-fs-border hover:border-fs-orange rounded-2xl overflow-hidden flex flex-col justify-between transition-colors">
+                        <div>
+                            <div class="relative h-36 bg-[#121314] border-b border-fs-border p-4 flex flex-col justify-between overflow-hidden">
+                                ${firstImg ? `
+                                    <img
+                                        src="${firstImg}"
+                                        data-mod-carousel="${carouselJson}"
+                                        data-slide-idx="0"
+                                        alt="${escapeHtml(mod.title)}"
+                                        loading="lazy"
+                                        onerror="this.style.display='none'"
+                                        class="absolute inset-0 w-full h-full object-cover opacity-85 transition-opacity duration-500"
+                                    >
+                                    <div class="absolute inset-0 bg-gradient-to-t from-[#121314] via-[#121314]/45 to-black/35"></div>
+                                ` : ''}
+                                <div class="relative z-10 flex items-center justify-between gap-2">
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-orange/20 text-fs-orange border border-fs-orange/30 backdrop-blur-sm">
+                                        FS 20
+                                    </span>
+                                    ${safeList.length > 1 ? `
+                                        <span data-slide-badge class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/60 text-white border border-white/15 backdrop-blur-sm">
+                                            1/${safeList.length}
+                                        </span>
+                                    ` : ''}
+                                    <span class="text-xs font-semibold text-gray-300 bg-black/50 px-2 py-0.5 rounded-md">${escapeHtml(mod.size)} MB</span>
+                                </div>
+                                <div class="relative z-10 flex items-end justify-between">
+                                    <div>
+                                        <div class="text-[11px] uppercase font-bold text-fs-orange drop-shadow">${escapeHtml(mod.brand)}</div>
+                                        <div class="text-xs text-gray-300 drop-shadow">${escapeHtml(mod.category)}</div>
+                                    </div>
+                                    ${firstImg ? '' : '<i class="fa-solid fa-tractor text-3xl text-white/15"></i>'}
+                                </div>
+                            </div>
+                            <div class="p-4 space-y-1.5">
+                                <h3 class="font-display text-lg font-bold text-white leading-snug line-clamp-2">${escapeHtml(mod.title)}</h3>
+                                <p class="text-xs text-gray-400 line-clamp-2">${escapeHtml(mod.description)}</p>
+                            </div>
+                        </div>
+                        <div class="px-4 pb-4 pt-2.5 border-t border-fs-border/60 flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-gray-400 truncate"><i class="fa-solid fa-user mr-1 text-fs-orange"></i>${escapeHtml(mod.author)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <a href="${escapeAttr(mod.downloadUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-bold text-xs transition-colors">
+                                    Baixar
+                                </a>
+                                <button type="button" onclick="deleteMod(${mod.id})" aria-label="Excluir mod" class="px-2.5 py-1.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 border border-fs-border text-xs transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function deleteMod(id) {
+            if (supabaseClient && supabaseConfig) {
+                await supabaseClient.from(supabaseConfig.table).delete().eq('id', id);
+            }
+            publishedMods = publishedMods.filter(m => m.id !== id);
+            savePublishedMods();
+            renderPublishedMods();
+            showToast('Mod removido.', 'info');
+        }
+
+        function clearAllPublishedMods() {
+            if (publishedMods.length === 0) return;
+            publishedMods = [];
+            savePublishedMods();
+            renderPublishedMods();
+            showToast('Todos os mods publicados foram removidos.', 'info');
+        }
+
+        function openAddPublisherModal() {
+            renderAuthorizedPublishers();
+            const modal = document.getElementById('addPublisherModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('publisherIdentifierInput')?.focus(), 50);
+        }
+
+        function closeAddPublisherModal(event) {
+            if (event.target.id === 'addPublisherModal') {
+                forceCloseAddPublisherModal();
+            }
+        }
+
+        function forceCloseAddPublisherModal() {
+            const modal = document.getElementById('addPublisherModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAddPublisher(event) {
+            event.preventDefault();
+            const input = document.getElementById('publisherIdentifierInput');
+            const rawValue = (input.value || '').trim();
+            if (!rawValue) return;
+
+            const normalized = rawValue.toLowerCase();
+            const exists = authorizedPublishers.some(p => p.identifier.toLowerCase() === normalized);
+            if (exists) {
+                showToast('Este Gmail ou usuário já possui acesso.', 'info');
+                return;
+            }
+
+            authorizedPublishers.unshift({
+                id: Date.now(),
+                identifier: rawValue,
+                addedAt: new Date().toLocaleDateString('pt-BR')
+            });
+            saveAuthorizedPublishers();
+            renderAuthorizedPublishers();
+            loadLoggedUserAuthor();
+            input.value = '';
+            showToast(`Acesso ao painel liberado para "${rawValue}".`, 'success');
+        }
+
+        function removePublisher(id) {
+            authorizedPublishers = authorizedPublishers.filter(p => p.id !== id);
+            saveAuthorizedPublishers();
+            renderAuthorizedPublishers();
+            showToast('Acesso de publicador removido.', 'info');
+        }
+
+        function renderAuthorizedPublishers() {
+            const listEl = document.getElementById('publishersList');
+            const countEl = document.getElementById('publishersCount');
+            if (!listEl || !countEl) return;
+
+            countEl.textContent = String(authorizedPublishers.length);
+
+            if (authorizedPublishers.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-gray-500 py-2">Nenhum publicador adicionado ainda.</p>';
+                return;
+            }
+
+            listEl.innerHTML = authorizedPublishers.map(pub => `
+                <div class="flex items-center justify-between gap-2 bg-[#121314] border border-fs-border rounded-xl px-3 py-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-white truncate">${escapeHtml(pub.identifier)}</div>
+                        <div class="text-[10px] text-gray-500">Adicionado em ${escapeHtml(pub.addedAt)}</div>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="removePublisher(${pub.id})"
+                        aria-label="Remover publicador"
+                        class="w-7 h-7 rounded-lg bg-[#1a1c1e] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    >
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colorClass = type === 'success' ? 'border-fs-orange text-fs-orange' : (type === 'error' ? 'border-rose-500 text-rose-400' : 'border-sky-400 text-sky-400');
+            toast.className = `pointer-events-auto bg-fs-card border-l-4 ${colorClass} border border-fs-border text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttrText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/'/g, '&#39;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeAttr(url) {
+            const trimmed = String(url || '').trim();
+            if (/^https?:\/\//i.test(trimmed)) {
+                return escapeHtml(trimmed);
+            }
+            return '#';
+        }
+
+        function sanitizeImageSrc(src) {
+            const trimmed = String(src || '').trim();
+            if (/^https?:\/\//i.test(trimmed) || /^data:image\/(webp|jpeg|jpg|png);base64,/i.test(trimmed)) {
+                return escapeHtml(trimmed);
+            }
+            return '';
+        }
+    </script>
+</body>
+</html>

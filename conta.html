@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha Conta | CONVERSOR FS</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+    --bg: #0c0c0d;
+    --card: #171719;
+    --border: #2b2b2f;
+    --text: #f5f5f5;
+    --muted: #999;
+    --blue: #2563eb;
+    --green: #22c55e;
+    --red: #ef4444;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+.header {
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+.header p {
+    color: var(--muted);
+    margin: 0;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+}
+
+.card h2 {
+    font-size: 19px;
+    margin: 0 0 18px;
+}
+
+.field {
+    margin-bottom: 17px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: #ddd;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 13px;
+    background: #0f0f10;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    border-color: var(--blue);
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 7px;
+    line-height: 1.5;
+}
+
+.email {
+    color: var(--muted);
+    font-size: 14px;
+    word-break: break-word;
+}
+
+button {
+    border: 0;
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.primary {
+    background: var(--blue);
+    color: white;
+    width: 100%;
+}
+
+.secondary {
+    background: #29292d;
+    color: white;
+    width: 100%;
+    margin-top: 10px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.status {
+    display: none;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.status.success {
+    display: block;
+    background: #12351f;
+    color: #86efac;
+}
+
+.status.error {
+    display: block;
+    background: #3a1717;
+    color: #fca5a5;
+}
+
+.status.info {
+    display: block;
+    background: #172b48;
+    color: #93c5fd;
+}
+
+.username-display {
+    font-size: 22px;
+    font-weight: bold;
+    color: #60a5fa;
+    margin-bottom: 8px;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 14px;
+    }
+
+    .container {
+        margin: 15px auto;
+    }
+
+    .card {
+        padding: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Minha Conta</h1>
+        <p>Gerencie suas informações no CONVERSOR FS.</p>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="card">
+        <h2>Informações da conta</h2>
+
+        <div class="field">
+            <label>E-mail da conta</label>
+            <div id="userEmail" class="email">Carregando...</div>
+        </div>
+
+        <div class="field">
+            <label>Seu perfil</label>
+            <div id="currentUsername" class="username-display">
+                @usuário
+            </div>
+            <div id="usernameCooldown" class="hint"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Editar perfil</h2>
+
+        <form id="profileForm">
+
+            <div class="field">
+                <label for="displayName">Nome / Equipe Modder</label>
+                <input
+                    id="displayName"
+                    type="text"
+                    maxlength="60"
+                    placeholder="Seu nome ou equipe"
+                >
+            </div>
+
+            <div class="field">
+                <label for="username">@Nome de usuário</label>
+                <input
+                    id="username"
+                    type="text"
+                    maxlength="20"
+                    placeholder="exemplo_usuario"
+                    autocomplete="off"
+                >
+                <div class="hint">
+                    De 3 a 20 caracteres. Use letras, números e underline.
+                    O @username só poderá ser alterado novamente após 5 dias.
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="bio">Biografia</label>
+                <textarea
+                    id="bio"
+                    maxlength="250"
+                    placeholder="Conte um pouco sobre você..."
+                ></textarea>
+                <div class="hint">Máximo de 250 caracteres.</div>
+            </div>
+
+            <button id="saveButton" class="primary" type="submit">
+                Salvar alterações
+            </button>
+
+        </form>
+
+        <button class="secondary" onclick="goBack()">
+            Voltar ao site
+        </button>
+    </div>
+
+</div>
+
+<script>
+/* =====================================================
+   CONFIGURAÇÃO SUPABASE
+   Substitua pelos dados do seu projeto.
+   Use somente a chave pública anon/publishable.
+   NUNCA coloque service_role no HTML.
+===================================================== */
+
+const SUPABASE_URL = "COLE_A_URL_DO_SEU_SUPABASE";
+const SUPABASE_ANON_KEY = "COLE_A_CHAVE_PUBLICA_ANON";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let originalUsername = null;
+
+/* =====================================================
+   ELEMENTOS
+===================================================== */
+
+const statusBox = document.getElementById("status");
+const emailElement = document.getElementById("userEmail");
+const usernameElement = document.getElementById("currentUsername");
+const cooldownElement = document.getElementById("usernameCooldown");
+
+const displayNameInput = document.getElementById("displayName");
+const usernameInput = document.getElementById("username");
+const bioInput = document.getElementById("bio");
+
+const saveButton = document.getElementById("saveButton");
+
+/* =====================================================
+   MENSAGENS
+===================================================== */
+
+function showStatus(message, type = "info") {
+    statusBox.textContent = message;
+    statusBox.className = "status " + type;
+}
+
+function hideStatus() {
+    statusBox.textContent = "";
+    statusBox.className = "status";
+}
+
+/* =====================================================
+   CARREGAR USUÁRIO E PERFIL
+===================================================== */
+
+async function initializeAccount() {
+    hideStatus();
+
+    const {
+        data: { user },
+        error: authError
+    } = await supabaseClient.auth.getUser();
+
+    if (authError || !user) {
+        showStatus(
+            "Você precisa entrar na sua conta para acessar esta página.",
+            "error"
+        );
+
+        saveButton.disabled = true;
+        emailElement.textContent = "Não conectado";
+
+        setTimeout(() => {
+            window.location.href = "Index.html";
+        }, 2500);
+
+        return;
+    }
+
+    currentUser = user;
+
+    emailElement.textContent = user.email || "E-mail não disponível";
+
+    const { data: profile, error: profileError } =
+        await supabaseClient
+            .from("profiles")
+            .select("*")
+            .eq("id", user.id)
+            .maybeSingle();
+
+    if (profileError) {
+        showStatus(
+            "Erro ao carregar perfil: " + profileError.message,
+            "error"
+        );
+        return;
+    }
+
+    if (!profile) {
+        showStatus(
+            "Seu perfil ainda não foi criado. Entre novamente ou contate o administrador.",
+            "error"
+        );
+        return;
+    }
+
+    originalUsername = profile.username || "";
+
+    displayNameInput.value = profile.display_name || "";
+    usernameInput.value = profile.username || "";
+    bioInput.value = profile.bio || "";
+
+    usernameElement.textContent =
+        profile.username ? "@" + profile.username : "@não definido";
+
+    updateUsernameCooldown(profile.username_changed_at);
+}
+
+/* =====================================================
+   MOSTRAR PRAZO PARA ALTERAR USERNAME
+===================================================== */
+
+function updateUsernameCooldown(changedAt) {
+    if (!changedAt) {
+        cooldownElement.textContent =
+            "Você ainda não definiu seu @usuário.";
+        return;
+    }
+
+    const changedDate = new Date(changedAt);
+    const nextChange = new Date(
+        changedDate.getTime() + 5 * 24 * 60 * 60 * 1000
+    );
+
+    const now = new Date();
+
+    if (now >= nextChange) {
+        cooldownElement.textContent =
+            "Você já pode alterar seu @usuário.";
+        return;
+    }
+
+    const remaining = nextChange - now;
+    const days = Math.ceil(remaining / (24 * 60 * 60 * 1000));
+
+    cooldownElement.textContent =
+        "Você poderá alterar seu @usuário novamente em aproximadamente " +
+        days + " dia(s).";
+}
+
+/* =====================================================
+   SALVAR PERFIL
+===================================================== */
+
+document.getElementById("profileForm")
+.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (!currentUser) {
+        showStatus("Você precisa estar conectado.", "error");
+        return;
+    }
+
+    hideStatus();
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Salvando...";
+
+    try {
+        const displayName = displayNameInput.value.trim();
+        const newUsername = usernameInput.value
+            .trim()
+            .toLowerCase()
+            .replace(/^@/, "");
+
+        const bio = bioInput.value.trim();
+
+        if (newUsername.length < 3 || newUsername.length > 20) {
+            throw new Error(
+                "O @usuário deve ter entre 3 e 20 caracteres."
+            );
+        }
+
+        if (!/^[a-z0-9_]+$/.test(newUsername)) {
+            throw new Error(
+                "Use somente letras minúsculas, números e underline no @usuário."
+            );
+        }
+
+        if (displayName.length > 60) {
+            throw new Error("O nome deve ter no máximo 60 caracteres.");
+        }
+
+        if (bio.length > 250) {
+            throw new Error("A biografia deve ter no máximo 250 caracteres.");
+        }
+
+        /*
+         * Atualiza nome e biografia.
+         * A política RLS permite somente editar o próprio perfil.
+         */
+
+        const { error: profileUpdateError } =
+            await supabaseClient
+                .from("profiles")
+                .update({
+                    display_name: displayName,
+                    bio: bio
+                })
+                .eq("id", currentUser.id);
+
+        if (profileUpdateError) {
+            throw profileUpdateError;
+        }
+
+        /*
+         * Username é atualizado por função do banco.
+         * O banco valida unicidade e cooldown de 5 dias.
+         */
+
+        if (newUsername !== originalUsername) {
+            const { error: usernameError } =
+                await supabaseClient.rpc(
+                    "update_my_username",
+                    {
+                        new_username: newUsername
+                    }
+                );
+
+            if (usernameError) {
+                throw usernameError;
+            }
+
+            originalUsername = newUsername;
+        }
+
+        usernameElement.textContent = "@" + newUsername;
+
+        showStatus(
+            "Perfil atualizado com sucesso!",
+            "success"
+        );
+
+        await initializeAccount();
+
+    } catch (error) {
+        showStatus(
+            error.message || "Não foi possível salvar seu perfil.",
+            "error"
+        );
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Salvar alterações";
+    }
+});
+
+/* =====================================================
+   VOLTAR
+===================================================== */
+
+function goBack() {
+    window.location.href = "Index.html";
+}
+
+/* =====================================================
+   INICIAR
+===================================================== */
+
+initializeAccount();
+</script>
+
+</body>
+</html>

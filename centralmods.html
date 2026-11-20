@@ -328,7 +328,7 @@
                     </div>
                     <div>
                         <h3 class="font-display text-lg font-bold text-white leading-tight">Add Publicador</h3>
-                        <p class="text-xs text-gray-400">Informe o e-mail da conta cadastrada no site</p>
+                        <p class="text-xs text-gray-400">Informe o UUID da conta cadastrada no Supabase</p>
                     </div>
                 </div>
                 <button type="button" onclick="forceCloseAddPublisherModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
@@ -338,12 +338,12 @@
 
             <form id="addPublisherForm" onsubmit="handleAddPublisher(event)" class="space-y-3">
                 <div>
-                    <label for="publisherIdentifierInput" class="block text-xs font-semibold text-gray-300 mb-1.5">E-mail da conta</label>
+                    <label for="publisherIdentifierInput" class="block text-xs font-semibold text-gray-300 mb-1.5">UUID do usuário</label>
                     <input
                         type="text"
                         id="publisherIdentifierInput"
                         required
-                        placeholder="ex: criador@gmail.com"
+                        placeholder="ex: 00000000-0000-0000-0000-000000000000"
                         class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition-colors"
                     >
                 </div>
@@ -628,17 +628,17 @@
 
                 const { data, error } = await supabaseClient
                     .from('user_tags')
-                    .select('id,email,tag,created_at')
+                    .select('id,user_id,tag,assigned_at')
                     .eq('tag', 'publicador')
-                    .order('created_at', { ascending: false });
+                    .order('assigned_at', { ascending: false });
 
                 if (error) throw error;
 
                 authorizedPublishers = (data || []).map(row => ({
                     id: row.id,
-                    identifier: row.email,
-                    addedAt: row.created_at
-                        ? new Date(row.created_at).toLocaleDateString('pt-BR')
+                    identifier: row.user_id,
+                    addedAt: row.assigned_at
+                        ? new Date(row.assigned_at).toLocaleDateString('pt-BR')
                         : ''
                 }));
                 renderAuthorizedPublishers();
@@ -1292,33 +1292,45 @@
         async function handleAddPublisher(event) {
             event.preventDefault();
             const input = document.getElementById('publisherIdentifierInput');
-            const email = (input.value || '').trim().toLowerCase();
-            if (!email) return;
+            const userId = (input.value || '').trim();
+            if (!userId) return;
 
             if (!isPublisherAdmin || !currentAuthUser || !supabaseClient) {
                 showToast('Ação permitida somente ao administrador conectado.', 'error');
                 return;
             }
 
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-                showToast('Informe o Gmail/e-mail usado na conta do site. Nome de usuário não pode ser vinculado com segurança.', 'error');
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+                showToast('Informe um UUID válido. Você encontra esse código em Supabase > Authentication > Users.', 'error');
                 return;
             }
 
             try {
+                const { data: existingTag, error: checkError } = await supabaseClient
+                    .from('user_tags')
+                    .select('id')
+                    .eq('user_id', userId)
+                    .eq('tag', 'publicador')
+                    .maybeSingle();
+                if (checkError) throw checkError;
+                if (existingTag) {
+                    showToast('Esse usuário já possui a TAG Publicador.', 'info');
+                    return;
+                }
+
                 const { error } = await supabaseClient
                     .from('user_tags')
-                    .upsert({
-                        email,
+                    .insert({
+                        user_id: userId,
                         tag: 'publicador',
                         assigned_by: currentAuthUser.id
-                    }, { onConflict: 'email,tag', ignoreDuplicates: true });
+                    });
 
                 if (error) throw error;
 
                 input.value = '';
                 await initializePublisherTags();
-                showToast(`TAG publicador concedida para ${email}.`, 'success');
+                showToast('TAG Publicador concedida com sucesso.', 'success');
             } catch (error) {
                 console.error('Erro ao conceder TAG:', error);
                 showToast('Não foi possível conceder a TAG: ' + (error.message || 'erro desconhecido'), 'error');

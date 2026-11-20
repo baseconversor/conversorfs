@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -322,6 +323,45 @@ footer {
     border-radius:6px;
 }
 
+.download.alt{
+    background:transparent;
+    border:1px solid var(--orange);
+    color:var(--orange);
+}
+
+.dds-report {
+    margin-top:12px;
+    padding:11px 12px;
+    background:#0d0d0f;
+    border:1px solid var(--border);
+    border-left:3px solid var(--green);
+    border-radius:8px;
+    font-size:11px;
+    line-height:1.6;
+    color:var(--muted);
+}
+
+.dds-report.warn{border-left-color:var(--orange)}
+.dds-report p{margin:0}
+.dds-head{color:var(--text);font-size:12px;font-weight:bold;margin-bottom:3px !important}
+
+.dds-report h4 {
+    margin:12px 0 4px;
+    font-size:11px;
+    color:#ffc18f;
+}
+
+.dds-report ul {
+    margin:4px 0 0;
+    padding-left:17px;
+    max-height:210px;
+    overflow-y:auto;
+}
+
+.dds-report li{margin:6px 0;overflow-wrap:anywhere;color:var(--text)}
+.dds-report li span{display:block;color:var(--muted)}
+.dds-hint{margin-top:10px !important}
+
 .analysis {
     margin-top:12px;
     border:1px solid var(--border);
@@ -378,17 +418,6 @@ footer {
     .pro-title p{font-size:11px}
     .file-area{min-height:150px}
 }
-
-.live-report { margin-top:14px; background:#09090b; border:1px solid #35353a; border-radius:10px; padding:12px; }
-.live-report-header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; font-weight:bold; }
-.live-report-content { height:260px; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-family:monospace; font-size:11px; line-height:1.7; color:#bdbdc3; }
-.report-info {color:#bdbdc3}
-.report-ok {color:#22c55e}
-.report-success {color:#22c55e}
-.report-warning {color:#ffc18f}
-.report-error {color:#ff7777}
-.report-actions { display:flex; gap:8px; margin-top:10px; }
-.report-actions button { flex:1; padding:10px; border:1px solid #45454b; background:#202023; color:white; border-radius:7px; font-size:11px; cursor:pointer; }
 </style>
 </head>
 
@@ -446,14 +475,14 @@ footer {
         <strong>ZIP Conversion Engine</strong>
         <div style="margin-top:4px">CONVERSOR FS</div>
     </div>
-    <span class="version">v1.0.0</span>
+    <span class="version">v1.1.0</span>
 </footer>
 
 </div>
 
 <script>
 /* =====================================================
-   CONVERSOR FS — ZIP CONVERSION ENGINE v1.0.0
+   CONVERSOR FS — ZIP CONVERSION ENGINE v1.1.0
    ===================================================== */
 
 /*CORE*/
@@ -548,28 +577,27 @@ const c565=(c,o,i)=>{
  o[i+2]=b<<3|b>>2;
 };
 
-async function dds(u,onProgress){
+/* Formatos DX10 (DXGI) que o decodificador sabe ler: BC1, BC2, BC3, BC4, BC5 */
+const DXGI_OK={71:1,72:1,74:2,75:2,77:3,78:3,80:4,83:5};
+const DXGI_NM={71:'BC1_UNORM',72:'BC1_UNORM_SRGB',74:'BC2_UNORM',75:'BC2_UNORM_SRGB',77:'BC3_UNORM',78:'BC3_UNORM_SRGB',80:'BC4_UNORM',83:'BC5_UNORM',2:'R32G32B32A32_FLOAT',10:'R16G16B16A16_FLOAT',28:'R8G8B8A8_UNORM',29:'R8G8B8A8_UNORM_SRGB',61:'R8_UNORM',81:'BC4_SNORM',84:'BC5_SNORM',87:'B8G8R8A8_UNORM',88:'B8G8R8X8_UNORM',91:'B8G8R8A8_UNORM_SRGB',95:'BC6H_UF16',96:'BC6H_SF16',98:'BC7_UNORM',99:'BC7_UNORM_SRGB'};
+const DDS_NM={1:'DXT1 (BC1)',2:'DXT3 (BC2)',3:'DXT5 (BC3)',4:'BC4',5:'BC5',raw:'RGB/RGBA sem compressão'};
+
+/* Inspeciona o cabeçalho do DDS e diz se o conversor consegue ler a textura.
+   Retorna {ok,w,h,fmt,reason,notes,k,off}. Em caso de falha, "reason" explica o motivo. */
+function ddsInfo(u){
+ const R={ok:false,w:0,h:0,fmt:'?',reason:'',notes:[],k:null,off:128};
+
+ if(u.length<128){R.reason='arquivo menor que o cabeçalho DDS (vazio ou corrompido)';return R}
+
  const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
- if(!u||u.length<128||v.getUint32(0,true)!==0x20534444){
-  if(onProgress){
-   onProgress({
-    stage:'Validação DDS',
-    invalid:true,
-    reason:'Cabeçalho DDS ausente ou arquivo menor que 128 bytes ('+(u?u.length:0)+' bytes).',
-    format:null,
-    width:0,
-    height:0,
-    row:0,
-    totalRows:0
-   });
-  }
-  return null;
- }
+ if(v.getUint32(0,true)!==0x20534444){R.reason='cabeçalho DDS inválido (arquivo corrompido ou não é um DDS)';return R}
 
  const h=v.getUint32(12,true),w=v.getUint32(16,true);
- const fl=v.getUint32(80,true);
+ const fl=v.getUint32(80,true),bits=v.getUint32(88,true);
  const cc=String.fromCharCode(u[84],u[85],u[86],u[87]);
- let off=128,k=null,formatLabel=cc.trim()||'DESCONHECIDO';
+ R.w=w;R.h=h;
+
+ let off=128,k=null;
 
  if(cc==='DXT1')k=1;
  else if(cc==='DXT3')k=2;
@@ -577,454 +605,256 @@ async function dds(u,onProgress){
  else if(cc==='ATI1'||cc==='BC4U')k=4;
  else if(cc==='ATI2'||cc==='BC5U')k=5;
  else if(cc==='DX10'){
+  if(u.length<148){R.reason='cabeçalho DX10 incompleto (arquivo corrompido)';return R}
+  const dx=v.getUint32(128,true);
   off=148;
-  if(u.length<148){
-   if(onProgress){
-    onProgress({
-     stage:'Validação DDS',
-     invalid:true,
-     reason:'Cabeçalho DX10 incompleto (tamanho '+u.length+' bytes, mínimo 148 bytes).',
-     format:'DX10',
-     width:w,
-     height:h,
-     row:0,
-     totalRows:0
-    });
-   }
-   return null;
-  }
-  const dx10Fmt=v.getUint32(128,true);
-  formatLabel='DX10 ('+dx10Fmt+')';
-  k={71:1,74:2,77:3,80:4,83:5}[dx10Fmt]||null;
- }else if((fl&0x40)&&v.getUint32(88,true)>=24){
+  k=DXGI_OK[dx]||null;
+  R.fmt='DX10 '+(DXGI_NM[dx]||'DXGI '+dx);
+  if(!k){R.reason='formato '+(DXGI_NM[dx]||'DXGI '+dx)+' não é suportado pelo conversor';return R}
+  const arr=v.getUint32(140,true);
+  if(arr>1)R.notes.push('textura com '+arr+' camadas: só a primeira foi convertida');
+ }else if((fl&0x40)&&bits>=24){
   k='raw';
-  formatLabel='RAW ('+v.getUint32(88,true)+' bits)';
+  R.fmt='RGB/RGBA '+bits+' bits';
+ }else if(fl&0x40){
+  R.fmt='RGB '+bits+' bits';
+  R.reason='RGB sem compressão de '+bits+' bits não é suportado';
+  return R;
+ }else if(fl&0x20000){
+  R.fmt='Luminância '+bits+' bits';
+  R.reason='textura de luminância (tons de cinza) não é suportada';
+  return R;
+ }else if(fl&0x4){
+  const n=v.getUint32(84,true);
+  const txt=/^[\x20-\x7e]{4}$/.test(cc)?cc:'código '+n;
+  R.fmt=txt;
+  R.reason=(cc==='DXT2'||cc==='DXT4')?
+   'formato '+cc+' (alpha pré-multiplicado) não é suportado':
+   'formato '+txt+' não é suportado pelo conversor';
+  return R;
+ }else{
+  R.reason='formato de pixel não reconhecido no cabeçalho';
+  return R;
  }
 
- if(!w||!h){
-  if(onProgress){
-   onProgress({
-    stage:'Validação DDS',
-    invalid:true,
-    reason:'Dimensões inválidas na textura ('+w+'x'+h+').',
-    format:formatLabel,
-    width:w,
-    height:h,
-    row:0,
-    totalRows:0
-   });
-  }
-  return null;
+ if(!R.fmt||R.fmt==='?')R.fmt=DDS_NM[k];
+
+ if(!w||!h){R.reason='dimensões inválidas ('+w+'×'+h+')';return R}
+ if(w>16384||h>16384){R.reason='dimensões grandes demais ('+w+'×'+h+')';return R}
+
+ const bw=(w+3)>>2,bh=(h+3)>>2;
+ const need=k==='raw'?w*h*(bits>>3):bw*bh*((k===1||k===4)?8:16);
+ if(u.length<off+need){
+  R.reason='arquivo truncado: faltam '+(off+need-u.length)+' bytes de dados (download incompleto ou arquivo corrompido)';
+  return R;
  }
 
- if(!k){
-  if(onProgress){
-   onProgress({
-    stage:'Validação DDS',
-    invalid:true,
-    reason:'Formato DDS não suportado ou não identificado ('+formatLabel+').',
-    format:formatLabel,
-    width:w,
-    height:h,
-    row:0,
-    totalRows:0
-   });
+ const caps2=v.getUint32(112,true);
+ if(caps2&0x200)R.notes.push('cubemap: só a primeira face foi convertida');
+ if(caps2&0x200000)R.notes.push('textura de volume (3D): só a primeira camada foi convertida');
+
+ R.ok=true;R.k=k;R.off=off;
+ return R;
+}
+
+function dds(u){
+ const I=ddsInfo(u);
+ if(!I.ok)return null;
+
+ const v=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const w=I.w,h=I.h,k=I.k,off=I.off;
+
+ const out=new Uint8Array(w*h*4);
+
+ if(k==='raw'){
+  const bb=v.getUint32(88,true)>>3;
+  const m=[92,96,100,104].map(o=>v.getUint32(o,true));
+  const s=m.map(x=>x?31-Math.clz32(x&-x):-1);
+  for(let i=0;i<w*h;i++){
+   let px=0;
+   for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
+   for(let c=0;c<4;c++)
+    out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
   }
-  return null;
+  return{w,h,px:out};
  }
 
  const bw=(w+3)>>2,bh=(h+3)>>2;
  const bs=(k===1||k===4)?8:16;
- const requiredBytes=k==='raw'
-  ?off+w*h*(v.getUint32(88,true)>>3)
-  :off+bw*bh*bs;
+ const px=new Uint8Array(64),pal=new Uint8Array(16);
+ const al=new Uint8Array(16),al2=new Uint8Array(16);
 
- if(u.length<requiredBytes){
-  if(onProgress){
-   onProgress({
-    stage:'Validação DDS',
-    invalid:true,
-    reason:'Dados insuficientes no arquivo (possui '+u.length+' bytes, necessários '+requiredBytes+' bytes para '+w+'x'+h+' em '+formatLabel+').',
-    format:formatLabel,
-    width:w,
-    height:h,
-    row:0,
-    totalRows:k==='raw'?h:bh
-   });
-  }
-  return null;
- }
+ for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+  const p=off+(by*bw+bx)*bs;
 
- if(onProgress){
-  onProgress({
-   stage:'Identificação DDS',
-   width:w,
-   height:h,
-   format:formatLabel,
-   blockWidth:Math.ceil(w/4),
-   blockHeight:Math.ceil(h/4),
-   fileSize:u.length
-  });
- }
+  if(k<=3){
+   const q=p+(k===1?0:8);
+   const c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8;
+   const f4=c0>c1||k>1;
 
- const out=new Uint8Array(w*h*4);
- let currentRow=0;
- const totalRows=k==='raw'?h:bh;
- let lastReportedPct=-10;
+   c565(c0,pal,0);c565(c1,pal,4);
 
- try{
-  if(k==='raw'){
-   const bb=v.getUint32(88,true)>>3;
-   const m=[92,96,100,104].map(o=>v.getUint32(o,true));
-   const s=m.map(x=>x?31-Math.clz32(x&-x):-1);
-   for(let i=0;i<w*h;i++){
-    currentRow=(i/w|0)+1;
-    let px=0;
-    for(let j=0;j<bb;j++)px|=u[off+i*bb+j]<<(8*j);
-    for(let c=0;c<4;c++)
-     out[i*4+c]=s[c]<0?255:(px>>>s[c])&255;
-    if((i&262143)===262143){ await new Promise(resolve=>setTimeout(resolve,0)); }
-    if((i%w===w-1||i===w*h-1)&&onProgress){
-     const pct=Math.round((currentRow/h)*100);
-     if(pct===100||pct-lastReportedPct>=10){
-      lastReportedPct=pct;
-      onProgress({
-       stage:'Decodificação DDS',
-       row:currentRow,
-       totalRows:h,
-       percent:pct
-      });
-     }
+   for(let i=0;i<3;i++){
+    const a=pal[i],b=pal[4+i];
+    if(f4){
+     pal[8+i]=(2*a+b)/3|0;
+     pal[12+i]=(a+2*b)/3|0;
+    }else{
+     pal[8+i]=(a+b)>>1;
+     pal[12+i]=0;
     }
    }
-   return{w,h,px:out};
-  }
 
-  const px=new Uint8Array(64),pal=new Uint8Array(16);
-  const al=new Uint8Array(16),al2=new Uint8Array(16);
-
-  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
-   currentRow=by+1;
-   const p=off+(by*bw+bx)*bs;
-
-   if(k<=3){
-    const q=p+(k===1?0:8);
-    const c0=u[q]|u[q+1]<<8,c1=u[q+2]|u[q+3]<<8;
-    const f4=c0>c1||k>1;
-
-    c565(c0,pal,0);c565(c1,pal,4);
-
-    for(let i=0;i<3;i++){
-     const a=pal[i],b=pal[4+i];
-     if(f4){
-      pal[8+i]=(2*a+b)/3|0;
-      pal[12+i]=(a+2*b)/3|0;
-     }else{
-      pal[8+i]=(a+b)>>1;
-      pal[12+i]=0;
-     }
-    }
-
-    const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
-
-    for(let i=0;i<16;i++){
-     const n=(ix>>>(2*i))&3;
-     px[i*4]=pal[n*4];
-     px[i*4+1]=pal[n*4+1];
-     px[i*4+2]=pal[n*4+2];
-     px[i*4+3]=(k===1&&!f4&&n===3)?0:255;
-    }
-
-    if(k===2){
-     for(let i=0;i<16;i++)
-      px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
-    }else if(k===3){
-     bc4(u,p,al);
-     for(let i=0;i<16;i++)px[i*4+3]=al[i];
-    }
-   }else if(k===4){
-    bc4(u,p,al);
-    for(let i=0;i<16;i++){
-     px[i*4]=px[i*4+1]=px[i*4+2]=al[i];
-     px[i*4+3]=255;
-    }
-   }else{
-    bc4(u,p,al);bc4(u,p+8,al2);
-    for(let i=0;i<16;i++){
-     const x=al[i]/127.5-1,y=al2[i]/127.5-1;
-     const z=Math.sqrt(Math.max(0,1-x*x-y*y));
-     px[i*4]=al[i];
-     px[i*4+1]=al2[i];
-     px[i*4+2]=(z*.5+.5)*255|0;
-     px[i*4+3]=255;
-    }
-   }
+   const ix=(u[q+4]|u[q+5]<<8|u[q+6]<<16|u[q+7]<<24)>>>0;
 
    for(let i=0;i<16;i++){
-    const x=bx*4+(i&3),y=by*4+(i>>2);
-    if(x<w&&y<h){
-     const o=(y*w+x)*4,j=i*4;
-     out[o]=px[j];out[o+1]=px[j+1];
-     out[o+2]=px[j+2];out[o+3]=px[j+3];
-    }
+    const n=(ix>>>(2*i))&3;
+    px[i*4]=pal[n*4];
+    px[i*4+1]=pal[n*4+1];
+    px[i*4+2]=pal[n*4+2];
+    px[i*4+3]=(k===1&&!f4&&n===3)?0:255;
    }
-   if(bx===bw-1){
-    if(onProgress){
-     const pct=Math.round(((by+1)/bh)*100);
-     if(pct===100||pct-lastReportedPct>=10){
-      lastReportedPct=pct;
-      onProgress({
-       stage:'Decodificação DDS',
-       row:by+1,
-       totalRows:bh,
-       percent:pct
-      });
-     }
-    }
-    if(by%8===7 || by===bh-1){ await new Promise(resolve=>setTimeout(resolve,0)); }
+
+   if(k===2){
+    for(let i=0;i<16;i++)
+     px[i*4+3]=((u[p+(i>>1)]>>((i&1)*4))&15)*17;
+   }else if(k===3){
+    bc4(u,p,al);
+    for(let i=0;i<16;i++)px[i*4+3]=al[i];
+   }
+  }else if(k===4){
+   bc4(u,p,al);
+   for(let i=0;i<16;i++){
+    px[i*4]=px[i*4+1]=px[i*4+2]=al[i];
+    px[i*4+3]=255;
+   }
+  }else{
+   bc4(u,p,al);bc4(u,p+8,al2);
+   for(let i=0;i<16;i++){
+    const x=al[i]/127.5-1,y=al2[i]/127.5-1;
+    const z=Math.sqrt(Math.max(0,1-x*x-y*y));
+    px[i*4]=al[i];
+    px[i*4+1]=al2[i];
+    px[i*4+2]=(z*.5+.5)*255|0;
+    px[i*4+3]=255;
    }
   }
-  return{w,h,px:out};
- }catch(err){
-  if(onProgress){
-   onProgress({
-    stage:'Decodificação DDS',
-    error:true,
-    format:formatLabel,
-    width:w,
-    height:h,
-    row:currentRow,
-    totalRows,
-    message:err&&err.message?err.message:String(err),
-    stack:err&&err.stack?err.stack:'Stack não disponível.'
-   });
+
+  for(let i=0;i<16;i++){
+   const x=bx*4+(i&3),y=by*4+(i>>2);
+   if(x<w&&y<h){
+    const o=(y*w+x)*4,j=i*4;
+    out[o]=px[j];out[o+1]=px[j+1];
+    out[o+2]=px[j+2];out[o+3]=px[j+3];
+   }
   }
-  throw err;
  }
+ return{w,h,px:out};
 }
 
-async function shrink(r,f){
+function shrink(r,f){
  const nw=Math.max(1,r.w/f|0),nh=Math.max(1,r.h/f|0);
  const o=new Uint8Array(nw*nh*4);
  const fx=Math.max(1,r.w/nw|0),fy=Math.max(1,r.h/nh|0);
  const n=fx*fy,P=r.px;
 
- for(let y=0;y<nh;y++){
-  for(let x=0;x<nw;x++){
-   let a=0,b=0,c=0,d=0;
-   for(let j=0;j<fy;j++){
-    let q=((y*fy+j)*r.w+x*fx)*4;
-    for(let i=0;i<fx;i++,q+=4){
-     a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3];
-    }
+ for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+  let a=0,b=0,c=0,d=0;
+  for(let j=0;j<fy;j++){
+   let q=((y*fy+j)*r.w+x*fx)*4;
+   for(let i=0;i<fx;i++,q+=4){
+    a+=P[q];b+=P[q+1];c+=P[q+2];d+=P[q+3];
    }
-   const t=(y*nw+x)*4;
-   o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;
-   o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0;
   }
-  if(y%16===15){ await new Promise(resolve=>setTimeout(resolve,0)); }
+  const t=(y*nw+x)*4;
+  o[t]=a/n+.5|0;o[t+1]=b/n+.5|0;
+  o[t+2]=c/n+.5|0;o[t+3]=d/n+.5|0;
  }
  return{w:nw,h:nh,px:o};
 }
 
-async function ddsStep(files,log,o){
+async function ddsStep(files,log,o,rep){
  const done=new Set(),bad=[];
  const L=[...files.keys()].filter(p=>/\.dds$/i.test(p));
  let ok=0,i=0;
- const report=(stage,file,message,type='info',isProgress=false)=>{
-  if(o.report){
-   o.report({
-    time:new Date().toLocaleTimeString('pt-BR'),
-    stage,
-    file,
-    message,
-    type,
-    isProgress
-   });
-  }
- };
- if(L.length){
-  report('Conversão DDS','Fila DDS ('+L.length+')','Iniciando conversão de '+L.length+' textura(s) DDS.');
- }
+
  for(const p of L){
   const d=files.get(p),b=p.slice(0,-4);
   const nm=b.split('/').pop().toLowerCase();
-  i++;
-  if(o.prog){
-   o.prog('Textura '+i+'/'+L.length+': '+nm,i/L.length);
-  }
-  if(files.has(b+'.png')||files.has(b+'.ast')){
-   files.delete(p);
-   done.add(nm);
-   report('Conversão DDS',p,'Textura já possui formato alternativo. DDS descartado.');
-   continue;
-  }
-  let texMeta={format:'Não identificado',width:'?',height:'?',row:0,totalRows:0};
-  let identifiedLogged=false;
-  try{
-   let r=await dds(d,info=>{
-    if(info.format)texMeta.format=info.format;
-    if(info.width)texMeta.width=info.width;
-    if(info.height)texMeta.height=info.height;
-    if(typeof info.row==='number')texMeta.row=info.row;
-    if(typeof info.totalRows==='number')texMeta.totalRows=info.totalRows;
 
-    if(info.stage==='Validação DDS'&&info.invalid){
-     report(
-      'Validação DDS',
-      p,
-      'Arquivo DDS incompleto ou inválido. Motivo: '+info.reason,
-      'error'
-     );
-    }
-    if(info.stage==='Identificação DDS'&&!identifiedLogged){
-     identifiedLogged=true;
-     report(
-      'Identificação DDS',
-      p,
-      'Formato: '+info.format+
-      ' | Dimensões: '+info.width+'x'+info.height+
-      ' | Blocos: '+info.blockWidth+'x'+info.blockHeight+
-      ' | Tamanho: '+info.fileSize+' bytes'
-     );
-    }
-    if(info.stage==='Decodificação DDS'&&!info.error){
-     report(
-      'Decodificação DDS',
-      p,
-      'Linha de blocos '+info.row+'/'+info.totalRows+
-      ' ('+info.percent+'%)',
-      'info',
-      true
-     );
-    }
-   });
-   if(!r){
+  if(o.prog)o.prog('Textura '+(++i)+'/'+L.length+': '+nm,i/L.length);
+  await new Promise(r=>setTimeout(r));
+
+  if(files.has(b+'.png')||files.has(b+'.ast')){
+   files.delete(p);done.add(nm);rep.skipped.push(p);continue;
+  }
+
+  let I=null;
+
+  try{
+   I=ddsInfo(d);
+   if(!I.ok){
     bad.push(p);
-    report('Decodificação DDS',p,'Formato DDS não suportado ou arquivo inválido. Arquivo original preservado.','warning');
+    rep.failed.push({path:p,fmt:I.fmt,w:I.w,h:I.h,reason:I.reason});
     continue;
    }
+
+   let r=dds(d);
+   if(!r){
+    bad.push(p);
+    rep.failed.push({path:p,fmt:I.fmt,w:I.w,h:I.h,reason:'falha ao decodificar a textura'});
+    continue;
+   }
+
    if(o.flip){
     const t=new Uint8Array(r.px.length);
-    for(let y=0;y<r.h;y++){
-     t.set(
-      r.px.subarray(y*r.w*4,(y+1)*r.w*4),
-      (r.h-1-y)*r.w*4
-     );
-     if(y%32===31){ await new Promise(resolve=>setTimeout(resolve,0)); }
-    }
+    for(let y=0;y<r.h;y++)
+     t.set(r.px.subarray(y*r.w*4,(y+1)*r.w*4),(r.h-1-y)*r.w*4);
     r={w:r.w,h:r.h,px:t};
    }
-   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale){
-    r=await shrink(r,o.scale);
-   }
+
+   if(o.scale>1&&r.w>=o.scale&&r.h>=o.scale)
+    r=shrink(r,o.scale);
+
    let al=false;
-   for(let q=3;q<r.px.length;q+=4){
-    if(r.px[q]<255){ al=true; break; }
-    if((q&1048575)===1048575){ await new Promise(resolve=>setTimeout(resolve,0)); }
-   }
-   const result=await png(r.w,r.h,r.px,al);
-   files.set(b+'.png',result);
+   for(let q=3;q<r.px.length;q+=4)
+    if(r.px[q]<255){al=true;break}
+
+   files.set(b+'.png',await png(r.w,r.h,r.px,al));
    files.delete(p);
-   done.add(nm);
-   ok++;
+   done.add(nm);ok++;
+
+   rep.converted.push({path:p,fmt:I.fmt,w:I.w,h:I.h});
+   I.notes.forEach(n=>rep.notes.push({path:p,note:n}));
   }catch(e){
    bad.push(p);
-   const errMsg=e&&e.message?e.message:String(e);
-   const errStack=e&&e.stack?e.stack:'Stack não disponível.';
-   report(
-    'Conversão DDS',
-    p,
-    'Falha ao converter textura ('+p+') | Formato: '+texMeta.format+
-    ' | Dimensões: '+texMeta.width+'x'+texMeta.height+
-    ' | Linha de blocos: '+texMeta.row+'/'+texMeta.totalRows+
-    ' | Erro: '+errMsg+
-    ' | Stack: '+errStack,
-    'error'
-   );
-  }
-  if(i%10===0||i===L.length){ await new Promise(resolve=>setTimeout(resolve,0)); }
- }
- report(
-  'Conversão DDS',
-  'Todos os arquivos DDS',
-  'Processamento das texturas finalizado: '+ok+' convertidas e '+bad.length+' não convertidas.',
-  'success'
- );
- if(ok){
-  log.push(
-   '• '+ok+' texturas .dds convertidas para PNG e otimizadas'+
-   (o.scale>1?' (metade do tamanho original)':'')
-  );
- }
- if(bad.length){
-  log.push(
-   '<w>• '+bad.length+
-   ' .dds em formato não suportado ou com erro, mantidos como estavam: '+
-   bad.slice(0,3).join(', ')
-  );
- }
- if(done.size){
-  report('Atualização das referências XML/I3D','Arquivos XML/I3D','Atualizando referências de texturas convertidas para PNG.');
-  let refIdx=0,updatedRefs=0;
-  for(const [p,d] of files){
-   if(!/\.(xml|i3d)$/i.test(p))continue;
-   refIdx++;
-   const s=bin(d);
-   const t=s.replace(
-    /([^"<>\/]+)\.dds(["<])/gi,
-    (m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m
-   );
-   if(t!==s){
-    files.set(p,unbin(t));
-    updatedRefs++;
-   }
-   if(refIdx%25===0){ await new Promise(resolve=>setTimeout(resolve,0)); }
-  }
-  if(updatedRefs){
-   report('Atualização das referências XML/I3D','Arquivos XML/I3D','Referências atualizadas em '+updatedRefs+' arquivo(s).');
+   rep.failed.push({
+    path:p,
+    fmt:I?I.fmt:'?',
+    w:I?I.w:0,
+    h:I?I.h:0,
+    reason:'erro ao converter ('+(e&&e.message||e)+'); pode ter faltado memória no aparelho'
+   });
   }
  }
- report(
-  'Atualização das referências XML/I3D',
-  'Referências XML/I3D',
-  'Atualização das referências de texturas finalizada.',
-  'success'
- );
+
+ if(ok)log.push('• '+ok+' texturas .dds convertidas para PNG e otimizadas'+(o.scale>1?' (metade do tamanho original)':''));
+ if(bad.length)log.push('<w>• '+bad.length+' textura(s) .dds incompatível(is) com o conversor, mantida(s) como .dds. Veja o relatório de texturas abaixo.');
+ if(rep.notes.length)log.push('<w>• '+rep.notes.length+' textura(s) .dds convertida(s) com ressalva. Veja o relatório de texturas abaixo.');
+
+ if(done.size)for(const [p,d] of files){
+  if(!/\.(xml|i3d)$/i.test(p))continue;
+  const s=bin(d);
+  const t=s.replace(/([^"<>\/]+)\.dds(["<])/gi,(m,n,e)=>done.has(n.toLowerCase())?n+'.png'+e:m);
+  if(t!==s)files.set(p,unbin(t));
+ }
 }
 
 async function fixZip(JSZ,buf,fname,opt){
  const log=[];
- let currentStage='Inicialização';
- let currentFile='Nenhum';
- let operationCount=0;
- const report=(message,type='info',isProgress=false)=>{
-  operationCount++;
-  if(opt&&opt.report){
-   opt.report({
-    time:new Date().toLocaleTimeString('pt-BR'),
-    stage:currentStage,
-    file:currentFile,
-    message,
-    type,
-    count:operationCount,
-    isProgress
-   });
-  }
- };
- const stage=(name,file='Nenhum',msg=null)=>{
-  currentStage=name;
-  currentFile=file;
-  report(msg||('Iniciando etapa: '+name));
- };
- const checkpoint=async()=>{ await new Promise(resolve=>setTimeout(resolve,0)); };
- const pg=(t,x)=>{
-  currentStage=t;
-  if(opt&&opt.prog)opt.prog(t,x);
- };
+ const pg=(t,x)=>{if(opt&&opt.prog)opt.prog(t,x)};
 
  pg('Lendo o ZIP…',.05);
- stage('Leitura do ZIP',fname,'Lendo estrutura do arquivo ZIP.');
  const z=await JSZ.loadAsync(buf),ents=[];
 
  z.forEach((p,f)=>{
@@ -1039,11 +869,8 @@ async function fixZip(JSZ,buf,fname,opt){
  }
 
  const files=new Map();
- for(let idx=0;idx<ents.length;idx++){
-  const p=ents[idx];
+ for(const p of ents)
   files.set(p.slice(top.length),await z.file(p).async('uint8array'));
-  if(idx%25===24){ await checkpoint(); }
- }
 
  const originalFiles=[...files.keys()];
  const mapFiles=originalFiles.filter(p=>
@@ -1065,14 +892,9 @@ async function fixZip(JSZ,buf,fname,opt){
 
  let n=0,w=0,fx=0;
  pg('Ajustando caminhos…',.15);
- stage('Análise XML e I3D','Arquivos XML/I3D','Ajustando caminhos e referências em XML/I3D.');
 
- let xmlIdx=0;
  for(const [p,d] of files){
   if(!/\.(xml|i3d)$/i.test(p))continue;
-  xmlIdx++;
-  currentStage=/\.i3d$/i.test(p)?'Análise de arquivo I3D':'Análise de arquivo XML';
-  currentFile=p;
 
   let s=bin(d);
   const dir=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
@@ -1101,11 +923,7 @@ async function fixZip(JSZ,buf,fname,opt){
    }
   }
 
-  if(s!==o){
-   files.set(p,unbin(s));
-   changedFiles.add(p);
-  }
-  if(xmlIdx%25===0){ await checkpoint(); }
+  if(s!==o){files.set(p,unbin(s));changedFiles.add(p)}
  }
 
  if(n>0)log.push('• Estrutura de pastas e caminhos adaptada para o FS20');
@@ -1113,19 +931,23 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const originalDDS=originalFiles.filter(p=>/\.dds$/i.test(p));
 
+ const ddsRep={total:originalDDS.length,converted:[],skipped:[],failed:[],notes:[]};
+
  if(opt&&opt.png){
-  await ddsStep(files,log,opt);
+  await ddsStep(files,log,opt,ddsRep);
   originalDDS.forEach(p=>{
    const pngPath=p.replace(/\.dds$/i,'.png');
    if(!files.has(p)&&files.has(pngPath))changedFiles.add(pngPath);
   });
-  stage('Finalização da conversão DDS','Texturas DDS','Conversão DDS concluída e retornada ao fluxo principal.');
+ }else{
+  originalDDS.forEach(p=>{
+   const I=ddsInfo(files.get(p));
+   if(!I.ok)ddsRep.failed.push({path:p,fmt:I.fmt,w:I.w,h:I.h,reason:I.reason});
+  });
  }
 
  if(fx)log.push('• XML com tag de fechamento duplicada corrigido');
  if(w)log.push('• '+w+' referências .wav convertidas para .ogg');
-
- stage('Análise dos veículos','Arquivos XML','Identificando veículos e tipo de conteúdo do mod.');
 
  const vx=[...files].filter(([p,d])=>{
   if(!/\.xml$/i.test(p)||p==='modDesc.xml')return false;
@@ -1166,9 +988,6 @@ async function fixZip(JSZ,buf,fname,opt){
  });
 
  if(dup)log.push('• '+dup+' veículos com nome repetido: nome do arquivo adicionado à loja');
- report('Análise de veículos concluída: '+vx.length+' veículo(s) encontrado(s). Tipo: '+modType+'.','success');
-
- stage('Atualização do modDesc.xml','modDesc.xml','Verificando e atualizando configuração do modDesc.xml.');
 
  const base=fname.replace(/\.zip$/i,'');
  let md=files.has('modDesc.xml')?bin(files.get('modDesc.xml')):null;
@@ -1229,9 +1048,6 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const dd=[...files.keys()].filter(p=>/\.dds$/i.test(p)).length;
  if(dd)log.push('<w>• Existem texturas .dds restantes: se ficarem brancas no jogo, converta-as com o BH AST Converter.');
- report('Atualização do modDesc.xml concluída.','success');
-
- stage('Verificação de tipos de veículos','Veículos','Verificando compatibilidade dos tipos de veículos com o FS20.');
 
  const cu=new Set([...(md||'').matchAll(/<type name="([^"]+)"/g)].map(m=>m[1]));
  const bt=new Set();
@@ -1241,14 +1057,7 @@ async function fixZip(JSZ,buf,fname,opt){
   if(m&&!KT.has(m[1])&&!cu.has(m[1]))bt.add(m[1]);
  }
 
- if(bt.size){
-  log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
-  report('Tipos de veículos não suportados nativamente encontrados: '+[...bt].join(', '),'warning');
- }else{
-  report('Verificação de tipos de veículos concluída.','success');
- }
-
- stage('Verificação de arquivos ausentes','Referências do pacote','Verificando arquivos referenciados nos XML e I3D.');
+ if(bt.size)log.push('<w>• Aviso: Tipo de veículo não suportado nativamente no FS20: '+[...bt].join(', '));
 
  const miss=new Set();
  const ex=p=>files.has(p)||
@@ -1256,10 +1065,8 @@ async function fixZip(JSZ,buf,fname,opt){
   files.has(p.replace(/\.png$/i,'.dds'))||
   files.has(p.replace(/\.wav$/i,'.ogg'));
 
- let refCheckIdx=0;
  for(const [p,d] of files){
   if(!/\.(xml|i3d)$/i.test(p))continue;
-  refCheckIdx++;
   const s=bin(d);
   const b=/\.i3d$/i.test(p)&&p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
 
@@ -1274,30 +1081,17 @@ async function fixZip(JSZ,buf,fname,opt){
    }
    if(!ex(st.join('/')))miss.add(r);
   }
-  if(refCheckIdx%25===0){ await checkpoint(); }
  }
 
- if(miss.size){
-  log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
-  report('Arquivos ausentes detectados: '+miss.size+' referência(s) não encontrada(s).','warning');
- }else{
-  report('Nenhum arquivo referenciado ausente encontrado.','success');
- }
+ if(miss.size)log.push('<w>• Aviso: '+miss.size+' arquivo(s) citado(s) não foram encontrados no ZIP (ex.: '+[...miss].slice(0,3).join(', ')+')');
 
- stage('Preparação do ZIP','Pacote ZIP','Preparando arquivos para gerar o pacote final.');
  pg('Compactando…',.9);
 
  const o=new JSZ(),stp=/\.(png|ast|ogg)$/i;
  if(files.has('modDesc.xml'))o.file('modDesc.xml',files.get('modDesc.xml'));
 
- stage('Inclusão dos arquivos na compactação','Pacote ZIP','Adicionando '+files.size+' arquivo(s) ao pacote ZIP.');
- let packIdx=0;
- for(const [p,d] of files){
+ for(const [p,d] of files)
   if(p!=='modDesc.xml')o.file(p,d,{compression:stp.test(p)?'STORE':'DEFLATE'});
-  packIdx++;
-  if(packIdx%30===0){ await checkpoint(); }
- }
- report('Inclusão dos arquivos na compactação concluída.','success');
 
  let nm=base.replace(/[^A-Za-z0-9_]/g,'_');
  if(/^\d/.test(nm)){
@@ -1315,21 +1109,10 @@ async function fixZip(JSZ,buf,fname,opt){
 
  const outputName='FS20_'+modName+'_CONVERSORFS.zip';
 
- stage('Geração do ZIP',outputName,'Iniciando geração do ZIP final.');
-
- let lastZipPct=-1;
  const data=await o.generateAsync(
   {type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}},
-  m=>{
-   const pct=m.percent|0;
-   if(pct!==lastZipPct&&(pct===100||pct%10===0)){
-    lastZipPct=pct;
-    pg('Compactando… '+pct+'%',.9+m.percent/1000);
-   }
-  }
+  m=>pg('Compactando… '+(m.percent|0)+'%',.9+m.percent/1000)
  );
-
- report('ZIP final gerado com sucesso. Tamanho: '+data.length+' bytes.','success');
 
  const remainingDDS=[...files.keys()].filter(p=>/\.dds$/i.test(p));
  const warnings=log.filter(t=>t.startsWith('<w>')).map(t=>t.slice(3));
@@ -1344,10 +1127,81 @@ async function fixZip(JSZ,buf,fname,opt){
   extensions:extensionCounts,
   warnings:warnings,
   operations:log.filter(t=>!t.startsWith('<w>')),
-  remainingDDS:remainingDDS
+  remainingDDS:remainingDDS,
+  ddsReport:ddsRep,
+  missingRefs:[...miss],
+  unsupportedTypes:[...bt]
  };
 
  return{name:outputName,data,log,analysis};
+}
+
+/* Rótulo curto de uma textura no relatório: [formato, LxA] */
+const ddsTag=f=>{
+ const p=[];
+ if(f.fmt&&f.fmt!=='?')p.push(f.fmt);
+ if(f.w&&f.h)p.push(f.w+'x'+f.h);
+ return p.length?'['+p.join(', ')+']':'';
+};
+
+/* Monta o relatório em texto puro (para baixar como .txt) */
+function buildReport(r,srcName){
+ const a=r.analysis,d=a.ddsReport,L=[];
+ const sec=t=>{L.push('','',t,'-'.repeat(t.length))};
+ const list=(items,empty)=>{
+  if(!items.length)L.push(empty||'Nenhum.');
+  else items.forEach(x=>L.push('  - '+x));
+ };
+
+ L.push('CONVERSOR FS - RELATÓRIO DE CONVERSÃO (MÉTODO ZIP)');
+ L.push('Arquivo original: '+srcName);
+ L.push('Arquivo gerado: '+r.name);
+ L.push('Gerado em: '+new Date().toLocaleString('pt-BR'));
+
+ sec('IDENTIFICAÇÃO');
+ L.push('Tipo: '+a.type);
+ L.push('Arquivos no ZIP original: '+a.totalFiles);
+ L.push('XMLs de veículos: '+a.totalVehicles);
+ L.push('Arquivos relacionados a mapa: '+a.totalMaps);
+
+ sec('TEXTURAS DDS');
+ if(!d.total)L.push('Nenhuma textura .dds neste mod.');
+ else{
+  L.push('Total: '+d.total+' | Convertidas: '+d.converted.length+' | Já tinham PNG/AST: '+d.skipped.length+' | Incompatíveis: '+d.failed.length);
+
+  L.push('','INCOMPATÍVEIS (mantidas como .dds no ZIP):');
+  list(d.failed.map(f=>[f.path,ddsTag(f),f.reason].filter(Boolean).join(' ')));
+
+  L.push('','CONVERTIDAS COM RESSALVA:');
+  list(d.notes.map(n=>n.path+': '+n.note));
+
+  L.push('','CONVERTIDAS COM SUCESSO:');
+  list(d.converted.map(c=>[c.path,ddsTag(c)].filter(Boolean).join(' ')));
+
+  if(d.failed.length){
+   L.push('','Como resolver: converta as texturas incompatíveis com o BH AST Converter.');
+   L.push('Se o formato for BC7 ou BC6H, exporte-as antes como DXT1, DXT3 ou DXT5.');
+  }
+ }
+
+ sec('AVISOS');
+ list(a.warnings.map(t=>t.replace(/^•\s*/,'')));
+
+ sec('ARQUIVOS CITADOS QUE NÃO ESTÃO NO ZIP');
+ list(a.missingRefs);
+
+ if(a.unsupportedTypes.length){
+  sec('TIPOS DE VEÍCULO NÃO SUPORTADOS NATIVAMENTE NO FS20');
+  list(a.unsupportedTypes);
+ }
+
+ sec('OPERAÇÕES REALIZADAS');
+ list(a.operations.map(t=>t.replace(/^•\s*/,'')));
+
+ sec('ARQUIVOS ALTERADOS OU CONVERTIDOS');
+ list(a.changedFiles);
+
+ return L.join('\r\n')+'\r\n';
 }
 /*ENDCORE*/
 
@@ -1358,7 +1212,6 @@ const $=id=>document.getElementById(id);
 const fInput=$('f');
 const out=$('out');
 const fileList=$('fileList');
-const MAX_DOM_REPORT_ITEMS=500;
 
 async function dl(r,b){
  const u=URL.createObjectURL(new Blob([r.data],{type:'application/zip'}));
@@ -1400,6 +1253,66 @@ function addSection(container,title,items,className='',maxItems=Infinity){
  container.appendChild(list);
 }
 
+function dlText(name,text){
+ const u=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}));
+ const a=document.createElement('a');
+ a.href=u;
+ a.download=name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+
+function ddsPanel(d){
+ if(!d||!d.total)return null;
+
+ const bad=d.failed.length,nt=d.notes.length;
+ const box=document.createElement('div');
+ box.className='dds-report'+(bad||nt?' warn':'');
+
+ const head=document.createElement('p');
+ head.className='dds-head';
+ head.textContent=bad?
+  bad+' de '+d.total+' textura(s) DDS não puderam ser convertidas':
+  nt?'Texturas DDS convertidas, com ressalvas':
+  'Nenhuma textura DDS incompatível encontrada';
+
+ const st=document.createElement('p');
+ st.textContent='DDS no mod: '+d.total+' • Convertidas: '+d.converted.length+' • Já tinham PNG/AST: '+d.skipped.length+' • Incompatíveis: '+bad;
+
+ box.append(head,st);
+
+ const group=(title,rows)=>{
+  const h4=document.createElement('h4');
+  h4.textContent=title;
+  const ul=document.createElement('ul');
+  rows.forEach(([name,detail])=>{
+   const li=document.createElement('li');
+   li.textContent=name;
+   const sp=document.createElement('span');
+   sp.textContent=detail;
+   li.appendChild(sp);
+   ul.appendChild(li);
+  });
+  box.append(h4,ul);
+ };
+
+ if(bad){
+  group('Incompatíveis (ficaram como .dds no ZIP)',
+   d.failed.map(f=>[f.path,[ddsTag(f),f.reason].filter(Boolean).join(' — ')]));
+
+  const hint=document.createElement('p');
+  hint.className='dds-hint';
+  hint.textContent='Converta essas texturas com o BH AST Converter. Se o formato for BC7 ou BC6H, exporte-as antes como DXT1, DXT3 ou DXT5.';
+  box.appendChild(hint);
+ }
+
+ if(nt)group('Convertidas com ressalva',d.notes.map(n=>[n.path,n.note]));
+
+ return box;
+}
+
 fInput.addEventListener('change',async e=>{
  const files=[...e.target.files];
  out.innerHTML='';
@@ -1431,97 +1344,6 @@ fInput.addEventListener('change',async e=>{
   out.appendChild(c);
 
   let last='';
-  const reportLines=[];
-  let liveProgressEl=null;
-  let lastProgressLine='';
-
-  const live=document.createElement('div');
-  live.className='live-report';
-
-  const liveHeader=document.createElement('div');
-  liveHeader.className='live-report-header';
-
-  const liveTitle=document.createElement('span');
-  liveTitle.textContent='RELATÓRIO EM TEMPO REAL';
-
-  const liveStatus=document.createElement('span');
-  liveStatus.textContent='PROCESSANDO';
-  liveHeader.append(liveTitle,liveStatus);
-
-  const liveContent=document.createElement('div');
-  liveContent.className='live-report-content';
-
-  const actions=document.createElement('div');
-  actions.className='report-actions';
-
-  const copyBtn=document.createElement('button');
-  copyBtn.textContent='Copiar relatório';
-  copyBtn.onclick=async()=>{
-   try{
-    await navigator.clipboard.writeText(reportLines.join('\n'));
-    copyBtn.textContent='Copiado!';
-    setTimeout(()=>copyBtn.textContent='Copiar relatório',1500);
-   }catch(err){
-    copyBtn.textContent='Falha ao copiar';
-   }
-  };
-
-  const saveBtn=document.createElement('button');
-  saveBtn.textContent='Baixar relatório TXT';
-  saveBtn.onclick=()=>{
-   const blob=new Blob([reportLines.join('\n')],{type:'text/plain;charset=utf-8'});
-   const url=URL.createObjectURL(blob);
-   const a=document.createElement('a');
-   a.href=url;
-   a.download='RELATORIO_'+f.name.replace(/\.zip$/i,'')+'.txt';
-   document.body.appendChild(a);
-   a.click();
-   a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  };
-
-  actions.append(copyBtn,saveBtn);
-  live.append(liveHeader,liveContent,actions);
-  c.appendChild(live);
-
-  const trimDomReport=()=>{
-   while(liveContent.children.length>MAX_DOM_REPORT_ITEMS){
-    const first=liveContent.firstElementChild;
-    if(!first)break;
-    if(first===liveProgressEl)liveProgressEl=null;
-    first.remove();
-   }
-  };
-
-  const addReport=entry=>{
-   const line='['+entry.time+'] ['+entry.type.toUpperCase()+'] '+'['+entry.stage+'] '+'['+entry.file+'] '+entry.message;
-   const isRepeatedProgress=Boolean(entry.isProgress)&&entry.type==='info';
-
-   if(isRepeatedProgress){
-    const sig=entry.stage+'|'+entry.file+'|'+entry.message;
-    if(sig===lastProgressLine&&liveProgressEl)return;
-    lastProgressLine=sig;
-    reportLines.push(line);
-    if(!liveProgressEl){
-     liveProgressEl=document.createElement('div');
-     liveProgressEl.className='report-'+entry.type;
-     liveContent.appendChild(liveProgressEl);
-    }
-    liveProgressEl.className='report-'+entry.type;
-    liveProgressEl.textContent=line;
-   }else{
-    lastProgressLine='';
-    liveProgressEl=null;
-    reportLines.push(line);
-    const item=document.createElement('div');
-    item.className='report-'+entry.type;
-    item.textContent=line;
-    liveContent.appendChild(item);
-   }
-
-   trimDomReport();
-   liveContent.scrollTop=liveContent.scrollHeight;
-  };
 
   try{
    if(!window.JSZip)throw new Error('Biblioteca JSZip não carregada.');
@@ -1534,34 +1356,14 @@ fInput.addEventListener('change',async e=>{
      png:true,
      scale:2,
      flip:false,
-     report:addReport,
      prog:(t,x)=>{
-      if(t!==last){
-       last=t;
-       st.textContent=t;
-       fill.style.width=Math.round(x*100)+'%';
-       addReport({
-        time:new Date().toLocaleTimeString('pt-BR'),
-        stage:'Progresso',
-        file:f.name,
-        message:t,
-        type:'info',
-        isProgress:true
-       });
-      }
+      if(t===last)return;
+      last=t;
+      st.textContent=t;
+      fill.style.width=Math.round(x*100)+'%';
      }
     }
    );
-
-   liveStatus.textContent='CONCLUÍDO';
-   liveStatus.style.color='#22c55e';
-   addReport({
-    time:new Date().toLocaleTimeString('pt-BR'),
-    stage:'FINALIZAÇÃO',
-    file:r.name,
-    message:'Conversão finalizada com sucesso.',
-    type:'success'
-   });
 
    const tag=document.createElement('div');
    tag.className='result-tag';
@@ -1625,31 +1427,21 @@ fInput.addEventListener('change',async e=>{
    b.textContent='Salvar '+r.name;
    b.onclick=()=>dl(r,b);
 
-   st.replaceWith(tag,ul,details);
+   const panel=ddsPanel(r.analysis.ddsReport);
+
+   st.replaceWith(...[tag,ul,panel,details].filter(Boolean));
    bar.remove();
    c.appendChild(b);
 
+   const rb=document.createElement('button');
+   rb.className='download alt';
+   rb.textContent='Baixar relatório (.txt)';
+   rb.onclick=()=>dlText(r.name.replace(/\.zip$/i,'')+'_RELATORIO.txt',buildReport(r,f.name));
+   c.appendChild(rb);
+
   }catch(x){
-   const errorMessage=x&&x.message?x.message:String(x);
-   const stack=x&&x.stack?x.stack:'Stack não disponível.';
-   addReport({
-    time:new Date().toLocaleTimeString('pt-BR'),
-    stage:'ERRO FATAL',
-    file:f.name,
-    message:errorMessage,
-    type:'error'
-   });
-   addReport({
-    time:new Date().toLocaleTimeString('pt-BR'),
-    stage:'RASTREAMENTO',
-    file:f.name,
-    message:stack,
-    type:'error'
-   });
-   liveStatus.textContent='FALHA NA CONVERSÃO';
-   liveStatus.style.color='#ff7777';
    st.className='status error';
-   st.textContent='Conversão interrompida: '+errorMessage;
+   st.textContent='Erro: '+(x&&x.message||x)+'. Verifique se o arquivo é um ZIP válido.';
    bar.remove();
   }
  }

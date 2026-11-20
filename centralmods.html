@@ -328,7 +328,7 @@
                     </div>
                     <div>
                         <h3 class="font-display text-lg font-bold text-white leading-tight">Add Publicador</h3>
-                        <p class="text-xs text-gray-400">Informe o Gmail ou nome de usuário para acesso</p>
+                        <p class="text-xs text-gray-400">Informe o e-mail da conta cadastrada no site</p>
                     </div>
                 </div>
                 <button type="button" onclick="forceCloseAddPublisherModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
@@ -338,12 +338,12 @@
 
             <form id="addPublisherForm" onsubmit="handleAddPublisher(event)" class="space-y-3">
                 <div>
-                    <label for="publisherIdentifierInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Gmail ou Nome de Usuário</label>
+                    <label for="publisherIdentifierInput" class="block text-xs font-semibold text-gray-300 mb-1.5">E-mail da conta</label>
                     <input
                         type="text"
                         id="publisherIdentifierInput"
                         required
-                        placeholder="ex: criador@gmail.com ou @usuario_fs"
+                        placeholder="ex: criador@gmail.com"
                         class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none transition-colors"
                     >
                 </div>
@@ -352,7 +352,7 @@
                     class="w-full py-2.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-extrabold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                     <i class="fa-solid fa-check"></i>
-                    <span>Conceder Acesso ao Painel</span>
+                    <span>Conceder TAG Publicador</span>
                 </button>
             </form>
 
@@ -458,7 +458,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const STORAGE_KEY = 'fs_published_mods_v2';
-        const PUBLISHERS_KEY = 'fs_authorized_publishers_v1';
         const SUPABASE_CFG_KEY = 'fs_supabase_config_v1';
         const FS_BRANDS = [
             'Massey Ferguson', 'John Deere', 'New Holland', 'Valtra', 'Case IH',
@@ -469,6 +468,8 @@
         ];
         let publishedMods = [];
         let authorizedPublishers = [];
+        let currentAuthUser = null;
+        let isPublisherAdmin = false;
         let currentModImages = [];
         let currentSlideIndex = 0;
         let previewRotationTimer = null;
@@ -481,10 +482,10 @@
             initSupabaseFromStorage();
             loadLoggedUserAuthor();
             loadPublishedMods();
-            loadAuthorizedPublishers();
             renderPublishedMods();
-            renderAuthorizedPublishers();
             startPublishedCardsCarousel();
+
+            await initializePublisherTags();
 
             if (supabaseClient) {
                 await fetchModsFromSupabase();
@@ -554,15 +555,6 @@
             authorInput.value = resolvedName;
         }
 
-            document.addEventListener('click', (e) => {
-                const input = document.getElementById('modBrand');
-                const list = document.getElementById('brandSuggestionsList');
-                if (input && list && !input.contains(e.target) && !list.contains(e.target)) {
-                    hideBrandSuggestions();
-                }
-            });
-        });
-
         function showBrandSuggestions() {
             const input = document.getElementById('modBrand');
             const list = document.getElementById('brandSuggestionsList');
@@ -605,21 +597,56 @@
             hideBrandSuggestions();
         }
 
-        function loadAuthorizedPublishers() {
-            try {
-                const raw = localStorage.getItem(PUBLISHERS_KEY);
-                authorizedPublishers = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(authorizedPublishers)) authorizedPublishers = [];
-            } catch (err) {
+        async function initializePublisherTags() {
+            const addButton = document.querySelector('button[onclick="openAddPublisherModal()"]');
+            if (!supabaseClient) {
                 authorizedPublishers = [];
+                renderAuthorizedPublishers();
+                if (addButton) addButton.title = 'Conecte o Supabase para gerenciar publicadores';
+                return;
             }
-        }
 
-        function saveAuthorizedPublishers() {
             try {
-                localStorage.setItem(PUBLISHERS_KEY, JSON.stringify(authorizedPublishers));
-            } catch (err) {
-                showToast('Não foi possível salvar a lista de publicadores.', 'error');
+                const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+                if (authError) throw authError;
+
+                currentAuthUser = authData?.user || null;
+                const email = (currentAuthUser?.email || '').trim().toLowerCase();
+                isPublisherAdmin = email === 'rgsrenan0@gmail.com';
+
+                if (addButton) {
+                    addButton.title = isPublisherAdmin
+                        ? 'Gerenciar TAGs de publicador'
+                        : 'Somente o administrador pode gerenciar publicadores';
+                }
+
+                if (!currentAuthUser) {
+                    authorizedPublishers = [];
+                    renderAuthorizedPublishers();
+                    return;
+                }
+
+                const { data, error } = await supabaseClient
+                    .from('user_tags')
+                    .select('id,email,tag,created_at')
+                    .eq('tag', 'publicador')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                authorizedPublishers = (data || []).map(row => ({
+                    id: row.id,
+                    identifier: row.email,
+                    addedAt: row.created_at
+                        ? new Date(row.created_at).toLocaleDateString('pt-BR')
+                        : ''
+                }));
+                renderAuthorizedPublishers();
+            } catch (error) {
+                console.error('Erro ao carregar TAGs de publicador:', error);
+                authorizedPublishers = [];
+                renderAuthorizedPublishers();
+                showToast('Não foi possível carregar as TAGs. Verifique a tabela e as políticas do Supabase.', 'error');
             }
         }
 
@@ -1218,8 +1245,32 @@
             showToast('Todos os mods publicados foram removidos.', 'info');
         }
 
-        function openAddPublisherModal() {
-            renderAuthorizedPublishers();
+        async function openAddPublisherModal() {
+            if (!supabaseClient) {
+                showToast('Conecte o Supabase antes de gerenciar publicadores.', 'error');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.auth.getUser();
+                if (error) throw error;
+                currentAuthUser = data?.user || null;
+                isPublisherAdmin = (currentAuthUser?.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com';
+            } catch (error) {
+                showToast('Não foi possível verificar sua conta no Supabase.', 'error');
+                return;
+            }
+
+            if (!currentAuthUser) {
+                showToast('Entre na sua conta para gerenciar as TAGs.', 'error');
+                return;
+            }
+            if (!isPublisherAdmin) {
+                showToast('Somente o administrador principal pode adicionar ou remover publicadores.', 'error');
+                return;
+            }
+
+            await initializePublisherTags();
             const modal = document.getElementById('addPublisherModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1238,36 +1289,62 @@
             modal.classList.remove('flex');
         }
 
-        function handleAddPublisher(event) {
+        async function handleAddPublisher(event) {
             event.preventDefault();
             const input = document.getElementById('publisherIdentifierInput');
-            const rawValue = (input.value || '').trim();
-            if (!rawValue) return;
+            const email = (input.value || '').trim().toLowerCase();
+            if (!email) return;
 
-            const normalized = rawValue.toLowerCase();
-            const exists = authorizedPublishers.some(p => p.identifier.toLowerCase() === normalized);
-            if (exists) {
-                showToast('Este Gmail ou usuário já possui acesso.', 'info');
+            if (!isPublisherAdmin || !currentAuthUser || !supabaseClient) {
+                showToast('Ação permitida somente ao administrador conectado.', 'error');
                 return;
             }
 
-            authorizedPublishers.unshift({
-                id: Date.now(),
-                identifier: rawValue,
-                addedAt: new Date().toLocaleDateString('pt-BR')
-            });
-            saveAuthorizedPublishers();
-            renderAuthorizedPublishers();
-            loadLoggedUserAuthor();
-            input.value = '';
-            showToast(`Acesso ao painel liberado para "${rawValue}".`, 'success');
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+                showToast('Informe o Gmail/e-mail usado na conta do site. Nome de usuário não pode ser vinculado com segurança.', 'error');
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('user_tags')
+                    .upsert({
+                        email,
+                        tag: 'publicador',
+                        assigned_by: currentAuthUser.id
+                    }, { onConflict: 'email,tag', ignoreDuplicates: true });
+
+                if (error) throw error;
+
+                input.value = '';
+                await initializePublisherTags();
+                showToast(`TAG publicador concedida para ${email}.`, 'success');
+            } catch (error) {
+                console.error('Erro ao conceder TAG:', error);
+                showToast('Não foi possível conceder a TAG: ' + (error.message || 'erro desconhecido'), 'error');
+            }
         }
 
-        function removePublisher(id) {
-            authorizedPublishers = authorizedPublishers.filter(p => p.id !== id);
-            saveAuthorizedPublishers();
-            renderAuthorizedPublishers();
-            showToast('Acesso de publicador removido.', 'info');
+        async function removePublisher(id) {
+            if (!isPublisherAdmin || !currentAuthUser || !supabaseClient) {
+                showToast('Ação permitida somente ao administrador conectado.', 'error');
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('user_tags')
+                    .delete()
+                    .eq('id', id)
+                    .eq('tag', 'publicador');
+
+                if (error) throw error;
+                await initializePublisherTags();
+                showToast('TAG de publicador removida.', 'success');
+            } catch (error) {
+                console.error('Erro ao remover TAG:', error);
+                showToast('Não foi possível remover a TAG: ' + (error.message || 'erro desconhecido'), 'error');
+            }
         }
 
         function renderAuthorizedPublishers() {
@@ -1278,7 +1355,7 @@
             countEl.textContent = String(authorizedPublishers.length);
 
             if (authorizedPublishers.length === 0) {
-                listEl.innerHTML = '<p class="text-xs text-gray-500 py-2">Nenhum publicador adicionado ainda.</p>';
+                listEl.innerHTML = '<p class="text-xs text-gray-500 py-2">Nenhum publicador encontrado no Supabase.</p>';
                 return;
             }
 
@@ -1286,16 +1363,17 @@
                 <div class="flex items-center justify-between gap-2 bg-[#121314] border border-fs-border rounded-xl px-3 py-2">
                     <div class="min-w-0">
                         <div class="text-xs font-semibold text-white truncate">${escapeHtml(pub.identifier)}</div>
-                        <div class="text-[10px] text-gray-500">Adicionado em ${escapeHtml(pub.addedAt)}</div>
+                        <div class="text-[10px] text-gray-500">Adicionado em ${escapeHtml(pub.addedAt || 'data indisponível')}</div>
                     </div>
+                    ${isPublisherAdmin ? `
                     <button
                         type="button"
-                        onclick="removePublisher(${pub.id})"
+                        onclick="removePublisher('${escapeAttr(pub.id)}')"
                         aria-label="Remover publicador"
                         class="w-7 h-7 rounded-lg bg-[#1a1c1e] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                         <i class="fa-solid fa-xmark text-xs"></i>
-                    </button>
+                    </button>` : ''}
                 </div>
             `).join('');
         }

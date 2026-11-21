@@ -295,7 +295,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="font-display text-2xl font-bold text-white">Mods Publicados (<span id="publishedCount">0</span>)</h2>
-                    <p class="text-xs text-gray-400">Gerencie ou abra os links dos mods publicados localmente</p>
+                    <p class="text-xs text-gray-400">Acompanhe envios e modere publicações compartilhadas pelo Supabase</p>
                 </div>
                 <input
                     type="text"
@@ -313,7 +313,7 @@
             <div id="emptyPublishedState" class="bg-fs-card border border-fs-border rounded-2xl p-10 text-center space-y-2">
                 <i class="fa-solid fa-box-open text-3xl text-gray-600"></i>
                 <p class="text-sm font-semibold text-gray-300">Nenhum mod publicado ainda</p>
-                <p class="text-xs text-gray-500">Edite os campos no card acima e clique em Publicar.</p>
+                <p class="text-xs text-gray-500">Envie um mod pelo formulário acima. Ele será analisado antes de aparecer no catálogo.</p>
             </div>
         </section>
     </main>
@@ -431,7 +431,7 @@
                     </div>
                 </div>
                 <p class="text-[11px] text-gray-400 leading-relaxed">
-                    Crie um bucket público (<code class="text-emerald-400">mods-images</code>) e uma tabela (<code class="text-emerald-400">mods</code> com colunas: <code class="text-gray-300">title, origin, category, brand, power, size, author, original_author, download_url, image_urls, description</code>).
+                    A central utiliza o mesmo Supabase do site e a tabela <code class="text-emerald-400">conversor_mods</code>. As publicações ficam pendentes até a aprovação administrativa.
                 </p>
                 <div class="flex items-center gap-2 pt-1">
                     <button
@@ -459,6 +459,10 @@
     <script>
         const STORAGE_KEY = 'fs_published_mods_v2';
         const SUPABASE_CFG_KEY = 'fs_supabase_config_v1';
+        const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+        const MODS_TABLE = 'conversor_mods';
+        const MODS_BUCKET = 'mods-images';
         const FS_BRANDS = [
             'Massey Ferguson', 'John Deere', 'New Holland', 'Valtra', 'Case IH',
             'Fendt', 'Claas', 'Deutz-Fahr', 'JCB', 'Challenger', 'Kubota',
@@ -481,11 +485,13 @@
         document.addEventListener('DOMContentLoaded', async () => {
             initSupabaseFromStorage();
             loadLoggedUserAuthor();
-            loadPublishedMods();
+            publishedMods = [];
             renderPublishedMods();
             startPublishedCardsCarousel();
 
             await initializePublisherTags();
+            const hasAccess = await verifyPublisherAccess();
+            if (!hasAccess) return;
 
             if (supabaseClient) {
                 await fetchModsFromSupabase();
@@ -671,22 +677,58 @@
 
         function initSupabaseFromStorage() {
             try {
-                const raw = localStorage.getItem(SUPABASE_CFG_KEY);
-                if (!raw) return;
-                const cfg = JSON.parse(raw);
-                if (cfg && cfg.url && cfg.anonKey && window.supabase) {
-                    supabaseConfig = {
-                        url: cfg.url.trim(),
-                        anonKey: cfg.anonKey.trim(),
-                        bucket: (cfg.bucket || 'mods-images').trim(),
-                        table: (cfg.table || 'mods').trim()
-                    };
-                    supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
-                    updateSupabaseStatusUI(true);
-                }
+                if (!window.supabase?.createClient) throw new Error('Biblioteca Supabase não carregada.');
+                supabaseConfig = { url: SUPABASE_URL, anonKey: SUPABASE_PUBLISHABLE_KEY, bucket: MODS_BUCKET, table: MODS_TABLE };
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+                });
+                updateSupabaseStatusUI(true);
             } catch (err) {
                 supabaseClient = null;
+                supabaseConfig = null;
+                console.error('Falha ao iniciar Supabase:', err);
             }
+        }
+
+        async function verifyPublisherAccess() {
+            if (!supabaseClient) {
+                showToast('Não foi possível conectar ao Supabase.', 'error');
+                window.location.href = 'index.html';
+                return false;
+            }
+            try {
+                const { data, error } = await supabaseClient.auth.getUser();
+                if (error) throw error;
+                currentAuthUser = data?.user || null;
+                if (!currentAuthUser) {
+                    showToast('Entre na sua conta para publicar mods.', 'info');
+                    window.location.href = 'index.html';
+                    return false;
+                }
+                isPublisherAdmin = (currentAuthUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com';
+                if (isPublisherAdmin) return true;
+                const { data: tag, error: tagError } = await supabaseClient.from('user_tags')
+                    .select('id').eq('user_id', currentAuthUser.id).eq('tag', 'publicador').maybeSingle();
+                if (tagError) throw tagError;
+                if (!tag) {
+                    showToast('Você não está cadastrado como Publicador.', 'info');
+                    window.location.href = 'index.html';
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                console.error('Falha na autorização de publicador:', error);
+                showToast('Não foi possível validar sua autorização. Verifique as permissões do Supabase.', 'error');
+                return false;
+            }
+        }
+
+        function generatePublisherModCode(seed = Date.now()) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+            let n = Math.abs(Number(seed) || Date.now());
+            let out = '';
+            for (let i = 0; i < 5; i++) { out += chars[n % chars.length]; n = Math.floor(n / chars.length) + 31 * (i + 1); }
+            return out;
         }
 
         function updateSupabaseStatusUI(connected) {
@@ -697,15 +739,7 @@
         }
 
         function openSupabaseModal() {
-            if (supabaseConfig) {
-                document.getElementById('sbUrlInput').value = supabaseConfig.url || '';
-                document.getElementById('sbAnonKeyInput').value = supabaseConfig.anonKey || '';
-                document.getElementById('sbBucketInput').value = supabaseConfig.bucket || 'mods-images';
-                document.getElementById('sbTableInput').value = supabaseConfig.table || 'mods';
-            }
-            const modal = document.getElementById('supabaseModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            showToast('O Supabase do CONVERSOR FS já está conectado automaticamente.', 'info');
         }
 
         function closeSupabaseModal(event) {
@@ -721,74 +755,34 @@
         }
 
         async function saveSupabaseSettings(event) {
-            event.preventDefault();
-            const url = document.getElementById('sbUrlInput').value.trim();
-            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
-            const bucket = document.getElementById('sbBucketInput').value.trim() || 'mods-images';
-            const table = document.getElementById('sbTableInput').value.trim() || 'mods';
-
-            if (!url || !anonKey) return;
-
-            supabaseConfig = { url, anonKey, bucket, table };
-            localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(supabaseConfig));
-            supabaseClient = window.supabase.createClient(url, anonKey);
-            updateSupabaseStatusUI(true);
-            forceCloseSupabaseModal();
-            showToast('Supabase conectado! Sincronizando mods...', 'success');
-            await fetchModsFromSupabase();
+            event?.preventDefault();
+            showToast('A configuração do Supabase é centralizada no site.', 'info');
         }
 
         function disconnectSupabase() {
-            localStorage.removeItem(SUPABASE_CFG_KEY);
-            supabaseClient = null;
-            supabaseConfig = null;
-            updateSupabaseStatusUI(false);
-            forceCloseSupabaseModal();
-            showToast('Supabase desconectado.', 'info');
+            showToast('A conexão principal do site não pode ser desconectada por esta página.', 'info');
         }
 
         async function fetchModsFromSupabase() {
-            if (!supabaseClient || !supabaseConfig) return;
+            if (!supabaseClient) return;
             try {
-                const { data, error } = await supabaseClient
-                    .from(supabaseConfig.table)
-                    .select('*')
-                    .order('id', { ascending: false });
-
-                if (error) {
-                    showToast('Erro ao buscar mods do Supabase: ' + error.message, 'error');
-                    return;
-                }
-
-                if (Array.isArray(data)) {
-                    publishedMods = data.map(row => {
-                        const imgs = Array.isArray(row.image_urls)
-                            ? row.image_urls
-                            : (row.image_url ? [row.image_url] : []);
-                        return {
-                            id: row.id || Date.now(),
-                            title: row.title || '',
-                            origin: row.origin || 'FS 20',
-                            category: row.category || 'Tratores',
-                            brand: row.brand || '',
-                            power: row.power || '',
-                            size: row.size || '',
-                            author: row.author || '',
-                            originalAuthor: row.original_author || '',
-                            downloadUrl: row.download_url || '#',
-                            imageUrls: imgs,
-                            imageUrl: imgs[0] || '',
-                            description: row.description || '',
-                            createdAt: row.created_at
-                                ? new Date(row.created_at).toLocaleDateString('pt-BR')
-                                : new Date().toLocaleDateString('pt-BR')
-                        };
-                    });
-                    savePublishedMods();
-                    renderPublishedMods();
-                }
+                const { data, error } = await supabaseClient.from(MODS_TABLE).select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+                publishedMods = (data || []).map(row => {
+                    const imgs = Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []);
+                    return {
+                        id: row.id, userId: row.user_id, status: row.status || 'approved',
+                        title: row.title || '', origin: row.origin || 'FS 20', category: row.category || 'Tratores',
+                        brand: row.brand || '', power: row.power ?? '', size: row.size ?? '', author: row.author || '',
+                        originalAuthor: row.original_author || '', downloadUrl: row.link || '#', imageUrls: imgs,
+                        imageUrl: imgs[0] || '', description: row.description || '', createdAt: row.created_at
+                    };
+                });
+                savePublishedMods();
+                renderPublishedMods();
             } catch (err) {
-                showToast('Falha ao conectar com Supabase.', 'error');
+                console.error('Falha ao carregar publicações:', err);
+                showToast('Erro ao carregar publicações: ' + (err.message || ''), 'error');
             }
         }
 
@@ -1019,90 +1013,45 @@
         }
 
         async function publishFromEditablePreview() {
+            const allowed = await verifyPublisherAccess();
+            if (!allowed) return;
             const title = document.getElementById('modTitle').value.trim();
             const category = document.getElementById('modCategory').value;
             const brand = document.getElementById('modBrand').value.trim();
-            const power = document.getElementById('modPower').value.trim();
-            const size = document.getElementById('modSize').value.trim();
-            const author = document.getElementById('modAuthor').value.trim();
+            const powerText = document.getElementById('modPower').value.trim();
+            const sizeText = document.getElementById('modSize').value.trim();
+            const author = currentAuthUser?.user_metadata?.display_name || currentAuthUser?.user_metadata?.name || currentAuthUser?.email?.split('@')[0] || 'Publicador';
             const originalAuthor = document.getElementById('modOriginalAuthor').value.trim();
             const downloadUrl = document.getElementById('modDownloadUrl').value.trim();
             const description = document.getElementById('modDescription').value.trim();
-
-            if (!title || !brand || !size || !author || !downloadUrl || !description) {
-                showToast('Preencha título, marca, tamanho, autor, link e descrição na prévia.', 'error');
-                return;
+            if (!title || !brand || !sizeText || !downloadUrl || !description) {
+                showToast('Preencha título, marca, tamanho, link e descrição.', 'error'); return;
             }
-
             if (!/^https?:\/\//i.test(downloadUrl)) {
-                showToast('Informe um link de download válido começando com http:// ou https://.', 'error');
-                return;
+                showToast('Informe um link válido começando com http:// ou https://.', 'error'); return;
             }
-
             const publishBtn = document.getElementById('publishBtn');
             const publishBtnText = document.getElementById('publishBtnText');
             if (publishBtn) publishBtn.disabled = true;
-            if (publishBtnText) publishBtnText.textContent = supabaseClient ? 'Enviando...' : 'Publicando...';
-
+            if (publishBtnText) publishBtnText.textContent = 'Enviando...';
             try {
                 const finalImageUrls = await uploadImagesToSupabase(currentModImages);
-
-                const newMod = {
-                    id: Date.now(),
-                    title,
-                    origin: 'FS 20',
-                    category,
-                    brand,
-                    power,
-                    size,
-                    author,
-                    originalAuthor,
-                    downloadUrl,
-                    imageUrls: finalImageUrls,
-                    imageUrl: finalImageUrls[0] || '',
-                    description,
-                    createdAt: new Date().toLocaleDateString('pt-BR')
+                const payload = {
+                    user_id: currentAuthUser.id,
+                    mod_code: generatePublisherModCode(),
+                    title, origin: 'FS 20', category, brand,
+                    power: powerText ? Number(powerText) : null,
+                    size: Number(sizeText), author, original_author: originalAuthor || 'Autor desconhecido',
+                    link: downloadUrl, image_urls: finalImageUrls, description, downloads: 0, status: 'pending'
                 };
-
-                if (supabaseClient && supabaseConfig) {
-                    const { data, error } = await supabaseClient
-                        .from(supabaseConfig.table)
-                        .insert([{
-                            title: newMod.title,
-                            origin: newMod.origin,
-                            category: newMod.category,
-                            brand: newMod.brand,
-                            power: newMod.power,
-                            size: newMod.size,
-                            author: newMod.author,
-                            original_author: newMod.originalAuthor,
-                            download_url: newMod.downloadUrl,
-                            image_urls: newMod.imageUrls,
-                            description: newMod.description
-                        }])
-                        .select()
-                        .single();
-
-                    if (error) {
-                        throw new Error('Supabase: ' + error.message);
-                    }
-                    if (data && data.id) {
-                        newMod.id = data.id;
-                    }
-                }
-
-                publishedMods.unshift(newMod);
-                savePublishedMods();
-                renderPublishedMods();
+                const { error } = await supabaseClient.from(MODS_TABLE).insert(payload);
+                if (error) throw error;
+                await fetchModsFromSupabase();
                 resetPreviewEditor();
-                showToast(
-                    supabaseClient
-                        ? `Mod "${newMod.title}" publicado no Supabase para todos!`
-                        : `Mod "${newMod.title}" publicado localmente!`,
-                    'success'
-                );
+                showToast('Mod enviado para análise. Ele aparecerá no catálogo após aprovação.', 'success');
             } catch (err) {
-                showToast(err.message || 'Erro ao publicar o mod.', 'error');
+                console.error('Erro ao enviar publicação:', err);
+                showToast(err.message || 'Erro ao enviar o mod.', 'error');
             } finally {
                 if (publishBtn) publishBtn.disabled = false;
                 if (publishBtnText) publishBtnText.textContent = 'Publicar';
@@ -1188,9 +1137,8 @@
                                     <div class="absolute inset-0 bg-gradient-to-t from-[#121314] via-[#121314]/45 to-black/35"></div>
                                 ` : ''}
                                 <div class="relative z-10 flex items-center justify-between gap-2">
-                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-orange/20 text-fs-orange border border-fs-orange/30 backdrop-blur-sm">
-                                        FS 20
-                                    </span>
+                                    <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-orange/20 text-fs-orange border border-fs-orange/30 backdrop-blur-sm">FS 20</span>
+                                    <span class="px-2 py-1 rounded-md text-[10px] font-bold ${mod.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : mod.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">${mod.status === 'approved' ? 'APROVADO' : mod.status === 'rejected' ? 'REJEITADO' : 'PENDENTE'}</span>
                                     ${safeList.length > 1 ? `
                                         <span data-slide-badge class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/60 text-white border border-white/15 backdrop-blur-sm">
                                             1/${safeList.length}
@@ -1217,9 +1165,9 @@
                                 <a href="${escapeAttr(mod.downloadUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-bold text-xs transition-colors">
                                     Baixar
                                 </a>
-                                <button type="button" onclick="deleteMod(${mod.id})" aria-label="Excluir mod" class="px-2.5 py-1.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 border border-fs-border text-xs transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
+                                ${isPublisherAdmin && mod.status !== 'approved' ? `<button type="button" onclick="setModStatus(${mod.id}, 'approved')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Aprovar</button>` : ''}
+                                ${isPublisherAdmin && mod.status !== 'rejected' ? `<button type="button" onclick="setModStatus(${mod.id}, 'rejected')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Rejeitar</button>` : ''}
+                                ${isPublisherAdmin ? `<button type="button" onclick="deleteMod(${mod.id})" aria-label="Excluir mod" class="px-2.5 py-1.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 border border-fs-border text-xs transition-colors cursor-pointer"><i class="fa-solid fa-trash"></i></button>` : ''}
                             </div>
                         </div>
                     </div>
@@ -1227,17 +1175,27 @@
             }).join('');
         }
 
-        async function deleteMod(id) {
-            if (supabaseClient && supabaseConfig) {
-                await supabaseClient.from(supabaseConfig.table).delete().eq('id', id);
+        async function setModStatus(id, status) {
+            if (!isPublisherAdmin || !['approved', 'rejected'].includes(status)) {
+                showToast('Somente o administrador pode moderar publicações.', 'error'); return;
             }
+            const { error } = await supabaseClient.from(MODS_TABLE).update({ status }).eq('id', id);
+            if (error) { showToast('Não foi possível alterar o status: ' + error.message, 'error'); return; }
+            await fetchModsFromSupabase();
+            showToast(status === 'approved' ? 'Mod aprovado e liberado no catálogo.' : 'Mod rejeitado.', 'success');
+        }
+
+        async function deleteMod(id) {
+            if (!isPublisherAdmin) { showToast('Somente o administrador pode excluir publicações.', 'error'); return; }
+            const { error } = await supabaseClient.from(MODS_TABLE).delete().eq('id', id);
+            if (error) { showToast('Erro ao excluir: ' + error.message, 'error'); return; }
             publishedMods = publishedMods.filter(m => m.id !== id);
-            savePublishedMods();
-            renderPublishedMods();
+            savePublishedMods(); renderPublishedMods();
             showToast('Mod removido.', 'info');
         }
 
         function clearAllPublishedMods() {
+            if (!isPublisherAdmin) { showToast('Somente o administrador pode limpar publicações.', 'error'); return; }
             if (publishedMods.length === 0) return;
             publishedMods = [];
             savePublishedMods();

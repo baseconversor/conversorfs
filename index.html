@@ -1079,7 +1079,7 @@
         async function loadModsFromSupabase() {
             if (!supabaseClient) return;
             const { data, error } = await supabaseClient.from('conversor_mods')
-                .select('*').order('created_at', { ascending: false });
+                .select('*').eq('status', 'approved').order('created_at', { ascending: false });
             if (error) {
                 console.error('Erro ao carregar catálogo:', error.message);
                 showToast('Erro ao carregar mods. Verifique as tabelas do Supabase.', 'info');
@@ -1793,6 +1793,14 @@
         async function handlePublishSubmit(event) {
             event.preventDefault();
             if (!currentUser?.id) { openAuthTopSheet('login'); return; }
+            const { data: publisherTag, error: publisherTagError } = await supabaseClient
+                .from('user_tags').select('id').eq('user_id', currentUser.id).eq('tag', 'publicador').maybeSingle();
+            if (publisherTagError) {
+                console.error('Erro ao verificar TAG Publicador:', publisherTagError.message);
+                return showToast('Não foi possível verificar sua TAG de Publicador.', 'info');
+            }
+            const isPrimaryAdmin = (currentUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com';
+            if (!publisherTag && !isPrimaryAdmin) return showToast('Você não está cadastrado como Publicador.', 'info');
             const shortCode = generateModShortCode(Date.now() + Math.floor(Math.random() * 999));
             const newMod = {
                 user_id: currentUser.id,
@@ -1807,7 +1815,8 @@
                 original_author: document.getElementById('pubOriginalAuthor').value.trim() || 'Autor desconhecido',
                 link: document.getElementById('pubLink').value.trim(),
                 description: document.getElementById('pubDescription').value.trim(),
-                downloads: 0
+                downloads: 0,
+                status: 'pending'
             };
             const submitBtn = document.querySelector('#publishForm button[type="submit"]');
             const originalButtonHTML = submitBtn?.innerHTML || '';
@@ -1818,12 +1827,11 @@
                 console.error('Erro ao publicar mod:', error.message);
                 return showToast('Erro ao publicar. Verifique as tabelas e permissões do Supabase.', 'info');
             }
-            modsList.unshift(mapModRow(data));
             document.getElementById('publishForm').reset();
             closePublishModal();
             showAllModsView();
-            await pushNotification('Seu mod "' + data.title + '" foi publicado no catálogo.');
-            showToast('Mod publicado com sucesso!', 'success');
+            await pushNotification('Seu mod "' + data.title + '" foi enviado para análise.');
+            showToast('Mod enviado para análise. Ele aparecerá no catálogo após aprovação.', 'success');
         }
 
         function showToast(message, type = 'info') {

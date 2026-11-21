@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conversor FS22 → FS20</title>
+<title>Conversor FS22 → FS20 / FS19</title>
 <style>
   :root{--bg:#10151c;--card:#18202b;--line:#2a3646;--txt:#e8eef5;--mut:#93a1b3;--ok:#4cc38a;--warn:#f0b84a;--err:#ef6b6b;--acc:#4da3ff}
   *{box-sizing:border-box}
@@ -28,7 +28,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Conversor de mods FS22 → FS20</h1>
+  <h1>Conversor de mods FS22 → FS20 / FS19</h1>
   <p class="sub">Envie o ZIP do mod do FS22. Tudo roda no seu navegador (nada é enviado para servidor).</p>
 
   <div class="card">
@@ -38,7 +38,11 @@
   </div>
 
   <div class="card">
-    <label class="opt"><span>descVersion do FS20:</span><input id="optDesc" type="number" value="44"></label>
+    <label class="opt"><span>Destino:</span>
+      <select id="optTarget" style="background:#0e131a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+        <option value="fs20">FS20 (celular)</option><option value="fs19">FS19 (PC)</option>
+      </select></label>
+    <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="44"></label>
     <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
     <label class="opt"><input id="optShader" type="checkbox" checked> Adicionar vehicleShader nos materiais que não têm (sujeira / cor)</label>
     <label class="opt"><input id="optShapes" type="checkbox" checked> Converter arquivos .shapes v7 → v5 (sem precisar do GIANTS Editor)</label>
@@ -524,9 +528,41 @@ const FS22toFS20 = (() => {
     return v;
   }
 
+
+  /* ---------- validação: caminhos de nó do XML existem na cena do .i3d? ---------- */
+  async function validateNodes(out, rep){
+    const names = Object.keys(out.files).filter(n=>!out.files[n].dir);
+    for (const n of names){
+      if (!/\.xml$/i.test(n)) continue;
+      let xdoc; try { xdoc = parseXML(await out.file(n).async('string')); } catch(e){ continue; }
+      if (xdoc.documentElement.tagName !== 'vehicle') continue;
+      const fnEl = xdoc.getElementsByTagName('filename')[0]; if (!fnEl) continue;
+      const i3dName = norm(fnEl.textContent.trim()); const i3dFile = out.file(i3dName);
+      if (!i3dFile){ rep.push(['err', `${n}: o .i3d "${i3dName}" não está no ZIP`]); continue; }
+      let idoc; try { idoc = new DOMParser().parseFromString(stripBOM(await i3dFile.async('string')), 'application/xml'); } catch(e){ continue; }
+      const scene = idoc.getElementsByTagName('Scene')[0]; if (!scene) continue;
+      const bad = []; let total = 0;
+      const resolve = path => {
+        const m = path.match(/^(\d+)>([\d|]+)$/); if (!m) return true;
+        let node = kids(scene)[+m[1]]; if (!node) return false;
+        for (const i of m[2].split('|')){ node = node && kids(node)[+i]; if (!node) return false; }
+        return true;
+      };
+      (function walk(e){
+        for (const a of Array.from(e.attributes)) if (/^\d+>[\d|]+$/.test(a.value)){ total++; if (!resolve(a.value)) bad.push(`<${e.tagName} ${a.name}="${a.value}">`); }
+        kids(e).forEach(walk);
+      })(xdoc.documentElement);
+      if (!bad.length) rep.push(['ok', `${n}: ${total} referências de nó conferem com o ${i3dName}`]);
+      else {
+        rep.push(['warn', `${n}: ${bad.length} de ${total} referências de nó NÃO existem na cena de ${i3dName} — o jogo normalmente não consegue carregar o veículo assim (a loja/lista do mod pode nem abrir). Ex.: ${bad.slice(0,4).join(', ')}`]);
+        rep.push(['warn', `  Causa comum: o .i3d de origem não tem os nós (marcadores, áreas, pistões…) que o XML espera, ou a ordem dos filhos mudou. Confira se o mod original funciona no FS22; senão, abra o .i3d no GIANTS Editor e recrie/reordene esses nós.`]);
+      }
+    }
+  }
+
   /* ---------- pipeline principal ---------- */
   async function convert(file, opts, onProgress){
-    const o = Object.assign({descVersion:44, halveTextures:true, addShader:true, convertShapes:true}, opts||{});
+    const o = Object.assign({descVersion:44, halveTextures:true, addShader:true, convertShapes:true, keepDDS:false}, opts||{});
     const rep = [], inZip = await JSZip.loadAsync(file), out = new JSZip();
     const names = Object.keys(inZip.files).filter(n=>!inZip.files[n].dir);
 
@@ -541,8 +577,8 @@ const FS22toFS20 = (() => {
 
     // 1) quais DDS serão convertidos
     const conv = new Set();
-    for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
-    rep.push(['inf', `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
+    if (!o.keepDDS) for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
+    rep.push(['inf', o.keepDDS ? `${files.length} arquivos | texturas DDS mantidas como estão (destino FS19)` : `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
 
     let done = 0; const total = files.length;
     const tick = ()=>onProgress && onProgress(++done/total);
@@ -553,7 +589,8 @@ const FS22toFS20 = (() => {
       const r = rel(n), lr = low(r);
       const buf = await inZip.files[n].async('arraybuffer');
 
-      if (/\.dds$/i.test(r)){
+      if (/\.dds$/i.test(r) && o.keepDDS){ out.file(r, buf); }
+      else if (/\.dds$/i.test(r)){
         if (have.has(low(r.replace(/\.dds$/i,'.png')))){
           rep.push(['inf', `textura: ${r} ignorada (já existe PNG equivalente, referências apontam para ele)`]);
         } else if (conv.has(lr)){
@@ -616,6 +653,8 @@ const FS22toFS20 = (() => {
       out.file('modDesc.xml', serialize(mdRes.doc));
     }
 
+    await validateNodes(out, rep);
+
     // 4) avisos de recursos que o FS20 não possui
     for (const x of xmlQueue){
       const t = dec.decode(x.buf);
@@ -639,6 +678,11 @@ const FS22toFS20 = (() => {
     if (!f) return; fileObj=f; result=null; $('fname').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
     $('go').disabled=false; $('dl').disabled=true; logEl.textContent=''; log('inf','Arquivo carregado. Clique em Converter.');
   }
+  $('optTarget').onchange = ()=>{
+    const fs19 = $('optTarget').value==='fs19';
+    $('optHalf').checked = !fs19; $('optHalf').disabled = fs19;
+    if (/^FS(19|20)_$/.test($('optPrefix').value)) $('optPrefix').value = fs19 ? 'FS19_' : 'FS20_';
+  };
   $('drop').onclick = ()=>$('file').click();
   $('file').onchange = e=>setFile(e.target.files[0]);
   ['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over');}));
@@ -651,7 +695,7 @@ const FS22toFS20 = (() => {
     try{
       result = await FS22toFS20.convert(fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, keepDDS: $('optTarget').value==='fs19'
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

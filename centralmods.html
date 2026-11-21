@@ -96,6 +96,13 @@
 
             <!-- Ações Rápidas -->
             <div class="flex items-center gap-2">
+                <a
+                    href="index.html"
+                    class="px-3 py-2 rounded-xl bg-[#1a1c1e] hover:bg-white/10 text-gray-200 border border-fs-border text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Catálogo</span>
+                </a>
                 <button
                     type="button"
                     onclick="openAddPublisherModal()"
@@ -204,7 +211,7 @@
                     </div>
                 </div>
 
-                <!-- Corpo do Card: Título e Descrição Editáveis Inline -->
+                <!-- Corpo do Card: Título, Descrição e Links ZIP / APK -->
                 <div class="p-4 space-y-2">
                     <input
                         type="text"
@@ -225,15 +232,30 @@
                     <!-- Detalhes Complementares Compactos -->
                     <div class="pt-1 space-y-1.5 border-t border-fs-border/40">
                         <div class="flex items-center gap-2 bg-[#121314] border border-fs-border focus-within:border-fs-orange rounded-lg px-2.5 py-1.5">
-                            <i class="fa-solid fa-link text-fs-orange text-[11px]"></i>
+                            <i class="fa-solid fa-file-zipper text-fs-orange text-[11px] shrink-0"></i>
                             <input
                                 type="url"
-                                id="modDownloadUrl"
-                                placeholder="Link de download (https://...)"
-                                aria-label="Link de Download"
+                                id="modLinkZip"
+                                oninput="syncCompatibilityPreviewBadge()"
+                                placeholder="Link para download ZIP"
+                                aria-label="Link ZIP"
                                 class="w-full bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none"
                             >
                         </div>
+
+                        <div class="flex items-center gap-2 bg-[#121314] border border-fs-border focus-within:border-amber-400 rounded-lg px-2.5 py-1.5">
+                            <i class="fa-brands fa-android text-amber-400 text-xs shrink-0"></i>
+                            <input
+                                type="url"
+                                id="modLinkApk"
+                                oninput="syncCompatibilityPreviewBadge()"
+                                placeholder="Link para download APK"
+                                aria-label="Link APK"
+                                class="w-full bg-transparent text-[11px] text-white placeholder-gray-500 focus:outline-none"
+                            >
+                        </div>
+
+                        <div id="previewCompatibilityBadges" class="flex flex-wrap items-center gap-1.5 pt-0.5"></div>
 
                         <div class="grid grid-cols-2 gap-1.5">
                             <div class="flex items-center gap-1 bg-[#121314] border border-fs-border focus-within:border-fs-orange rounded-lg px-2.5 py-1.5">
@@ -317,6 +339,101 @@
             </div>
         </section>
     </main>
+
+    <!-- ==================== MODAL EDITAR MOD EXISTENTE ==================== -->
+    <div id="editModModal" onclick="closeEditModModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-fs-border pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-fs-orange/20 text-fs-orange flex items-center justify-center">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-white leading-tight">Editar Mod</h3>
+                        <p class="text-xs text-gray-400">Atualize os dados e os links ZIP / APK da publicação</p>
+                    </div>
+                </div>
+                <button type="button" onclick="forceCloseEditModModal()" aria-label="Fechar edição" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="editModForm" onsubmit="saveModEdit(event)" class="space-y-3">
+                <input type="hidden" id="editModId">
+
+                <div>
+                    <label for="editModTitle" class="block text-xs font-semibold text-gray-300 mb-1">Título *</label>
+                    <input type="text" id="editModTitle" required class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="editModBrand" class="block text-xs font-semibold text-gray-300 mb-1">Marca *</label>
+                        <input type="text" id="editModBrand" required class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="editModCategory" class="block text-xs font-semibold text-gray-300 mb-1">Categoria *</label>
+                        <select id="editModCategory" class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                            <option value="Tratores">Tratores</option>
+                            <option value="Caminhões">Caminhões</option>
+                            <option value="Reboques">Reboques</option>
+                            <option value="Implementos">Implementos</option>
+                            <option value="Pesos">Pesos</option>
+                            <option value="Mapas / Pacotes">Mapas / Pacotes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="editModSize" class="block text-xs font-semibold text-gray-300 mb-1">Tamanho (MB) *</label>
+                        <input type="number" step="0.1" min="0.1" id="editModSize" required class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="editModPower" class="block text-xs font-semibold text-gray-300 mb-1">Potência (CV)</label>
+                        <input type="number" min="0" id="editModPower" class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="editModOriginalAuthor" class="block text-xs font-semibold text-gray-300 mb-1">Autor Original</label>
+                        <input type="text" id="editModOriginalAuthor" class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="editModLinkZip" class="block text-xs font-semibold text-gray-300 mb-1">
+                        <i class="fa-solid fa-file-zipper text-fs-orange mr-1"></i>Link ZIP
+                    </label>
+                    <input type="url" id="editModLinkZip" placeholder="Link para download ZIP" class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="editModLinkApk" class="block text-xs font-semibold text-gray-300 mb-1">
+                        <i class="fa-brands fa-android text-amber-400 mr-1"></i>Link APK
+                    </label>
+                    <input type="url" id="editModLinkApk" placeholder="Link para download APK" class="w-full bg-[#121314] border border-fs-border focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="editModDescription" class="block text-xs font-semibold text-gray-300 mb-1">Descrição *</label>
+                    <textarea id="editModDescription" rows="3" required class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none resize-none"></textarea>
+                </div>
+
+                <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5">
+                    Preencha pelo menos um link válido (ZIP ou APK). Ao salvar alterações, o mod voltará para análise antes de aparecer novamente no catálogo.
+                </p>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="forceCloseEditModModal()" class="px-4 py-2 rounded-xl bg-[#121314] hover:bg-white/10 text-gray-300 text-xs font-semibold cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="saveEditModBtn" class="px-4 py-2 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Salvar Alterações</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- ==================== MODAL ADD PUBLICADOR ==================== -->
     <div id="addPublisherModal" onclick="closeAddPublisherModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -485,6 +602,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             initSupabaseFromStorage();
             loadLoggedUserAuthor();
+            syncCompatibilityPreviewBadge();
             publishedMods = [];
             renderPublishedMods();
             startPublishedCardsCarousel();
@@ -505,6 +623,57 @@
                 }
             });
         });
+
+        function isValidHttpUrl(url) {
+            const trimmed = String(url || '').trim();
+            if (!trimmed) return false;
+            try {
+                const parsed = new URL(trimmed);
+                return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+            } catch (_e) {
+                return false;
+            }
+        }
+
+        function resolveModLinksFromRow(row) {
+            const rawZip = String(row.link_zip || '').trim();
+            const rawApk = String(row.link_apk || '').trim();
+            const legacyLink = String(row.link || '').trim();
+
+            if (!rawZip && !rawApk && legacyLink) {
+                return { linkZip: legacyLink, linkApk: '', legacyLink };
+            }
+            return {
+                linkZip: rawZip,
+                linkApk: rawApk,
+                legacyLink: legacyLink || rawZip || rawApk || ''
+            };
+        }
+
+        function getCompatibilityTags(mod) {
+            const hasZip = Boolean(String(mod.linkZip || '').trim());
+            const hasApk = Boolean(String(mod.linkApk || '').trim());
+            const tags = [];
+            if (hasZip) tags.push('ZIP');
+            if (hasApk) tags.push('APK');
+            return tags;
+        }
+
+        function syncCompatibilityPreviewBadge() {
+            const container = document.getElementById('previewCompatibilityBadges');
+            if (!container) return;
+            const zipVal = (document.getElementById('modLinkZip')?.value || '').trim();
+            const apkVal = (document.getElementById('modLinkApk')?.value || '').trim();
+            const tags = [];
+
+            if (zipVal) {
+                tags.push('<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-fs-orange/15 text-fs-orange border border-fs-orange/30">ZIP</span>');
+            }
+            if (apkVal) {
+                tags.push('<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">APK</span>');
+            }
+            container.innerHTML = tags.join('');
+        }
 
         function getLoggedUserName() {
             const possibleKeys = [
@@ -770,12 +939,26 @@
                 if (error) throw error;
                 publishedMods = (data || []).map(row => {
                     const imgs = Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []);
+                    const links = resolveModLinksFromRow(row);
                     return {
-                        id: row.id, userId: row.user_id, status: row.status || 'approved',
-                        title: row.title || '', origin: row.origin || 'FS 20', category: row.category || 'Tratores',
-                        brand: row.brand || '', power: row.power ?? '', size: row.size ?? '', author: row.author || '',
-                        originalAuthor: row.original_author || '', downloadUrl: row.link || '#', imageUrls: imgs,
-                        imageUrl: imgs[0] || '', description: row.description || '', createdAt: row.created_at
+                        id: row.id,
+                        userId: row.user_id,
+                        status: row.status || 'approved',
+                        title: row.title || '',
+                        origin: row.origin || 'FS 20',
+                        category: row.category || 'Tratores',
+                        brand: row.brand || '',
+                        power: row.power ?? '',
+                        size: row.size ?? '',
+                        author: row.author || '',
+                        originalAuthor: row.original_author || '',
+                        linkZip: links.linkZip,
+                        linkApk: links.linkApk,
+                        downloadUrl: links.legacyLink || '#',
+                        imageUrls: imgs,
+                        imageUrl: imgs[0] || '',
+                        description: row.description || '',
+                        createdAt: row.created_at
                     };
                 });
                 savePublishedMods();
@@ -835,19 +1018,6 @@
                 }
             }
             return uploadedPublicUrls;
-        }
-
-        function handleModImageUrlInput(urlValue) {
-            const cleanUrl = String(urlValue || '').trim();
-            if (!cleanUrl) return;
-
-            if (currentModImages.length >= 2) {
-                currentModImages[1] = { src: cleanUrl, weight: 'URL' };
-            } else {
-                currentModImages.push({ src: cleanUrl, weight: 'URL' });
-            }
-            currentSlideIndex = currentModImages.length - 1;
-            syncImagePreviews();
         }
 
         function compressImageFile(file) {
@@ -933,8 +1103,6 @@
                     }
                 }
                 currentSlideIndex = 0;
-                const cardUrl = document.getElementById('cardModImageUrl');
-                if (cardUrl) cardUrl.value = '';
                 syncImagePreviews();
                 showToast(`${currentModImages.length} de 2 foto(s) pronta(s)!`, 'success');
             } catch (err) {
@@ -1015,6 +1183,7 @@
         async function publishFromEditablePreview() {
             const allowed = await verifyPublisherAccess();
             if (!allowed) return;
+
             const title = document.getElementById('modTitle').value.trim();
             const category = document.getElementById('modCategory').value;
             const brand = document.getElementById('modBrand').value.trim();
@@ -1022,30 +1191,60 @@
             const sizeText = document.getElementById('modSize').value.trim();
             const author = currentAuthUser?.user_metadata?.display_name || currentAuthUser?.user_metadata?.name || currentAuthUser?.email?.split('@')[0] || 'Publicador';
             const originalAuthor = document.getElementById('modOriginalAuthor').value.trim();
-            const downloadUrl = document.getElementById('modDownloadUrl').value.trim();
+            const zipLink = document.getElementById('modLinkZip').value.trim();
+            const apkLink = document.getElementById('modLinkApk').value.trim();
             const description = document.getElementById('modDescription').value.trim();
-            if (!title || !brand || !sizeText || !downloadUrl || !description) {
-                showToast('Preencha título, marca, tamanho, link e descrição.', 'error'); return;
+
+            if (!title || !brand || !sizeText || !description) {
+                showToast('Preencha título, marca, tamanho e descrição.', 'error');
+                return;
             }
-            if (!/^https?:\/\//i.test(downloadUrl)) {
-                showToast('Informe um link válido começando com http:// ou https://.', 'error'); return;
+
+            if (!zipLink && !apkLink) {
+                showToast('Informe pelo menos um link de download (ZIP ou APK).', 'error');
+                return;
             }
+
+            if (zipLink && !isValidHttpUrl(zipLink)) {
+                showToast('O Link ZIP deve ser uma URL válida começando com http:// ou https://.', 'error');
+                return;
+            }
+
+            if (apkLink && !isValidHttpUrl(apkLink)) {
+                showToast('O Link APK deve ser uma URL válida começando com http:// ou https://.', 'error');
+                return;
+            }
+
             const publishBtn = document.getElementById('publishBtn');
             const publishBtnText = document.getElementById('publishBtnText');
             if (publishBtn) publishBtn.disabled = true;
             if (publishBtnText) publishBtnText.textContent = 'Enviando...';
+
             try {
                 const finalImageUrls = await uploadImagesToSupabase(currentModImages);
                 const payload = {
                     user_id: currentAuthUser.id,
                     mod_code: generatePublisherModCode(),
-                    title, origin: 'FS20', category, brand,
+                    title,
+                    origin: 'FS20',
+                    category,
+                    brand,
                     power: powerText ? Number(powerText) : null,
-                    size: Number(sizeText), author, original_author: originalAuthor || 'Autor desconhecido',
-                    link: downloadUrl, image_urls: finalImageUrls, description, downloads: 0, status: 'pending'
+                    size: Number(sizeText),
+                    author,
+                    original_author: originalAuthor || 'Autor desconhecido',
+                    link_zip: zipLink || null,
+                    link_apk: apkLink || null,
+                    link: zipLink || apkLink,
+                    image_urls: finalImageUrls,
+                    description,
+                    downloads: 0,
+                    status: 'pending'
                 };
+
                 const { error } = await supabaseClient.from(MODS_TABLE).insert(payload);
                 if (error) throw error;
+
                 await fetchModsFromSupabase();
                 resetPreviewEditor();
                 showToast('Mod enviado para análise. Ele aparecerá no catálogo após aprovação.', 'success');
@@ -1059,13 +1258,136 @@
         }
 
         function resetPreviewEditor() {
-            ['modTitle', 'modBrand', 'modPower', 'modSize', 'modOriginalAuthor', 'modDownloadUrl', 'modDescription'].forEach(id => {
+            ['modTitle', 'modBrand', 'modPower', 'modSize', 'modOriginalAuthor', 'modLinkZip', 'modLinkApk', 'modDescription'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
             clearModImage();
             document.getElementById('modCategory').value = 'Tratores';
+            syncCompatibilityPreviewBadge();
             loadLoggedUserAuthor();
+        }
+
+        function canEditMod(mod) {
+            if (!currentAuthUser || !mod) return false;
+            return isPublisherAdmin || (mod.userId && mod.userId === currentAuthUser.id);
+        }
+
+        function openEditModModal(modId) {
+            const mod = publishedMods.find(m => Number(m.id) === Number(modId));
+            if (!mod) return;
+            if (!canEditMod(mod)) {
+                showToast('Você só pode editar os próprios mods.', 'error');
+                return;
+            }
+
+            document.getElementById('editModId').value = String(mod.id);
+            document.getElementById('editModTitle').value = mod.title || '';
+            document.getElementById('editModBrand').value = mod.brand || '';
+            document.getElementById('editModCategory').value = mod.category || 'Tratores';
+            document.getElementById('editModSize').value = mod.size ?? '';
+            document.getElementById('editModPower').value = mod.power ?? '';
+            document.getElementById('editModOriginalAuthor').value = mod.originalAuthor || '';
+            document.getElementById('editModLinkZip').value = mod.linkZip || '';
+            document.getElementById('editModLinkApk').value = mod.linkApk || '';
+            document.getElementById('editModDescription').value = mod.description || '';
+
+            const modal = document.getElementById('editModModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModModal(event) {
+            if (event.target.id === 'editModModal') {
+                forceCloseEditModModal();
+            }
+        }
+
+        function forceCloseEditModModal() {
+            const modal = document.getElementById('editModModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('editModForm')?.reset();
+        }
+
+        async function saveModEdit(event) {
+            event.preventDefault();
+            if (!supabaseClient || !currentAuthUser) {
+                showToast('Sessão inválida para salvar edição.', 'error');
+                return;
+            }
+
+            const modId = Number(document.getElementById('editModId').value);
+            const existingMod = publishedMods.find(m => Number(m.id) === modId);
+            if (!existingMod || !canEditMod(existingMod)) {
+                showToast('Você não tem permissão para editar este mod.', 'error');
+                return;
+            }
+
+            const title = document.getElementById('editModTitle').value.trim();
+            const brand = document.getElementById('editModBrand').value.trim();
+            const category = document.getElementById('editModCategory').value;
+            const sizeText = document.getElementById('editModSize').value.trim();
+            const powerText = document.getElementById('editModPower').value.trim();
+            const originalAuthor = document.getElementById('editModOriginalAuthor').value.trim();
+            const zipLink = document.getElementById('editModLinkZip').value.trim();
+            const apkLink = document.getElementById('editModLinkApk').value.trim();
+            const description = document.getElementById('editModDescription').value.trim();
+
+            if (!title || !brand || !sizeText || !description) {
+                showToast('Preencha título, marca, tamanho e descrição.', 'error');
+                return;
+            }
+
+            if (!zipLink && !apkLink) {
+                showToast('Mantenha pelo menos um link de download (ZIP ou APK).', 'error');
+                return;
+            }
+
+            if (zipLink && !isValidHttpUrl(zipLink)) {
+                showToast('O Link ZIP deve ser uma URL válida começando com http:// ou https://.', 'error');
+                return;
+            }
+
+            if (apkLink && !isValidHttpUrl(apkLink)) {
+                showToast('O Link APK deve ser uma URL válida começando com http:// ou https://.', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveEditModBtn');
+            if (saveBtn) saveBtn.disabled = true;
+
+            try {
+                const updatePayload = {
+                    title,
+                    brand,
+                    category,
+                    size: Number(sizeText),
+                    power: powerText ? Number(powerText) : null,
+                    original_author: originalAuthor || 'Autor desconhecido',
+                    link_zip: zipLink || null,
+                    link_apk: apkLink || null,
+                    link: zipLink || apkLink,
+                    description,
+                    status: 'pending'
+                };
+
+                const { error } = await supabaseClient
+                    .from(MODS_TABLE)
+                    .update(updatePayload)
+                    .eq('id', modId);
+
+                if (error) throw error;
+
+                forceCloseEditModModal();
+                await fetchModsFromSupabase();
+                showToast('Alterações salvas! O mod voltou para análise.', 'success');
+            } catch (err) {
+                console.error('Erro ao salvar edição do mod:', err);
+                showToast(err.message || 'Erro ao salvar alterações.', 'error');
+            } finally {
+                if (saveBtn) saveBtn.disabled = false;
+            }
         }
 
         function startPublishedCardsCarousel() {
@@ -1119,6 +1441,9 @@
                 const safeList = rawList.map(u => sanitizeImageSrc(u)).filter(Boolean);
                 const firstImg = safeList[0] || '';
                 const carouselJson = escapeAttrText(JSON.stringify(safeList));
+                const compatTags = getCompatibilityTags(mod);
+                const primaryDownloadUrl = mod.linkZip || mod.linkApk || mod.downloadUrl || '#';
+                const editable = canEditMod(mod);
 
                 return `
                     <div class="bg-fs-card border border-fs-border hover:border-fs-orange rounded-2xl overflow-hidden flex flex-col justify-between transition-colors">
@@ -1157,14 +1482,24 @@
                             <div class="p-4 space-y-1.5">
                                 <h3 class="font-display text-lg font-bold text-white leading-snug line-clamp-2">${escapeHtml(mod.title)}</h3>
                                 <p class="text-xs text-gray-400 line-clamp-2">${escapeHtml(mod.description)}</p>
+                                ${compatTags.length > 0 ? `
+                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                        ${compatTags.map(tag => `
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${tag === 'ZIP' ? 'bg-fs-orange/15 text-fs-orange border border-fs-orange/30' : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'}">
+                                                ${escapeHtml(tag)}
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
                             </div>
                         </div>
                         <div class="px-4 pb-4 pt-2.5 border-t border-fs-border/60 flex items-center justify-between gap-2">
                             <span class="text-[11px] text-gray-400 truncate"><i class="fa-solid fa-user mr-1 text-fs-orange"></i>${escapeHtml(mod.author)}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <a href="${escapeAttr(mod.downloadUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-bold text-xs transition-colors">
+                                <a href="${escapeAttr(primaryDownloadUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-fs-orange hover:bg-fs-orangeDark text-black font-bold text-xs transition-colors">
                                     Baixar
                                 </a>
+                                ${editable ? `<button type="button" onclick="openEditModModal(${mod.id})" aria-label="Editar mod" class="px-2.5 py-1.5 rounded-xl bg-[#121314] hover:bg-fs-orange/20 hover:text-fs-orange text-gray-300 border border-fs-border text-xs transition-colors cursor-pointer"><i class="fa-solid fa-pen"></i></button>` : ''}
                                 ${isPublisherAdmin && mod.status !== 'approved' ? `<button type="button" onclick="setModStatus(${mod.id}, 'approved')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Aprovar</button>` : ''}
                                 ${isPublisherAdmin && mod.status !== 'rejected' ? `<button type="button" onclick="setModStatus(${mod.id}, 'rejected')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-[10px] font-bold">Rejeitar</button>` : ''}
                                 ${isPublisherAdmin ? `<button type="button" onclick="deleteMod(${mod.id})" aria-label="Excluir mod" class="px-2.5 py-1.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 border border-fs-border text-xs transition-colors cursor-pointer"><i class="fa-solid fa-trash"></i></button>` : ''}

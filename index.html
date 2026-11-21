@@ -705,7 +705,7 @@
                     </div>
                     <div>
                         <h3 class="font-display text-lg font-bold text-white leading-tight">FS22 teste</h3>
-                        <p class="text-xs text-gray-400">Acesso protegido por senha gerada na hora</p>
+                        <p class="text-xs text-gray-400">Acesso protegido por senha de uso único</p>
                     </div>
                 </div>
                 <button type="button" onclick="forceCloseFs22AccessModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
@@ -731,7 +731,7 @@
             </div>
 
             <p id="fs22NonAdminNotice" class="hidden text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3">
-                Somente usuários com TAG de admin podem gerar uma nova senha. Digite a senha gerada na hora para acessar <code class="text-white">fs22.html</code>.
+                Somente usuários com TAG de admin podem gerar uma nova senha. Digite a senha de uso único para acessar <code class="text-white">fs22.html</code>.
             </p>
 
             <form id="fs22PasswordForm" onsubmit="verifyFs22AccessCode(event)" class="space-y-3">
@@ -1246,7 +1246,30 @@
                 return;
             }
 
-            activeFs22RuntimeCode = createRandomFs22Code();
+            if (!supabaseClient || !currentUser?.id) {
+                showToast('Entre com sua conta de admin para gerar a senha.', 'info');
+                return;
+            }
+
+            const freshCode = createRandomFs22Code();
+
+            const { error } = await supabaseClient
+                .from('fs22_access_codes')
+                .upsert({
+                    id: 'current',
+                    code: freshCode,
+                    used: false,
+                    created_by: currentUser.id,
+                    created_at: new Date().toISOString()
+                }, { onConflict: 'id' });
+
+            if (error) {
+                console.error('Erro ao salvar senha FS22:', error);
+                showToast('Erro ao salvar senha no servidor: ' + error.message, 'info');
+                return;
+            }
+
+            activeFs22RuntimeCode = freshCode;
             const box = document.getElementById('fs22GeneratedCodeDisplay');
             const textEl = document.getElementById('fs22GeneratedCodeText');
             const inputEl = document.getElementById('fs22AccessInput');
@@ -1260,7 +1283,7 @@
                 inputEl.value = activeFs22RuntimeCode;
                 inputEl.focus();
             }
-            showToast('Nova senha gerada na hora!', 'success');
+            showToast('Senha de uso único gerada!', 'success');
         }
 
         async function copyGeneratedFs22Code() {
@@ -1305,24 +1328,54 @@
             modal.classList.remove('flex');
         }
 
-        function verifyFs22AccessCode(event) {
+        async function verifyFs22AccessCode(event) {
             event.preventDefault();
             const inputEl = document.getElementById('fs22AccessInput');
             const typed = String(inputEl?.value || '').trim().toUpperCase();
 
-            if (!activeFs22RuntimeCode) {
-                showToast('Nenhuma senha foi gerada ainda. Um admin precisa gerar a senha na hora.', 'info');
+            if (!typed) {
+                showToast('Digite a senha gerada pelo admin.', 'info');
                 return;
             }
 
-            if (typed !== activeFs22RuntimeCode) {
-                showToast('Senha inválida para o FS22 teste.', 'info');
+            if (!supabaseClient) {
+                showToast('Sem conexão com o servidor para validar a senha.', 'info');
                 return;
             }
 
-            sessionStorage.setItem('fs22_test_unlocked', '1');
-            forceCloseFs22AccessModal();
-            window.location.href = 'fs22.html';
+            const submitBtn = document.querySelector('#fs22PasswordForm button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Validando...';
+            }
+
+            try {
+                const { data: isValid, error } = await supabaseClient.rpc('consume_fs22_access_code', {
+                    p_code: typed
+                });
+
+                if (error) {
+                    console.error('Erro ao validar senha FS22:', error);
+                    showToast('Erro ao validar senha: ' + error.message, 'info');
+                    return;
+                }
+
+                if (!isValid) {
+                    showToast('Senha inválida, expirada ou já utilizada.', 'info');
+                    return;
+                }
+
+                activeFs22RuntimeCode = '';
+                if (inputEl) inputEl.value = '';
+                sessionStorage.setItem('fs22_one_time_token', String(Date.now()));
+                forceCloseFs22AccessModal();
+                window.location.href = 'fs22.html';
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Confirmar e abrir fs22.html';
+                }
+            }
         }
 
         function setupEventListeners() {

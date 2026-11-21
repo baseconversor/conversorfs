@@ -372,12 +372,24 @@ const FS22toFS20 = (() => {
     walk(doc); return res;
   }
 
-  // Atualiza referências .dds -> .png em atributos e textos
-  function fixRefsXML(doc, conv){
-    const fix = v => {
-      const k = low(v);
-      return (!isData(v) && conv.has(k)) ? v.replace(/\.dds$/i,'.png') : v;
+  // Resolve uma referência de textura do jeito do jogo: relativa à PASTA DO ARQUIVO que a cita
+  // (ex.: ../../Texturas/x.dds dentro de GUERRA/RollOn/RollOn.i3d), com a raiz do mod como alternativa.
+  // Troca .dds por .png quando (a) o DDS vai ser convertido ou (b) o DDS não existe mas o PNG existe (reparo).
+  function mkFix(ctx, fileRel){
+    const lf = low(fileRel), dir = lf.includes('/') ? lf.replace(/\/[^\/]*$/,'') : '';
+    const join = (d,v)=>{ const st=[]; for (const q of (d?d.split('/'):[]).concat(low(v).split('/'))){ if (q==='..') st.pop(); else if (q!=='.' && q!=='') st.push(q); } return st.join('/'); };
+    return v => {
+      if (isData(v) || !/\.dds$/i.test(v)) return v;
+      const c = [join(dir,v), join('',v)];
+      if (c.some(x=>ctx.conv.has(x))) return v.replace(/\.dds$/i,'.png');
+      if (!c.some(x=>ctx.have.has(x)) && c.some(x=>ctx.have.has(x.replace(/\.dds$/,'.png')))) return v.replace(/\.dds$/i,'.png');
+      return v;
     };
+  }
+
+  // Atualiza referências .dds -> .png em atributos e textos
+  function fixRefsXML(doc, fixer){
+    const fix = v => fixer(v);
     (function walk(n){
       if (n.nodeType===1){
         for (const a of Array.from(n.attributes)) if (/\.dds$/i.test(a.value)) a.value = fix(a.value);
@@ -387,7 +399,7 @@ const FS22toFS20 = (() => {
   }
 
   /* ---------- modDesc.xml ---------- */
-  function convertModDesc(text, o, conv, rep, storeRoots){
+  function convertModDesc(text, o, ctx, rep, storeRoots){
     const doc = parseXML(text), root = doc.documentElement;
     const old = root.getAttribute('descVersion');
     root.setAttribute('descVersion', String(o.descVersion));
@@ -408,12 +420,12 @@ const FS22toFS20 = (() => {
     for (const si of Array.from(root.getElementsByTagName('storeItem'))){
       const f = si.getAttribute('xmlFilename'); if (f) storeRoots.push(norm(f));
     }
-    fixRefsXML(doc, conv);
+    fixRefsXML(doc, mkFix(ctx,'modDesc.xml'));
     return {doc, root};
   }
 
   /* ---------- XML do veículo ---------- */
-  function convertVehicle(text, o, conv, rep, fname){
+  function convertVehicle(text, o, ctx, rep, fname){
     const doc = parseXML(text), root = doc.documentElement;
     if (root.tagName !== 'vehicle') return null;
     const R = (lvl,msg)=>rep.push([lvl,`${fname}: ${msg}`]);
@@ -483,16 +495,16 @@ const FS22toFS20 = (() => {
       R('ok','elementos do bloco "Non converted" restaurados no lugar');
     }
 
-    fixRefsXML(doc, conv);
+    fixRefsXML(doc, mkFix(ctx,fname));
     return doc;
   }
 
   /* ---------- i3d (texto) ---------- */
-  function convertI3D(text, o, conv, rep, fname){
-    let t = text, n = 0;
+  function convertI3D(text, o, ctx, rep, fname){
+    let t = text, n = 0; const fixI = mkFix(ctx, fname);
     t = t.replace(/filename="([^"]+)"/g, (m,f)=>{
       if (f==='$data/fs19support/shaders/vehicleShader.xml'){ n++; return 'filename="$data/shaders/vehicleShader.xml"'; }
-      if (!isData(f) && /\.dds$/i.test(f) && conv.has(low(f))){ n++; return `filename="${f.replace(/\.dds$/i,'.png')}"`; }
+      { const nf = fixI(f); if (nf !== f){ n++; return `filename="${nf}"`; } }
       return m;
     });
     rep.push(['ok', `${fname}: ${n} caminho(s) de arquivo atualizado(s) (.dds→.png / shader)`]);
@@ -560,6 +572,24 @@ const FS22toFS20 = (() => {
     }
   }
 
+  /* ---------- validação: arquivos citados nos XML/i3d que não existem no ZIP ---------- */
+  async function validateFiles(out, rep){
+    const all = new Set(Object.keys(out.files).filter(n=>!out.files[n].dir).map(low));
+    const EXT = /\.(png|dds|jpg|tga|ogg|wav|i3d|xml|lua|shapes)$/i;
+    const join = (d,v)=>{ const st=[]; for (const q of (d?d.split('/'):[]).concat(low(v).split('/'))){ if (q==='..') st.pop(); else if (q!=='.' && q!=='') st.push(q); } return st.join('/'); };
+    let total = 0;
+    for (const n of Object.keys(out.files)){
+      if (out.files[n].dir || !/\.(xml|i3d)$/i.test(n)) continue;
+      const txt = stripBOM(await out.file(n).async('string')); const refs = new Set();
+      if (/\.i3d$/i.test(n)) for (const m of txt.matchAll(/filename="([^"]+)"/g)) refs.add(m[1]);
+      else { try { (function walk(e){ for (const a of Array.from(e.attributes)) refs.add(a.value); const t=e.childNodes.length===1&&e.firstChild.nodeType===3?e.textContent.trim():''; if(t) refs.add(t); kids(e).forEach(walk); })(parseXML(txt).documentElement); } catch(e){ continue; } }
+      const dir = low(n).includes('/') ? low(n).replace(/\/[^\/]*$/,'') : '';
+      const miss = [...refs].filter(v=>!v.startsWith('$') && !/^[a-z]+:\/\//i.test(v) && EXT.test(v) && !all.has(join(dir,v)) && !all.has(join('',v)));
+      if (miss.length){ total += miss.length; rep.push(['warn', `${n}: ${miss.length} arquivo(s) citado(s) que NÃO existem no ZIP (o modelo pode ficar "carregando" para sempre na loja). Ex.: ${miss.slice(0,3).join(', ')}`]); }
+    }
+    if (!total) rep.push(['ok', 'Todos os arquivos citados nos XML/i3d existem no ZIP']);
+  }
+
   /* ---------- pipeline principal ---------- */
   async function convert(file, opts, onProgress){
     const o = Object.assign({descVersion:44, halveTextures:true, addShader:true, convertShapes:true, keepDDS:false}, opts||{});
@@ -576,7 +606,7 @@ const FS22toFS20 = (() => {
     const have = new Set(files.map(n=>low(rel(n))));
 
     // 1) quais DDS serão convertidos
-    const conv = new Set();
+    const conv = new Set(); const ctx = {conv, have};
     if (!o.keepDDS) for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
     rep.push(['inf', o.keepDDS ? `${files.length} arquivos | texturas DDS mantidas como estão (destino FS19)` : `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
 
@@ -601,7 +631,7 @@ const FS22toFS20 = (() => {
             rep.push(['ok', `textura: ${r} (${w0}×${h0}) → .png (${img.W}×${img.H})`]);
           } catch(e){
             out.file(r, buf); conv.delete(lr);
-            rep.push(['err', `textura: ${r} NÃO convertida (${e.message}) — mantida como .dds`]);
+            rep.push(['warn', `textura: ${r} não convertida para PNG (${e.message}) — mantida como .dds (o jogo lê DDS normalmente)`]);
           }
         } else rep.push(['inf', `textura: ${r} ignorada (já existe PNG equivalente)`]);
       }
@@ -624,18 +654,18 @@ const FS22toFS20 = (() => {
     const modDescItem = xmlQueue.find(x=>/^modDesc\.xml$/i.test(x.r));
     let mdRes = null;
     if (modDescItem){
-      mdRes = convertModDesc(dec.decode(modDescItem.buf), o, conv, rep, storeRoots);
+      mdRes = convertModDesc(dec.decode(modDescItem.buf), o, ctx, rep, storeRoots);
     }
     for (const x of xmlQueue){
       if (x === modDescItem) continue;
       const txt = dec.decode(x.buf);
-      if (x.i3d){ out.file(x.r, convertI3D(stripBOM(txt), o, conv, rep, x.r)); continue; }
+      if (x.i3d){ out.file(x.r, convertI3D(stripBOM(txt), o, ctx, rep, x.r)); continue; }
       let doc = null;
-      try { doc = convertVehicle(txt, o, conv, rep, x.r); }
+      try { doc = convertVehicle(txt, o, ctx, rep, x.r); }
       catch(e){ rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]); out.file(x.r, x.buf); continue; }
       if (doc) out.file(x.r, serialize(doc));
       else {                                    // xml que não é veículo (ex.: vehicleShaderDirt.xml)
-        try { const d = parseXML(txt); fixRefsXML(d, conv); out.file(x.r, /\.dds/i.test(txt) ? serialize(d) : stripBOM(txt)); }
+        try { const d = parseXML(txt); fixRefsXML(d, mkFix(ctx, x.r)); out.file(x.r, /\.dds/i.test(txt) ? serialize(d) : stripBOM(txt)); }
         catch(e){ out.file(x.r, x.buf); }
         rep.push(['inf', `${x.r}: não é veículo, mantido`]);
       }
@@ -654,6 +684,7 @@ const FS22toFS20 = (() => {
     }
 
     await validateNodes(out, rep);
+    await validateFiles(out, rep);
 
     // 4) avisos de recursos que o FS20 não possui
     for (const x of xmlQueue){

@@ -6,11 +6,11 @@
     <title>FS20 ModHub & Conversões</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Rajdhani para toque gamer/industrial -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
-    <!-- Font Awesome para ícones agrícolas e de interface -->
+    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <script>
@@ -21,7 +21,6 @@
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
                         display: ['Rajdhani', 'sans-serif'],
-                        graffiti: ['"Rubik Spray Paint"', 'Rajdhani', 'sans-serif'],
                     },
                     colors: {
                         fs: {
@@ -29,11 +28,9 @@
                             card: '#1a1c1e',
                             cardHover: '#232629',
                             border: '#2c3035',
-                            stoneLight: '#3f444c',
                             green: '#f97316',
                             greenDark: '#ea580c',
-                            amber: '#f59e0b',
-                            amberDark: '#d97706'
+                            amber: '#f59e0b'
                         }
                     }
                 }
@@ -41,7 +38,6 @@
         }
     </script>
     <style>
-        /* Estilização estilo KingMods com fundo escuro e textura sutil */
         body {
             background-color: #121314;
             background-image: 
@@ -50,7 +46,6 @@
             color: #f3f4f6;
             overflow-x: hidden;
         }
-        /* Cards estilo KingMods */
         .king-category-card {
             position: relative;
             overflow: hidden;
@@ -64,7 +59,6 @@
             border-color: #f97316;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
         }
-        /* Scrollbar estilizada */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -87,7 +81,17 @@
             border-color: #f97316;
             box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.7);
         }
-        /* Animação meia-tela deslizando de cima para baixo */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
         @keyframes slideDownHalf {
             from {
                 transform: translateY(-100%);
@@ -101,7 +105,6 @@
         .animate-slide-down {
             animation: slideDownHalf 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        /* Animação Método 1: da direita para a esquerda */
         @keyframes slideRightToLeft {
             from {
                 transform: translateX(65px);
@@ -115,7 +118,6 @@
         .animate-method-1 {
             animation: slideRightToLeft 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        /* Animação Método 2: da esquerda para a direita */
         @keyframes slideLeftToRight {
             from {
                 transform: translateX(-65px);
@@ -129,7 +131,6 @@
         .animate-method-2 {
             animation: slideLeftToRight 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        /* Animação suave e elegante para os ícones de alerta sem fundo */
         @keyframes alertWiggle {
             0%, 100% {
                 transform: rotate(0deg) scale(1);
@@ -152,7 +153,6 @@
             animation: alertWiggle 0.65s ease-in-out;
             filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
         }
-        /* Animação para a chave rodar a cada 5 segundos */
         @keyframes wrenchSpinEvery5s {
             0%, 82% {
                 transform: rotate(0deg);
@@ -168,7 +168,6 @@
             display: inline-block;
             animation: wrenchSpinEvery5s 5s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
         }
-        /* Animação da lupa deslizando da esquerda para a direita e revelando o texto */
         @keyframes searchSweepIcon {
             0% {
                 left: 14px;
@@ -209,7 +208,6 @@
         .animate-search-text {
             animation: searchRevealText 5.5s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
         }
-        /* Animação fluida das 3 barrinhas do menu no canto superior esquerdo */
         @keyframes barWave1 {
             0%, 100% { transform: translateX(0) scaleX(1); }
             25% { transform: translateX(3px) scaleX(0.75); }
@@ -246,7 +244,6 @@
         .menu-bars-btn:hover .menu-bar-3 {
             transform: translateX(3px) scaleX(0.9);
         }
-        /* Estilo de logo inspirado na referência FS (itálico condensado, contorno escuro, gradiente metálico e badge laranja) */
         .fs-ref-logo {
             font-family: 'Teko', 'Rajdhani', sans-serif;
             font-weight: 700;
@@ -277,7 +274,6 @@
     <!-- ==================== MEIA TELA TOP-DOWN: LOGIN / CADASTRO ==================== -->
     <div id="authTopSheetOverlay" onclick="closeAuthTopSheet(event)" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm">
         <div id="authTopSheetPanel" onclick="event.stopPropagation()" class="w-full max-w-lg mx-auto bg-[#181a1d] border-b-2 border-x border-[#2c3035] rounded-b-3xl shadow-2xl p-6 space-y-5 animate-slide-down max-h-[82vh] overflow-y-auto">
-            <!-- Topo da Gaveta -->
             <div class="flex items-center justify-between">
                 <div class="flex-1 flex justify-center py-1">
                     <span class="relative inline-flex items-end pr-7">
@@ -285,22 +281,20 @@
                         <span class="fs-ref-badge px-2 py-0.5 text-base sm:text-lg -ml-1 -mb-1.5">FS</span>
                     </span>
                 </div>
-                <button onclick="forceCloseAuthTopSheet()" aria-label="Fechar" class="w-9 h-9 rounded-full bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
+                <button type="button" onclick="forceCloseAuthTopSheet()" aria-label="Fechar" class="w-9 h-9 rounded-full bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- Abas: Entrar (Login) / Cadastrar -->
             <div class="grid grid-cols-2 p-1 bg-[#111214] border border-[#2c3035] rounded-2xl">
-                <button id="tabAuthLogin" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer">
+                <button type="button" id="tabAuthLogin" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer">
                     Entrar
                 </button>
-                <button id="tabAuthRegister" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer">
+                <button type="button" id="tabAuthRegister" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer">
                     Criar Conta
                 </button>
             </div>
 
-            <!-- Formulário de Login -->
             <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 mb-1">Gmail</label>
@@ -310,16 +304,15 @@
                     <label class="block text-xs font-semibold text-gray-300 mb-1">Senha</label>
                     <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-98 cursor-pointer">
+                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-95 cursor-pointer">
                     Entrar na Conta
                 </button>
             </form>
 
-            <!-- Formulário de Cadastro -->
             <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 mb-1">Nome / Equipe Modder *</label>
-                    <input type="text" id="regName" required placeholder="Ex:  Mods BR" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                    <input type="text" id="regName" required placeholder="Ex: Mods BR" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 mb-1">E-mail *</label>
@@ -329,38 +322,34 @@
                     <label class="block text-xs font-semibold text-gray-300 mb-1">Senha *</label>
                     <input type="password" id="regPassword" required minlength="6" placeholder="Crie uma senha" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-98 cursor-pointer">
+                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-95 cursor-pointer">
                     Cadastrar e Entrar
                 </button>
             </form>
 
-            <!-- Barra Indicadora Inferior (Estilo Gaveta) -->
             <div class="pt-1 flex justify-center">
                 <div class="w-12 h-1.5 rounded-full bg-[#2c3035]"></div>
             </div>
         </div>
     </div>
 
-    <!-- ==================== MENU LATERAL FULLSCREEN==================== -->
+    <!-- ==================== MENU LATERAL FULLSCREEN ==================== -->
     <div id="sideDrawer" class="fixed inset-0 z-50 hidden bg-[#0d0e0f]/95 backdrop-blur-md flex-col overflow-y-auto animate-fade-in">
         <div class="max-w-lg w-full px-5 pt-4 pb-8 space-y-6">
-            <!-- Botão Fechar (X) -->
             <div class="flex items-center justify-between">
-                <button onclick="closeSideDrawer()" class="w-10 h-10 rounded-full hover:bg-white/10 text-white flex items-center justify-center text-2xl transition-colors cursor-pointer">
+                <button type="button" onclick="closeSideDrawer()" aria-label="Fechar Menu" class="w-10 h-10 rounded-full hover:bg-white/10 text-white flex items-center justify-center text-2xl transition-colors cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
                 <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Menu Principal</span>
             </div>
 
-            <!-- Lista de Navegação Estilo KingMods -->
             <nav class="space-y-1">
-                <button onclick="selectDrawerView('HOME')" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
+                <button type="button" onclick="selectDrawerView('HOME')" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
                     <i class="fa-solid fa-compass w-6 text-center text-fs-green text-lg"></i>
                     <span>Início</span>
                 </button>
 
-                <!-- Botão Conversor que abre a aba de conversão ZIP / APK -->
-                <button onclick="openConverterFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
+                <button type="button" onclick="openConverterFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
                     <span class="flex items-center gap-4">
                         <i class="fa-solid fa-wrench w-6 text-center text-fs-green text-lg"></i>
                         <span>Conversor</span>
@@ -368,8 +357,7 @@
                     <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
                 </button>
 
-                <!-- Botão Categoria que abre as abas de categorias -->
-                <button onclick="openCategoriesFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
+                <button type="button" onclick="openCategoriesFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
                     <span class="flex items-center gap-4">
                         <i class="fa-solid fa-layer-group w-6 text-center text-fs-green text-lg"></i>
                         <span>Categoria</span>
@@ -377,8 +365,7 @@
                     <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
                 </button>
 
-                <!-- Botão Publicar: verifica a TAG publicador no Supabase e abre centralmods.html -->
-                <button onclick="openPublisherGateFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
+                <button type="button" onclick="openPublisherGateFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
                     <span class="flex items-center gap-4">
                         <i class="fa-solid fa-cloud-arrow-up w-6 text-center text-fs-green text-lg"></i>
                         <span>Publicar</span>
@@ -389,96 +376,28 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: SENHA DE PUBLICADOR & GERAR CÓDIGO (10 DÍGITOS) ==================== -->
-    <div id="publisherGateModal" onclick="closePublisherGateModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-[#181a1d] border border-[#2c3035] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-fs-green/20 text-fs-green flex items-center justify-center">
-                        <i class="fa-solid fa-key"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-display text-lg font-bold text-white leading-tight">Acesso do Publicador</h3>
-                        <p class="text-[11px] text-gray-400">O acesso é validado pela TAG publicador no Supabase</p>
-                    </div>
-                </div>
-                <button type="button" onclick="forceClosePublisherGateModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="publisherGateForm" onsubmit="handlePublisherGateSubmit(event)" class="space-y-3.5">
-                <div>
-                    <label for="publisherPasswordInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Acesso de Publicador</label>
-                    <input
-                        type="text"
-                        id="publisherPasswordInput"
-                        maxlength="20"
-                        required
-                        placeholder="A verificação agora é automática pela sua conta"
-                        class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white tracking-wider focus:outline-none"
-                    >
-                    <p id="publisherGateError" class="hidden text-xs text-rose-400 mt-1.5 font-medium"></p>
-                </div>
-
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all cursor-pointer">
-                    Verificar acesso
-                </button>
-            </form>
-
-            <!-- Botão "Gerar senha" visível apenas para quem possui cargo autorizado -->
-            <div id="generateCodeSection" class="hidden pt-3 border-t border-[#2c3035] space-y-2.5">
-                <button
-                    type="button"
-                    onclick="generateUnique10DigitPublisherCode()"
-                    class="w-full py-2.5 rounded-xl bg-[#22252a] hover:bg-amber-500/20 text-amber-300 border border-amber-400/35 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>Gerar senha</span>
-                </button>
-
-                <div id="generatedCodeBox" class="hidden bg-[#111214] border border-fs-green/40 rounded-xl p-3 flex items-center justify-between gap-2">
-                    <div>
-                        <div class="text-[10px] uppercase tracking-wider text-gray-400">Código único (10 dígitos)</div>
-                        <div id="generatedCodeValue" class="font-mono text-sm font-extrabold text-fs-green tracking-widest mt-0.5"></div>
-                    </div>
-                    <button
-                        type="button"
-                        onclick="useGeneratedPublisherCode()"
-                        class="px-3 py-1.5 rounded-lg bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs cursor-pointer shrink-0"
-                    >
-                        Usar
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- ==================== HEADER MINIMALISTA ==================== -->
     <header class="sticky top-0 z-40 bg-[#121314]/95 backdrop-blur-md border-b border-[#22252a]">
         <div class="max-w-5xl mx-auto px-4">
             <div class="flex items-center justify-between h-16 gap-3">
-                
-                <!-- Esquerda: Botão Menu + Logo Conversor FS centralizada no header -->
                 <div class="flex items-center gap-3 flex-1">
-                    <button onclick="openSideDrawer()" aria-label="Abrir Menu" class="menu-bars-btn group w-10 h-10 rounded-xl hover:bg-white/10 text-white flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer shrink-0">
+                    <button type="button" onclick="openSideDrawer()" aria-label="Abrir Menu" class="menu-bars-btn group w-10 h-10 rounded-xl hover:bg-white/10 text-white flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer shrink-0">
                         <span class="menu-bar-1 block w-5 h-[2.5px] rounded-full bg-white group-hover:bg-fs-green transition-colors"></span>
                         <span class="menu-bar-2 block w-5 h-[2.5px] rounded-full bg-fs-green transition-colors"></span>
                         <span class="menu-bar-3 block w-5 h-[2.5px] rounded-full bg-white group-hover:bg-fs-green transition-colors"></span>
                     </button>
 
                     <div class="flex-1 flex justify-center pr-2">
-                        <a href="#" onclick="showCategoriesView(); return false;" class="relative inline-flex items-end pr-8 py-1 group">
+                        <a href="#" onclick="showModsHomeView(); return false;" class="relative inline-flex items-end pr-8 py-1 group">
                             <span class="fs-ref-logo text-2xl sm:text-3xl uppercase group-hover:brightness-110 transition-all">CONVERSOR</span>
                             <span class="fs-ref-badge px-2.5 py-0.5 text-base sm:text-xl -ml-1.5 -mb-1.5 group-hover:scale-105 transition-transform">FS</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Direita: Botão Entrar (ou Usuário + Publicar) + Lupa -->
                 <div class="flex items-center gap-2">
-                    <!-- Quando deslogado: Botão Entrar abre meia-tela de cima para baixo -->
                     <button 
+                        type="button"
                         id="headerLoginBtn"
                         onclick="openAuthTopSheet('login')" 
                         class="px-4 py-2 rounded-full bg-fs-green hover:bg-fs-greenDark text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
@@ -486,21 +405,16 @@
                         Entrar
                     </button>
 
-                    <!-- Quando logado: Botão Publicar + Sair -->
                     <div id="headerLoggedGroup" class="hidden items-center gap-2">
-                        <button 
-                            onclick="openPublishModal()" 
-                            class="px-3.5 py-2 rounded-full bg-fs-green hover:bg-fs-greenDark text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
+                        <a 
+                            id="headerProfileBtn"
+                            href="conta.html"
+                            title="Abrir meu perfil"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95"
                         >
-                            + Publicar
-                        </button>
-                        <button 
-                            onclick="logoutUser()" 
-                            title="Sair da conta"
-                            class="px-3 py-2 rounded-full bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 font-semibold text-xs transition-colors cursor-pointer"
-                        >
-                            Sair
-                        </button>
+                            <i class="fa-solid fa-user text-xs"></i>
+                            <span id="headerProfileLabel">Perfil</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -509,29 +423,24 @@
 
     <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
     <main id="catalogo" class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
-        
-        <!-- Botão Voltar quando houver filtro ou visualização de categorias -->
         <div class="flex justify-end">
-            <button id="backToCategoriesBtn" onclick="showModsHomeView()" class="hidden px-3.5 py-2 rounded-full bg-[#22252a] hover:bg-[#2c3036] text-xs font-semibold text-white items-center gap-1.5 cursor-pointer">
+            <button type="button" id="backToCategoriesBtn" onclick="handleBackButtonClick()" class="hidden px-3.5 py-2 rounded-full bg-[#22252a] hover:bg-[#2c3036] text-xs font-semibold text-white items-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-arrow-left"></i> Voltar
             </button>
         </div>
 
-        <!-- ==================== VISÃO 1: CARDS DE CATEGORIAS (SÓ APARECE VIA MENU > CATEGORIA) ==================== -->
-        <section id="categoriesShowcase" class="hidden grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Renderizado dinamicamente com contagem real de mods em cada categoria -->
-        </section>
+        <!-- ==================== VISÃO 1: CARDS DE CATEGORIAS ==================== -->
+        <section id="categoriesShowcase" class="hidden grid-cols-1 md:grid-cols-2 gap-4"></section>
 
         <!-- ==================== VISÃO 2: GRADE DE MODS PUBLICADOS ==================== -->
         <section id="modsSection" class="space-y-5">
-            <!-- Bloco Sobre o Conversor de Mods na Tela Inicial -->
             <div id="aboutConverterBanner" class="bg-[#1a1c1e] border border-[#2c3035] rounded-2xl p-5 sm:p-6 space-y-3">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-fs-green/20 text-fs-green flex items-center justify-center">
                         <i class="fa-solid fa-wrench text-base animate-wrench-5s"></i>
                     </div>
                     <div>
-                        <h2 class="font-display text-xl sm:text-2xl font-bold text-white leading-tight">FS 19 para FS 20</h2>
+                        <h2 id="viewHeading" class="font-display text-xl sm:text-2xl font-bold text-white leading-tight">FS 19 para FS 20</h2>
                     </div>
                 </div>
                 <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
@@ -549,34 +458,26 @@
                 </div>
             </div>
 
-            <!-- Barra de Pesquisa centralizada abaixo do card de conversor -->
             <div id="topSearchContainer" class="flex justify-center">
                 <div class="relative inline-block w-full max-w-[295px] overflow-hidden rounded-2xl transition-all duration-300 focus-within:max-w-full">
-                    <!-- Lupa animada passando da esquerda para a direita -->
                     <i id="animatedSearchIcon" class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 text-fs-green text-sm pointer-events-none z-10 animate-search-icon"></i>
-
-                    <!-- Texto revelado conforme a lupa passa -->
                     <span id="animatedSearchPlaceholder" class="absolute left-9 right-9 top-1/2 -translate-y-1/2 text-sm text-gray-400 pointer-events-none whitespace-nowrap select-none animate-search-text">
                         Procure por um mod específico...
                     </span>
-
                     <input 
                         type="text" 
                         id="searchInput" 
                         aria-label="Procure por um mod específico"
                         class="w-full bg-[#1a1c1e] border border-[#2c3035] focus:border-fs-green rounded-2xl pl-9 pr-9 py-2.5 text-sm text-white focus:outline-none transition-colors"
                     >
-                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer z-20">
+                    <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer z-20">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
             </div>
 
-            <div id="modsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                <!-- Os cards publicados aparecerão aqui -->
-            </div>
+            <div id="modsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-            <!-- Estado Vazio -->
             <div id="emptyState" class="hidden bg-[#1a1c1e] border border-[#2c3035] rounded-2xl p-10 text-center">
                 <h3 class="font-display text-xl font-bold text-white">Nenhum mod nesta categoria ainda</h3>
             </div>
@@ -584,7 +485,6 @@
 
         <!-- ==================== RODAPÉ MINIMALISTA ==================== -->
         <footer class="pt-10 pb-8 border-t border-[#22252a] text-center space-y-6">
-            <!-- Ícones Sociais: YouTube, Instagram e TikTok -->
             <div class="flex items-center justify-center gap-7 text-white text-xl">
                 <a href="https://youtube.com/@nansimulador?si=ly3tIkz-QruE6OkW" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="hover:text-fs-green transition-colors">
                     <i class="fa-brands fa-youtube"></i>
@@ -597,28 +497,24 @@
                 </a>
             </div>
 
-            <!-- Logo Conversor FS -->
             <div class="flex items-center justify-center pt-2">
-                <a href="#" onclick="showCategoriesView(); return false;" class="relative inline-flex items-end pr-9 py-1 group">
+                <a href="#" onclick="showModsHomeView(); return false;" class="relative inline-flex items-end pr-9 py-1 group">
                     <span class="fs-ref-logo text-3xl sm:text-4xl uppercase group-hover:brightness-110 transition-all">CONVERSOR</span>
                     <span class="fs-ref-badge px-2.5 py-0.5 text-lg sm:text-2xl -ml-1.5 -mb-1.5 group-hover:scale-105 transition-transform">FS</span>
                 </a>
             </div>
         </footer>
-        <!-- Espaçamento extra para o conteúdo não ficar coberto pela barra fixa do rodapé -->
         <div class="h-16"></div>
     </main>
 
-    <!-- ==================== BARRA FIXA NO RODAPÉ (LARGURA TOTAL) ==================== -->
+    <!-- ==================== BARRA FIXA NO RODAPÉ ==================== -->
     <nav aria-label="Navegação Inferior" class="fixed bottom-0 left-0 right-0 z-40 w-full bg-[#121314]/95 backdrop-blur-md border-t border-[#2c3035] shadow-[0_-6px_25px_rgba(0,0,0,0.65)]">
         <div class="max-w-5xl mx-auto grid grid-cols-3 h-16 px-2">
-            <!-- Esquerda: Conversor -->
             <button type="button" onclick="openConversionMethodsModal()" class="flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
                 <i class="fa-solid fa-wrench text-base"></i>
                 <span class="text-[11px] font-semibold">Conversor</span>
             </button>
 
-            <!-- Centro: Sino de notificação com contador apenas quando houver mensagens -->
             <button type="button" onclick="toggleNotificationsModal()" aria-label="Notificações" class="relative flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
                 <span class="relative inline-flex items-center justify-center">
                     <i class="fa-solid fa-bell text-lg"></i>
@@ -627,7 +523,6 @@
                 <span class="text-[11px] font-semibold">Notificações</span>
             </button>
 
-            <!-- Direita: Categorias -->
             <button type="button" onclick="showCategoriesView()" class="flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
                 <i class="fa-solid fa-layer-group text-base"></i>
                 <span class="text-[11px] font-semibold">Categorias</span>
@@ -647,33 +542,26 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div id="notificationsList" class="p-4 space-y-2.5 max-h-80 overflow-y-auto">
-                <!-- Preenchido via JS -->
-            </div>
+            <div id="notificationsList" class="p-4 space-y-2.5 max-h-80 overflow-y-auto"></div>
         </div>
     </div>
 
-    <!-- ==================== MODAL 1: DETALHES DO MOD & INSTALAÇÃO ==================== -->
+    <!-- ==================== MODAL: DETALHES DO MOD ==================== -->
     <div id="detailsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in">
-            <!-- Cabeçalho Modal -->
             <div class="sticky top-0 z-10 bg-fs-card/95 backdrop-blur-md px-6 py-4 border-b border-fs-border flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <span id="modalBadgeOrigin" class="px-2.5 py-1 rounded-md text-xs font-bold"></span>
                     <span id="modalCategory" class="text-xs text-gray-400 font-medium"></span>
                 </div>
-                <button onclick="closeDetailsModal()" class="w-9 h-9 rounded-xl bg-[#121417] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center transition-colors">
+                <button type="button" onclick="closeDetailsModal()" aria-label="Fechar detalhes" class="w-9 h-9 rounded-xl bg-[#121417] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center transition-colors cursor-pointer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
-            <!-- Corpo Modal -->
             <div class="p-6 space-y-6">
-                <!-- Banner Visual + Info Principal -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                    <div id="modalBannerContainer" class="md:col-span-5 rounded-xl overflow-hidden border border-fs-border bg-[#121417] aspect-video md:aspect-square flex items-center justify-center relative">
-                        <!-- Ilustração SVG / Capa gerada dinamicamente -->
-                    </div>
+                    <div id="modalBannerContainer" class="md:col-span-5 rounded-xl overflow-hidden border border-fs-border bg-[#121417] aspect-video md:aspect-square flex items-center justify-center relative"></div>
 
                     <div class="md:col-span-7 space-y-4">
                         <div>
@@ -683,7 +571,6 @@
 
                         <p id="modalDescription" class="text-sm text-gray-300 leading-relaxed"></p>
 
-                        <!-- Especificações Técnicas -->
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                             <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
                                 <div class="text-[11px] text-gray-400">Potência</div>
@@ -703,7 +590,6 @@
                             </div>
                         </div>
 
-                        <!-- Créditos (Autor Original FS19 + Conversor FS20) -->
                         <div class="bg-[#121417] border border-fs-border rounded-xl p-3.5 space-y-1.5 text-xs">
                             <div class="flex items-center justify-between">
                                 <span class="text-gray-400"><i class="fa-solid fa-user-pen mr-1.5 text-fs-green"></i>Autor / Conversor FS20:</span>
@@ -721,12 +607,11 @@
                     </div>
                 </div>
 
-                <!-- Botão de Download Principal -->
                 <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div class="text-xs text-gray-300">
                         <span id="modalDownloadCount" class="text-fs-green font-semibold">0</span> downloads realizados
                     </div>
-                    <button id="modalDownloadBtn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer">
+                    <button type="button" id="modalDownloadBtn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer">
                         <i class="fa-solid fa-download"></i>
                         <span>Baixar Mod</span>
                     </button>
@@ -735,134 +620,18 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 2: PUBLICAR NOVO MOD ==================== -->
-    <div id="publishModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div class="sticky top-0 z-10 bg-fs-card/95 backdrop-blur-md px-6 py-4 border-b border-fs-border flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-fs-green/20 text-fs-green flex items-center justify-center">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                    </div>
-                    <h3 class="font-display text-xl font-bold text-white">Publicar Novo Mod / Conversão</h3>
-                </div>
-                <button onclick="closePublishModal()" class="w-9 h-9 rounded-xl bg-[#121417] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center transition-colors">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <form id="publishForm" onsubmit="handlePublishSubmit(event)" class="p-6 space-y-4">
-                <!-- Título -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">Título do Mod *</label>
-                    <input type="text" id="pubTitle" required placeholder="Ex: John Deere 7230J Brasileirão (Convertido FS19)" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-
-                <!-- Tipo e Categoria -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Origem / Tipo *</label>
-                        <select id="pubOrigin" onchange="toggleOriginalAuthorField()" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                            <option value="FS19->FS20">Convertido FS19 → FS20</option>
-                            <option value="FS20">Original / Nativo FS20</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Categoria *</label>
-                        <select id="pubCategory" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                            <option value="Tratores">Tratores</option>
-                            <option value="Colheitadeiras">Colheitadeiras</option>
-                            <option value="Caminhões">Caminhões</option>
-                            <option value="Reboques">Reboques</option>
-                            <option value="Implementos">Implementos</option>
-                            <option value="Pesos">Pesos</option>
-                            <option value="Work-In-Progress">Work-In-Progress</option>
-                            <option value="Mapas / Pacotes">Mapas / Pacotes</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Marca, Potência e Tamanho -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Marca *</label>
-                        <input type="text" id="pubBrand" required placeholder="Ex: John Deere, Valtra" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Potência (CV)</label>
-                        <input type="number" id="pubPower" placeholder="Ex: 230" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tamanho (MB) *</label>
-                        <input type="number" step="0.1" id="pubSize" required placeholder="Ex: 38.5" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                </div>
-
-                <!-- Vel. Máx, Preço Loja e Compatibilidade -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Vel. Máx</label>
-                        <input type="text" id="pubSpeed" placeholder="Ex: 40 km/h" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Preço Loja</label>
-                        <input type="text" id="pubPrice" placeholder="Ex: $ 85.000" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Compatibilidade</label>
-                        <input type="text" id="pubVersion" placeholder="Ex: ZIP / APK" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                </div>
-
-                <!-- Autor / Conversor e Autor Original -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Seu Nome / Equipe (Conversor) *</label>
-                        <input type="text" id="pubAuthor" required placeholder="Ex: nansimulador" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                    <div id="pubOriginalAuthorGroup">
-                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Autor Original no FS19</label>
-                        <input type="text" id="pubOriginalAuthor" placeholder="Deixe em branco para Autor desconhecido" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    </div>
-                </div>
-
-                <!-- Link de Download -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">Link de Download (MediaFire / Google Drive / ShareMods) *</label>
-                    <input type="url" id="pubLink" required placeholder="https://www.mediafire.com/file/..." value="https://fs20modhub.com/download/mod-pack.zip" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-
-                <!-- Descrição -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">Descrição &amp; Detalhes da Conversão *</label>
-                    <textarea id="pubDescription" rows="3" required placeholder="Descreva opcionais de rodas, motor, texturas otimizadas DDS, som adaptado..." class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-2 border-t border-fs-border">
-                    <button type="button" onclick="closePublishModal()" class="px-4 py-2.5 rounded-xl bg-[#121417] hover:bg-fs-cardHover border border-fs-border text-gray-300 text-sm font-medium">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 cursor-pointer">
-                        <i class="fa-solid fa-check mr-1.5"></i>Publicar Agora
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ==================== NOTIFICAÇÃO TOAST (Substitui alert()) ==================== -->
+    <!-- ==================== NOTIFICAÇÃO TOAST ==================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ==================== MODAL MÉTODO 1 E MÉTODO 2 ==================== -->
     <div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
         <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-12">
-            <!-- Barra superior flutuante para fechar -->
             <div class="flex items-center justify-end px-1">
                 <button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-black/45 hover:bg-rose-500/30 hover:text-rose-300 text-white/85 backdrop-blur-md border border-white/10 flex items-center justify-center transition-colors cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- Aba 1: Canto direito para o canto esquerdo -->
             <div class="bg-[#181a1d]/55 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-2xl space-y-2 animate-method-1">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-bold text-fs-green text-sm sm:text-base">CONVERSÃO ZIP</span>
@@ -890,7 +659,6 @@
                 </div>
             </div>
 
-            <!-- Aba 2 (um pouco mais para baixo): Canto esquerdo para o canto direito -->
             <div class="mt-8 bg-[#181a1d]/55 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-2xl space-y-2 animate-method-2">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-bold text-amber-400 text-sm sm:text-base">CONVERSÃO APK</span>
@@ -922,107 +690,88 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- ==================== JAVASCRIPT COMPLETO ==================== -->
     <script>
-        // ==========================================
-        // 1. BANCO DE DADOS INICIAL & CATEGORIAS ESTILO KINGMODS
-        // ==========================================
-        const DEFAULT_MODS = [];
-
         const CATEGORY_CARDS_CONFIG = [
             {
                 id: 'Tratores',
                 title: 'Tratores',
                 subtitle: 'Tratores Agrícolas e Conversões',
-                badgeText: 'TRACTORS',
                 icon: 'fa-tractor',
-                gradient: 'from-[#223315] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#84b817'
+                gradient: 'from-[#223315] via-[#1a1c1e] to-[#141618]'
             },
             {
                 id: 'Caminhões',
                 title: 'Caminhões',
                 subtitle: 'Transporte e Carga Pesada',
-                badgeText: 'TRUCKS',
                 icon: 'fa-truck',
-                gradient: 'from-[#132533] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#38bdf8'
+                gradient: 'from-[#132533] via-[#1a1c1e] to-[#141618]'
             },
             {
                 id: 'Reboques',
                 title: 'Reboques',
                 subtitle: 'Carretas, Graneleiros e Plataformas',
-                badgeText: 'TRAILERS',
                 icon: 'fa-trailer',
-                gradient: 'from-[#172830] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#2dd4bf'
+                gradient: 'from-[#172830] via-[#1a1c1e] to-[#141618]'
             },
             {
                 id: 'Pesos',
                 title: 'Pesos',
                 subtitle: 'Contrapesos Frontais e Traseiros',
-                badgeText: 'WEIGHTS',
                 icon: 'fa-dumbbell',
-                gradient: 'from-[#22252a] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#9ca3af'
+                gradient: 'from-[#22252a] via-[#1a1c1e] to-[#141618]'
             },
             {
                 id: 'Implementos',
                 title: 'Implementos',
                 subtitle: 'Plantadeiras, Arados e Pulverizadores',
-                badgeText: 'TOOLS',
                 icon: 'fa-gears',
-                gradient: 'from-[#261a33] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#c084fc'
+                gradient: 'from-[#261a33] via-[#1a1c1e] to-[#141618]'
             },
             {
                 id: 'Mapas / Pacotes',
                 title: 'Mapas / Packs',
                 subtitle: 'Fazendas Brasileiras e Estruturas',
-                badgeText: 'PACKS',
                 icon: 'fa-map-location-dot',
-                gradient: 'from-[#2e1820] via-[#1a1c1e] to-[#141618]',
-                accentColor: '#fb7185'
+                gradient: 'from-[#2e1820] via-[#1a1c1e] to-[#141618]'
             }
         ];
 
-        // ==========================================
-        // 2. ESTADO DA APLICAÇÃO
-        // ==========================================
         let modsList = [];
         let currentOriginFilter = 'ALL';
         let currentCategoryFilter = 'ALL';
         let currentSearchQuery = '';
-        let currentViewMode = 'MODS'; // 'CATEGORIES' só ao clicar em Categoria no menu das 3 barrinhas
-        let activeModalModId = null;
+        let currentViewMode = 'MODS';
         let currentUser = null;
         let notificationsList = [];
         let supabaseClient = null;
         let supabaseReady = false;
         let cardCarouselInterval = null;
+
         const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 
-        // Inicialização: sessão, catálogo e notificações vêm do Supabase.
         document.addEventListener('DOMContentLoaded', async () => {
             setupEventListeners();
             try {
-                if (!window.supabase?.createClient) throw new Error('Biblioteca Supabase não carregada. Verifique sua conexão com a internet.');
+                if (!window.supabase?.createClient) {
+                    throw new Error('Biblioteca Supabase não carregada. Verifique sua conexão com a internet.');
+                }
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
                     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
                 });
                 const { data, error } = await supabaseClient.auth.getSession();
                 if (error) throw error;
+
                 setCurrentUser(data?.session?.user || null);
                 supabaseClient.auth.onAuthStateChange((_event, session) => {
                     setCurrentUser(session?.user || null);
                     loadNotificationsFromSupabase();
                 });
+
                 supabaseReady = true;
                 await Promise.all([loadModsFromSupabase(), loadNotificationsFromSupabase()]);
                 updateAuthUI();
                 updateNotificationsUI();
-                renderAll();
             } catch (error) {
                 console.error('Falha ao iniciar Supabase:', error);
                 showToast('Não foi possível conectar ao Supabase: ' + error.message, 'info');
@@ -1048,24 +797,45 @@
         }
 
         function escapeHTML(value) {
-            return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+            return String(value ?? '').replace(/[&<>\"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function isHiddenTestMod(mod) {
+            return (
+                String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
+                Number(mod.size) === 21.1 &&
+                String(mod.author || '').trim().toLowerCase() === 'renan'
+            );
         }
 
         function mapModRow(row) {
             return {
-                id: Number(row.id), userId: row.user_id,
+                id: Number(row.id),
+                userId: row.user_id,
                 modCode: row.mod_code || generateModShortCode(row.id),
-                title: row.title, origin: row.origin,
-                category: row.category, brand: row.brand, power: row.power ?? '',
+                title: row.title,
+                origin: row.origin,
+                category: row.category,
+                brand: row.brand,
+                power: row.power ?? '',
                 speed: row.speed ?? row.max_speed ?? '',
                 price: row.price ?? row.shop_price ?? '',
                 version: row.version ?? row.compatibility ?? '',
                 size: row.size,
-                author: row.author, originalAuthor: row.original_author || '', link: row.link,
-                description: row.description, downloads: row.downloads || 0,
+                author: row.author,
+                originalAuthor: row.original_author || '',
+                link: row.link,
+                description: row.description,
+                downloads: row.downloads || 0,
                 imageUrls: Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []),
                 imageUrl: Array.isArray(row.image_urls) ? (row.image_urls[0] || '') : (row.image_url || ''),
-                comments: [], createdAt: row.created_at
+                createdAt: row.created_at
             };
         }
 
@@ -1085,37 +855,41 @@
             return `${l1}${d1}${l2}${d2}${d3}`;
         }
 
-        function copyModShortCode(event, code) {
+        async function copyModShortCode(event, code) {
             event.stopPropagation();
             if (!code) return;
-            const temp = document.createElement('textarea');
-            temp.value = code;
-            document.body.appendChild(temp);
-            temp.select();
             try {
-                document.execCommand('copy');
-            } catch (_e) {}
-            document.body.removeChild(temp);
-            showToast(`ID ${code} copiado!`, 'success');
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(code);
+                } else {
+                    const temp = document.createElement('textarea');
+                    temp.value = code;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    temp.remove();
+                }
+                showToast(`ID ${code} copiado!`, 'success');
+            } catch (_err) {
+                showToast(`ID do mod: ${code}`, 'info');
+            }
         }
 
         async function loadModsFromSupabase() {
             if (!supabaseClient) return;
-            const { data, error } = await supabaseClient.from('conversor_mods')
-                .select('*').eq('status', 'approved').order('created_at', { ascending: false });
+            const { data, error } = await supabaseClient
+                .from('conversor_mods')
+                .select('*')
+                .eq('status', 'approved')
+                .order('created_at', { ascending: false });
+
             if (error) {
                 console.error('Erro ao carregar catálogo:', error.message);
                 showToast('Erro ao carregar mods. Verifique as tabelas do Supabase.', 'info');
                 return;
             }
-            const loaded = (data || []).map(mapModRow).filter(mod => {
-                return !(
-                    String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
-                    Number(mod.size) === 21.1 &&
-                    String(mod.author || '').trim().toLowerCase() === 'renan'
-                );
-            });
-            modsList = loaded;
+
+            modsList = (data || []).map(mapModRow).filter(mod => !isHiddenTestMod(mod));
             renderAll();
         }
 
@@ -1125,28 +899,19 @@
                 updateNotificationsUI();
                 return;
             }
-            const { data, error } = await supabaseClient.from('conversor_notifications')
-                .select('id, message, is_read, created_at').eq('user_id', currentUser.id)
-                .order('created_at', { ascending: false }).limit(50);
+            const { data, error } = await supabaseClient
+                .from('conversor_notifications')
+                .select('id, message, is_read, created_at')
+                .eq('user_id', currentUser.id)
+                .order('created_at', { ascending: false })
+                .limit(50);
+
             if (error) {
                 console.error('Erro ao carregar notificações:', error.message);
                 return;
             }
             notificationsList = (data || []).map(n => ({ id: n.id, message: n.message, read: n.is_read }));
             updateNotificationsUI();
-        }
-
-
-        // ==========================================
-        // 2.0 NOTIFICAÇÕES E CONTADOR NO SINO
-        // ==========================================
-        async function pushNotification(message) {
-            if (!supabaseClient || !currentUser?.id) return;
-            const { error } = await supabaseClient.from('conversor_notifications').insert({
-                user_id: currentUser.id, message, is_read: false
-            });
-            if (error) console.error('Erro ao salvar notificação:', error.message);
-            await loadNotificationsFromSupabase();
         }
 
         function updateNotificationsUI() {
@@ -1188,7 +953,11 @@
                 forceCloseNotificationsModal();
             } else {
                 if (supabaseClient && currentUser?.id) {
-                    await supabaseClient.from('conversor_notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false);
+                    await supabaseClient
+                        .from('conversor_notifications')
+                        .update({ is_read: true })
+                        .eq('user_id', currentUser.id)
+                        .eq('is_read', false);
                     await loadNotificationsFromSupabase();
                 }
                 modal.classList.remove('hidden');
@@ -1197,9 +966,7 @@
         }
 
         function closeNotificationsModal(event) {
-            if (event.target.id === 'notificationsModal') {
-                forceCloseNotificationsModal();
-            }
+            if (event.target.id === 'notificationsModal') forceCloseNotificationsModal();
         }
 
         function forceCloseNotificationsModal() {
@@ -1209,19 +976,19 @@
             modal.classList.remove('flex');
         }
 
-        // ==========================================
-        // 2.1 AUTENTICAÇÃO (LOGIN & CADASTRO TOP SHEET)
-        // ==========================================
         function updateAuthUI() {
             const loginBtn = document.getElementById('headerLoginBtn');
             const loggedGroup = document.getElementById('headerLoggedGroup');
+            const profileLabel = document.getElementById('headerProfileLabel');
             if (!loginBtn || !loggedGroup) return;
+
             if (currentUser) {
                 loginBtn.classList.add('hidden');
                 loggedGroup.classList.remove('hidden');
                 loggedGroup.classList.add('flex');
-                const publishBtn = loggedGroup.querySelector('button');
-                if (publishBtn) publishBtn.title = 'Conectado como ' + currentUser.name;
+                if (profileLabel) {
+                    profileLabel.textContent = currentUser.name || 'Perfil';
+                }
             } else {
                 loginBtn.classList.remove('hidden');
                 loggedGroup.classList.add('hidden');
@@ -1233,28 +1000,37 @@
             document.getElementById('authTopSheetOverlay').classList.remove('hidden');
             switchAuthTab(defaultTab);
         }
+
         function closeAuthTopSheet(event) {
             if (event.target.id === 'authTopSheetOverlay') forceCloseAuthTopSheet();
         }
-        function forceCloseAuthTopSheet() { document.getElementById('authTopSheetOverlay').classList.add('hidden'); }
+
+        function forceCloseAuthTopSheet() {
+            document.getElementById('authTopSheetOverlay').classList.add('hidden');
+        }
 
         function switchAuthTab(tab) {
             const loginForm = document.getElementById('loginForm');
             const registerForm = document.getElementById('registerForm');
             const tabLogin = document.getElementById('tabAuthLogin');
             const tabRegister = document.getElementById('tabAuthRegister');
+
             if (tab === 'login') {
-                loginForm.classList.remove('hidden'); registerForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
                 tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer';
                 tabRegister.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer';
             } else {
-                loginForm.classList.add('hidden'); registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
                 tabRegister.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer';
                 tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer';
             }
         }
 
-        function isGmailAddress(email) { return /^[^\s@]+@gmail\.com$/i.test(email); }
+        function isGmailAddress(email) {
+            return /^[^\s@]+@gmail\.com$/i.test(email);
+        }
 
         async function handleLoginSubmit(event) {
             event.preventDefault();
@@ -1262,10 +1038,12 @@
             const email = document.getElementById('loginIdentifier').value.trim().toLowerCase();
             const password = document.getElementById('loginPassword').value;
             if (!isGmailAddress(email)) return showToast('Use o Gmail cadastrado na plataforma.', 'info');
+
             const btn = document.querySelector('#loginForm button[type="submit"]');
             if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
             const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (btn) { btn.disabled = false; btn.textContent = 'Entrar na Conta'; }
+
             if (error) return showToast(error.message || 'Falha no login.', 'info');
             setCurrentUser(data.user);
             forceCloseAuthTopSheet();
@@ -1282,12 +1060,16 @@
             const password = document.getElementById('regPassword').value;
             if (!isGmailAddress(email)) return showToast('O cadastro aceita somente Gmail (@gmail.com).', 'info');
             if (password.length < 6) return showToast('A senha precisa ter pelo menos 6 caracteres.', 'info');
+
             const btn = document.querySelector('#registerForm button[type="submit"]');
             if (btn) { btn.disabled = true; btn.textContent = 'Cadastrando...'; }
             const { data, error } = await supabaseClient.auth.signUp({
-                email, password, options: { data: { display_name: name } }
+                email,
+                password,
+                options: { data: { display_name: name } }
             });
             if (btn) { btn.disabled = false; btn.textContent = 'Cadastrar e Entrar'; }
+
             if (error) return showToast(error.message || 'Falha no cadastro.', 'info');
             if (data.session && data.user) {
                 setCurrentUser(data.user);
@@ -1298,21 +1080,6 @@
                 switchAuthTab('login');
             }
             document.getElementById('registerForm').reset();
-        }
-
-        async function logoutUser() {
-            if (!supabaseClient) return;
-            const { error } = await supabaseClient.auth.signOut();
-            if (error) return showToast('Não foi possível sair: ' + error.message, 'info');
-            setCurrentUser(null);
-            notificationsList = [];
-            updateNotificationsUI();
-            showToast('Você saiu da sua conta.', 'info');
-        }
-
-        function handlePublishAccess() {
-            if (!currentUser) { openAuthTopSheet('login'); showToast('Entre na sua conta para publicar.', 'info'); return; }
-            openPublishModal();
         }
 
         async function saveModDownloads(mod) {
@@ -1358,9 +1125,6 @@
             });
         }
 
-        // ==========================================
-        // 3. NAVEGAÇÃO ESTILO KINGMODS (DRAWER & VIEWS)
-        // ==========================================
         function openSideDrawer() {
             const drawer = document.getElementById('sideDrawer');
             drawer.classList.remove('hidden');
@@ -1371,14 +1135,6 @@
             const drawer = document.getElementById('sideDrawer');
             drawer.classList.add('hidden');
             drawer.classList.remove('flex');
-        }
-
-        function toggleTopSearchBar() {
-            const container = document.getElementById('topSearchContainer');
-            container.classList.toggle('hidden');
-            if (!container.classList.contains('hidden')) {
-                document.getElementById('searchInput').focus();
-            }
         }
 
         function showCategoriesView() {
@@ -1398,15 +1154,9 @@
             openConversionMethodsModal();
         }
 
-        function hasPublisherGeneratorRole() {
-            if (!currentUser) return false;
-            return Boolean(currentUser.isAdmin);
-        }
-
         async function openPublisherGateFromDrawer() {
             closeSideDrawer();
 
-            // O acesso à Central de Mods é controlado pela TAG publicador no Supabase.
             if (!supabaseClient || !supabaseReady) {
                 showToast('A conexão com o Supabase ainda não está pronta. Tente novamente.', 'info');
                 return;
@@ -1440,106 +1190,41 @@
                 window.location.href = 'centralmods.html';
             } catch (error) {
                 console.error('Erro ao verificar TAG de Publicador:', error);
-                showToast('Não foi possível verificar sua TAG: ' + (error.message || 'erro desconhecido'), 'error');
+                showToast('Não foi possível verificar sua TAG: ' + (error.message || 'erro desconhecido'), 'info');
             }
         }
 
-        function closePublisherGateModal(event) {
-            if (event.target.id === 'publisherGateModal') {
-                forceClosePublisherGateModal();
-            }
-        }
-
-        function forceClosePublisherGateModal() {
-            const modal = document.getElementById('publisherGateModal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function generateUnique10DigitPublisherCode() {
-            if (!hasPublisherGeneratorRole()) {
-                showToast('Apenas usuários com cargo autorizado podem gerar senha.', 'info');
-                return;
-            }
-
-            const issuedCodes = JSON.parse(localStorage.getItem('fs20_publisher_codes_v1') || '[]');
-            let code = '';
-
-            // Garante código único de exatamente 10 dígitos numéricos
-            do {
-                let digits = '';
-                if (window.crypto && window.crypto.getRandomValues) {
-                    const arr = new Uint32Array(10);
-                    window.crypto.getRandomValues(arr);
-                    for (let i = 0; i < 10; i++) {
-                        digits += String(arr[i] % 10);
-                    }
-                } else {
-                    for (let i = 0; i < 10; i++) {
-                        digits += String(Math.floor(Math.random() * 10));
-                    }
-                }
-                if (digits.startsWith('0')) {
-                    digits = String(Math.floor(Math.random() * 9) + 1) + digits.slice(1);
-                }
-                code = digits;
-            } while (issuedCodes.includes(code));
-
-            issuedCodes.push(code);
-            localStorage.setItem('fs20_publisher_codes_v1', JSON.stringify(issuedCodes));
-
-            document.getElementById('generatedCodeValue').textContent = code;
-            document.getElementById('generatedCodeBox').classList.remove('hidden');
-            document.getElementById('publisherPasswordInput').value = code;
-            document.getElementById('publisherGateError').classList.add('hidden');
-            showToast('Senha única de 10 dígitos gerada!', 'success');
-        }
-
-        function useGeneratedPublisherCode() {
-            const code = document.getElementById('generatedCodeValue').textContent.trim();
-            if (!code) return;
-            document.getElementById('publisherPasswordInput').value = code;
-            handlePublisherGateSubmit(new Event('submit'));
-        }
-
-        function handlePublisherGateSubmit(event) {
-            if (event) event.preventDefault();
-            showToast('O acesso agora é liberado pela TAG publicador cadastrada no Supabase.', 'info');
-            forceClosePublisherGateModal();
-        }
-
-        function showAllModsView() {
+        function showModsHomeView() {
             currentViewMode = 'MODS';
             currentCategoryFilter = 'ALL';
             currentOriginFilter = 'ALL';
+            const heading = document.getElementById('viewHeading');
+            if (heading) heading.textContent = 'FS 19 para FS 20';
             renderAll();
+        }
+
+        function handleBackButtonClick() {
+            if (currentSearchQuery !== '') {
+                clearSearch();
+                return;
+            }
+            if (currentViewMode === 'CATEGORIES' || currentCategoryFilter !== 'ALL' || currentOriginFilter !== 'ALL') {
+                showModsHomeView();
+                return;
+            }
+            const sameOriginRef = document.referrer && new URL(document.referrer, window.location.href).origin === window.location.origin;
+            if (window.history.length > 1 && sameOriginRef) {
+                window.history.back();
+            } else {
+                showModsHomeView();
+            }
         }
 
         function selectDrawerView(view) {
             closeSideDrawer();
             if (view === 'HOME') {
-                showAllModsView();
-            } else if (view === 'DESTAQUES') {
-                showAllModsView();
-                document.getElementById('viewHeading').textContent = 'Escolha do Rei Semanal';
+                showModsHomeView();
             }
-        }
-
-        function selectDrawerOrigin(origin) {
-            closeSideDrawer();
-            currentOriginFilter = origin;
-            currentCategoryFilter = 'ALL';
-            currentViewMode = 'MODS';
-            renderAll();
-        }
-
-        function selectDrawerCategory(category) {
-            closeSideDrawer();
-            currentCategoryFilter = category;
-            currentOriginFilter = 'ALL';
-            currentViewMode = 'MODS';
-            renderAll();
         }
 
         function openCategoryFromCard(categoryId) {
@@ -1549,9 +1234,6 @@
             renderAll();
         }
 
-        // ==========================================
-        // 4. FILTROS, ORDENAÇÃO E RENDERIZAÇÃO
-        // ==========================================
         function clearSearch() {
             const searchInput = document.getElementById('searchInput');
             searchInput.value = '';
@@ -1559,11 +1241,6 @@
             document.getElementById('clearSearchBtn').classList.add('hidden');
             searchInput.dispatchEvent(new Event('blur'));
             renderAll();
-        }
-
-        function resetAllFilters() {
-            clearSearch();
-            showCategoriesView();
         }
 
         function renderAll() {
@@ -1595,29 +1272,18 @@
             const container = document.getElementById('categoriesShowcase');
             container.innerHTML = CATEGORY_CARDS_CONFIG.map(cat => {
                 const count = modsList.filter(m => m.category === cat.id).length;
-                const isI3D = cat.id === 'i3D';
-                const isDLC = cat.id === 'DLC';
 
                 return `
                     <div onclick="openCategoryFromCard('${cat.id}')" class="king-category-card bg-gradient-to-r ${cat.gradient} h-36 sm:h-40 p-5 flex flex-col justify-between cursor-pointer select-none group">
-                        <!-- Marca d'água de fundo -->
                         <div class="absolute right-4 bottom-2 pointer-events-none opacity-15 group-hover:opacity-25 transition-opacity">
-                            ${isI3D ? `
-                                <div class="w-16 h-16 rounded-2xl bg-amber-400 flex items-center justify-center text-black font-display font-black text-4xl shadow-lg transform rotate-3">G</div>
-                            ` : isDLC ? `
-                                <span class="font-display font-black text-5xl tracking-tighter text-white">DLC</span>
-                            ` : `
-                                <i class="fa-solid ${cat.icon} text-7xl text-white"></i>
-                            `}
+                            <i class="fa-solid ${cat.icon} text-7xl text-white"></i>
                         </div>
 
-                        <!-- Topo sutil -->
                         <div class="flex items-center justify-between relative z-10">
                             <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">${cat.subtitle}</span>
                             <i class="fa-solid fa-chevron-right text-xs text-gray-500 group-hover:text-white group-hover:translate-x-1 transition-all"></i>
                         </div>
 
-                        <!-- Rodapé Esquerdo Estilo KingMods (Contador + Título Grande) -->
                         <div class="relative z-10">
                             <div class="text-xs font-medium text-gray-300">${count} ${count === 1 ? 'mod' : 'mods'}</div>
                             <h2 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide mt-0.5">${cat.title}</h2>
@@ -1658,20 +1324,12 @@
         function renderModsGrid() {
             const grid = document.getElementById('modsGrid');
             const emptyState = document.getElementById('emptyState');
-
             const isHomeDefaultView = currentCategoryFilter === 'ALL' && currentOriginFilter === 'ALL' && currentSearchQuery === '';
 
-            // 1. Filtrar (oculta registro de teste específico "Semeato 112 LINHAS")
             let filtered = modsList.filter(mod => {
-                const isHiddenTestMod =
-                    String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
-                    Number(mod.size) === 21.1 &&
-                    String(mod.author || '').trim().toLowerCase() === 'renan';
-                if (isHiddenTestMod) return false;
-
                 const matchOrigin = currentOriginFilter === 'ALL' || mod.origin === currentOriginFilter;
                 const matchCategory = currentCategoryFilter === 'ALL' || mod.category === currentCategoryFilter;
-                const matchSearch = currentSearchQuery === '' || 
+                const matchSearch = currentSearchQuery === '' ||
                     mod.title.toLowerCase().includes(currentSearchQuery) ||
                     (mod.modCode && mod.modCode.toLowerCase().includes(currentSearchQuery)) ||
                     mod.brand.toLowerCase().includes(currentSearchQuery) ||
@@ -1681,10 +1339,8 @@
                 return matchOrigin && matchCategory && matchSearch;
             });
 
-            // 2. Ordenar por mais recentes
             filtered.sort((a, b) => b.id - a.id);
 
-            // Na tela inicial (sem filtro), exibe apenas os 3 últimos mods postados reais
             if (isHomeDefaultView) {
                 filtered = filtered.slice(0, 3);
             }
@@ -1735,7 +1391,7 @@
                                             FS20
                                         </span>
                                         <span class="text-xs font-semibold text-white bg-black/40 px-2 py-1 rounded-md">
-                                            ${mod.size} MB
+                                            ${escapeHTML(mod.size)} MB
                                         </span>
                                     </div>
                                     <div>
@@ -1761,11 +1417,9 @@
                         </div>
                         <div class="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-fs-border/60">
                             <span class="text-[11px] text-gray-400 truncate"><i class="fa-solid fa-user mr-1 text-fs-green"></i>${escapeHTML(mod.author)}</span>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button onclick="openDetailsModal(${mod.id})" class="px-3.5 py-1.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs cursor-pointer">
-                                    Baixar
-                                </button>
-                            </div>
+                            <button type="button" onclick="openDetailsModal(${mod.id})" class="px-3.5 py-1.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs cursor-pointer shrink-0">
+                                Baixar
+                            </button>
                         </div>
                     </div>
                 `;
@@ -1774,13 +1428,9 @@
             startCardImageCarousel();
         }
 
-        // ==========================================
-        // 5. MODAIS (DETALHES & PUBLICAÇÃO) E TOAST
-        // ==========================================
         function openDetailsModal(modId) {
             const mod = modsList.find(m => m.id === modId);
             if (!mod) return;
-            activeModalModId = modId;
 
             const isConverted = mod.origin === 'FS19->FS20';
             document.getElementById('modalBadgeOrigin').textContent = 'FS20';
@@ -1815,7 +1465,7 @@
                 document.getElementById('modalDownloadCount').textContent = mod.downloads;
                 showToast(`Iniciando download de "${escapeHTML(mod.title)}"...`, 'success');
                 if (mod.link && mod.link.startsWith('http')) {
-                    window.open(mod.link, '_blank');
+                    window.open(mod.link, '_blank', 'noopener,noreferrer');
                 }
             };
 
@@ -1830,23 +1480,6 @@
             modal.classList.remove('flex');
         }
 
-        function openPublishModal() {
-            if (!currentUser) { openAuthTopSheet('login'); showToast('Entre na sua conta para publicar um mod.', 'info'); return; }
-            if (currentUser && currentUser.name && !document.getElementById('pubAuthor').value.trim()) {
-                document.getElementById('pubAuthor').value = currentUser.name;
-            }
-            toggleOriginalAuthorField();
-            const modal = document.getElementById('publishModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closePublishModal() {
-            const modal = document.getElementById('publishModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
         function openConversionMethodsModal() {
             const modal = document.getElementById('conversionMethodsModal');
             modal.classList.remove('hidden');
@@ -1854,9 +1487,7 @@
         }
 
         function closeConversionMethodsModal(event) {
-            if (event.target.id === 'conversionMethodsModal') {
-                forceCloseConversionMethodsModal();
-            }
+            if (event.target.id === 'conversionMethodsModal') forceCloseConversionMethodsModal();
         }
 
         function forceCloseConversionMethodsModal() {
@@ -1873,70 +1504,14 @@
             popover.classList.toggle('hidden');
         }
 
-        function toggleOriginalAuthorField() {
-            const origin = document.getElementById('pubOrigin').value;
-            const group = document.getElementById('pubOriginalAuthorGroup');
-            group.classList.toggle('hidden', origin !== 'FS19->FS20');
-        }
-
-        async function handlePublishSubmit(event) {
-            event.preventDefault();
-            if (!currentUser?.id) { openAuthTopSheet('login'); return; }
-            const { data: publisherTag, error: publisherTagError } = await supabaseClient
-                .from('user_tags').select('id').eq('user_id', currentUser.id).eq('tag', 'publicador').maybeSingle();
-            if (publisherTagError) {
-                console.error('Erro ao verificar TAG Publicador:', publisherTagError.message);
-                return showToast('Não foi possível verificar sua TAG de Publicador.', 'info');
-            }
-            const isPrimaryAdmin = (currentUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com';
-            if (!publisherTag && !isPrimaryAdmin) return showToast('Você não está cadastrado como Publicador.', 'info');
-            const shortCode = generateModShortCode(Date.now() + Math.floor(Math.random() * 999));
-            const typedAuthor = document.getElementById('pubAuthor').value.trim();
-            const newMod = {
-                user_id: currentUser.id,
-                mod_code: shortCode,
-                title: document.getElementById('pubTitle').value.trim(),
-                origin: document.getElementById('pubOrigin').value,
-                category: document.getElementById('pubCategory').value,
-                brand: document.getElementById('pubBrand').value.trim(),
-                power: document.getElementById('pubPower').value ? Number(document.getElementById('pubPower').value) : null,
-                speed: document.getElementById('pubSpeed').value.trim() || null,
-                price: document.getElementById('pubPrice').value.trim() || null,
-                version: document.getElementById('pubVersion').value.trim() || null,
-                size: Number(document.getElementById('pubSize').value),
-                author: typedAuthor || currentUser.name,
-                original_author: document.getElementById('pubOriginalAuthor').value.trim() || 'Autor desconhecido',
-                link: document.getElementById('pubLink').value.trim(),
-                description: document.getElementById('pubDescription').value.trim(),
-                downloads: 0,
-                status: 'pending'
-            };
-            const submitBtn = document.querySelector('#publishForm button[type="submit"]');
-            const originalButtonHTML = submitBtn?.innerHTML || '';
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publicando...'; }
-            const { data, error } = await supabaseClient.from('conversor_mods').insert(newMod).select('*').single();
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalButtonHTML; }
-            if (error) {
-                console.error('Erro ao publicar mod:', error.message);
-                return showToast('Erro ao publicar. Verifique as tabelas e permissões do Supabase.', 'info');
-            }
-            document.getElementById('publishForm').reset();
-            closePublishModal();
-            showAllModsView();
-            await pushNotification('Seu mod "' + data.title + '" foi enviado para análise.');
-            showToast('Mod enviado para análise. Ele aparecerá no catálogo após aprovação.', 'success');
-        }
-
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
             const borderColor = type === 'success' ? 'border-fs-green' : 'border-sky-400';
-            toast.className = `pointer-events-auto bg-[#1a1c1e] border-l-4 ${borderColor} border border-[#2c3035] text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-fs-green' : 'fa-circle-info text-sky-400'}"></i><span>${message}</span>`;
+            toast.className = `pointer-events-auto bg-[#1a1c1e] border-l-4 ${borderColor} border border-[#2c3035] text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 animate-fade-in`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-fs-green' : 'fa-circle-info text-sky-400'}"></i><span>${escapeHTML(message)}</span>`;
             container.appendChild(toast);
-            setTimeout(() => {
-                toast.remove();
-            }, 3500);
+            setTimeout(() => toast.remove(), 3500);
         }
     </script>
 </body>

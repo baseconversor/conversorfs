@@ -927,7 +927,7 @@
                 const filePath = `mod_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
                 const { error: uploadError } = await supabaseClient.storage
-                    .from(supabaseConfig.bucket)
+                    .from(MODS_BUCKET)
                     .upload(filePath, blob, {
                         contentType: blob.type,
                         upsert: false
@@ -938,7 +938,7 @@
                 }
 
                 const { data: pubData } = supabaseClient.storage
-                    .from(supabaseConfig.bucket)
+                    .from(MODS_BUCKET)
                     .getPublicUrl(filePath);
 
                 if (pubData && pubData.publicUrl) {

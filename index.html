@@ -797,6 +797,22 @@
                     </div>
                 </div>
 
+                <!-- Vel. Máx, Preço Loja e Compatibilidade -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Vel. Máx</label>
+                        <input type="text" id="pubSpeed" placeholder="Ex: 40 km/h" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Preço Loja</label>
+                        <input type="text" id="pubPrice" placeholder="Ex: $ 85.000" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Compatibilidade</label>
+                        <input type="text" id="pubVersion" placeholder="Ex: ZIP / APK" class="w-full bg-[#121417] border border-fs-border focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                    </div>
+                </div>
+
                 <!-- Autor / Conversor e Autor Original -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1040,7 +1056,11 @@
                 id: Number(row.id), userId: row.user_id,
                 modCode: row.mod_code || generateModShortCode(row.id),
                 title: row.title, origin: row.origin,
-                category: row.category, brand: row.brand, power: row.power ?? '', size: row.size,
+                category: row.category, brand: row.brand, power: row.power ?? '',
+                speed: row.speed ?? row.max_speed ?? '',
+                price: row.price ?? row.shop_price ?? '',
+                version: row.version ?? row.compatibility ?? '',
+                size: row.size,
                 author: row.author, originalAuthor: row.original_author || '', link: row.link,
                 description: row.description, downloads: row.downloads || 0,
                 imageUrls: Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []),
@@ -1765,21 +1785,24 @@
             const isConverted = mod.origin === 'FS19->FS20';
             document.getElementById('modalBadgeOrigin').textContent = 'FS20';
             document.getElementById('modalBadgeOrigin').className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-fs-green/20 text-fs-green';
-            document.getElementById('modalCategory').textContent = mod.category;
-            document.getElementById('modalBrand').textContent = mod.brand;
-            document.getElementById('modalTitle').textContent = mod.title;
-            document.getElementById('modalDescription').textContent = mod.description;
-            document.getElementById('modalPower').textContent = mod.power ? `${mod.power} CV` : 'N/A';
-            document.getElementById('modalSpeed').textContent = mod.speed || '40 km/h';
-            document.getElementById('modalPrice').textContent = mod.price || '$ 85.000';
-            document.getElementById('modalSize').textContent = `${mod.size} MB`;
-            document.getElementById('modalAuthor').textContent = mod.author;
+            document.getElementById('modalCategory').textContent = mod.category || 'Não informado';
+            document.getElementById('modalBrand').textContent = mod.brand || 'Não informado';
+            document.getElementById('modalTitle').textContent = mod.title || 'Sem título';
+            document.getElementById('modalDescription').textContent = mod.description || 'Sem descrição informada.';
+            document.getElementById('modalPower').textContent = (mod.power !== '' && mod.power !== null && mod.power !== undefined) ? `${mod.power} CV` : 'Não informado';
+            document.getElementById('modalSpeed').textContent = (mod.speed && String(mod.speed).trim()) ? String(mod.speed).trim() : 'Não informado';
+            document.getElementById('modalPrice').textContent = (mod.price && String(mod.price).trim()) ? String(mod.price).trim() : 'Não informado';
+            document.getElementById('modalSize').textContent = (mod.size !== '' && mod.size !== null && mod.size !== undefined) ? `${mod.size} MB` : 'Não informado';
+            document.getElementById('modalAuthor').textContent = (mod.author && String(mod.author).trim()) ? String(mod.author).trim() : 'Não informado';
             document.getElementById('modalOriginalAuthor').textContent = (mod.originalAuthor && mod.originalAuthor.trim()) ? mod.originalAuthor.trim() : 'Autor desconhecido';
             document.getElementById('modalOriginalAuthorRow').classList.toggle('hidden', !isConverted);
-            document.getElementById('modalVersion').textContent = 'FS20 Android / iOS';
+            document.getElementById('modalVersion').textContent = (mod.version && String(mod.version).trim()) ? String(mod.version).trim() : 'Não informado';
             document.getElementById('modalDownloadCount').textContent = mod.downloads || 0;
 
-            document.getElementById('modalBannerContainer').innerHTML = `
+            const coverUrl = (Array.isArray(mod.imageUrls) && mod.imageUrls[0]) || mod.imageUrl || '';
+            document.getElementById('modalBannerContainer').innerHTML = coverUrl ? `
+                <img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(mod.title)}" class="w-full h-full object-cover" onerror="this.outerHTML='<div class=\\'text-center p-6 space-y-2\\'><i class=\\'fa-solid fa-tractor text-5xl text-fs-green\\'></i><div class=\\'font-display font-bold text-white text-lg\\'>${escapeHTML(mod.brand)}</div></div>'">
+            ` : `
                 <div class="text-center p-6 space-y-2">
                     <i class="fa-solid fa-tractor text-5xl text-fs-green"></i>
                     <div class="font-display font-bold text-white text-lg">${escapeHTML(mod.brand)}</div>
@@ -1809,7 +1832,7 @@
 
         function openPublishModal() {
             if (!currentUser) { openAuthTopSheet('login'); showToast('Entre na sua conta para publicar um mod.', 'info'); return; }
-            if (currentUser && currentUser.name) {
+            if (currentUser && currentUser.name && !document.getElementById('pubAuthor').value.trim()) {
                 document.getElementById('pubAuthor').value = currentUser.name;
             }
             toggleOriginalAuthorField();
@@ -1868,6 +1891,7 @@
             const isPrimaryAdmin = (currentUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com';
             if (!publisherTag && !isPrimaryAdmin) return showToast('Você não está cadastrado como Publicador.', 'info');
             const shortCode = generateModShortCode(Date.now() + Math.floor(Math.random() * 999));
+            const typedAuthor = document.getElementById('pubAuthor').value.trim();
             const newMod = {
                 user_id: currentUser.id,
                 mod_code: shortCode,
@@ -1876,8 +1900,11 @@
                 category: document.getElementById('pubCategory').value,
                 brand: document.getElementById('pubBrand').value.trim(),
                 power: document.getElementById('pubPower').value ? Number(document.getElementById('pubPower').value) : null,
+                speed: document.getElementById('pubSpeed').value.trim() || null,
+                price: document.getElementById('pubPrice').value.trim() || null,
+                version: document.getElementById('pubVersion').value.trim() || null,
                 size: Number(document.getElementById('pubSize').value),
-                author: currentUser.name,
+                author: typedAuthor || currentUser.name,
                 original_author: document.getElementById('pubOriginalAuthor').value.trim() || 'Autor desconhecido',
                 link: document.getElementById('pubLink').value.trim(),
                 description: document.getElementById('pubDescription').value.trim(),

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor FS22 → FS20</title>
+<style>
+  :root{--bg:#10151c;--card:#18202b;--line:#2a3646;--txt:#e8eef5;--mut:#93a1b3;--ok:#4cc38a;--warn:#f0b84a;--err:#ef6b6b;--acc:#4da3ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:16px}
+  .wrap{max-width:820px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 2px}
+  p.sub{color:var(--mut);margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  #drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+  #drop.over{border-color:var(--acc);color:var(--txt)}
+  label.opt{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--txt)}
+  input[type=number],input[type=text]{background:#0e131a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:90px}
+  input[type=text]{width:220px}
+  button{background:var(--acc);color:#04101f;border:0;border-radius:10px;padding:11px 18px;font-weight:700;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #bar{height:8px;background:#0e131a;border-radius:6px;overflow:hidden;margin-top:12px;display:none}
+  #bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+  #log{font:13px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:380px;overflow:auto;background:#0b1016;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}.inf{color:var(--mut)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Conversor de mods FS22 → FS20</h1>
+  <p class="sub">Envie o ZIP do mod do FS22. Tudo roda no seu navegador (nada é enviado para servidor).</p>
+
+  <div class="card">
+    <div id="drop">Clique ou arraste o ZIP do mod FS22 aqui</div>
+    <input id="file" type="file" accept=".zip" hidden>
+    <div id="fname" class="inf" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <label class="opt"><span>descVersion do FS20:</span><input id="optDesc" type="number" value="44"></label>
+    <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
+    <label class="opt"><input id="optShader" type="checkbox" checked> Adicionar vehicleShader nos materiais que não têm (sujeira / cor)</label>
+    <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS20_"></label>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="go" disabled>Converter</button>
+      <button id="dl" disabled style="background:var(--ok)">Baixar ZIP convertido</button>
+    </div>
+    <div id="bar"><i></i></div>
+  </div>
+
+  <div class="card"><div id="log" class="inf">Aguardando arquivo…</div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* ======================================================================
+   MOTOR DE CONVERSÃO FS22 → FS20
+   Regras extraídas da comparação do mesmo mod nas duas versões
+   (Semeato PSM 112): modDesc, XML do veículo, i3d, texturas e shapes.
+   ====================================================================== */
+const FS22toFS20 = (() => {
+
+  /* ---------- utilidades de texto/caminho ---------- */
+  const dec = new TextDecoder('utf-8');
+  const enc = new TextEncoder();
+  const stripBOM = s => s.replace(/^\uFEFF/, '');
+  const norm = p => p.replace(/\\/g, '/').replace(/^\.\//, '');
+  const low = p => norm(p).toLowerCase();
+  const isData = p => /^\$data\//i.test(p);
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const escA = s => esc(s).replace(/"/g,'&quot;');
+
+  /* ---------- DDS (DXT1/DXT3/DXT5 e RGBA sem compressão) ---------- */
+  function c565(v){ return [((v>>11)&31)*255/31|0, ((v>>5)&63)*255/63|0, (v&31)*255/31|0]; }
+
+  function decodeColorBlock(d, o, out, ox, oy, W, H, forceOpaque, alphaFn){
+    const c0 = d[o] | d[o+1]<<8, c1 = d[o+2] | d[o+3]<<8;
+    const a = c565(c0), b = c565(c1);
+    const pal = [[...a,255],[...b,255],null,null];
+    if (c0 > c1 || forceOpaque){
+      pal[2] = [(2*a[0]+b[0])/3|0,(2*a[1]+b[1])/3|0,(2*a[2]+b[2])/3|0,255];
+      pal[3] = [(a[0]+2*b[0])/3|0,(a[1]+2*b[1])/3|0,(a[2]+2*b[2])/3|0,255];
+    } else {
+      pal[2] = [(a[0]+b[0])>>1,(a[1]+b[1])>>1,(a[2]+b[2])>>1,255];
+      pal[3] = [0,0,0,0];
+    }
+    const bits = d[o+4] | d[o+5]<<8 | d[o+6]<<16 | d[o+7]<<24;
+    for (let py=0; py<4; py++) for (let px=0; px<4; px++){
+      const x = ox+px, y = oy+py; if (x>=W || y>=H) continue;
+      const idx = (bits >>> (2*(py*4+px))) & 3;
+      const c = pal[idx], p = (y*W+x)*4;
+      out[p]=c[0]; out[p+1]=c[1]; out[p+2]=c[2];
+      out[p+3] = alphaFn ? alphaFn(px,py) : c[3];
+    }
+  }
+
+  function decodeDDS(buf){
+    const d = new Uint8Array(buf), dv = new DataView(buf);
+    if (dv.getUint32(0,true) !== 0x20534444) throw new Error('não é DDS');
+    const H = dv.getUint32(12,true), W = dv.getUint32(16,true);
+    const pfFlags = dv.getUint32(80,true), fourCC = dv.getUint32(84,true);
+    const fcc = String.fromCharCode(fourCC&255,(fourCC>>8)&255,(fourCC>>16)&255,(fourCC>>24)&255);
+    let off = 128, fmt = null;
+    if (pfFlags & 4){                       // FOURCC
+      if (fcc==='DXT1') fmt='BC1';
+      else if (fcc==='DXT3') fmt='BC2';
+      else if (fcc==='DXT5') fmt='BC3';
+      else if (fcc==='DX10'){
+        const dxgi = dv.getUint32(128,true); off = 148;
+        fmt = {71:'BC1',72:'BC1',74:'BC2',75:'BC2',77:'BC3',78:'BC3'}[dxgi];
+        if (!fmt) throw new Error('DDS DX10 formato DXGI '+dxgi+' (ex.: BC7) não suportado no navegador');
+      } else throw new Error('FourCC '+fcc+' não suportado');
+    } else if (pfFlags & 0x40){              // RGB(A) sem compressão
+      fmt = 'RAW';
+    } else throw new Error('formato DDS desconhecido');
+
+    const out = new Uint8ClampedArray(W*H*4);
+    if (fmt === 'RAW'){
+      const bpp = dv.getUint32(88,true)/8;
+      const rm = dv.getUint32(92,true), gm = dv.getUint32(96,true), bm = dv.getUint32(100,true), am = dv.getUint32(104,true);
+      const sh = m => { if(!m) return -1; let s=0; while(!((m>>>s)&1)) s++; return s; };
+      const rs=sh(rm), gs=sh(gm), bs=sh(bm), as=sh(am);
+      for (let i=0;i<W*H;i++){
+        let v=0; for (let k=0;k<bpp;k++) v |= d[off+i*bpp+k] << (8*k); v>>>=0;
+        out[i*4]=(v&rm)>>>rs; out[i*4+1]=(v&gm)>>>gs; out[i*4+2]=(v&bm)>>>bs; out[i*4+3]= as<0?255:(v&am)>>>as;
+      }
+      return {W,H,data:out};
+    }
+    const bw = Math.ceil(W/4), bh = Math.ceil(H/4), bsz = fmt==='BC1'?8:16;
+    if (d.length < off + bw*bh*bsz) throw new Error('DDS truncado');
+    for (let by=0; by<bh; by++) for (let bx=0; bx<bw; bx++){
+      const o = off + (by*bw+bx)*bsz;
+      if (fmt==='BC1') decodeColorBlock(d,o,out,bx*4,by*4,W,H,false,null);
+      else if (fmt==='BC2'){
+        decodeColorBlock(d,o+8,out,bx*4,by*4,W,H,true,(px,py)=>{
+          const n = d[o + py*2 + (px>>1)]; return ((px&1)? n>>4 : n&15)*17; });
+      } else {
+        const a0=d[o], a1=d[o+1];
+        const tab=[a0,a1]; 
+        if (a0>a1) for(let i=1;i<=6;i++) tab.push(((7-i)*a0+i*a1)/7|0);
+        else { for(let i=1;i<=4;i++) tab.push(((5-i)*a0+i*a1)/5|0); tab.push(0,255); }
+        let lo = d[o+2]|d[o+3]<<8|d[o+4]<<16, hi = d[o+5]|d[o+6]<<8|d[o+7]<<16;
+        const abits = []; // 16 índices de 3 bits
+        for (let i=0;i<8;i++) abits.push((lo>>(3*i))&7);
+        for (let i=0;i<8;i++) abits.push((hi>>(3*i))&7);
+        decodeColorBlock(d,o+8,out,bx*4,by*4,W,H,true,(px,py)=>tab[abits[py*4+px]]);
+      }
+    }
+    return {W,H,data:out};
+  }
+
+  function halve(img){
+    const nw = Math.max(1, img.W>>1), nh = Math.max(1, img.H>>1);
+    const o = new Uint8ClampedArray(nw*nh*4);
+    for (let y=0;y<nh;y++) for (let x=0;x<nw;x++){
+      const x0=Math.min(x*2,img.W-1), x1=Math.min(x*2+1,img.W-1);
+      const y0=Math.min(y*2,img.H-1), y1=Math.min(y*2+1,img.H-1);
+      for (let c=0;c<4;c++){
+        o[(y*nw+x)*4+c] = (img.data[(y0*img.W+x0)*4+c]+img.data[(y0*img.W+x1)*4+c]+
+                           img.data[(y1*img.W+x0)*4+c]+img.data[(y1*img.W+x1)*4+c]+2)>>2;
+      }
+    }
+    return {W:nw,H:nh,data:o};
+  }
+
+  /* ---------- encoder PNG (sem canvas: não estraga RGB onde alpha=0) ---------- */
+  const CRC_T = (()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc32 = u8 => { let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  async function zlib(u8){
+    const cs = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'));
+    return new Uint8Array(await new Response(cs).arrayBuffer());
+  }
+  function chunk(type, data){
+    const out = new Uint8Array(12+data.length), dv = new DataView(out.buffer);
+    dv.setUint32(0,data.length); for(let i=0;i<4;i++) out[4+i]=type.charCodeAt(i);
+    out.set(data,8); dv.setUint32(8+data.length, crc32(out.subarray(4,8+data.length))); return out;
+  }
+  async function encodePNG(img){
+    const {W,H,data} = img;
+    let opaque = true; for (let i=3;i<data.length;i+=4) if (data[i]!==255){opaque=false;break;}
+    const bpp = opaque?3:4, raw = new Uint8Array((W*bpp+1)*H);
+    for (let y=0;y<H;y++){
+      raw[y*(W*bpp+1)] = 0;
+      for (let x=0;x<W;x++){
+        const s=(y*W+x)*4, d=y*(W*bpp+1)+1+x*bpp;
+        raw[d]=data[s]; raw[d+1]=data[s+1]; raw[d+2]=data[s+2]; if(!opaque) raw[d+3]=data[s+3];
+      }
+    }
+    const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+    dv.setUint32(0,W); dv.setUint32(4,H); ihdr[8]=8; ihdr[9]=opaque?2:6;
+    const parts = [new Uint8Array([137,80,78,71,13,10,26,10]), chunk('IHDR',ihdr), chunk('IDAT',await zlib(raw)), chunk('IEND',new Uint8Array(0))];
+    const out = new Uint8Array(parts.reduce((a,p)=>a+p.length,0)); let o=0; for(const p of parts){out.set(p,o);o+=p.length;}
+    return out;
+  }
+
+  /* ---------- XML: parse, merge do comentário "Non converted", serializer ---------- */
+  function parseXML(text){
+    const doc = new DOMParser().parseFromString(stripBOM(text).replace(/^\s+/,''), 'application/xml');
+    const err = doc.getElementsByTagName('parsererror')[0];
+    if (err) throw new Error('XML inválido: '+err.textContent.split('\n')[0]);
+    return doc;
+  }
+  const kids = el => Array.from(el.childNodes).filter(n=>n.nodeType===1);
+
+  function serialize(doc){
+    const attrs = el => Array.from(el.attributes)
+      .filter(a=>!/^xmlns(:|$)/.test(a.name) && !/^xsi:/.test(a.name))
+      .map(a=>` ${a.name}="${escA(a.value)}"`).join('');
+    function ser(n, ind){
+      const pad = '    '.repeat(ind);
+      if (n.nodeType===8) return `${pad}<!--${n.data}-->\n`;
+      const ch = Array.from(n.childNodes);
+      const els = ch.filter(c=>c.nodeType===1 || c.nodeType===8);
+      const txt = ch.filter(c=>c.nodeType===3||c.nodeType===4).map(c=>c.data).join('').trim();
+      if (!els.length){
+        return txt ? `${pad}<${n.tagName}${attrs(n)}>${esc(txt)}</${n.tagName}>\n`
+                   : `${pad}<${n.tagName}${attrs(n)}/>\n`;
+      }
+      let s = `${pad}<${n.tagName}${attrs(n)}>\n`;
+      if (txt) s += `${pad}    ${esc(txt)}\n`;
+      for (const c of els) s += ser(c, ind+1);
+      return s + `${pad}</${n.tagName}>\n`;
+    }
+    return '<?xml version="1.0" encoding="utf-8" standalone="no"?>\n' + ser(doc.documentElement,0);
+  }
+
+  // Candidatos para o merge do comentário (resolve o caso em que a posição sozinha erra)
+  function candidates(tag, patchEl, list){
+    if (tag==='speedRotatingPart' && patchEl.hasAttribute('ridgeMarkerAnim')){
+      const c = list.filter(e=>e.getAttribute('onlyActiveWhenLowered')==='true');
+      return c.length ? c : list;
+    }
+    if (tag==='workArea' && kids(patchEl).some(k=>k.tagName==='testArea'))
+      return list.filter(e=>e.getAttribute('type')==='ridgemarker');
+    return list;
+  }
+
+  function mergePatch(target, patch, rep, path){
+    const pk = kids(patch);
+    for (const p of pk){
+      const tag = p.tagName;
+      const k = pk.filter(e=>e.tagName===tag).indexOf(p);
+      const list = candidates(tag, p, kids(target).filter(e=>e.tagName===tag));
+      const t = list[k];
+      if (!t){
+        target.appendChild(p.cloneNode(true));
+        rep.push(['inf', `  + restaurado de "Non converted": <${path}/${tag}>`]);
+      } else {
+        for (const a of Array.from(p.attributes)) if (!t.hasAttribute(a.name)) t.setAttribute(a.name, a.value);
+        if (!kids(p).length && p.textContent.trim() && !t.textContent.trim()) t.textContent = p.textContent.trim();
+        mergePatch(t, p, rep, path+'/'+tag);
+      }
+    }
+  }
+
+  // Lê comentários "Non converted elements..." e devolve [{node, doc}]
+  function takeNonConverted(doc){
+    const res = [];
+    const walk = n => { for (const c of Array.from(n.childNodes)){
+      if (c.nodeType===8 && /Non converted elements/i.test(c.data)){
+        const body = c.data.replace(/^[^\n]*Non converted elements[^\n]*\n/i,'').replace(/<\?xml[^>]*\?>/,'').trim();
+        try { res.push(parseXML(body)); } catch(e){ res.push(null); }
+        n.removeChild(c);
+      } else if (c.nodeType===1) walk(c);
+    }};
+    walk(doc); return res;
+  }
+
+  // Atualiza referências .dds -> .png em atributos e textos
+  function fixRefsXML(doc, conv){
+    const fix = v => {
+      const k = low(v);
+      return (!isData(v) && conv.has(k)) ? v.replace(/\.dds$/i,'.png') : v;
+    };
+    (function walk(n){
+      if (n.nodeType===1){
+        for (const a of Array.from(n.attributes)) if (/\.dds$/i.test(a.value)) a.value = fix(a.value);
+        Array.from(n.childNodes).forEach(walk);
+      } else if (n.nodeType===3||n.nodeType===4){ const t=n.data.trim(); if (/\.dds$/i.test(t)) n.data = n.data.replace(t, fix(t)); }
+    })(doc.documentElement);
+  }
+
+  /* ---------- modDesc.xml ---------- */
+  function convertModDesc(text, o, conv, rep, storeRoots){
+    const doc = parseXML(text), root = doc.documentElement;
+    const old = root.getAttribute('descVersion');
+    root.setAttribute('descVersion', String(o.descVersion));
+    rep.push(['ok', `modDesc: descVersion ${old} → ${o.descVersion}`]);
+
+    // CDATA -> texto puro
+    (function walk(n){ for (const c of Array.from(n.childNodes)){
+      if (c.nodeType===4){ n.replaceChild(doc.createTextNode(c.data), c); } else if (c.nodeType===1) walk(c);
+    }})(root);
+
+    for (const m of takeNonConverted(doc)){
+      if (!m){ rep.push(['warn','modDesc: bloco "Non converted" ilegível, ignorado']); continue; }
+      mergePatch(root, m.documentElement, rep, 'modDesc');
+      rep.push(['ok','modDesc: newcategory / extraSourceFiles restaurados do bloco "Non converted"']);
+    }
+
+    // storeItem: rootNode="vehicle"
+    for (const si of Array.from(root.getElementsByTagName('storeItem'))){
+      const f = si.getAttribute('xmlFilename'); if (f) storeRoots.push(norm(f));
+    }
+    fixRefsXML(doc, conv);
+    return {doc, root};
+  }
+
+  /* ---------- XML do veículo ---------- */
+  function convertVehicle(text, o, conv, rep, fname){
+    const doc = parseXML(text), root = doc.documentElement;
+    if (root.tagName !== 'vehicle') return null;
+    const R = (lvl,msg)=>rep.push([lvl,`${fname}: ${msg}`]);
+
+    // 1) cabeçalho xsi
+    if (root.hasAttribute('xsi:noNamespaceSchemaLocation')){ R('ok','removido schema xsi do FS22'); }
+
+    // 2) storeData: nomes/descrições multilíngue -> texto simples (en, senão o primeiro idioma)
+    for (const tag of ['name','description']){
+      for (const n of Array.from(root.getElementsByTagName(tag))){
+        if (n.parentNode.tagName!=='storeData') continue;
+        const ks = kids(n); if (!ks.length) continue;
+        const pick = ks.find(k=>k.tagName==='en') || ks[0];
+        n.textContent = pick.textContent.trim();
+        R('ok',`storeData/${tag}: multilíngue → texto simples ("${n.textContent}")`);
+      }
+    }
+
+    // 3) fillUnit: unitTextOverride -> unit, fillTypes em minúsculas, unloading no início
+    for (const fu of Array.from(root.getElementsByTagName('fillUnit'))){
+      if (fu.hasAttribute('unitTextOverride')){ fu.setAttribute('unit', fu.getAttribute('unitTextOverride')); fu.removeAttribute('unitTextOverride'); }
+      if (fu.hasAttribute('fillTypes')) fu.setAttribute('fillTypes', fu.getAttribute('fillTypes').toLowerCase());
+    }
+    for (const fus of Array.from(root.getElementsByTagName('fillUnits'))){
+      const un = kids(fus).filter(k=>k.tagName==='unloading');
+      const first = kids(fus).find(k=>k.tagName==='fillUnit');
+      if (un.length && first) un.forEach(u=>fus.insertBefore(u, first));
+    }
+    R('ok','fillUnit: unitTextOverride→unit, fillTypes em minúsculas, unloading reposicionado');
+
+    // 4) schemaOverlay
+    for (const so of Array.from(root.getElementsByTagName('schemaOverlay'))){
+      const name = so.getAttribute('name');
+      if (name && !kids(so).length){
+        const base = 'DEFAULT_'+name;
+        so.removeAttribute('name');
+        for (const [t,suf] of [['default',''],['turnedOn','_ON'],['selected','_SELECTED'],['turnedOnSelected','_SELECTED_ON']]){
+          const e = doc.createElement(t); e.setAttribute('name', base+suf); so.appendChild(e);
+        }
+        R(name==='IMPLEMENT'?'ok':'warn', `schemaOverlay "${name}" → ${base}(_ON/_SELECTED/_SELECTED_ON)` + (name==='IMPLEMENT'?'':' (nome DEFAULT_* não verificado para este tipo)'));
+      }
+    }
+
+    // 5) foldable: remove foldingConfigurations
+    for (const fb of Array.from(root.getElementsByTagName('foldable'))){
+      const fcs = kids(fb).filter(k=>k.tagName==='foldingConfigurations');
+      for (const fcs1 of fcs){
+        const fc = kids(fcs1).find(k=>k.tagName==='foldingConfiguration');
+        if (fc) kids(fc).forEach(k=>fb.appendChild(k));
+        fb.removeChild(fcs1);
+        R('ok','foldable: foldingConfigurations/foldingConfiguration desembrulhado');
+      }
+    }
+
+    // 6) sprayer: loadInfoIndex = unloadInfoIndex quando ausente
+    for (const sp of Array.from(root.getElementsByTagName('sprayer'))){
+      if (sp.hasAttribute('unloadInfoIndex') && !sp.hasAttribute('loadInfoIndex')){
+        sp.setAttribute('loadInfoIndex', sp.getAttribute('unloadInfoIndex'));
+        R('ok','sprayer: loadInfoIndex adicionado (igual ao unloadInfoIndex)');
+      }
+    }
+
+    // 7) restaura o bloco "Non converted elements" (tireTrackAtlasIndex, ridgeMarker, testArea, brakeForce, openOnBuy…)
+    for (const m of takeNonConverted(doc)){
+      if (!m){ R('warn','bloco "Non converted" ilegível, ignorado'); continue; }
+      mergePatch(root, m.documentElement, rep, 'vehicle');
+      R('ok','elementos do bloco "Non converted" restaurados no lugar');
+    }
+
+    fixRefsXML(doc, conv);
+    return doc;
+  }
+
+  /* ---------- i3d (texto) ---------- */
+  function convertI3D(text, o, conv, rep, fname){
+    let t = text, n = 0;
+    t = t.replace(/filename="([^"]+)"/g, (m,f)=>{
+      if (f==='$data/fs19support/shaders/vehicleShader.xml'){ n++; return 'filename="$data/shaders/vehicleShader.xml"'; }
+      if (!isData(f) && /\.dds$/i.test(f) && conv.has(low(f))){ n++; return `filename="${f.replace(/\.dds$/i,'.png')}"`; }
+      return m;
+    });
+    rep.push(['ok', `${fname}: ${n} caminho(s) de arquivo atualizado(s) (.dds→.png / shader)`]);
+
+    if (o.addShader){
+      // vehicleShader já declarado?
+      let sid = (t.match(/<File fileId="(\d+)" filename="\$data\/shaders\/vehicleShader\.xml"\/>/)||[])[1];
+      const mats = [...t.matchAll(/<Material\b[^>]*>[\s\S]*?<\/Material>/g)].filter(m=>
+        !/customShaderId=/.test(m[0]) && !/<Texture\b/.test(m[0]) && /<(Normalmap|Glossmap)\b/.test(m[0]));
+      if (mats.length){
+        if (!sid){
+          const ids = [...t.matchAll(/<File fileId="(\d+)"/g)].map(m=>+m[1]);
+          sid = String(Math.max(0,...ids)+1);
+          t = t.replace(/<Files>/, `<Files>\n    <File fileId="${sid}" filename="$data/shaders/vehicleShader.xml"/>`);
+        }
+        let c = 0;
+        t = t.replace(/<Material\b([^>]*)>([\s\S]*?)<\/Material>/g, (m,a,inner)=>{
+          if (/customShaderId=/.test(m) || /<Texture\b/.test(m) || !/<(Normalmap|Glossmap)\b/.test(m)) return m;
+          c++;
+          return `<Material${a} customShaderId="${sid}">${inner.replace(/\s*$/,'')}\n      <CustomParameter name="RDT" value="1 1 0 0"/>\n      <CustomParameter name="dirtColor" value="0.2 0.14 0.08 0"/>\n    </Material>`;
+        });
+        rep.push(['ok', `${fname}: vehicleShader adicionado em ${c} material(is) (RDT 1 1 0 0 + dirtColor padrão; ajuste no GIANTS Editor se quiser)`]);
+      }
+    }
+    return t;
+  }
+
+  /* ---------- .shapes (binário) ---------- */
+  function checkShapes(buf, fname, rep){
+    const v = new DataView(buf).getUint16(0,true);
+    if (v > 5) rep.push(['warn', `${fname}: formato shapes v${v} (FS22/GIANTS Editor 9). O FS20 usa v5 — este arquivo precisa ser reexportado no GIANTS Editor 8.2.2 (o navegador não consegue converter o binário).`]);
+    else rep.push(['ok', `${fname}: shapes v${v} (compatível, copiado sem alterações)`]);
+    return v;
+  }
+
+  /* ---------- pipeline principal ---------- */
+  async function convert(file, opts, onProgress){
+    const o = Object.assign({descVersion:44, halveTextures:true, addShader:true}, opts||{});
+    const rep = [], inZip = await JSZip.loadAsync(file), out = new JSZip();
+    const names = Object.keys(inZip.files).filter(n=>!inZip.files[n].dir);
+
+    // pasta raiz única dentro do zip? (ex.: "MeuMod/modDesc.xml")
+    let prefix = '';
+    const md = names.find(n=>/(^|\/)modDesc\.xml$/i.test(n));
+    if (!md) throw new Error('modDesc.xml não encontrado no ZIP');
+    prefix = md.slice(0, md.length - 'modDesc.xml'.length);
+    const rel = n => n.slice(prefix.length);
+    const files = names.filter(n=>n.startsWith(prefix));
+    const have = new Set(files.map(n=>low(rel(n))));
+
+    // 1) quais DDS serão convertidos
+    const conv = new Set();
+    for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
+    rep.push(['inf', `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
+
+    let done = 0; const total = files.length;
+    const tick = ()=>onProgress && onProgress(++done/total);
+    const storeRoots = [];
+    const xmlQueue = [];
+
+    for (const n of files){
+      const r = rel(n), lr = low(r);
+      const buf = await inZip.files[n].async('arraybuffer');
+
+      if (/\.dds$/i.test(r)){
+        if (have.has(low(r.replace(/\.dds$/i,'.png')))){
+          rep.push(['inf', `textura: ${r} ignorada (já existe PNG equivalente, referências apontam para ele)`]);
+        } else if (conv.has(lr)){
+          try{
+            let img = decodeDDS(buf); const w0=img.W,h0=img.H;
+            if (o.halveTextures && img.W>=8 && img.H>=8) img = halve(img);
+            out.file(r.replace(/\.dds$/i,'.png'), await encodePNG(img));
+            rep.push(['ok', `textura: ${r} (${w0}×${h0}) → .png (${img.W}×${img.H})`]);
+          } catch(e){
+            out.file(r, buf); conv.delete(lr);
+            rep.push(['err', `textura: ${r} NÃO convertida (${e.message}) — mantida como .dds`]);
+          }
+        } else rep.push(['inf', `textura: ${r} ignorada (já existe PNG equivalente)`]);
+      }
+      else if (/\.xml$/i.test(r)) xmlQueue.push({n,r,buf});
+      else if (/\.i3d$/i.test(r)) xmlQueue.push({n,r,buf,i3d:true});
+      else if (/\.shapes$/i.test(r)){ checkShapes(buf, r, rep); out.file(r, buf); }
+      else out.file(r, buf);
+      tick();
+    }
+
+    // 2) XML / i3d depois que a lista de texturas convertidas está pronta
+    const modDescItem = xmlQueue.find(x=>/^modDesc\.xml$/i.test(x.r));
+    let mdRes = null;
+    if (modDescItem){
+      mdRes = convertModDesc(dec.decode(modDescItem.buf), o, conv, rep, storeRoots);
+    }
+    for (const x of xmlQueue){
+      if (x === modDescItem) continue;
+      const txt = dec.decode(x.buf);
+      if (x.i3d){ out.file(x.r, convertI3D(stripBOM(txt), o, conv, rep, x.r)); continue; }
+      let doc = null;
+      try { doc = convertVehicle(txt, o, conv, rep, x.r); }
+      catch(e){ rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]); out.file(x.r, x.buf); continue; }
+      if (doc) out.file(x.r, serialize(doc));
+      else {                                    // xml que não é veículo (ex.: vehicleShaderDirt.xml)
+        try { const d = parseXML(txt); fixRefsXML(d, conv); out.file(x.r, /\.dds/i.test(txt) ? serialize(d) : stripBOM(txt)); }
+        catch(e){ out.file(x.r, x.buf); }
+        rep.push(['inf', `${x.r}: não é veículo, mantido`]);
+      }
+    }
+
+    // 3) modDesc: rootNode nos storeItems que apontam para <vehicle>
+    if (mdRes){
+      for (const si of Array.from(mdRes.root.getElementsByTagName('storeItem'))){
+        const f = si.getAttribute('xmlFilename');
+        const item = xmlQueue.find(x=>low(x.r)===low(f||''));
+        if (item && /<vehicle[\s>]/.test(dec.decode(item.buf)) && !si.hasAttribute('rootNode')){
+          si.setAttribute('rootNode','vehicle'); rep.push(['ok',`modDesc: storeItem ${f} → rootNode="vehicle"`]);
+        }
+      }
+      out.file('modDesc.xml', serialize(mdRes.doc));
+    }
+
+    // 4) avisos de recursos que o FS20 não possui
+    for (const x of xmlQueue){
+      const t = dec.decode(x.buf);
+      if (/<productions?\b|<placeable\b|<husbandry\b|<animal/i.test(t))
+        rep.push(['warn', `${x.r}: contém elementos exclusivos do FS22 (produções/placeables/animais) — não são convertidos`]);
+    }
+    return {zip: out, report: rep};
+  }
+
+  return {convert, decodeDDS, encodePNG};
+})();
+
+/* ======================= INTERFACE ======================= */
+(function(){
+  const $ = id => document.getElementById(id);
+  let fileObj = null, result = null;
+  const logEl = $('log');
+  const log = (lvl, msg) => { const s=document.createElement('span'); s.className=lvl; s.textContent=msg+'\n'; logEl.appendChild(s); logEl.scrollTop=logEl.scrollHeight; };
+
+  function setFile(f){
+    if (!f) return; fileObj=f; result=null; $('fname').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
+    $('go').disabled=false; $('dl').disabled=true; logEl.textContent=''; log('inf','Arquivo carregado. Clique em Converter.');
+  }
+  $('drop').onclick = ()=>$('file').click();
+  $('file').onchange = e=>setFile(e.target.files[0]);
+  ['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over');}));
+  $('drop').addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
+
+  $('go').onclick = async ()=>{
+    if (!fileObj) return;
+    $('go').disabled=true; $('dl').disabled=true; logEl.textContent=''; $('bar').style.display='block';
+    try{
+      result = await FS22toFS20.convert(fileObj, {
+        descVersion: parseInt($('optDesc').value)||44,
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked
+      }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
+      result.report.forEach(([l,m])=>log(l,m));
+      const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;
+      log(e||w?'warn':'ok', `\nConcluído: ${e} erro(s), ${w} aviso(s). Leia os avisos antes de testar no jogo.`);
+      $('dl').disabled=false;
+    }catch(err){ log('err','ERRO: '+err.message); console.error(err); }
+    $('go').disabled=false;
+  };
+
+  $('dl').onclick = async ()=>{
+    if (!result) return;
+    const blob = await result.zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+    const base = fileObj.name.replace(/\.zip$/i,'').replace(/^FS22_?/i,'');
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download = ($('optPrefix').value||'FS20_')+base+'.zip'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+})();
+</script>
+</body>
+</html>

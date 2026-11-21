@@ -983,6 +983,7 @@
         let notificationsList = [];
         let supabaseClient = null;
         let supabaseReady = false;
+        let cardCarouselInterval = null;
         const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 
@@ -1606,6 +1607,34 @@
             }).join('');
         }
 
+        function startCardImageCarousel() {
+            if (cardCarouselInterval) {
+                clearInterval(cardCarouselInterval);
+                cardCarouselInterval = null;
+            }
+
+            const multiSlideContainers = document.querySelectorAll('[data-mod-carousel="true"]');
+            if (!multiSlideContainers.length) return;
+
+            cardCarouselInterval = setInterval(() => {
+                multiSlideContainers.forEach(container => {
+                    if (container.dataset.paused === 'true') return;
+                    const slides = container.querySelectorAll('[data-carousel-slide]');
+                    if (slides.length < 2) return;
+
+                    const currentIdx = Number(container.dataset.activeIndex || 0);
+                    const nextIdx = (currentIdx + 1) % slides.length;
+
+                    slides.forEach((slide, idx) => {
+                        slide.classList.toggle('opacity-100', idx === nextIdx);
+                        slide.classList.toggle('opacity-0', idx !== nextIdx);
+                    });
+
+                    container.dataset.activeIndex = String(nextIdx);
+                });
+            }, 3200);
+        }
+
         function renderModsGrid() {
             const grid = document.getElementById('modsGrid');
             const emptyState = document.getElementById('emptyState');
@@ -1641,6 +1670,10 @@
             }
 
             if (filtered.length === 0) {
+                if (cardCarouselInterval) {
+                    clearInterval(cardCarouselInterval);
+                    cardCarouselInterval = null;
+                }
                 grid.innerHTML = '';
                 emptyState.classList.toggle('hidden', isHomeDefaultView);
                 return;
@@ -1648,22 +1681,29 @@
 
             emptyState.classList.add('hidden');
             grid.innerHTML = filtered.map(mod => {
-                const imageUrl = (
-                    Array.isArray(mod.imageUrls) ? mod.imageUrls[0] : ''
-                ) || mod.imageUrl || '';
+                const rawImages = Array.isArray(mod.imageUrls) && mod.imageUrls.length > 0
+                    ? mod.imageUrls
+                    : (mod.imageUrl ? [mod.imageUrl] : []);
+                const images = rawImages.filter(Boolean);
+                const hasMultipleImages = images.length > 1;
+
                 return `
                     <div class="mod-card bg-fs-card border border-fs-border rounded-2xl overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div class="h-36 bg-[#121314] border-b border-fs-border relative overflow-hidden">
-                                ${imageUrl ? `
+                            <div
+                                class="h-36 bg-[#121314] border-b border-fs-border relative overflow-hidden"
+                                ${hasMultipleImages ? 'data-mod-carousel="true" data-active-index="0" onmouseenter="this.dataset.paused=\'true\'" onmouseleave="this.dataset.paused=\'false\'"' : ''}
+                            >
+                                ${images.length > 0 ? images.map((url, index) => `
                                     <img
-                                        src="${escapeHTML(imageUrl)}"
-                                        alt="${escapeHTML(mod.title)}"
+                                        src="${escapeHTML(url)}"
+                                        alt="${escapeHTML(mod.title)} (${index + 1}/${images.length})"
                                         loading="lazy"
-                                        class="absolute inset-0 w-full h-full object-cover"
+                                        data-carousel-slide="${index}"
+                                        class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${index === 0 ? 'opacity-100' : 'opacity-0'}"
                                         onerror="this.style.display='none'"
                                     >
-                                ` : `
+                                `).join('') : `
                                     <div class="absolute inset-0 flex items-center justify-center">
                                         <i class="fa-solid fa-tractor text-6xl text-white/15"></i>
                                     </div>
@@ -1710,6 +1750,8 @@
                     </div>
                 `;
             }).join('');
+
+            startCardImageCarousel();
         }
 
         // ==========================================

@@ -350,7 +350,7 @@
                     </div>
                     <div>
                         <h3 class="font-display text-lg font-bold text-white leading-tight">Editar Mod</h3>
-                        <p class="text-xs text-gray-400">Atualize os dados e os links ZIP / APK da publicação</p>
+                        <p class="text-xs text-gray-400">Atualize dados, imagens e links ZIP / APK da publicação</p>
                     </div>
                 </div>
                 <button type="button" onclick="forceCloseEditModModal()" aria-label="Fechar edição" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
@@ -397,6 +397,20 @@
                         <label for="editModOriginalAuthor" class="block text-xs font-semibold text-gray-300 mb-1">Autor Original</label>
                         <input type="text" id="editModOriginalAuthor" class="w-full bg-[#121314] border border-fs-border focus:border-fs-orange rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
                     </div>
+                </div>
+
+                <!-- Imagens da Publicação na Edição -->
+                <div class="bg-[#121314] border border-fs-border rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-gray-300">
+                            <i class="fa-solid fa-images text-fs-orange mr-1"></i>Imagens do Mod (<span id="editImagesCountLabel">0/2</span>)
+                        </span>
+                        <label for="editModImageFile" class="px-2.5 py-1 rounded-lg bg-fs-orange/15 hover:bg-fs-orange text-fs-orange hover:text-black border border-fs-orange/30 text-[11px] font-bold cursor-pointer transition-colors">
+                            <i class="fa-solid fa-plus mr-1"></i>Adicionar / Trocar
+                        </label>
+                        <input type="file" id="editModImageFile" accept="image/*" multiple onchange="handleEditModImageFile(event)" class="hidden">
+                    </div>
+                    <div id="editImagesPreviewList" class="grid grid-cols-2 gap-2"></div>
                 </div>
 
                 <div>
@@ -484,102 +498,17 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL CONFIGURAR SUPABASE ==================== -->
-    <div id="supabaseModal" onclick="closeSupabaseModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                        <i class="fa-solid fa-database"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-display text-lg font-bold text-white leading-tight">Conectar Supabase</h3>
-                        <p class="text-xs text-gray-400">Envia imagens e mods para aparecer para todos</p>
-                    </div>
-                </div>
-                <button type="button" onclick="forceCloseSupabaseModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#121314] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form onsubmit="saveSupabaseSettings(event)" class="space-y-3">
-                <div>
-                    <label for="sbUrlInput" class="block text-xs font-semibold text-gray-300 mb-1">Project URL (Supabase)</label>
-                    <input
-                        type="url"
-                        id="sbUrlInput"
-                        required
-                        placeholder="https://seuprojeto.supabase.co"
-                        class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
-                    >
-                </div>
-                <div>
-                    <label for="sbAnonKeyInput" class="block text-xs font-semibold text-gray-300 mb-1">Anon Public Key</label>
-                    <input
-                        type="password"
-                        id="sbAnonKeyInput"
-                        required
-                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                        class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"
-                    >
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label for="sbBucketInput" class="block text-xs font-semibold text-gray-300 mb-1">Bucket Storage</label>
-                        <input
-                            type="text"
-                            id="sbBucketInput"
-                            required
-                            value="mods-images"
-                            placeholder="mods-images"
-                            class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                        >
-                    </div>
-                    <div>
-                        <label for="sbTableInput" class="block text-xs font-semibold text-gray-300 mb-1">Tabela de Mods</label>
-                        <input
-                            type="text"
-                            id="sbTableInput"
-                            required
-                            value="mods"
-                            placeholder="mods"
-                            class="w-full bg-[#121314] border border-fs-border focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                        >
-                    </div>
-                </div>
-                <p class="text-[11px] text-gray-400 leading-relaxed">
-                    A central utiliza o mesmo Supabase do site e a tabela <code class="text-emerald-400">conversor_mods</code>. As publicações ficam pendentes até a aprovação administrativa.
-                </p>
-                <div class="flex items-center gap-2 pt-1">
-                    <button
-                        type="submit"
-                        class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-colors cursor-pointer"
-                    >
-                        Salvar e Sincronizar
-                    </button>
-                    <button
-                        type="button"
-                        onclick="disconnectSupabase()"
-                        class="px-3 py-2.5 rounded-xl bg-[#121314] hover:bg-rose-500/20 text-gray-300 hover:text-rose-400 border border-fs-border text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                        Desconectar
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- ==================== CONTAINER DE TOASTS ==================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const STORAGE_KEY = 'fs_published_mods_v2';
-        const SUPABASE_CFG_KEY = 'fs_supabase_config_v1';
         const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
         const MODS_TABLE = 'conversor_mods';
-        const MODS_BUCKET = 'mods-images';
+        const MODS_BUCKET = 'imagens-mods';
+        const CLEANUP_FUNCTION_NAME = 'cleanup-mod-images';
         const FS_BRANDS = [
             'Massey Ferguson', 'John Deere', 'New Holland', 'Valtra', 'Case IH',
             'Fendt', 'Claas', 'Deutz-Fahr', 'JCB', 'Challenger', 'Kubota',
@@ -592,6 +521,8 @@
         let currentAuthUser = null;
         let isPublisherAdmin = false;
         let currentModImages = [];
+        let editModImagesList = [];
+        let editOriginalImageUrls = [];
         let currentSlideIndex = 0;
         let previewRotationTimer = null;
         let publishedRotationTimer = null;
@@ -851,7 +782,6 @@
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
                     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
                 });
-                updateSupabaseStatusUI(true);
             } catch (err) {
                 supabaseClient = null;
                 supabaseConfig = null;
@@ -900,36 +830,34 @@
             return out;
         }
 
-        function updateSupabaseStatusUI(connected) {
-            const label = document.getElementById('supabaseBtnLabel');
-            if (label) {
-                label.textContent = connected ? 'Supabase Online' : 'Supabase';
+        async function invokeImageCleanupFunction({ action, modId = null, imageUrls = [], filePaths = [] }) {
+            if (!supabaseClient) {
+                return { ok: false, error: 'Cliente Supabase indisponível.', removed: [], skippedInUse: [], errors: [] };
             }
-        }
 
-        function openSupabaseModal() {
-            showToast('O Supabase do CONVERSOR FS já está conectado automaticamente.', 'info');
-        }
+            try {
+                const { data: sessionData } = await supabaseClient.auth.getSession();
+                const accessToken = sessionData?.session?.access_token;
+                if (!accessToken) {
+                    return { ok: false, error: 'Sessão sem token de acesso.', removed: [], skippedInUse: [], errors: [] };
+                }
 
-        function closeSupabaseModal(event) {
-            if (event.target.id === 'supabaseModal') {
-                forceCloseSupabaseModal();
+                const { data, error } = await supabaseClient.functions.invoke(CLEANUP_FUNCTION_NAME, {
+                    body: { action, modId, imageUrls, filePaths },
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                });
+
+                if (error) {
+                    console.error(`[cleanup] Erro ao invocar ${CLEANUP_FUNCTION_NAME}:`, error);
+                    return { ok: false, error: error.message || 'Falha na função de limpeza.', removed: [], skippedInUse: [], errors: [] };
+                }
+
+                return data || { ok: true, removed: [], skippedInUse: [], errors: [] };
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : 'Erro inesperado na limpeza de imagens.';
+                console.error(`[cleanup] Exceção ao limpar imagens:`, msg);
+                return { ok: false, error: msg, removed: [], skippedInUse: [], errors: [] };
             }
-        }
-
-        function forceCloseSupabaseModal() {
-            const modal = document.getElementById('supabaseModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function saveSupabaseSettings(event) {
-            event?.preventDefault();
-            showToast('A configuração do Supabase é centralizada no site.', 'info');
-        }
-
-        function disconnectSupabase() {
-            showToast('A conexão principal do site não pode ser desconectada por esta página.', 'info');
         }
 
         async function fetchModsFromSupabase() {
@@ -1273,6 +1201,73 @@
             return isPublisherAdmin || (mod.userId && mod.userId === currentAuthUser.id);
         }
 
+        function renderEditImagesPreview() {
+            const listEl = document.getElementById('editImagesPreviewList');
+            const countEl = document.getElementById('editImagesCountLabel');
+            if (!listEl || !countEl) return;
+
+            countEl.textContent = `${editModImagesList.length}/2`;
+
+            if (editModImagesList.length === 0) {
+                listEl.innerHTML = '<div class="col-span-2 text-[11px] text-gray-500 py-2 text-center">Nenhuma imagem associada ao mod.</div>';
+                return;
+            }
+
+            listEl.innerHTML = editModImagesList.map((item, idx) => {
+                const safeSrc = sanitizeImageSrc(item.src);
+                return `
+                    <div class="relative h-20 rounded-lg overflow-hidden border border-fs-border bg-[#181a1d]">
+                        ${safeSrc ? `<img src="${safeSrc}" alt="Imagem ${idx + 1}" class="w-full h-full object-cover">` : ''}
+                        <button
+                            type="button"
+                            onclick="removeEditImageItem(${idx})"
+                            aria-label="Remover imagem ${idx + 1}"
+                            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/75 hover:bg-rose-500 text-white text-xs flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeEditImageItem(index) {
+            if (index < 0 || index >= editModImagesList.length) return;
+            editModImagesList.splice(index, 1);
+            renderEditImagesPreview();
+        }
+
+        async function handleEditModImageFile(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            const remainingSlots = 2 - editModImagesList.length;
+            let selectedFiles = files;
+
+            if (remainingSlots <= 0) {
+                editModImagesList = [];
+                selectedFiles = files.slice(0, 2);
+            } else if (files.length > remainingSlots) {
+                selectedFiles = files.slice(0, remainingSlots);
+                showToast('Limite de até 2 imagens por mod aplicado.', 'info');
+            }
+
+            try {
+                for (const file of selectedFiles) {
+                    const compressed = await compressImageFile(file);
+                    if (editModImagesList.length < 2) {
+                        editModImagesList.push(compressed);
+                    }
+                }
+                renderEditImagesPreview();
+                showToast(`${editModImagesList.length} de 2 foto(s) pronta(s) na edição.`, 'success');
+            } catch (err) {
+                showToast(err.message || 'Erro ao processar fotos.', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
         function openEditModModal(modId) {
             const mod = publishedMods.find(m => Number(m.id) === Number(modId));
             if (!mod) return;
@@ -1280,6 +1275,13 @@
                 showToast('Você só pode editar os próprios mods.', 'error');
                 return;
             }
+
+            const existingImgs = Array.isArray(mod.imageUrls) && mod.imageUrls.length > 0
+                ? mod.imageUrls.filter(Boolean)
+                : (mod.imageUrl ? [mod.imageUrl] : []);
+
+            editOriginalImageUrls = [...existingImgs];
+            editModImagesList = existingImgs.map(src => ({ src, weight: 'Salva' }));
 
             document.getElementById('editModId').value = String(mod.id);
             document.getElementById('editModTitle').value = mod.title || '';
@@ -1291,6 +1293,8 @@
             document.getElementById('editModLinkZip').value = mod.linkZip || '';
             document.getElementById('editModLinkApk').value = mod.linkApk || '';
             document.getElementById('editModDescription').value = mod.description || '';
+
+            renderEditImagesPreview();
 
             const modal = document.getElementById('editModModal');
             modal.classList.remove('hidden');
@@ -1307,6 +1311,10 @@
             const modal = document.getElementById('editModModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            editModImagesList = [];
+            editOriginalImageUrls = [];
+            const fileEl = document.getElementById('editModImageFile');
+            if (fileEl) fileEl.value = '';
             document.getElementById('editModForm')?.reset();
         }
 
@@ -1358,6 +1366,9 @@
             if (saveBtn) saveBtn.disabled = true;
 
             try {
+                const finalImageUrls = await uploadImagesToSupabase(editModImagesList);
+                const removedUrls = editOriginalImageUrls.filter(url => !finalImageUrls.includes(url));
+
                 const updatePayload = {
                     title,
                     brand,
@@ -1368,6 +1379,7 @@
                     link_zip: zipLink || null,
                     link_apk: apkLink || null,
                     link: zipLink || apkLink,
+                    image_urls: finalImageUrls,
                     description,
                     status: 'pending'
                 };
@@ -1381,7 +1393,21 @@
 
                 forceCloseEditModModal();
                 await fetchModsFromSupabase();
-                showToast('Alterações salvas! O mod voltou para análise.', 'success');
+
+                if (removedUrls.length > 0 && isPublisherAdmin) {
+                    const cleanupResult = await invokeImageCleanupFunction({
+                        action: 'edit',
+                        modId,
+                        imageUrls: removedUrls,
+                    });
+                    if (!cleanupResult.ok || (cleanupResult.errors && cleanupResult.errors.length > 0)) {
+                        showToast('Alterações salvas, mas houve aviso ao remover imagem antiga do Storage.', 'info');
+                    } else {
+                        showToast('Alterações salvas e imagens antigas não utilizadas removidas.', 'success');
+                    }
+                } else {
+                    showToast('Alterações salvas! O mod voltou para análise.', 'success');
+                }
             } catch (err) {
                 console.error('Erro ao salvar edição do mod:', err);
                 showToast(err.message || 'Erro ao salvar alterações.', 'error');
@@ -1514,28 +1540,63 @@
             if (!isPublisherAdmin || !['approved', 'rejected'].includes(status)) {
                 showToast('Somente o administrador pode moderar publicações.', 'error'); return;
             }
+
+            const targetMod = publishedMods.find(m => Number(m.id) === Number(id));
+            const modImageUrls = targetMod
+                ? (Array.isArray(targetMod.imageUrls) && targetMod.imageUrls.length > 0
+                    ? targetMod.imageUrls
+                    : (targetMod.imageUrl ? [targetMod.imageUrl] : []))
+                : [];
+
             const { error } = await supabaseClient.from(MODS_TABLE).update({ status }).eq('id', id);
             if (error) { showToast('Não foi possível alterar o status: ' + error.message, 'error'); return; }
+
             await fetchModsFromSupabase();
-            showToast(status === 'approved' ? 'Mod aprovado e liberado no catálogo.' : 'Mod rejeitado.', 'success');
+
+            if (status === 'rejected') {
+                const cleanupRes = await invokeImageCleanupFunction({
+                    action: 'reject',
+                    modId: id,
+                    imageUrls: modImageUrls,
+                });
+                if (!cleanupRes.ok || (cleanupRes.errors && cleanupRes.errors.length > 0)) {
+                    showToast('Mod rejeitado, mas houve falha ao limpar imagem do Storage (você pode tentar novamente).', 'info');
+                } else {
+                    showToast('Mod rejeitado e imagens não utilizadas removidas do Storage.', 'success');
+                }
+            } else {
+                showToast('Mod aprovado e liberado no catálogo.', 'success');
+            }
         }
 
         async function deleteMod(id) {
             if (!isPublisherAdmin) { showToast('Somente o administrador pode excluir publicações.', 'error'); return; }
+
+            const targetMod = publishedMods.find(m => Number(m.id) === Number(id));
+            const modImageUrls = targetMod
+                ? (Array.isArray(targetMod.imageUrls) && targetMod.imageUrls.length > 0
+                    ? targetMod.imageUrls
+                    : (targetMod.imageUrl ? [targetMod.imageUrl] : []))
+                : [];
+
             const { error } = await supabaseClient.from(MODS_TABLE).delete().eq('id', id);
             if (error) { showToast('Erro ao excluir: ' + error.message, 'error'); return; }
-            publishedMods = publishedMods.filter(m => m.id !== id);
-            savePublishedMods(); renderPublishedMods();
-            showToast('Mod removido.', 'info');
-        }
 
-        function clearAllPublishedMods() {
-            if (!isPublisherAdmin) { showToast('Somente o administrador pode limpar publicações.', 'error'); return; }
-            if (publishedMods.length === 0) return;
-            publishedMods = [];
+            publishedMods = publishedMods.filter(m => Number(m.id) !== Number(id));
             savePublishedMods();
             renderPublishedMods();
-            showToast('Todos os mods publicados foram removidos.', 'info');
+
+            const cleanupRes = await invokeImageCleanupFunction({
+                action: 'delete',
+                modId: id,
+                imageUrls: modImageUrls,
+            });
+
+            if (!cleanupRes.ok || (cleanupRes.errors && cleanupRes.errors.length > 0)) {
+                showToast('Mod excluído, mas ocorreu erro na limpeza das imagens no Storage.', 'info');
+            } else {
+                showToast('Mod removido e imagens livres apagadas do Storage.', 'info');
+            }
         }
 
         async function openAddPublisherModal() {

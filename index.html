@@ -372,6 +372,14 @@
                     </span>
                     <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
                 </button>
+
+                <button type="button" onclick="openFs22AccessModal()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
+                    <span class="flex items-center gap-4">
+                        <i class="fa-solid fa-flask w-6 text-center text-fs-green text-lg"></i>
+                        <span>FS22 teste</span>
+                    </span>
+                    <i class="fa-solid fa-lock text-xs text-amber-400"></i>
+                </button>
             </nav>
         </div>
     </div>
@@ -571,6 +579,8 @@
 
                         <p id="modalDescription" class="text-sm text-gray-300 leading-relaxed"></p>
 
+                        <div id="modalCompatibilityContainer" class="flex flex-wrap items-center gap-2"></div>
+
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                             <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
                                 <div class="text-[11px] text-gray-400">Potência</div>
@@ -611,10 +621,7 @@
                     <div class="text-xs text-gray-300">
                         <span id="modalDownloadCount" class="text-fs-green font-semibold">0</span> downloads realizados
                     </div>
-                    <button type="button" id="modalDownloadBtn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer">
-                        <i class="fa-solid fa-download"></i>
-                        <span>Baixar Mod</span>
-                    </button>
+                    <div id="modalDownloadActions" class="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2.5"></div>
                 </div>
             </div>
         </div>
@@ -688,6 +695,64 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL ACESSO FS22 TESTE ==================== -->
+    <div id="fs22AccessModal" onclick="closeFs22AccessModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-[#181a1d] border border-[#2c3035] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 animate-fade-in">
+            <div class="flex items-center justify-between border-b border-[#2c3035] pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-fs-green/20 text-fs-green flex items-center justify-center">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-white leading-tight">FS22 teste</h3>
+                        <p class="text-xs text-gray-400">Acesso protegido por senha gerada na hora</p>
+                    </div>
+                </div>
+                <button type="button" onclick="forceCloseFs22AccessModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="fs22AdminGeneratorBox" class="hidden bg-[#121417] border border-fs-green/35 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-fs-green">
+                        <i class="fa-solid fa-shield-halved mr-1"></i>Gerador Admin
+                    </span>
+                    <button type="button" onclick="generateFreshFs22Code()" class="px-3 py-1 rounded-lg bg-fs-green hover:bg-fs-greenDark text-black font-extrabold text-[11px] cursor-pointer transition-colors">
+                        Gerar senha na hora
+                    </button>
+                </div>
+                <div id="fs22GeneratedCodeDisplay" class="hidden items-center justify-between gap-2 bg-[#181a1d] border border-[#2c3035] rounded-lg px-3 py-2">
+                    <span id="fs22GeneratedCodeText" class="font-mono text-sm font-extrabold tracking-widest text-amber-300"></span>
+                    <button type="button" onclick="copyGeneratedFs22Code()" class="text-xs text-fs-green hover:underline font-semibold cursor-pointer">
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <p id="fs22NonAdminNotice" class="hidden text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3">
+                Somente usuários com TAG de admin podem gerar uma nova senha. Digite a senha gerada na hora para acessar <code class="text-white">fs22.html</code>.
+            </p>
+
+            <form id="fs22PasswordForm" onsubmit="verifyFs22AccessCode(event)" class="space-y-3">
+                <div>
+                    <label for="fs22AccessInput" class="block text-xs font-semibold text-gray-300 mb-1">Senha de acesso</label>
+                    <input
+                        type="text"
+                        id="fs22AccessInput"
+                        required
+                        autocomplete="off"
+                        placeholder="Digite a senha gerada na hora"
+                        class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white focus:outline-none"
+                    >
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-extrabold text-xs cursor-pointer transition-colors">
+                    Confirmar e abrir fs22.html
+                </button>
+            </form>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
@@ -746,6 +811,7 @@
         let supabaseClient = null;
         let supabaseReady = false;
         let cardCarouselInterval = null;
+        let activeFs22RuntimeCode = '';
 
         const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
@@ -806,6 +872,17 @@
             }[ch]));
         }
 
+        function isSafeDownloadUrl(url) {
+            const trimmed = String(url || '').trim();
+            if (!trimmed) return false;
+            try {
+                const parsed = new URL(trimmed);
+                return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+            } catch (_e) {
+                return false;
+            }
+        }
+
         function isHiddenTestMod(mod) {
             return (
                 String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
@@ -815,6 +892,13 @@
         }
 
         function mapModRow(row) {
+            const rawZip = String(row.link_zip || '').trim();
+            const rawApk = String(row.link_apk || '').trim();
+            const legacyLink = String(row.link || '').trim();
+
+            const linkZip = (!rawZip && !rawApk && legacyLink) ? legacyLink : rawZip;
+            const linkApk = rawApk;
+
             return {
                 id: Number(row.id),
                 userId: row.user_id,
@@ -830,13 +914,37 @@
                 size: row.size,
                 author: row.author,
                 originalAuthor: row.original_author || '',
-                link: row.link,
+                linkZip,
+                linkApk,
+                link: legacyLink || linkZip || linkApk || '',
                 description: row.description,
                 downloads: row.downloads || 0,
                 imageUrls: Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []),
                 imageUrl: Array.isArray(row.image_urls) ? (row.image_urls[0] || '') : (row.image_url || ''),
                 createdAt: row.created_at
             };
+        }
+
+        function getModCompatibility(mod) {
+            const hasZip = Boolean(String(mod?.linkZip || '').trim());
+            const hasApk = Boolean(String(mod?.linkApk || '').trim());
+            const items = [];
+
+            if (hasZip) {
+                items.push({
+                    format: 'ZIP',
+                    label: 'Compatível com ZIP',
+                    badgeClass: 'bg-fs-green/15 text-fs-green border border-fs-green/35'
+                });
+            }
+            if (hasApk) {
+                items.push({
+                    format: 'APK',
+                    label: 'Compatível com APK',
+                    badgeClass: 'bg-amber-400/15 text-amber-300 border border-amber-400/35'
+                });
+            }
+            return items;
         }
 
         function generateModShortCode(seed = 0) {
@@ -1086,6 +1194,135 @@
             if (!supabaseClient || !mod?.id) return;
             const { error } = await supabaseClient.rpc('increment_conversor_mod_downloads', { p_mod_id: mod.id });
             if (error) console.error('Erro ao atualizar downloads:', error.message);
+        }
+
+        function triggerFormatDownload(mod, format, url) {
+            if (!isSafeDownloadUrl(url)) {
+                showToast(`Link ${format} indisponível para este mod.`, 'info');
+                return;
+            }
+            mod.downloads = (Number(mod.downloads) || 0) + 1;
+            saveModDownloads(mod);
+            const countEl = document.getElementById('modalDownloadCount');
+            if (countEl) countEl.textContent = mod.downloads;
+            showToast(`Abrindo download ${format} de "${mod.title}"...`, 'success');
+            window.open(String(url).trim(), '_blank', 'noopener,noreferrer');
+        }
+
+        async function userHasAdminTag() {
+            if (!currentUser) return false;
+            if (currentUser.isAdmin || String(currentUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com') {
+                return true;
+            }
+            if (!supabaseClient || !currentUser.id) return false;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('user_tags')
+                    .select('id')
+                    .eq('user_id', currentUser.id)
+                    .eq('tag', 'admin')
+                    .maybeSingle();
+                if (error) return false;
+                return Boolean(data);
+            } catch (_e) {
+                return false;
+            }
+        }
+
+        function createRandomFs22Code() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return `FS22-${code}`;
+        }
+
+        async function generateFreshFs22Code() {
+            const isAdmin = await userHasAdminTag();
+            if (!isAdmin) {
+                showToast('Apenas usuários com TAG de admin podem gerar senha.', 'info');
+                return;
+            }
+
+            activeFs22RuntimeCode = createRandomFs22Code();
+            const box = document.getElementById('fs22GeneratedCodeDisplay');
+            const textEl = document.getElementById('fs22GeneratedCodeText');
+            const inputEl = document.getElementById('fs22AccessInput');
+
+            if (textEl) textEl.textContent = activeFs22RuntimeCode;
+            if (box) {
+                box.classList.remove('hidden');
+                box.classList.add('flex');
+            }
+            if (inputEl) {
+                inputEl.value = activeFs22RuntimeCode;
+                inputEl.focus();
+            }
+            showToast('Nova senha gerada na hora!', 'success');
+        }
+
+        async function copyGeneratedFs22Code() {
+            if (!activeFs22RuntimeCode) return;
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(activeFs22RuntimeCode);
+                }
+                showToast('Senha copiada!', 'success');
+            } catch (_e) {
+                showToast('Senha: ' + activeFs22RuntimeCode, 'info');
+            }
+        }
+
+        async function openFs22AccessModal() {
+            closeSideDrawer();
+
+            const isAdmin = await userHasAdminTag();
+            const adminBox = document.getElementById('fs22AdminGeneratorBox');
+            const noticeEl = document.getElementById('fs22NonAdminNotice');
+            const inputEl = document.getElementById('fs22AccessInput');
+
+            if (adminBox) adminBox.classList.toggle('hidden', !isAdmin);
+            if (noticeEl) noticeEl.classList.toggle('hidden', isAdmin);
+            if (inputEl) inputEl.value = '';
+
+            const modal = document.getElementById('fs22AccessModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeFs22AccessModal(event) {
+            if (event.target.id === 'fs22AccessModal') forceCloseFs22AccessModal();
+        }
+
+        function forceCloseFs22AccessModal() {
+            const modal = document.getElementById('fs22AccessModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyFs22AccessCode(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('fs22AccessInput');
+            const typed = String(inputEl?.value || '').trim().toUpperCase();
+
+            if (!activeFs22RuntimeCode) {
+                showToast('Nenhuma senha foi gerada ainda. Um admin precisa gerar a senha na hora.', 'info');
+                return;
+            }
+
+            if (typed !== activeFs22RuntimeCode) {
+                showToast('Senha inválida para o FS22 teste.', 'info');
+                return;
+            }
+
+            sessionStorage.setItem('fs22_test_unlocked', '1');
+            forceCloseFs22AccessModal();
+            window.location.href = 'fs22.html';
         }
 
         function setupEventListeners() {
@@ -1362,6 +1599,7 @@
                     : (mod.imageUrl ? [mod.imageUrl] : []);
                 const images = rawImages.filter(Boolean);
                 const hasMultipleImages = images.length > 1;
+                const compatList = getModCompatibility(mod);
 
                 return `
                     <div class="mod-card bg-fs-card border border-fs-border rounded-2xl overflow-hidden flex flex-col justify-between">
@@ -1413,6 +1651,15 @@
                                     </button>
                                 </div>
                                 <p class="text-xs text-gray-400 line-clamp-2">${escapeHTML(mod.description)}</p>
+                                ${compatList.length > 0 ? `
+                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                        ${compatList.map(c => `
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${c.badgeClass}">
+                                                ${escapeHTML(c.label)}
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
                             </div>
                         </div>
                         <div class="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-fs-border/60">
@@ -1446,7 +1693,21 @@
             document.getElementById('modalAuthor').textContent = (mod.author && String(mod.author).trim()) ? String(mod.author).trim() : 'Não informado';
             document.getElementById('modalOriginalAuthor').textContent = (mod.originalAuthor && mod.originalAuthor.trim()) ? mod.originalAuthor.trim() : 'Autor desconhecido';
             document.getElementById('modalOriginalAuthorRow').classList.toggle('hidden', !isConverted);
-            document.getElementById('modalVersion').textContent = (mod.version && String(mod.version).trim()) ? String(mod.version).trim() : 'Não informado';
+
+            const compatList = getModCompatibility(mod);
+            const compatContainer = document.getElementById('modalCompatibilityContainer');
+            if (compatContainer) {
+                compatContainer.innerHTML = compatList.map(c => `
+                    <span class="px-2.5 py-1 rounded-md text-xs font-bold ${c.badgeClass}">
+                        ${escapeHTML(c.label)}
+                    </span>
+                `).join('');
+            }
+
+            const versionSummary = compatList.length > 0
+                ? compatList.map(c => c.format).join(' e ')
+                : ((mod.version && String(mod.version).trim()) ? String(mod.version).trim() : 'Não informado');
+            document.getElementById('modalVersion').textContent = versionSummary;
             document.getElementById('modalDownloadCount').textContent = mod.downloads || 0;
 
             const coverUrl = (Array.isArray(mod.imageUrls) && mod.imageUrls[0]) || mod.imageUrl || '';
@@ -1459,15 +1720,47 @@
                 </div>
             `;
 
-            document.getElementById('modalDownloadBtn').onclick = () => {
-                mod.downloads = (Number(mod.downloads) || 0) + 1;
-                saveModDownloads(mod);
-                document.getElementById('modalDownloadCount').textContent = mod.downloads;
-                showToast(`Iniciando download de "${escapeHTML(mod.title)}"...`, 'success');
-                if (mod.link && mod.link.startsWith('http')) {
-                    window.open(mod.link, '_blank', 'noopener,noreferrer');
+            const actionsEl = document.getElementById('modalDownloadActions');
+            if (actionsEl) {
+                actionsEl.innerHTML = '';
+
+                const zipUrl = String(mod.linkZip || '').trim();
+                const apkUrl = String(mod.linkApk || '').trim();
+
+                if (isSafeDownloadUrl(zipUrl)) {
+                    const zipBtn = document.createElement('button');
+                    zipBtn.type = 'button';
+                    zipBtn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer';
+                    zipBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i><span>Baixar ZIP</span>';
+                    zipBtn.onclick = () => triggerFormatDownload(mod, 'ZIP', zipUrl);
+                    actionsEl.appendChild(zipBtn);
                 }
-            };
+
+                if (isSafeDownloadUrl(apkUrl)) {
+                    const apkBtn = document.createElement('button');
+                    apkBtn.type = 'button';
+                    apkBtn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-400/20 transition-all active:scale-95 cursor-pointer';
+                    apkBtn.innerHTML = '<i class="fa-brands fa-android"></i><span>Baixar APK</span>';
+                    apkBtn.onclick = () => triggerFormatDownload(mod, 'APK', apkUrl);
+                    actionsEl.appendChild(apkBtn);
+                }
+
+                if (!isSafeDownloadUrl(zipUrl) && !isSafeDownloadUrl(apkUrl) && isSafeDownloadUrl(mod.link)) {
+                    const legacyBtn = document.createElement('button');
+                    legacyBtn.type = 'button';
+                    legacyBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer';
+                    legacyBtn.innerHTML = '<i class="fa-solid fa-download"></i><span>Baixar Mod</span>';
+                    legacyBtn.onclick = () => triggerFormatDownload(mod, 'ZIP', mod.link);
+                    actionsEl.appendChild(legacyBtn);
+                }
+
+                if (actionsEl.children.length === 0) {
+                    const emptySpan = document.createElement('span');
+                    emptySpan.className = 'text-xs text-gray-400';
+                    emptySpan.textContent = 'Link de download indisponível';
+                    actionsEl.appendChild(emptySpan);
+                }
+            }
 
             const modal = document.getElementById('detailsModal');
             modal.classList.remove('hidden');

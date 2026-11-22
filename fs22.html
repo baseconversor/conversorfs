@@ -94,6 +94,7 @@
     <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
     <label class="opt"><input id="optShader" type="checkbox" checked> Adicionar vehicleShader nos materiais que não têm (sujeira / cor)</label>
     <label class="opt"><input id="optShapes" type="checkbox" checked> Converter arquivos .shapes v7 → v5 (sem precisar do GIANTS Editor)</label>
+    <label class="opt"><input id="optPlaceables" type="checkbox" checked> Converter placeables simples (experimental, sem validação no jogo)</label>
     <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS20_"></label>
   </div>
 
@@ -895,6 +896,161 @@ const FS22toFS20 = (() => {
 
 </script>
 <script>
+/* ===== js/converters/placeableConverter.js ===== */
+/* ======================================================================
+   PlaceableConverter — conversão EXPERIMENTAL de placeables FS22 → FS20/FS19.
+   Roda DEPOIS do conversor principal, sobre o ZIP já convertido (texturas
+   .png, i3d, referências e modDesc já tratados por FS22toFS20).
+
+   Só converte placeables SIMPLES: type "simplePlaceable" ou "decoObject", ou
+   um tipo do próprio modDesc que herde deles sem <specialization> própria.
+   Produções, animais, estações de compra/venda e tipos com script próprio não
+   têm conversão mecânica possível: ficam como estão e o aviso do conversor
+   principal continua valendo.
+
+   Regras aplicadas (formato FS22 → formato FS19/FS20):
+     • <base><filename>X</filename>…</base>  →  <filename>X</filename> na raiz
+       (demais filhos de <base>, como canBeRenamed, não existem no FS19: removidos)
+     • <storeData><brush>…</brush>           →  removido (editor de construção do FS22)
+     • <placement><sounds>…                  →  removido
+     • <ai>, <indoorAreas>, <infoTrigger>    →  removidos (só existem no FS22)
+     • type decoObject / tipo próprio simples →  simplePlaceable
+   Limite: estas regras vêm da documentação/estrutura conhecida do FS22 e do
+   formato FS19; NÃO foram validadas dentro do jogo. O relatório avisa isso.
+   ====================================================================== */
+const PlaceableConverter = (() => {
+  const SIMPLE_BASE = ['simplePlaceable', 'decoObject'];
+  const KEEP_TOP = ['storeData', 'filename', 'placement', 'clearAreas', 'testAreas', 'leveling', 'i3dMappings', 'hotspots', 'tipOcclusionUpdateAreas'];
+  const REMOVE_TOP = ['base', 'ai', 'indoorAreas', 'infoTrigger'];
+  const XMLH = '<?xml version="1.0" encoding="utf-8" standalone="no" ?>\n';
+
+  const kids = el => Array.from(el.childNodes).filter(n => n.nodeType === 1);
+  const child = (el, tag) => kids(el).find(k => k.tagName === tag) || null;
+
+  /* tipos definidos no modDesc: {nome: {parent, specializations}} */
+  function readTypes(modDescText){
+    const types = {};
+    try {
+      const doc = new DOMParser().parseFromString(String(modDescText).replace(/^\uFEFF/, ''), 'application/xml');
+      for (const t of Array.from(doc.getElementsByTagName('type'))){
+        if (!t.parentNode || t.parentNode.tagName !== 'placeableTypes') continue;
+        types[t.getAttribute('name')] = {parent: t.getAttribute('parent') || '',
+                                         specializations: Array.from(t.childNodes).filter(n => n.nodeType === 1 && n.tagName === 'specialization').length};
+      }
+    } catch (e) { /* modDesc ilegível: sem tipos próprios */ }
+    return types;
+  }
+
+  /* {simple, reason}: o tipo pode ser tratado como simplePlaceable? */
+  function typeInfo(type, types, depth){
+    types = types || {}; depth = depth || 0;
+    if (!type) return {simple: false, reason: 'placeable sem atributo type'};
+    if (SIMPLE_BASE.includes(type)) return {simple: true, reason: ''};
+    const t = types[type];
+    if (!t) return {simple: false, reason: 'tipo "' + type + '" não é um placeable simples (produção, animais, estação etc. não têm conversão automática)'};
+    if (t.specializations) return {simple: false, reason: 'tipo "' + type + '" usa especializações próprias (scripts do mod)'};
+    if (depth > 8) return {simple: false, reason: 'herança de tipos muito profunda'};
+    return typeInfo(t.parent, types, depth + 1);
+  }
+
+  /* converte o texto de um XML <placeable>. Devolve {ok, text, notes[], warns[], reason} */
+  function convertText(text, types){
+    let doc;
+    try {
+      doc = new DOMParser().parseFromString(String(text).replace(/^\uFEFF/, '').replace(/^\s+/, ''), 'application/xml');
+      if (doc.getElementsByTagName('parsererror')[0]) throw new Error('XML inválido');
+    } catch (e) { return {ok: false, reason: e.message, notes: [], warns: []}; }
+    const root = doc.documentElement;
+    if (root.tagName !== 'placeable') return {ok: false, reason: 'não é <placeable>', notes: [], warns: []};
+    const info = typeInfo(root.getAttribute('type'), types);
+    if (!info.simple) return {ok: false, reason: info.reason, notes: [], warns: []};
+
+    const notes = [], warns = [];
+    const ws = s => doc.createTextNode(s);
+    const rm = el => {                                              // remove o elemento e a quebra de linha que o precedia
+      const prev = el.previousSibling;
+      if (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev.parentNode.removeChild(prev);
+      el.parentNode.removeChild(el);
+    };
+
+    // 1) type
+    const type = root.getAttribute('type');
+    if (type !== 'simplePlaceable'){ root.setAttribute('type', 'simplePlaceable'); notes.push('type "' + type + '" → simplePlaceable'); }
+
+    // 2) <base><filename> → <filename> na raiz
+    const base = child(root, 'base');
+    if (base){
+      const fn = child(base, 'filename');
+      if (fn && !child(root, 'filename')){
+        const nf = doc.createElement('filename'); nf.textContent = fn.textContent.trim();
+        const sd = child(root, 'storeData');
+        const ref = sd ? sd.nextSibling : root.firstChild;
+        root.insertBefore(nf, ref); root.insertBefore(ws('\n    '), nf);
+        notes.push('<base><filename> → <filename>');
+      } else if (!fn) warns.push('<base> sem <filename>: o placeable não terá modelo 3D');
+      const extra = kids(base).filter(k => k.tagName !== 'filename').map(k => k.tagName);
+      if (extra.length) notes.push('<base> removido (' + extra.join(', ') + ' não existem no FS19)');
+    } else if (!child(root, 'filename')) warns.push('placeable sem <base><filename> nem <filename>: sem modelo 3D');
+
+    // 3) <storeData><brush>
+    const sd = child(root, 'storeData');
+    if (sd){
+      const brush = child(sd, 'brush');
+      if (brush){ rm(brush); notes.push('<brush> removido'); }
+      const cat = child(sd, 'category');
+      if (cat) warns.push('categoria da loja "' + cat.textContent.trim() + '" é do FS22; confira se existe no FS20/FS19 (senão o item não aparece na loja)');
+    }
+
+    // 4) <placement><sounds>
+    const pl = child(root, 'placement');
+    if (pl){ const so = child(pl, 'sounds'); if (so){ rm(so); notes.push('<placement><sounds> removido'); } }
+
+    // 5) elementos que só existem no FS22
+    for (const tag of REMOVE_TOP){
+      for (const el of kids(root).filter(k => k.tagName === tag)){
+        if (tag === 'base') continue;                               // já tratado
+        rm(el); notes.push('<' + tag + '> removido');
+      }
+    }
+    if (base) rm(base);
+
+    // 6) o que sobrou e não é conhecido
+    const unknown = kids(root).map(k => k.tagName).filter(t => !KEEP_TOP.includes(t));
+    if (unknown.length) warns.push('elementos mantidos sem equivalente verificado no FS19: ' + [...new Set(unknown)].join(', '));
+    if (child(root, 'leveling') || child(root, 'clearAreas')) warns.push('<leveling>/<clearAreas> mantidos no formato do FS22; confira o nivelamento no jogo');
+
+    const out = new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, '').replace(/\n[ \t]*\n+/g, '\n');
+    return {ok: true, text: XMLH + out + '\n', notes, warns, reason: ''};
+  }
+
+  /* pós-processa o resultado de FS22toFS20.convert: {zip, report} (altera os dois) */
+  async function apply(result){
+    const out = result.zip, rep = result.report;
+    const md = out.file('modDesc.xml');
+    const types = md ? readTypes(await md.async('string')) : {};
+    const names = Object.keys(out.files).filter(n => !out.files[n].dir && /\.xml$/i.test(n) && !/^modDesc\.xml$/i.test(n));
+    let converted = 0;
+    for (const n of names){
+      const text = await out.file(n).async('string');
+      if (!/<placeable[\s>]/.test(text)) continue;
+      const r = convertText(text, types);
+      if (!r.ok) continue;                                          // não suportado: o aviso do conversor principal já cobre
+      out.file(n, r.text); converted++;
+      // troca as linhas do conversor principal sobre este arquivo ("não é veículo", "não são convertidos")
+      for (let i = rep.length - 1; i >= 0; i--)
+        if (rep[i][1].startsWith(n + ': não é veículo') || rep[i][1].startsWith(n + ': contém elementos exclusivos')) rep.splice(i, 1);
+      rep.push(['ok', n + ': placeable convertido' + (r.notes.length ? ' — ' + r.notes.join('; ') : '')]);
+      for (const w of r.warns) rep.push(['warn', n + ': ' + w]);
+    }
+    if (converted) rep.push(['warn', 'Conversão de placeables é EXPERIMENTAL (' + converted + ' arquivo(s)): segue as regras do formato FS22→FS19 conhecidas, mas não foi validada dentro do jogo. Teste e confira o log do jogo.']);
+    return converted;
+  }
+
+  return {convertText, apply, typeInfo, readTypes, SIMPLE_BASE};
+})();
+
+</script>
+<script>
 /* ===== js/analysis/zipAnalyzer.js ===== */
 /* ======================================================================
    ZipAnalyzer — abre o ZIP do mod e monta o INVENTÁRIO.
@@ -1294,6 +1450,10 @@ const XmlAnalyzer = (() => {
         version: (childByTag(root, 'version') || {textContent: ''}).textContent.trim(),
         author: (childByTag(root, 'author') || {textContent: ''}).textContent.trim(),
         title: pickLang(childByTag(root, 'title')),
+        placeableTypes: Array.from(root.getElementsByTagName('type')).filter(t => t.parentNode && t.parentNode.tagName === 'placeableTypes').map(t => ({
+          name: t.getAttribute('name') || '', parent: t.getAttribute('parent') || '',
+          specializations: Array.from(t.childNodes).filter(n => n.nodeType === 1 && n.tagName === 'specialization').length
+        })),
         storeItems: Array.from(root.getElementsByTagName('storeItem')).map(si => ({
           xmlFilename: (si.getAttribute('xmlFilename') || '').trim(), rootNode: si.getAttribute('rootNode') || ''
         })).filter(s => s.xmlFilename)
@@ -1740,8 +1900,13 @@ const ConversionReport = (() => {
     for (const x of dep.refs) if (x.note) r.add('warn', 'ref-note', x.note + ' (' + x.raw + ')', x.from);
 
     /* --- estrutura do mod --- */
+    const ptypes = {};
+    for (const t of ((xml.modDesc && xml.modDesc.placeableTypes) || [])) ptypes[t.name] = {parent: t.parent, specializations: t.specializations};
     for (const c of st.components){
-      if (c.kind === 'placeable') { r.add('warn', 'placeable', c.entry + ': placeable — o conversor não converte placeables (o formato do FS22 é diferente do FS20/FS19); o arquivo é copiado como está e provavelmente não vai funcionar.', c.entry); }
+      if (c.kind !== 'placeable') continue;
+      const ti = PlaceableConverter.typeInfo(c.typeAttr, ptypes);
+      if (ti.simple) r.add('inf', 'placeable-simple', c.entry + ': placeable simples (type "' + c.typeAttr + '") — o conversor tenta convertê-lo (experimental, sem validação no jogo).', c.entry);
+      else r.add('warn', 'placeable', c.entry + ': placeable não convertível automaticamente — ' + ti.reason + '. O arquivo é copiado como está e provavelmente não vai funcionar no FS20/FS19.', c.entry);
     }
     if (st.unassigned.length) r.add('inf', 'unassigned', st.unassigned.length + ' arquivo(s) que nada no modDesc/componentes usa (ex.: ' + list(st.unassigned) + ').');
     if (st.translations.length === 0 && inv.hasModDesc && xml.modDesc) r.add('inf', 'no-l10n', 'Nenhum arquivo de tradução ligado por <l10n filenamePrefix>.');
@@ -1823,7 +1988,11 @@ const ConversionEngine = (() => {
   const compare = (a, b) => ModComparator.compare(a, b);
 
   register({id: 'fs22-to-fs20', label: 'FS22 → FS20 / FS19', from: 'FS22', to: 'FS20/FS19',
-            convert: (file, opts, onProgress) => FS22toFS20.convert(file, opts, onProgress)});
+            convert: async (file, opts, onProgress) => {
+              const r = await FS22toFS20.convert(file, opts, onProgress);
+              if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
+              return r;
+            }});
 
   return {register, listConverters, convert, analyze, verify, compare};
 })();
@@ -2091,7 +2260,7 @@ const ConversionEngine = (() => {
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, keepDDS: $('optTarget').value==='fs19'
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19'
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

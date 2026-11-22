@@ -90,9 +90,10 @@
       <select id="optTarget" style="background:#0e131a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px">
         <option value="fs20">FS20 (celular)</option><option value="fs19">FS19 (PC)</option>
       </select></label>
+    <label class="opt"><input id="optStruct" type="checkbox" checked> Manter a estrutura do XML igual à do FS19 (nomes multilíngue, schemaOverlay name=, foldingConfigurations, fillUnit unit, transmissão por razão de marcha, CDATA, texturas padrão specular)</label>
     <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="44"></label>
     <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
-    <label class="opt"><input id="optShader" type="checkbox" checked> Adicionar vehicleShader nos materiais que não têm (sujeira / cor)</label>
+    <label class="opt"><input id="optShader" type="checkbox"> Adicionar vehicleShader nos materiais que não têm (sujeira / cor) — desligado por padrão: o FS19 não usa</label>
     <label class="opt"><input id="optShapes" type="checkbox" checked> Converter arquivos .shapes v7 → v5 (sem precisar do GIANTS Editor)</label>
     <label class="opt"><input id="optPlaceables" type="checkbox" checked> Converter placeables simples (experimental, sem validação no jogo)</label>
     <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS20_"></label>
@@ -504,14 +505,17 @@ const FS22toFS20 = (() => {
   }
   const kids = el => Array.from(el.childNodes).filter(n=>n.nodeType===1);
 
-  function serialize(doc){
+  function serialize(doc, so){
+    so = so || {};
     const attrs = el => Array.from(el.attributes)
-      .filter(a=>!/^xmlns(:|$)/.test(a.name) && !/^xsi:/.test(a.name))
+      .filter(a=> so.keepXsi || (!/^xmlns(:|$)/.test(a.name) && !/^xsi:/.test(a.name)))
       .map(a=>` ${a.name}="${escA(a.value)}"`).join('');
     function ser(n, ind){
       const pad = '    '.repeat(ind);
       if (n.nodeType===8) return `${pad}<!--${n.data}-->\n`;
       const ch = Array.from(n.childNodes);
+      const cd = so.keepCDATA ? ch.find(c=>c.nodeType===4) : null;
+      if (cd && !ch.some(c=>c.nodeType===1)) return `${pad}<${n.tagName}${attrs(n)}><![CDATA[${cd.data}]]></${n.tagName}>\n`;
       const els = ch.filter(c=>c.nodeType===1 || c.nodeType===8);
       const txt = ch.filter(c=>c.nodeType===3||c.nodeType===4).map(c=>c.data).join('').trim();
       if (!els.length){
@@ -601,8 +605,8 @@ const FS22toFS20 = (() => {
     root.setAttribute('descVersion', String(o.descVersion));
     rep.push(['ok', `modDesc: descVersion ${old} → ${o.descVersion}`]);
 
-    // CDATA -> texto puro
-    (function walk(n){ for (const c of Array.from(n.childNodes)){
+    // CDATA -> texto puro (no modo "estrutura FS19" o CDATA é mantido, como no mod original do FS19)
+    if (!o.fs19Struct) (function walk(n){ for (const c of Array.from(n.childNodes)){
       if (c.nodeType===4){ n.replaceChild(doc.createTextNode(c.data), c); } else if (c.nodeType===1) walk(c);
     }})(root);
 
@@ -626,12 +630,15 @@ const FS22toFS20 = (() => {
     if (root.tagName !== 'vehicle') return null;
     const R = (lvl,msg)=>rep.push([lvl,`${fname}: ${msg}`]);
 
+    const F19 = !!o.fs19Struct;   // modo "estrutura XML igual à do FS19"
+
     // 1) cabeçalho xsi
-    if (root.hasAttribute('xsi:noNamespaceSchemaLocation')){ R('ok','removido schema xsi do FS22'); }
+    if (!F19 && root.hasAttribute('xsi:noNamespaceSchemaLocation')){ R('ok','removido schema xsi do FS22'); }
 
     // 2) storeData: nomes/descrições multilíngue -> texto simples (en, senão o primeiro idioma)
     for (const tag of ['name','description']){
       for (const n of Array.from(root.getElementsByTagName(tag))){
+        if (F19) continue;   // FS19: mantém <name><en/><de/><br/>…</name> multilíngue
         if (n.parentNode.tagName!=='storeData') continue;
         const ks = kids(n); if (!ks.length) continue;
         const pick = ks.find(k=>k.tagName==='en') || ks[0];
@@ -642,7 +649,10 @@ const FS22toFS20 = (() => {
 
     // 3) fillUnit: unitTextOverride -> unit, fillTypes em minúsculas, unloading no início
     for (const fu of Array.from(root.getElementsByTagName('fillUnit'))){
-      if (fu.hasAttribute('unitTextOverride')){ fu.setAttribute('unit', fu.getAttribute('unitTextOverride')); fu.removeAttribute('unitTextOverride'); }
+      if (F19){
+        // FS19: o fillUnit sempre tem unit; unitTextOverride (se existir) é mantido
+        if (!fu.hasAttribute('unit') && (fu.hasAttribute('capacity') || fu.hasAttribute('fillTypes') || fu.hasAttribute('fillTypeCategories'))) fu.setAttribute('unit', fu.getAttribute('unitTextOverride') || '$l10n_unit_literShort');
+      } else if (fu.hasAttribute('unitTextOverride')){ fu.setAttribute('unit', fu.getAttribute('unitTextOverride')); fu.removeAttribute('unitTextOverride'); }
       if (fu.hasAttribute('fillTypes')) fu.setAttribute('fillTypes', fu.getAttribute('fillTypes').toLowerCase());
     }
     for (const fus of Array.from(root.getElementsByTagName('fillUnits'))){
@@ -650,11 +660,22 @@ const FS22toFS20 = (() => {
       const first = kids(fus).find(k=>k.tagName==='fillUnit');
       if (un.length && first) un.forEach(u=>fus.insertBefore(u, first));
     }
-    R('ok','fillUnit: unitTextOverride→unit, fillTypes em minúsculas, unloading reposicionado');
+    R('ok', F19 ? 'fillUnit: unit garantido (unitTextOverride mantido), fillTypes em minúsculas, unloading reposicionado'
+                : 'fillUnit: unitTextOverride→unit, fillTypes em minúsculas, unloading reposicionado');
 
     // 4) schemaOverlay
     for (const so of Array.from(root.getElementsByTagName('schemaOverlay'))){
       const name = so.getAttribute('name');
+      if (F19){
+        // FS19: <schemaOverlay attacherJointPosition="0 0" name="IMPLEMENT"/> (sem filhos default/turnedOn/selected)
+        const d = kids(so).find(k=>k.tagName==='default');
+        if (!name && d){
+          so.setAttribute('name', (d.getAttribute('name')||'').replace(/^DEFAULT_/,''));
+          kids(so).forEach(k=>so.removeChild(k));
+          R('ok', `schemaOverlay → formato FS19 (name="${so.getAttribute('name')}")`);
+        }
+        continue;
+      }
       if (name && !kids(so).length){
         const base = 'DEFAULT_'+name;
         so.removeAttribute('name');
@@ -667,12 +688,48 @@ const FS22toFS20 = (() => {
 
     // 5) foldable: remove foldingConfigurations
     for (const fb of Array.from(root.getElementsByTagName('foldable'))){
+      if (F19){
+        // FS19: foldable/foldingConfigurations/foldingConfiguration/foldingParts (embrulha se vier solto)
+        if (!kids(fb).some(k=>k.tagName==='foldingConfigurations') && kids(fb).some(k=>k.tagName==='foldingParts')){
+          const fcs1 = doc.createElement('foldingConfigurations'), fc = doc.createElement('foldingConfiguration');
+          kids(fb).filter(k=>k.tagName==='foldingParts').forEach(k=>fc.appendChild(k));
+          fcs1.appendChild(fc); fb.appendChild(fcs1);
+          R('ok','foldable: foldingParts embrulhado em foldingConfigurations (formato FS19)');
+        }
+        continue;
+      }
       const fcs = kids(fb).filter(k=>k.tagName==='foldingConfigurations');
       for (const fcs1 of fcs){
         const fc = kids(fcs1).find(k=>k.tagName==='foldingConfiguration');
         if (fc) kids(fc).forEach(k=>fb.appendChild(k));
         fb.removeChild(fcs1);
         R('ok','foldable: foldingConfigurations/foldingConfiguration desembrulhado');
+      }
+    }
+
+    // 5b) transmissão: FS22 (groups/forwardGear maxSpeed) → FS19 (min/maxForward/BackwardGearRatio)
+    if (F19){
+      for (const tr of Array.from(root.getElementsByTagName('transmission'))){
+        if (tr.hasAttribute('minForwardGearRatio')) continue;
+        const allF = Array.from(tr.getElementsByTagName('forwardGear')), allB = Array.from(tr.getElementsByTagName('backwardGear'));
+        if (!allF.length) continue;
+        const motor = tr.parentNode && kids(tr.parentNode).find(k=>k.tagName==='motor');
+        const num = (e,a)=>{ const v = e && parseFloat(e.getAttribute(a)); return isFinite(v) ? v : 0; };
+        const maxRpm = num(motor,'maxRpm') || 2200;
+        const vF = Math.max(num(motor,'maxForwardSpeed'), ...allF.map(e=>num(e,'maxSpeed')));
+        const vB = Math.max(num(motor,'maxBackwardSpeed'), ...allB.map(e=>num(e,'maxSpeed')));
+        const rad = ctx.wheelRadius || 0.5;
+        // razão = rpm do motor ÷ rpm da roda na velocidade máxima (confere com o AW700: raio 0,43, 2500 rpm, 110 km/h → 3.68; 15 km/h → 27.02)
+        const ratio = v => maxRpm / ((v/3.6) / (2*Math.PI*rad) * 60);
+        if (vF > 0){
+          while (tr.firstChild) tr.removeChild(tr.firstChild);
+          for (const a of ['autoGearChangeTime','gearChangeTime','name']) tr.removeAttribute(a);
+          tr.setAttribute('minForwardGearRatio', ratio(vF).toFixed(2));
+          tr.setAttribute('maxForwardGearRatio', '200');
+          tr.setAttribute('minBackwardGearRatio', (vB>0 ? ratio(vB) : ratio(vF)*7.3).toFixed(2));
+          tr.setAttribute('maxBackwardGearRatio', '200');
+          R('ok', `transmission: marchas FS22 → razões FS19 (frente ${tr.getAttribute('minForwardGearRatio')}, ré ${tr.getAttribute('minBackwardGearRatio')}; raio ${rad} m, ${maxRpm} rpm, ${vF}/${vB} km/h)`);
+        }
       }
     }
 
@@ -700,6 +757,10 @@ const FS22toFS20 = (() => {
     let t = text, n = 0; const fixI = mkFix(ctx, fname);
     t = t.replace(/filename="([^"]+)"/g, (m,f)=>{
       if (f==='$data/fs19support/shaders/vehicleShader.xml'){ n++; return 'filename="$data/shaders/vehicleShader.xml"'; }
+      if (o.fs19Struct && isData(f) && /(_vmask\.(dds|png)|\.dds)$/i.test(f)){
+        const nf = f.replace(/_vmask\.(dds|png)$/i,'_specular.png').replace(/\.dds$/i,'.png');
+        if (nf !== f){ n++; return `filename="${nf}"`; }
+      }
       { const nf = fixI(f); if (nf !== f){ n++; return `filename="${nf}"`; } }
       return m;
     });
@@ -788,7 +849,7 @@ const FS22toFS20 = (() => {
 
   /* ---------- pipeline principal ---------- */
   async function convert(file, opts, onProgress){
-    const o = Object.assign({descVersion:44, halveTextures:true, addShader:true, convertShapes:true, keepDDS:false}, opts||{});
+    const o = Object.assign({descVersion:44, halveTextures:true, addShader:false, convertShapes:true, keepDDS:false, fs19Struct:true}, opts||{});
     const rep = [], inZip = await JSZip.loadAsync(file), out = new JSZip();
     const names = Object.keys(inZip.files).filter(n=>!inZip.files[n].dir);
 
@@ -802,7 +863,15 @@ const FS22toFS20 = (() => {
     const have = new Set(files.map(n=>low(rel(n))));
 
     // 1) quais DDS serão convertidos
-    const conv = new Set(); const ctx = {conv, have};
+    const conv = new Set(); const ctx = {conv, have, wheelRadius:0};
+    // maior raio de roda do mod (usado para converter a transmissão FS22 → FS19)
+    for (const n of files){
+      if (!/\.xml$/i.test(n)) continue;
+      const tx = dec.decode(await inZip.files[n].async('arraybuffer'));
+      for (const m of tx.matchAll(/<physics\b[^>]*\bradius="([\d.]+)"/g)) ctx.wheelRadius = Math.max(ctx.wheelRadius, +m[1]);
+      for (const m of tx.matchAll(/<wheel\b[^>]*\bradius="([\d.]+)"/g)) ctx.wheelRadius = Math.max(ctx.wheelRadius, +m[1]);
+    }
+    if (o.fs19Struct) rep.push(['inf', `modo estrutura FS19 ativo | raio de roda detectado: ${ctx.wheelRadius || 'nenhum (usando 0.5 m)'}`]);
     if (!o.keepDDS) for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
     rep.push(['inf', o.keepDDS ? `${files.length} arquivos | texturas DDS mantidas como estão (destino FS19)` : `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
 
@@ -859,9 +928,9 @@ const FS22toFS20 = (() => {
       let doc = null;
       try { doc = convertVehicle(txt, o, ctx, rep, x.r); }
       catch(e){ rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]); out.file(x.r, x.buf); continue; }
-      if (doc) out.file(x.r, serialize(doc));
+      if (doc) out.file(x.r, serialize(doc, {keepXsi:o.fs19Struct}));
       else {                                    // xml que não é veículo (ex.: vehicleShaderDirt.xml)
-        try { const d = parseXML(txt); fixRefsXML(d, mkFix(ctx, x.r)); out.file(x.r, /\.dds/i.test(txt) ? serialize(d) : stripBOM(txt)); }
+        try { const d = parseXML(txt); fixRefsXML(d, mkFix(ctx, x.r)); out.file(x.r, /\.dds/i.test(txt) ? serialize(d, {keepXsi:o.fs19Struct}) : stripBOM(txt)); }
         catch(e){ out.file(x.r, x.buf); }
         rep.push(['inf', `${x.r}: não é veículo, mantido`]);
       }
@@ -876,7 +945,7 @@ const FS22toFS20 = (() => {
           si.setAttribute('rootNode','vehicle'); rep.push(['ok',`modDesc: storeItem ${f} → rootNode="vehicle"`]);
         }
       }
-      out.file('modDesc.xml', serialize(mdRes.doc));
+      out.file('modDesc.xml', serialize(mdRes.doc, {keepCDATA:o.fs19Struct}));
     }
 
     await validateNodes(out, rep);
@@ -2260,7 +2329,7 @@ const ConversionEngine = (() => {
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19'
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

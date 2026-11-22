@@ -94,7 +94,7 @@
     <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="44"></label>
     <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
     <label class="opt"><input id="optShader" type="checkbox"> Adicionar vehicleShader nos materiais que não têm (sujeira / cor) — desligado por padrão: o FS19 não usa</label>
-    <label class="opt"><input id="optShapes" type="checkbox" checked> Converter arquivos .shapes v7 → v5 (sem precisar do GIANTS Editor)</label>
+    <label class="opt"><input id="optShapes" type="checkbox" checked disabled> Converter TODOS os arquivos .shapes (v6/v7 → v5, em qualquer pasta do mod; sempre ligado)</label>
     <label class="opt"><input id="optPlaceables" type="checkbox" checked> Converter placeables simples (experimental, sem validação no jogo)</label>
     <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS20_"></label>
   </div>
@@ -798,6 +798,23 @@ const FS22toFS20 = (() => {
   }
 
 
+  /* ---------- validação: TODOS os .shapes do ZIP convertido precisam estar em v5 e abrir sem erro ---------- */
+  async function validateShapes(out, rep){
+    const list = Object.keys(out.files).filter(n=>!out.files[n].dir && /\.shapes$/i.test(n));
+    if (!list.length){ rep.push(['inf','Nenhum arquivo .shapes no mod']); return; }
+    let ok = 0; const bad = [];
+    for (const n of list){
+      try{
+        const u8 = new Uint8Array(await out.file(n).async('arraybuffer'));
+        if (u8[0] > 5) throw new Error('ainda está na versão v'+u8[0]);
+        if (u8[0] === 5){ const f = ShapesConverter.decrypt(u8); if (!f.entities.length) throw new Error('sem entidades'); }
+        ok++;
+      } catch(e){ bad.push(n+' ('+e.message+')'); }
+    }
+    rep.push([bad.length?'err':'ok', `shapes: ${ok} de ${list.length} arquivo(s) .shapes conferidos em v5/compatível no ZIP final`]);
+    bad.forEach(b=>rep.push(['err',`shapes NÃO convertido: ${b} — reexporte no GIANTS Editor 8.2.2`]));
+  }
+
   /* ---------- validação: caminhos de nó do XML existem na cena do .i3d? ---------- */
   async function validateNodes(out, rep){
     const names = Object.keys(out.files).filter(n=>!out.files[n].dir);
@@ -903,13 +920,13 @@ const FS22toFS20 = (() => {
       else if (/\.xml$/i.test(r)) xmlQueue.push({n,r,buf});
       else if (/\.i3d$/i.test(r)) xmlQueue.push({n,r,buf,i3d:true});
       else if (/\.shapes$/i.test(r)){
-        if (o.convertShapes){
+        {   // sempre converte todo .shapes, em qualquer subpasta
           try{
             const res = ShapesConverter.convert(new Uint8Array(buf));
             res.rep.forEach(([l,m])=>rep.push([l,`${r}: ${m}`]));
             out.file(r, res.data);
           } catch(e){ rep.push(['err',`${r}: ${e.message} — copiado sem alterações`]); out.file(r, buf); }
-        } else { checkShapes(buf, r, rep); out.file(r, buf); }
+        }
       }
       else out.file(r, buf);
       tick();
@@ -948,6 +965,7 @@ const FS22toFS20 = (() => {
       out.file('modDesc.xml', serialize(mdRes.doc, {keepCDATA:o.fs19Struct}));
     }
 
+    await validateShapes(out, rep);
     await validateNodes(out, rep);
     await validateFiles(out, rep);
 
@@ -2329,7 +2347,7 @@ const ConversionEngine = (() => {
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: $('optShapes').checked, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

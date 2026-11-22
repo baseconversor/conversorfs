@@ -707,6 +707,56 @@ const FS22toFS20 = (() => {
       }
     }
 
+    // 5a) motor FS22 → FS19: herança entre motorConfigurations, curva de torque normRpm, consumidores air/def
+    if (F19){
+      const numA = (e,a,d)=>{ const v = e && parseFloat(e.getAttribute(a)); return isFinite(v) ? v : d; };
+      // (i) FS22 deixa as motorConfigurations 2..N só com <motor torqueScale=".."/>; o FS19 exige motor + torque + transmission completos
+      for (const mc of Array.from(root.getElementsByTagName('motorConfigurations'))){
+        const cfgs = kids(mc).filter(k=>k.tagName==='motorConfiguration');
+        const base = cfgs[0], bm = base && kids(base).find(k=>k.tagName==='motor');
+        if (!bm || !kids(bm).some(k=>k.tagName==='torque')) continue;
+        const bt = kids(base).find(k=>k.tagName==='transmission');
+        cfgs.slice(1).forEach((c,i)=>{
+          let m = kids(c).find(k=>k.tagName==='motor');
+          if (!m){ m = doc.createElement('motor'); c.insertBefore(m, c.firstChild); }
+          if (!kids(m).some(k=>k.tagName==='torque')){
+            for (const a of Array.from(bm.attributes)) if (!m.hasAttribute(a.name)) m.setAttribute(a.name, a.value);
+            kids(bm).filter(k=>k.tagName==='torque').forEach(t=>m.appendChild(t.cloneNode(true)));
+            R('ok', `motorConfiguration ${i+2} ("${c.getAttribute('name')||''}"): motor/curva de torque herdados da configuração 1 (o FS19 não herda)`);
+          }
+          if (bt && !kids(c).some(k=>k.tagName==='transmission')){
+            const t2 = bt.cloneNode(true); const after = m.nextSibling; c.insertBefore(t2, after);
+          }
+        });
+      }
+      // (ii) torque rpm="850" (FS22, absoluto) → normRpm (FS19 = rpm ÷ rpmMáx; pontos acima do rpmMáx são cortados e o ponto 1.0 é interpolado)
+      let tn = 0;
+      for (const m of Array.from(root.getElementsByTagName('motor'))){
+        const ts = kids(m).filter(k=>k.tagName==='torque');
+        if (!ts.length || !ts.some(t=>t.hasAttribute('rpm') && !t.hasAttribute('normRpm'))) continue;
+        const maxRpm = numA(m,'maxRpm', Math.max(...ts.map(t=>numA(t,'rpm',0))));
+        let pts = ts.map(t=>({n: numA(t,'rpm',0)/maxRpm, v: numA(t,'torque',0)})).sort((a,b)=>a.n-b.n);
+        const out = [];
+        for (let i=0;i<pts.length;i++){
+          if (pts[i].n <= 1) out.push(pts[i]);
+          else {
+            if (out.length && out[out.length-1].n < 1){ const a = out[out.length-1], b = pts[i]; out.push({n:1, v: a.v + (b.v-a.v)*(1-a.n)/(b.n-a.n)}); }
+            break;
+          }
+        }
+        ts.forEach(t=>m.removeChild(t));
+        for (const p of out){ const t = doc.createElement('torque'); t.setAttribute('normRpm', (+p.n.toFixed(4)).toString()); t.setAttribute('torque', (+p.v.toFixed(4)).toString()); m.appendChild(t); }
+        tn++;
+      }
+      if (tn) R('ok', `motor: ${tn} curva(s) de torque convertida(s) de rpm → normRpm (formato FS19; sem isso o veículo não carrega)`);
+      // (iii) consumidores que o FS19 não tem (AdBlue "def" e ar "air") e o atributo axleRatio do FS22
+      for (const c of Array.from(root.getElementsByTagName('consumer'))){
+        const ft = (c.getAttribute('fillType')||'').toLowerCase();
+        if (ft==='def' || ft==='air'){ c.parentNode.removeChild(c); R('ok', `consumer fillType="${ft}" removido (não existe no FS19/FS20; fillUnit mantido para não mudar os índices)`); }
+      }
+      for (const tr of Array.from(root.getElementsByTagName('transmission'))) if (tr.hasAttribute('axleRatio')) tr.removeAttribute('axleRatio');
+    }
+
     // 5b) transmissão: FS22 (groups/forwardGear maxSpeed) → FS19 (min/maxForward/BackwardGearRatio)
     if (F19){
       for (const tr of Array.from(root.getElementsByTagName('transmission'))){

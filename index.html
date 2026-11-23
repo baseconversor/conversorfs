@@ -1,1864 +1,298 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FS20 ModHub & Conversões</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Rajdhani', 'sans-serif'],
-                    },
-                    colors: {
-                        fs: {
-                            bg: '#121314',
-                            card: '#1a1c1e',
-                            cardHover: '#232629',
-                            border: '#2c3035',
-                            green: '#f97316',
-                            greenDark: '#ea580c',
-                            amber: '#f59e0b'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            background-color: #121314;
-            background-image: 
-                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.02) 0%, transparent 45%),
-                url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='stoneNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23stoneNoise)' opacity='0.05'/%3E%3C/svg%3E");
-            color: #f3f4f6;
-            overflow-x: hidden;
-        }
-        .king-category-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: 16px;
-            background-color: #1a1c1e;
-            border: 1px solid #2c3035;
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .king-category-card:hover {
-            transform: translateY(-2px);
-            border-color: #f97316;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #121314;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #2c3035;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #f97316;
-        }
-        .mod-card {
-            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease;
-        }
-        .mod-card:hover {
-            transform: translateY(-4px);
-            border-color: #f97316;
-            box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.7);
-        }
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-        .animate-fade-in {
-            animation: fadeIn 0.22s ease-out forwards;
-        }
-        @keyframes slideDownHalf {
-            from {
-                transform: translateY(-100%);
-                opacity: 0;
-            }
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-        .animate-slide-down {
-            animation: slideDownHalf 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes slideRightToLeft {
-            from {
-                transform: translateX(65px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-        .animate-method-1 {
-            animation: slideRightToLeft 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes slideLeftToRight {
-            from {
-                transform: translateX(-65px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-        .animate-method-2 {
-            animation: slideLeftToRight 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes alertWiggle {
-            0%, 100% {
-                transform: rotate(0deg) scale(1);
-            }
-            25% {
-                transform: rotate(-10deg) scale(1.12);
-            }
-            50% {
-                transform: rotate(10deg) scale(1.12);
-            }
-            75% {
-                transform: rotate(-6deg) scale(1.06);
-            }
-        }
-        .alert-icon-btn {
-            transition: color 0.25s ease, transform 0.25s ease, filter 0.25s ease;
-        }
-        .alert-icon-btn:hover,
-        .alert-icon-btn:active {
-            animation: alertWiggle 0.65s ease-in-out;
-            filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
-        }
-        @keyframes wrenchSpinEvery5s {
-            0%, 82% {
-                transform: rotate(0deg);
-            }
-            91% {
-                transform: rotate(200deg);
-            }
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-        .animate-wrench-5s {
-            display: inline-block;
-            animation: wrenchSpinEvery5s 5s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-        }
-        @keyframes searchSweepIcon {
-            0% {
-                left: 14px;
-                opacity: 0.4;
-                transform: translateY(-50%) scale(0.95);
-            }
-            12% {
-                opacity: 1;
-            }
-            48%, 82% {
-                left: calc(100% - 28px);
-                opacity: 1;
-                transform: translateY(-50%) scale(1);
-            }
-            94%, 100% {
-                left: 14px;
-                opacity: 0;
-                transform: translateY(-50%) scale(0.95);
-            }
-        }
-        @keyframes searchRevealText {
-            0%, 6% {
-                clip-path: inset(0 100% 0 0);
-                opacity: 0;
-            }
-            48%, 82% {
-                clip-path: inset(0 0% 0 0);
-                opacity: 1;
-            }
-            92%, 100% {
-                clip-path: inset(0 0% 0 0);
-                opacity: 0;
-            }
-        }
-        .animate-search-icon {
-            animation: searchSweepIcon 5.5s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
-        }
-        .animate-search-text {
-            animation: searchRevealText 5.5s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
-        }
-        @keyframes barWave1 {
-            0%, 100% { transform: translateX(0) scaleX(1); }
-            25% { transform: translateX(3px) scaleX(0.75); }
-            55% { transform: translateX(-2px) scaleX(1); }
-        }
-        @keyframes barWave2 {
-            0%, 100% { transform: translateX(0) scaleX(1); }
-            35% { transform: translateX(-3px) scaleX(0.8); }
-            65% { transform: translateX(3px) scaleX(0.95); }
-        }
-        @keyframes barWave3 {
-            0%, 100% { transform: translateX(0) scaleX(1); }
-            45% { transform: translateX(3px) scaleX(0.7); }
-            75% { transform: translateX(-2px) scaleX(1); }
-        }
-        .menu-bar-1 {
-            animation: barWave1 3.2s ease-in-out infinite;
-            transform-origin: left center;
-        }
-        .menu-bar-2 {
-            animation: barWave2 3.2s ease-in-out infinite;
-            transform-origin: right center;
-        }
-        .menu-bar-3 {
-            animation: barWave3 3.2s ease-in-out infinite;
-            transform-origin: left center;
-        }
-        .menu-bars-btn:hover .menu-bar-1 {
-            transform: translateX(3px) scaleX(0.85);
-        }
-        .menu-bars-btn:hover .menu-bar-2 {
-            transform: translateX(-3px) scaleX(0.75);
-        }
-        .menu-bars-btn:hover .menu-bar-3 {
-            transform: translateX(3px) scaleX(0.9);
-        }
-        .fs-ref-logo {
-            font-family: 'Teko', 'Rajdhani', sans-serif;
-            font-weight: 700;
-            font-style: italic;
-            letter-spacing: 0.04em;
-            line-height: 0.88;
-            transform: skewX(-8deg);
-            background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 48%, #9ca3af 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 2px #090a0c) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.85));
-        }
-        .fs-ref-badge {
-            font-family: 'Teko', 'Rajdhani', sans-serif;
-            font-weight: 700;
-            font-style: italic;
-            line-height: 1;
-            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
-            color: #ffffff;
-            border: 2px solid #181a1d;
-            border-radius: 6px 14px 6px 14px;
-            box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FS20 Conversor</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:['Rajdhani','sans-serif']},colors:{fs:{green:'#f97316',greenDark:'#ea580c'}}}}};
+</script>
+<style>
+body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(249,115,22,.06),transparent 45%),radial-gradient(circle at 80% 75%,rgba(14,165,233,.05),transparent 45%);color:#0f172a;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:4px}
+.fs-ref-logo{font-family:Teko,Rajdhani,sans-serif;font-weight:700;font-style:italic;letter-spacing:.05em;line-height:.85;transform:skewX(-8deg);background:linear-gradient(180deg,#0f172a,#334155 55%,#475569);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.fs-ref-badge{font-family:Teko,Rajdhani,sans-serif;font-weight:700;font-style:italic;line-height:.95;background:linear-gradient(135deg,#fb923c,#f97316 50%,#ea580c);color:white;border:0;border-radius:6px 14px 6px 14px;box-shadow:0 4px 14px rgba(249,115,22,.35)}
+.modhub-orbit-frame{position:relative;overflow:hidden;isolation:isolate}
+.modhub-orbit-frame:before{content:"";position:absolute;inset:-140%;z-index:-2;background:conic-gradient(from 0deg,transparent 0deg 275deg,rgba(34,197,94,.25) 305deg,#22c55e 340deg,#86efac 355deg,#22c55e 360deg);animation:orbit 5s linear infinite}
+.modhub-orbit-frame:after{content:"";position:absolute;inset:2.5px;z-index:-1;border-radius:calc(1.5rem - 2.5px);background:white}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.modhub-letter{display:inline-block;animation:wave 3.2s ease-in-out infinite}
+@keyframes wave{0%,70%,100%{transform:translateY(0);color:#16a34a}15%{transform:translateY(-4px) scale(1.12);color:#15803d}30%{transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.animate-auth-modal{animation:fadeIn .28s ease-out}
+#heroCarouselTrack{transition:transform .7s ease-out}
+.hero-link{cursor:pointer;display:block}
+.hero-link:focus-visible{outline:3px solid #f97316;outline-offset:-3px}
+</style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-fs-green selection:text-black">
+<body class="min-h-screen flex flex-col antialiased">
 
-    <!-- ==================== MEIA TELA TOP-DOWN: LOGIN / CADASTRO ==================== -->
-    <div id="authTopSheetOverlay" onclick="closeAuthTopSheet(event)" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm">
-        <div id="authTopSheetPanel" onclick="event.stopPropagation()" class="w-full max-w-lg mx-auto bg-[#181a1d] border-b-2 border-x border-[#2c3035] rounded-b-3xl shadow-2xl p-6 space-y-5 animate-slide-down max-h-[82vh] overflow-y-auto">
-            <div class="flex items-center justify-between">
-                <div class="flex-1 flex justify-center py-1">
-                    <span class="relative inline-flex items-end pr-7">
-                        <span class="fs-ref-logo text-2xl sm:text-3xl uppercase">CONVERSOR</span>
-                        <span class="fs-ref-badge px-2 py-0.5 text-base sm:text-lg -ml-1 -mb-1.5">FS</span>
-                    </span>
-                </div>
-                <button type="button" onclick="forceCloseAuthTopSheet()" aria-label="Fechar" class="w-9 h-9 rounded-full bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-2 p-1 bg-[#111214] border border-[#2c3035] rounded-2xl">
-                <button type="button" id="tabAuthLogin" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer">
-                    Entrar
-                </button>
-                <button type="button" id="tabAuthRegister" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer">
-                    Criar Conta
-                </button>
-            </div>
-
-            <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Gmail</label>
-                    <input type="text" id="loginIdentifier" required placeholder="seugmail@gmail.com" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Senha</label>
-                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-95 cursor-pointer">
-                    Entrar na Conta
-                </button>
-            </form>
-
-            <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Nome / Equipe Modder *</label>
-                    <input type="text" id="regName" required placeholder="Ex: Mods BR" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">E-mail *</label>
-                    <input type="email" id="regEmail" required placeholder="conversor@gmail.com" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Senha *</label>
-                    <input type="password" id="regPassword" required minlength="6" placeholder="Crie uma senha" class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm shadow-lg shadow-fs-green/20 transition-all active:scale-95 cursor-pointer">
-                    Cadastrar e Entrar
-                </button>
-            </form>
-
-            <div class="pt-1 flex justify-center">
-                <div class="w-12 h-1.5 rounded-full bg-[#2c3035]"></div>
-            </div>
-        </div>
+<!-- LOGIN E CADASTRO: MANTIDOS -->
+<div id="authPageOverlay" onclick="closeAuthPage(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md overflow-y-auto">
+ <div onclick="event.stopPropagation()" class="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 animate-auth-modal my-auto">
+  <div class="md:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-7 sm:p-8 flex flex-col justify-between">
+   <div class="space-y-6">
+    <div class="inline-flex items-center gap-1.5"><span class="font-display italic font-bold text-2xl">CONVERSOR</span><span class="px-2.5 py-0.5 rounded-lg bg-orange-500 font-display italic font-bold">FS 20</span></div>
+    <div class="space-y-2"><h2 id="authSideTitle" class="font-display text-3xl font-bold">Bem-vindo de volta</h2><p id="authSideSubtitle" class="text-sm text-slate-300">Acesse sua conta para gerenciar seu perfil na comunidade.</p></div>
+   </div>
+   <div class="pt-8 space-y-3 text-xs text-slate-300">
+    <div><i class="fa-solid fa-bolt text-orange-400 mr-2"></i>Conversões para FS 20</div>
+    <div><i class="fa-solid fa-bell text-orange-400 mr-2"></i>Novidades e atualizações</div>
+    <div><i class="fa-solid fa-shield-halved text-orange-400 mr-2"></i>Acesso ao ModHub</div>
+   </div>
+  </div>
+  <div class="md:col-span-7 p-6 sm:p-8 bg-white flex flex-col justify-between space-y-6">
+   <div class="flex items-center justify-between">
+    <div class="inline-flex p-1 bg-slate-100 rounded-2xl">
+     <button type="button" id="tabBtnLogin" onclick="switchAuthMode('login')" class="px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white">Entrar</button>
+     <button type="button" id="tabBtnRegister" onclick="switchAuthMode('register')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600">Criar Conta</button>
     </div>
-
-    <!-- ==================== MENU LATERAL FULLSCREEN ==================== -->
-    <div id="sideDrawer" class="fixed inset-0 z-50 hidden bg-[#0d0e0f]/95 backdrop-blur-md flex-col overflow-y-auto animate-fade-in">
-        <div class="max-w-lg w-full px-5 pt-4 pb-8 space-y-6">
-            <div class="flex items-center justify-between">
-                <button type="button" onclick="closeSideDrawer()" aria-label="Fechar Menu" class="w-10 h-10 rounded-full hover:bg-white/10 text-white flex items-center justify-center text-2xl transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-                <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Menu Principal</span>
-            </div>
-
-            <nav class="space-y-1">
-                <button type="button" onclick="selectDrawerView('HOME')" class="w-full flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
-                    <i class="fa-solid fa-compass w-6 text-center text-fs-green text-lg"></i>
-                    <span>Início</span>
-                </button>
-
-                <button type="button" onclick="openConverterFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
-                    <span class="flex items-center gap-4">
-                        <i class="fa-solid fa-wrench w-6 text-center text-fs-green text-lg"></i>
-                        <span>Conversor</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
-                </button>
-
-                <button type="button" onclick="openCategoriesFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
-                    <span class="flex items-center gap-4">
-                        <i class="fa-solid fa-layer-group w-6 text-center text-fs-green text-lg"></i>
-                        <span>Categoria</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
-                </button>
-
-                <button type="button" onclick="openPublisherGateFromDrawer()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
-                    <span class="flex items-center gap-4">
-                        <i class="fa-solid fa-cloud-arrow-up w-6 text-center text-fs-green text-lg"></i>
-                        <span>Publicar</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
-                </button>
-
-                <button type="button" onclick="openFs22AccessModal()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl hover:bg-white/5 text-white font-semibold text-base transition-colors cursor-pointer">
-                    <span class="flex items-center gap-4">
-                        <i class="fa-solid fa-flask w-6 text-center text-fs-green text-lg"></i>
-                        <span>FS22 teste</span>
-                    </span>
-                    <i class="fa-solid fa-lock text-xs text-amber-400"></i>
-                </button>
-            </nav>
-        </div>
+    <button type="button" onclick="forceCloseAuthPage()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+   </div>
+   <form id="proLoginForm" onsubmit="handleProLogin(event)" class="space-y-4">
+    <div><h3 class="font-display text-xl font-bold">Entrar na sua conta</h3><p class="text-xs text-slate-500">Informe seu e-mail e senha cadastrados.</p></div>
+    <div><label for="proLoginEmail" class="block text-xs font-semibold mb-1.5">E-mail</label><input type="email" id="proLoginEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+    <div><div class="flex justify-between mb-1.5"><label for="proLoginPassword" class="text-xs font-semibold">Senha</label><button type="button" onclick="handlePasswordRecovery()" class="text-xs font-semibold text-orange-600">Esqueceu a senha?</button></div><input type="password" id="proLoginPassword" required autocomplete="current-password" placeholder="Sua senha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+    <button id="proLoginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Acessar Plataforma <i class="fa-solid fa-arrow-right ml-1"></i></button>
+    <p class="text-center text-xs text-slate-500">Ainda não possui conta? <button type="button" onclick="switchAuthMode('register')" class="font-bold text-orange-600">Cadastre-se gratuitamente</button></p>
+   </form>
+   <form id="proRegisterForm" onsubmit="handleProRegister(event)" class="hidden space-y-4">
+    <div><h3 class="font-display text-xl font-bold">Criar nova conta</h3><p class="text-xs text-slate-500">Preencha os campos para se registrar.</p></div>
+    <div><label for="proRegName" class="block text-xs font-semibold mb-1">Nome de usuário</label><input type="text" id="proRegName" required minlength="3" maxlength="24" placeholder="ex: silva_mods" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+    <div><label for="proRegEmail" class="block text-xs font-semibold mb-1">E-mail</label><input type="email" id="proRegEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+     <div><label for="proRegPassword" class="block text-xs font-semibold mb-1">Senha</label><input type="password" id="proRegPassword" required minlength="6" autocomplete="new-password" placeholder="Mín. 6 caracteres" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+     <div><label for="proRegConfirmPassword" class="block text-xs font-semibold mb-1">Confirmar senha</label><input type="password" id="proRegConfirmPassword" required minlength="6" autocomplete="new-password" placeholder="Repita a senha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
     </div>
-
-    <!-- ==================== HEADER MINIMALISTA ==================== -->
-    <header class="sticky top-0 z-40 bg-[#121314]/95 backdrop-blur-md border-b border-[#22252a]">
-        <div class="max-w-5xl mx-auto px-4">
-            <div class="flex items-center justify-between h-16 gap-3">
-                <div class="flex items-center gap-3 flex-1">
-                    <button type="button" onclick="openSideDrawer()" aria-label="Abrir Menu" class="menu-bars-btn group w-10 h-10 rounded-xl hover:bg-white/10 text-white flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer shrink-0">
-                        <span class="menu-bar-1 block w-5 h-[2.5px] rounded-full bg-white group-hover:bg-fs-green transition-colors"></span>
-                        <span class="menu-bar-2 block w-5 h-[2.5px] rounded-full bg-fs-green transition-colors"></span>
-                        <span class="menu-bar-3 block w-5 h-[2.5px] rounded-full bg-white group-hover:bg-fs-green transition-colors"></span>
-                    </button>
-
-                    <div class="flex-1 flex justify-center pr-2">
-                        <a href="#" onclick="showModsHomeView(); return false;" class="relative inline-flex items-end pr-8 py-1 group">
-                            <span class="fs-ref-logo text-2xl sm:text-3xl uppercase group-hover:brightness-110 transition-all">CONVERSOR</span>
-                            <span class="fs-ref-badge px-2.5 py-0.5 text-base sm:text-xl -ml-1.5 -mb-1.5 group-hover:scale-105 transition-transform">FS</span>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <button 
-                        type="button"
-                        id="headerLoginBtn"
-                        onclick="openAuthTopSheet('login')" 
-                        class="px-4 py-2 rounded-full bg-fs-green hover:bg-fs-greenDark text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
-                    >
-                        Entrar
-                    </button>
-
-                    <div id="headerLoggedGroup" class="hidden items-center gap-2">
-                        <a 
-                            id="headerProfileBtn"
-                            href="conta.html"
-                            title="Abrir meu perfil"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95"
-                        >
-                            <i class="fa-solid fa-user text-xs"></i>
-                            <span id="headerProfileLabel">Perfil</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
-    <main id="catalogo" class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
-        <div class="flex justify-end">
-            <button type="button" id="backToCategoriesBtn" onclick="handleBackButtonClick()" class="hidden px-3.5 py-2 rounded-full bg-[#22252a] hover:bg-[#2c3036] text-xs font-semibold text-white items-center gap-1.5 cursor-pointer">
-                <i class="fa-solid fa-arrow-left"></i> Voltar
-            </button>
-        </div>
-
-        <!-- ==================== VISÃO 1: CARDS DE CATEGORIAS ==================== -->
-        <section id="categoriesShowcase" class="hidden grid-cols-1 md:grid-cols-2 gap-4"></section>
-
-        <!-- ==================== VISÃO 2: GRADE DE MODS PUBLICADOS ==================== -->
-        <section id="modsSection" class="space-y-5">
-            <div id="aboutConverterBanner" class="bg-[#1a1c1e] border border-[#2c3035] rounded-2xl p-5 sm:p-6 space-y-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-fs-green/20 text-fs-green flex items-center justify-center">
-                        <i class="fa-solid fa-wrench text-base animate-wrench-5s"></i>
-                    </div>
-                    <div>
-                        <h2 id="viewHeading" class="font-display text-xl sm:text-2xl font-bold text-white leading-tight">FS 19 para FS 20</h2>
-                    </div>
-                </div>
-                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
-                    Converta veículos e mapas do FS 19 para o FS 20 de forma rápida e prática.
-                </p>
-                <div class="pt-1 flex justify-end">
-                    <button
-                        type="button"
-                        onclick="openConversionMethodsModal()"
-                        aria-label="Ver Método 1 e Método 2"
-                        class="px-4 py-2 rounded-xl bg-gradient-to-r from-fs-green to-fs-greenDark hover:brightness-110 text-black text-xs font-extrabold tracking-wide shadow-md shadow-fs-green/25 animate-pulse cursor-pointer transition-all"
-                    >
-                        CONVERTER
-                    </button>
-                </div>
-            </div>
-
-            <div id="topSearchContainer" class="flex justify-center">
-                <div class="relative inline-block w-full max-w-[295px] overflow-hidden rounded-2xl transition-all duration-300 focus-within:max-w-full">
-                    <i id="animatedSearchIcon" class="fa-solid fa-magnifying-glass absolute top-1/2 -translate-y-1/2 text-fs-green text-sm pointer-events-none z-10 animate-search-icon"></i>
-                    <span id="animatedSearchPlaceholder" class="absolute left-9 right-9 top-1/2 -translate-y-1/2 text-sm text-gray-400 pointer-events-none whitespace-nowrap select-none animate-search-text">
-                        Procure por um mod específico...
-                    </span>
-                    <input 
-                        type="text" 
-                        id="searchInput" 
-                        aria-label="Procure por um mod específico"
-                        class="w-full bg-[#1a1c1e] border border-[#2c3035] focus:border-fs-green rounded-2xl pl-9 pr-9 py-2.5 text-sm text-white focus:outline-none transition-colors"
-                    >
-                    <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white cursor-pointer z-20">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div id="modsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-
-            <div id="emptyState" class="hidden bg-[#1a1c1e] border border-[#2c3035] rounded-2xl p-10 text-center">
-                <h3 class="font-display text-xl font-bold text-white">Nenhum mod nesta categoria ainda</h3>
-            </div>
-        </section>
-
-        <!-- ==================== RODAPÉ MINIMALISTA ==================== -->
-        <footer class="pt-10 pb-8 border-t border-[#22252a] text-center space-y-6">
-            <div class="flex items-center justify-center gap-7 text-white text-xl">
-                <a href="https://youtube.com/@nansimulador?si=ly3tIkz-QruE6OkW" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="hover:text-fs-green transition-colors">
-                    <i class="fa-brands fa-youtube"></i>
-                </a>
-                <a href="https://www.instagram.com/nansimuladorr?evlk=aHhqa2djODJodDF3" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="hover:text-fs-green transition-colors">
-                    <i class="fa-brands fa-instagram"></i>
-                </a>
-                <a href="https://www.tiktok.com/@nansimulador?_r=1&_t=ZS-9BYO8tge7A0" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="hover:text-fs-green transition-colors">
-                    <i class="fa-brands fa-tiktok"></i>
-                </a>
-            </div>
-
-            <div class="flex items-center justify-center pt-2">
-                <a href="#" onclick="showModsHomeView(); return false;" class="relative inline-flex items-end pr-9 py-1 group">
-                    <span class="fs-ref-logo text-3xl sm:text-4xl uppercase group-hover:brightness-110 transition-all">CONVERSOR</span>
-                    <span class="fs-ref-badge px-2.5 py-0.5 text-lg sm:text-2xl -ml-1.5 -mb-1.5 group-hover:scale-105 transition-transform">FS</span>
-                </a>
-            </div>
-        </footer>
-        <div class="h-16"></div>
-    </main>
-
-    <!-- ==================== BARRA FIXA NO RODAPÉ ==================== -->
-    <nav aria-label="Navegação Inferior" class="fixed bottom-0 left-0 right-0 z-40 w-full bg-[#121314]/95 backdrop-blur-md border-t border-[#2c3035] shadow-[0_-6px_25px_rgba(0,0,0,0.65)]">
-        <div class="max-w-5xl mx-auto grid grid-cols-3 h-16 px-2">
-            <button type="button" onclick="openConversionMethodsModal()" class="flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
-                <i class="fa-solid fa-wrench text-base"></i>
-                <span class="text-[11px] font-semibold">Conversor</span>
-            </button>
-
-            <button type="button" onclick="toggleNotificationsModal()" aria-label="Notificações" class="relative flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
-                <span class="relative inline-flex items-center justify-center">
-                    <i class="fa-solid fa-bell text-lg"></i>
-                    <span id="notifBadgeCount" class="hidden -top-2 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-fs-green text-black text-[10px] font-extrabold items-center justify-center shadow-md">0</span>
-                </span>
-                <span class="text-[11px] font-semibold">Notificações</span>
-            </button>
-
-            <button type="button" onclick="showCategoriesView()" class="flex flex-col items-center justify-center gap-1 text-gray-300 hover:text-fs-green active:scale-95 transition-all cursor-pointer">
-                <i class="fa-solid fa-layer-group text-base"></i>
-                <span class="text-[11px] font-semibold">Categorias</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- ==================== MODAL DE NOTIFICAÇÕES ==================== -->
-    <div id="notificationsModal" onclick="closeNotificationsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-[#181a1d] border border-[#2c3035] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-            <div class="px-5 py-4 border-b border-[#2c3035] flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-bell text-fs-green"></i>
-                    <h3 class="font-display text-lg font-bold text-white">Notificações</h3>
-                </div>
-                <button type="button" onclick="forceCloseNotificationsModal()" aria-label="Fechar notificações" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div id="notificationsList" class="p-4 space-y-2.5 max-h-80 overflow-y-auto"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: DETALHES DO MOD ==================== -->
-    <div id="detailsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="bg-fs-card border border-fs-border rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in">
-            <div class="sticky top-0 z-10 bg-fs-card/95 backdrop-blur-md px-6 py-4 border-b border-fs-border flex items-center justify-between gap-4">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span id="modalBadgeOrigin" class="px-2.5 py-1 rounded-md text-xs font-bold"></span>
-                    <span id="modalCategory" class="text-xs text-gray-400 font-medium"></span>
-                </div>
-                <button type="button" onclick="closeDetailsModal()" aria-label="Fechar detalhes" class="w-9 h-9 rounded-xl bg-[#121417] hover:bg-rose-500/20 hover:text-rose-400 text-gray-400 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <div class="p-6 space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                    <div id="modalBannerContainer" class="md:col-span-5 rounded-xl overflow-hidden border border-fs-border bg-[#121417] aspect-video md:aspect-square flex items-center justify-center relative"></div>
-
-                    <div class="md:col-span-7 space-y-4">
-                        <div>
-                            <div class="text-xs uppercase tracking-wider text-fs-green font-bold" id="modalBrand">MARCA</div>
-                            <h2 id="modalTitle" class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mt-0.5">Título do Mod</h2>
-                        </div>
-
-                        <p id="modalDescription" class="text-sm text-gray-300 leading-relaxed"></p>
-
-                        <div id="modalCompatibilityContainer" class="flex flex-wrap items-center gap-2"></div>
-
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                            <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
-                                <div class="text-[11px] text-gray-400">Potência</div>
-                                <div id="modalPower" class="font-bold text-white text-sm mt-0.5">-</div>
-                            </div>
-                            <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
-                                <div class="text-[11px] text-gray-400">Vel. Máx</div>
-                                <div id="modalSpeed" class="font-bold text-white text-sm mt-0.5">-</div>
-                            </div>
-                            <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
-                                <div class="text-[11px] text-gray-400">Preço Loja</div>
-                                <div id="modalPrice" class="font-bold text-fs-green text-sm mt-0.5">-</div>
-                            </div>
-                            <div class="bg-[#121417] p-3 rounded-xl border border-fs-border">
-                                <div class="text-[11px] text-gray-400">Tamanho</div>
-                                <div id="modalSize" class="font-bold text-fs-amber text-sm mt-0.5">-</div>
-                            </div>
-                        </div>
-
-                        <div class="bg-[#121417] border border-fs-border rounded-xl p-3.5 space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-400"><i class="fa-solid fa-user-pen mr-1.5 text-fs-green"></i>Autor / Conversor FS20:</span>
-                                <span id="modalAuthor" class="font-semibold text-white"></span>
-                            </div>
-                            <div id="modalOriginalAuthorRow" class="flex items-center justify-between">
-                                <span class="text-gray-400"><i class="fa-solid fa-code-branch mr-1.5 text-fs-amber"></i>Créditos Originais (FS19):</span>
-                                <span id="modalOriginalAuthor" class="font-semibold text-gray-200"></span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-400"><i class="fa-brands fa-android mr-1.5 text-sky-400"></i>Compatibilidade:</span>
-                                <span id="modalVersion" class="font-semibold text-gray-200"></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="text-xs text-gray-300">
-                        <span id="modalDownloadCount" class="text-fs-green font-semibold">0</span> downloads realizados
-                    </div>
-                    <div id="modalDownloadActions" class="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2.5"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== NOTIFICAÇÃO TOAST ==================== -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- ==================== MODAL MÉTODO 1 E MÉTODO 2 ==================== -->
-    <div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
-        <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-12">
-            <div class="flex items-center justify-end px-1">
-                <button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-black/45 hover:bg-rose-500/30 hover:text-rose-300 text-white/85 backdrop-blur-md border border-white/10 flex items-center justify-center transition-colors cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="bg-[#181a1d]/55 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-2xl space-y-2 animate-method-1">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-fs-green text-sm sm:text-base">CONVERSÃO ZIP</span>
-                    <button
-                        type="button"
-                        onclick="toggleAlertPopover('zipAlertPopover')"
-                        aria-label="Aviso importante da Conversão ZIP"
-                        title="Aviso importante"
-                        class="alert-icon-btn p-1.5 text-amber-300/90 hover:text-amber-300 flex items-center justify-center cursor-pointer shrink-0"
-                    >
-                        <i class="fa-solid fa-triangle-exclamation text-base sm:text-lg"></i>
-                    </button>
-                </div>
-                <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">
-                    Após a conversão, salve o arquivo ZIP final na pasta <code class="text-white bg-black/35 px-1.5 py-0.5 rounded-lg">Memória interna/Download/mods</code> do seu aparelho.
-                </p>
-                <div id="zipAlertPopover" class="hidden bg-amber-500/15 border border-amber-400/35 rounded-xl p-3 text-xs text-amber-100 leading-relaxed">
-                    <strong class="text-amber-300">Importante:</strong> caso a pasta <code class="text-white bg-black/35 px-1 py-0.5 rounded">mods</code> não exista dentro de <code class="text-white bg-black/35 px-1 py-0.5 rounded">Download</code>, crie uma nova pasta com esse nome antes de salvar o arquivo.
-                </div>
-                <div class="pt-2 flex justify-end">
-                    <a href="zip.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs transition-all active:scale-95">
-                        <span>Abrir Conversão ZIP</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-                    </a>
-                </div>
-            </div>
-
-            <div class="mt-8 bg-[#181a1d]/55 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-2xl space-y-2 animate-method-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-amber-400 text-sm sm:text-base">CONVERSÃO APK</span>
-                    <button
-                        type="button"
-                        onclick="toggleAlertPopover('apkAlertPopover')"
-                        aria-label="Aviso importante da Conversão APK"
-                        title="Aviso importante"
-                        class="alert-icon-btn p-1.5 text-amber-300/90 hover:text-amber-300 flex items-center justify-center cursor-pointer shrink-0"
-                    >
-                        <i class="fa-solid fa-triangle-exclamation text-base sm:text-lg"></i>
-                    </button>
-                </div>
-                <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">
-                    Após finalizar a conversão, baixe o mod e insira o arquivo manualmente dentro do APK do jogo, na pasta <code class="text-white bg-black/35 px-1.5 py-0.5 rounded-lg">data/mods</code>.
-                </p>
-                <div id="apkAlertPopover" class="hidden bg-amber-500/15 border border-amber-400/35 rounded-xl p-3 text-xs text-amber-100 leading-relaxed">
-                    <strong class="text-amber-300">Importante:</strong> essa etapa deve ser realizada manualmente, utilizando uma ferramenta adequada para editar os arquivos do APK.
-                </div>
-                <div class="pt-2 flex justify-end">
-                    <a href="apk.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition-all active:scale-95">
-                        <span>Abrir Conversão APK</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL ACESSO FS22 TESTE ==================== -->
-    <div id="fs22AccessModal" onclick="closeFs22AccessModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-[#181a1d] border border-[#2c3035] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 animate-fade-in">
-            <div class="flex items-center justify-between border-b border-[#2c3035] pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-fs-green/20 text-fs-green flex items-center justify-center">
-                        <i class="fa-solid fa-key"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-display text-lg font-bold text-white leading-tight">FS22 teste</h3>
-                        <p class="text-xs text-gray-400">Acesso protegido por senha de uso único</p>
-                    </div>
-                </div>
-                <button type="button" onclick="forceCloseFs22AccessModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#22252a] hover:bg-rose-500/20 hover:text-rose-400 text-gray-300 flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div id="fs22AdminGeneratorBox" class="hidden bg-[#121417] border border-fs-green/35 rounded-xl p-3.5 space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-fs-green">
-                        <i class="fa-solid fa-shield-halved mr-1"></i>Gerador Admin
-                    </span>
-                    <button type="button" onclick="generateFreshFs22Code()" class="px-3 py-1 rounded-lg bg-fs-green hover:bg-fs-greenDark text-black font-extrabold text-[11px] cursor-pointer transition-colors">
-                        Gerar senha na hora
-                    </button>
-                </div>
-                <div id="fs22GeneratedCodeDisplay" class="hidden items-center justify-between gap-2 bg-[#181a1d] border border-[#2c3035] rounded-lg px-3 py-2">
-                    <span id="fs22GeneratedCodeText" class="font-mono text-sm font-extrabold tracking-widest text-amber-300"></span>
-                    <button type="button" onclick="copyGeneratedFs22Code()" class="text-xs text-fs-green hover:underline font-semibold cursor-pointer">
-                        Copiar
-                    </button>
-                </div>
-            </div>
-
-            <p id="fs22NonAdminNotice" class="hidden text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3">
-                Somente usuários com TAG de admin podem gerar uma nova senha. Digite a senha de uso único para acessar <code class="text-white">fs22.html</code>.
-            </p>
-
-            <form id="fs22PasswordForm" onsubmit="verifyFs22AccessCode(event)" class="space-y-3">
-                <div>
-                    <label for="fs22AccessInput" class="block text-xs font-semibold text-gray-300 mb-1">Senha de acesso</label>
-                    <input
-                        type="text"
-                        id="fs22AccessInput"
-                        required
-                        autocomplete="off"
-                        placeholder="Digite a senha gerada na hora"
-                        class="w-full bg-[#111214] border border-[#2c3035] focus:border-fs-green rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white focus:outline-none"
-                    >
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-extrabold text-xs cursor-pointer transition-colors">
-                    Confirmar e abrir fs22.html
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <script>
-        const CATEGORY_CARDS_CONFIG = [
-            {
-                id: 'Tratores',
-                title: 'Tratores',
-                subtitle: 'Tratores Agrícolas e Conversões',
-                icon: 'fa-tractor',
-                gradient: 'from-[#223315] via-[#1a1c1e] to-[#141618]'
-            },
-            {
-                id: 'Caminhões',
-                title: 'Caminhões',
-                subtitle: 'Transporte e Carga Pesada',
-                icon: 'fa-truck',
-                gradient: 'from-[#132533] via-[#1a1c1e] to-[#141618]'
-            },
-            {
-                id: 'Reboques',
-                title: 'Reboques',
-                subtitle: 'Carretas, Graneleiros e Plataformas',
-                icon: 'fa-trailer',
-                gradient: 'from-[#172830] via-[#1a1c1e] to-[#141618]'
-            },
-            {
-                id: 'Pesos',
-                title: 'Pesos',
-                subtitle: 'Contrapesos Frontais e Traseiros',
-                icon: 'fa-dumbbell',
-                gradient: 'from-[#22252a] via-[#1a1c1e] to-[#141618]'
-            },
-            {
-                id: 'Implementos',
-                title: 'Implementos',
-                subtitle: 'Plantadeiras, Arados e Pulverizadores',
-                icon: 'fa-gears',
-                gradient: 'from-[#261a33] via-[#1a1c1e] to-[#141618]'
-            },
-            {
-                id: 'Mapas / Pacotes',
-                title: 'Mapas / Packs',
-                subtitle: 'Fazendas Brasileiras e Estruturas',
-                icon: 'fa-map-location-dot',
-                gradient: 'from-[#2e1820] via-[#1a1c1e] to-[#141618]'
-            }
-        ];
-
-        let modsList = [];
-        let currentOriginFilter = 'ALL';
-        let currentCategoryFilter = 'ALL';
-        let currentSearchQuery = '';
-        let currentViewMode = 'MODS';
-        let currentUser = null;
-        let notificationsList = [];
-        let supabaseClient = null;
-        let supabaseReady = false;
-        let cardCarouselInterval = null;
-        let activeFs22RuntimeCode = '';
-
-        const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
-        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            setupEventListeners();
-            try {
-                if (!window.supabase?.createClient) {
-                    throw new Error('Biblioteca Supabase não carregada. Verifique sua conexão com a internet.');
-                }
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-                });
-                const { data, error } = await supabaseClient.auth.getSession();
-                if (error) throw error;
-
-                setCurrentUser(data?.session?.user || null);
-                supabaseClient.auth.onAuthStateChange((_event, session) => {
-                    setCurrentUser(session?.user || null);
-                    loadNotificationsFromSupabase();
-                });
-
-                supabaseReady = true;
-                await Promise.all([loadModsFromSupabase(), loadNotificationsFromSupabase()]);
-                updateAuthUI();
-                updateNotificationsUI();
-            } catch (error) {
-                console.error('Falha ao iniciar Supabase:', error);
-                showToast('Não foi possível conectar ao Supabase: ' + error.message, 'info');
-                modsList = [];
-                renderAll();
-            }
-        });
-
-        function getUserDisplayName(user) {
-            return user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Usuário';
-        }
-
-        function setCurrentUser(user) {
-            currentUser = user ? {
-                id: user.id,
-                name: getUserDisplayName(user),
-                email: user.email || '',
-                role: user.app_metadata?.role === 'admin' ? 'admin' : 'membro',
-                isAdmin: user.app_metadata?.role === 'admin'
-            } : null;
-            updateAuthUI();
-            if (supabaseReady) loadNotificationsFromSupabase();
-        }
-
-        function escapeHTML(value) {
-            return String(value ?? '').replace(/[&<>\"']/g, ch => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[ch]));
-        }
-
-        function isSafeDownloadUrl(url) {
-            const trimmed = String(url || '').trim();
-            if (!trimmed) return false;
-            try {
-                const parsed = new URL(trimmed);
-                return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-            } catch (_e) {
-                return false;
-            }
-        }
-
-        function isHiddenTestMod(mod) {
-            return (
-                String(mod.title || '').trim().toLowerCase() === 'semeato 112 linhas' &&
-                Number(mod.size) === 21.1 &&
-                String(mod.author || '').trim().toLowerCase() === 'renan'
-            );
-        }
-
-        function mapModRow(row) {
-            const rawZip = String(row.link_zip || '').trim();
-            const rawApk = String(row.link_apk || '').trim();
-            const legacyLink = String(row.link || '').trim();
-
-            const linkZip = (!rawZip && !rawApk && legacyLink) ? legacyLink : rawZip;
-            const linkApk = rawApk;
-
-            return {
-                id: Number(row.id),
-                userId: row.user_id,
-                modCode: row.mod_code || generateModShortCode(row.id),
-                title: row.title,
-                origin: row.origin,
-                category: row.category,
-                brand: row.brand,
-                power: row.power ?? '',
-                speed: row.speed ?? row.max_speed ?? '',
-                price: row.price ?? row.shop_price ?? '',
-                version: row.version ?? row.compatibility ?? '',
-                size: row.size,
-                author: row.author,
-                originalAuthor: row.original_author || '',
-                linkZip,
-                linkApk,
-                link: legacyLink || linkZip || linkApk || '',
-                description: row.description,
-                downloads: row.downloads || 0,
-                imageUrls: Array.isArray(row.image_urls) ? row.image_urls : (row.image_url ? [row.image_url] : []),
-                imageUrl: Array.isArray(row.image_urls) ? (row.image_urls[0] || '') : (row.image_url || ''),
-                createdAt: row.created_at
-            };
-        }
-
-        function getModCompatibility(mod) {
-            const hasZip = Boolean(String(mod?.linkZip || '').trim());
-            const hasApk = Boolean(String(mod?.linkApk || '').trim());
-            const items = [];
-
-            if (hasZip) {
-                items.push({
-                    format: 'ZIP',
-                    label: 'Compatível com ZIP',
-                    badgeClass: 'bg-fs-green/15 text-fs-green border border-fs-green/35'
-                });
-            }
-            if (hasApk) {
-                items.push({
-                    format: 'APK',
-                    label: 'Compatível com APK',
-                    badgeClass: 'bg-amber-400/15 text-amber-300 border border-amber-400/35'
-                });
-            }
-            return items;
-        }
-
-        function generateModShortCode(seed = 0) {
-            const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-            const digits = '0123456789';
-            let h = Math.abs(Number(seed) || Math.floor(Math.random() * 999999)) + 137;
-            const l1 = letters[h % letters.length];
-            h = Math.floor(h * 31 + 17);
-            const d1 = digits[h % digits.length];
-            h = Math.floor(h * 37 + 23);
-            const l2 = letters[h % letters.length];
-            h = Math.floor(h * 41 + 29);
-            const d2 = digits[h % digits.length];
-            h = Math.floor(h * 43 + 31);
-            const d3 = digits[h % digits.length];
-            return `${l1}${d1}${l2}${d2}${d3}`;
-        }
-
-        async function copyModShortCode(event, code) {
-            event.stopPropagation();
-            if (!code) return;
-            try {
-                if (navigator.clipboard?.writeText) {
-                    await navigator.clipboard.writeText(code);
-                } else {
-                    const temp = document.createElement('textarea');
-                    temp.value = code;
-                    document.body.appendChild(temp);
-                    temp.select();
-                    document.execCommand('copy');
-                    temp.remove();
-                }
-                showToast(`ID ${code} copiado!`, 'success');
-            } catch (_err) {
-                showToast(`ID do mod: ${code}`, 'info');
-            }
-        }
-
-        async function loadModsFromSupabase() {
-            if (!supabaseClient) return;
-            const { data, error } = await supabaseClient
-                .from('conversor_mods')
-                .select('*')
-                .eq('status', 'approved')
-                .order('created_at', { ascending: false });
-
-            if (error) {
-                console.error('Erro ao carregar catálogo:', error.message);
-                showToast('Erro ao carregar mods. Verifique as tabelas do Supabase.', 'info');
-                return;
-            }
-
-            modsList = (data || []).map(mapModRow).filter(mod => !isHiddenTestMod(mod));
-            renderAll();
-        }
-
-        async function loadNotificationsFromSupabase() {
-            if (!supabaseClient || !currentUser?.id) {
-                notificationsList = [];
-                updateNotificationsUI();
-                return;
-            }
-            const { data, error } = await supabaseClient
-                .from('conversor_notifications')
-                .select('id, message, is_read, created_at')
-                .eq('user_id', currentUser.id)
-                .order('created_at', { ascending: false })
-                .limit(50);
-
-            if (error) {
-                console.error('Erro ao carregar notificações:', error.message);
-                return;
-            }
-            notificationsList = (data || []).map(n => ({ id: n.id, message: n.message, read: n.is_read }));
-            updateNotificationsUI();
-        }
-
-        function updateNotificationsUI() {
-            const badge = document.getElementById('notifBadgeCount');
-            const listEl = document.getElementById('notificationsList');
-            const unreadCount = notificationsList.filter(n => !n.read).length;
-
-            if (badge) {
-                if (unreadCount > 0) {
-                    badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-                    badge.classList.remove('hidden');
-                    badge.classList.add('inline-flex');
-                } else {
-                    badge.textContent = '0';
-                    badge.classList.add('hidden');
-                    badge.classList.remove('inline-flex');
-                }
-            }
-
-            if (listEl) {
-                if (notificationsList.length === 0) {
-                    listEl.innerHTML = '<div class="text-xs text-gray-400 text-center py-6">Nenhuma mensagem no momento.</div>';
-                } else {
-                    listEl.innerHTML = notificationsList.map(n => `
-                        <div class="bg-[#121417] border border-[#2c3035] rounded-xl p-3 text-xs text-gray-200 flex items-start gap-2.5">
-                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? 'bg-gray-600' : 'bg-fs-green'}"></span>
-                            <span class="leading-relaxed">${escapeHTML(n.message)}</span>
-                        </div>
-                    `).join('');
-                }
-            }
-        }
-
-        async function toggleNotificationsModal() {
-            const modal = document.getElementById('notificationsModal');
-            if (!modal) return;
-            const isOpen = !modal.classList.contains('hidden');
-            if (isOpen) {
-                forceCloseNotificationsModal();
-            } else {
-                if (supabaseClient && currentUser?.id) {
-                    await supabaseClient
-                        .from('conversor_notifications')
-                        .update({ is_read: true })
-                        .eq('user_id', currentUser.id)
-                        .eq('is_read', false);
-                    await loadNotificationsFromSupabase();
-                }
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function closeNotificationsModal(event) {
-            if (event.target.id === 'notificationsModal') forceCloseNotificationsModal();
-        }
-
-        function forceCloseNotificationsModal() {
-            const modal = document.getElementById('notificationsModal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function updateAuthUI() {
-            const loginBtn = document.getElementById('headerLoginBtn');
-            const loggedGroup = document.getElementById('headerLoggedGroup');
-            const profileLabel = document.getElementById('headerProfileLabel');
-            if (!loginBtn || !loggedGroup) return;
-
-            if (currentUser) {
-                loginBtn.classList.add('hidden');
-                loggedGroup.classList.remove('hidden');
-                loggedGroup.classList.add('flex');
-                if (profileLabel) {
-                    profileLabel.textContent = currentUser.name || 'Perfil';
-                }
-            } else {
-                loginBtn.classList.remove('hidden');
-                loggedGroup.classList.add('hidden');
-                loggedGroup.classList.remove('flex');
-            }
-        }
-
-        function openAuthTopSheet(defaultTab = 'login') {
-            document.getElementById('authTopSheetOverlay').classList.remove('hidden');
-            switchAuthTab(defaultTab);
-        }
-
-        function closeAuthTopSheet(event) {
-            if (event.target.id === 'authTopSheetOverlay') forceCloseAuthTopSheet();
-        }
-
-        function forceCloseAuthTopSheet() {
-            document.getElementById('authTopSheetOverlay').classList.add('hidden');
-        }
-
-        function switchAuthTab(tab) {
-            const loginForm = document.getElementById('loginForm');
-            const registerForm = document.getElementById('registerForm');
-            const tabLogin = document.getElementById('tabAuthLogin');
-            const tabRegister = document.getElementById('tabAuthRegister');
-
-            if (tab === 'login') {
-                loginForm.classList.remove('hidden');
-                registerForm.classList.add('hidden');
-                tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer';
-                tabRegister.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer';
-            } else {
-                loginForm.classList.add('hidden');
-                registerForm.classList.remove('hidden');
-                tabRegister.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-fs-green text-black transition-all cursor-pointer';
-                tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-400 hover:text-white transition-all cursor-pointer';
-            }
-        }
-
-        function isGmailAddress(email) {
-            return /^[^\s@]+@gmail\.com$/i.test(email);
-        }
-
-        async function handleLoginSubmit(event) {
-            event.preventDefault();
-            if (!supabaseClient) return showToast('Aguarde a conexão com o Supabase.', 'info');
-            const email = document.getElementById('loginIdentifier').value.trim().toLowerCase();
-            const password = document.getElementById('loginPassword').value;
-            if (!isGmailAddress(email)) return showToast('Use o Gmail cadastrado na plataforma.', 'info');
-
-            const btn = document.querySelector('#loginForm button[type="submit"]');
-            if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
-            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-            if (btn) { btn.disabled = false; btn.textContent = 'Entrar na Conta'; }
-
-            if (error) return showToast(error.message || 'Falha no login.', 'info');
-            setCurrentUser(data.user);
-            forceCloseAuthTopSheet();
-            document.getElementById('loginForm').reset();
-            await loadNotificationsFromSupabase();
-            showToast('Bem-vindo, ' + currentUser.name + '!', 'success');
-        }
-
-        async function handleRegisterSubmit(event) {
-            event.preventDefault();
-            if (!supabaseClient) return showToast('Aguarde a conexão com o Supabase.', 'info');
-            const name = document.getElementById('regName').value.trim();
-            const email = document.getElementById('regEmail').value.trim().toLowerCase();
-            const password = document.getElementById('regPassword').value;
-            if (!isGmailAddress(email)) return showToast('O cadastro aceita somente Gmail (@gmail.com).', 'info');
-            if (password.length < 6) return showToast('A senha precisa ter pelo menos 6 caracteres.', 'info');
-
-            const btn = document.querySelector('#registerForm button[type="submit"]');
-            if (btn) { btn.disabled = true; btn.textContent = 'Cadastrando...'; }
-            const { data, error } = await supabaseClient.auth.signUp({
-                email,
-                password,
-                options: { data: { display_name: name } }
-            });
-            if (btn) { btn.disabled = false; btn.textContent = 'Cadastrar e Entrar'; }
-
-            if (error) return showToast(error.message || 'Falha no cadastro.', 'info');
-            if (data.session && data.user) {
-                setCurrentUser(data.user);
-                forceCloseAuthTopSheet();
-                showToast('Conta criada com sucesso!', 'success');
-            } else {
-                showToast('Cadastro recebido! Confirme seu Gmail para ativar a conta.', 'success');
-                switchAuthTab('login');
-            }
-            document.getElementById('registerForm').reset();
-        }
-
-        async function saveModDownloads(mod) {
-            if (!supabaseClient || !mod?.id) return;
-            const { error } = await supabaseClient.rpc('increment_conversor_mod_downloads', { p_mod_id: mod.id });
-            if (error) console.error('Erro ao atualizar downloads:', error.message);
-        }
-
-        function triggerFormatDownload(mod, format, url) {
-            if (!isSafeDownloadUrl(url)) {
-                showToast(`Link ${format} indisponível para este mod.`, 'info');
-                return;
-            }
-            mod.downloads = (Number(mod.downloads) || 0) + 1;
-            saveModDownloads(mod);
-            const countEl = document.getElementById('modalDownloadCount');
-            if (countEl) countEl.textContent = mod.downloads;
-            showToast(`Abrindo download ${format} de "${mod.title}"...`, 'success');
-            window.open(String(url).trim(), '_blank', 'noopener,noreferrer');
-        }
-
-        async function userHasAdminTag() {
-            if (!currentUser) return false;
-            if (currentUser.isAdmin || String(currentUser.email || '').trim().toLowerCase() === 'rgsrenan0@gmail.com') {
-                return true;
-            }
-            if (!supabaseClient || !currentUser.id) return false;
-
-            try {
-                const { data, error } = await supabaseClient
-                    .from('user_tags')
-                    .select('id')
-                    .eq('user_id', currentUser.id)
-                    .eq('tag', 'admin')
-                    .maybeSingle();
-                if (error) return false;
-                return Boolean(data);
-            } catch (_e) {
-                return false;
-            }
-        }
-
-        function createRandomFs22Code() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) {
-                code += chars[Math.floor(Math.random() * chars.length)];
-            }
-            return `FS22-${code}`;
-        }
-
-        async function generateFreshFs22Code() {
-            const isAdmin = await userHasAdminTag();
-            if (!isAdmin) {
-                showToast('Apenas usuários com TAG de admin podem gerar senha.', 'info');
-                return;
-            }
-
-            if (!supabaseClient || !currentUser?.id) {
-                showToast('Entre com sua conta de admin para gerar a senha.', 'info');
-                return;
-            }
-
-            const freshCode = createRandomFs22Code();
-
-            const { error } = await supabaseClient
-                .from('fs22_access_codes')
-                .upsert({
-                    id: 'current',
-                    code: freshCode,
-                    used: false,
-                    created_by: currentUser.id,
-                    created_at: new Date().toISOString()
-                }, { onConflict: 'id' });
-
-            if (error) {
-                console.error('Erro ao salvar senha FS22:', error);
-                showToast('Erro ao salvar senha no servidor: ' + error.message, 'info');
-                return;
-            }
-
-            activeFs22RuntimeCode = freshCode;
-            const box = document.getElementById('fs22GeneratedCodeDisplay');
-            const textEl = document.getElementById('fs22GeneratedCodeText');
-            const inputEl = document.getElementById('fs22AccessInput');
-
-            if (textEl) textEl.textContent = activeFs22RuntimeCode;
-            if (box) {
-                box.classList.remove('hidden');
-                box.classList.add('flex');
-            }
-            if (inputEl) {
-                inputEl.value = activeFs22RuntimeCode;
-                inputEl.focus();
-            }
-            showToast('Senha de uso único gerada!', 'success');
-        }
-
-        async function copyGeneratedFs22Code() {
-            if (!activeFs22RuntimeCode) return;
-            try {
-                if (navigator.clipboard?.writeText) {
-                    await navigator.clipboard.writeText(activeFs22RuntimeCode);
-                }
-                showToast('Senha copiada!', 'success');
-            } catch (_e) {
-                showToast('Senha: ' + activeFs22RuntimeCode, 'info');
-            }
-        }
-
-        async function openFs22AccessModal() {
-            closeSideDrawer();
-
-            const isAdmin = await userHasAdminTag();
-            const adminBox = document.getElementById('fs22AdminGeneratorBox');
-            const noticeEl = document.getElementById('fs22NonAdminNotice');
-            const inputEl = document.getElementById('fs22AccessInput');
-
-            if (adminBox) adminBox.classList.toggle('hidden', !isAdmin);
-            if (noticeEl) noticeEl.classList.toggle('hidden', isAdmin);
-            if (inputEl) inputEl.value = '';
-
-            const modal = document.getElementById('fs22AccessModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function closeFs22AccessModal(event) {
-            if (event.target.id === 'fs22AccessModal') forceCloseFs22AccessModal();
-        }
-
-        function forceCloseFs22AccessModal() {
-            const modal = document.getElementById('fs22AccessModal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        async function verifyFs22AccessCode(event) {
-            event.preventDefault();
-            const inputEl = document.getElementById('fs22AccessInput');
-            const typed = String(inputEl?.value || '').trim().toUpperCase();
-
-            if (!typed) {
-                showToast('Digite a senha gerada pelo admin.', 'info');
-                return;
-            }
-
-            if (!supabaseClient) {
-                showToast('Sem conexão com o servidor para validar a senha.', 'info');
-                return;
-            }
-
-            const submitBtn = document.querySelector('#fs22PasswordForm button[type="submit"]');
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'Validando...';
-            }
-
-            try {
-                const { data: isValid, error } = await supabaseClient.rpc('consume_fs22_access_code', {
-                    p_code: typed
-                });
-
-                if (error) {
-                    console.error('Erro ao validar senha FS22:', error);
-                    showToast('Erro ao validar senha: ' + error.message, 'info');
-                    return;
-                }
-
-                if (!isValid) {
-                    showToast('Senha inválida, expirada ou já utilizada.', 'info');
-                    return;
-                }
-
-                activeFs22RuntimeCode = '';
-                if (inputEl) inputEl.value = '';
-                sessionStorage.setItem('fs22_one_time_token', String(Date.now()));
-                forceCloseFs22AccessModal();
-                window.location.href = 'fs22.html';
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Confirmar e abrir fs22.html';
-                }
-            }
-        }
-
-        function setupEventListeners() {
-            const searchInput = document.getElementById('searchInput');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            const animIcon = document.getElementById('animatedSearchIcon');
-            const animText = document.getElementById('animatedSearchPlaceholder');
-
-            const syncSearchOverlay = () => {
-                const hasValue = searchInput.value.trim().length > 0;
-                const isFocused = document.activeElement === searchInput;
-
-                if (hasValue || isFocused) {
-                    animText.classList.add('hidden');
-                    animIcon.classList.remove('animate-search-icon');
-                    animIcon.style.right = 'auto';
-                    animIcon.style.left = '14px';
-                } else {
-                    animText.classList.remove('hidden');
-                    animIcon.style.left = '';
-                    animIcon.style.right = '';
-                    animIcon.classList.add('animate-search-icon');
-                }
-            };
-
-            searchInput.addEventListener('focus', syncSearchOverlay);
-            searchInput.addEventListener('blur', syncSearchOverlay);
-
-            searchInput.addEventListener('input', (e) => {
-                currentSearchQuery = e.target.value.trim().toLowerCase();
-                clearBtn.classList.toggle('hidden', currentSearchQuery.length === 0);
-                syncSearchOverlay();
-                if (currentSearchQuery.length > 0) {
-                    currentViewMode = 'MODS';
-                }
-                renderAll();
-            });
-        }
-
-        function openSideDrawer() {
-            const drawer = document.getElementById('sideDrawer');
-            drawer.classList.remove('hidden');
-            drawer.classList.add('flex');
-        }
-
-        function closeSideDrawer() {
-            const drawer = document.getElementById('sideDrawer');
-            drawer.classList.add('hidden');
-            drawer.classList.remove('flex');
-        }
-
-        function showCategoriesView() {
-            currentViewMode = 'CATEGORIES';
-            currentCategoryFilter = 'ALL';
-            currentOriginFilter = 'ALL';
-            renderAll();
-        }
-
-        function openCategoriesFromDrawer() {
-            closeSideDrawer();
-            showCategoriesView();
-        }
-
-        function openConverterFromDrawer() {
-            closeSideDrawer();
-            openConversionMethodsModal();
-        }
-
-        async function openPublisherGateFromDrawer() {
-            closeSideDrawer();
-
-            if (!supabaseClient || !supabaseReady) {
-                showToast('A conexão com o Supabase ainda não está pronta. Tente novamente.', 'info');
-                return;
-            }
-
-            try {
-                const { data: authData, error: authError } = await supabaseClient.auth.getUser();
-                if (authError) throw authError;
-
-                const user = authData?.user;
-                if (!user?.id) {
-                    showToast('Entre na sua conta para verificar a autorização de Publicador.', 'info');
-                    openAuthTopSheet('login');
-                    return;
-                }
-
-                const { data: tagRecord, error: tagError } = await supabaseClient
-                    .from('user_tags')
-                    .select('id')
-                    .eq('user_id', user.id)
-                    .eq('tag', 'publicador')
-                    .maybeSingle();
-
-                if (tagError) throw tagError;
-
-                if (!tagRecord) {
-                    showToast('Você não está cadastrado como Publicador.', 'info');
-                    return;
-                }
-
-                window.location.href = 'centralmods.html';
-            } catch (error) {
-                console.error('Erro ao verificar TAG de Publicador:', error);
-                showToast('Não foi possível verificar sua TAG: ' + (error.message || 'erro desconhecido'), 'info');
-            }
-        }
-
-        function showModsHomeView() {
-            currentViewMode = 'MODS';
-            currentCategoryFilter = 'ALL';
-            currentOriginFilter = 'ALL';
-            const heading = document.getElementById('viewHeading');
-            if (heading) heading.textContent = 'FS 19 para FS 20';
-            renderAll();
-        }
-
-        function handleBackButtonClick() {
-            if (currentSearchQuery !== '') {
-                clearSearch();
-                return;
-            }
-            if (currentViewMode === 'CATEGORIES' || currentCategoryFilter !== 'ALL' || currentOriginFilter !== 'ALL') {
-                showModsHomeView();
-                return;
-            }
-            const sameOriginRef = document.referrer && new URL(document.referrer, window.location.href).origin === window.location.origin;
-            if (window.history.length > 1 && sameOriginRef) {
-                window.history.back();
-            } else {
-                showModsHomeView();
-            }
-        }
-
-        function selectDrawerView(view) {
-            closeSideDrawer();
-            if (view === 'HOME') {
-                showModsHomeView();
-            }
-        }
-
-        function openCategoryFromCard(categoryId) {
-            currentCategoryFilter = categoryId;
-            currentOriginFilter = 'ALL';
-            currentViewMode = 'MODS';
-            renderAll();
-        }
-
-        function clearSearch() {
-            const searchInput = document.getElementById('searchInput');
-            searchInput.value = '';
-            currentSearchQuery = '';
-            document.getElementById('clearSearchBtn').classList.add('hidden');
-            searchInput.dispatchEvent(new Event('blur'));
-            renderAll();
-        }
-
-        function renderAll() {
-            const categoriesSection = document.getElementById('categoriesShowcase');
-            const modsSection = document.getElementById('modsSection');
-            const backBtn = document.getElementById('backToCategoriesBtn');
-
-            if (currentViewMode === 'CATEGORIES' && currentSearchQuery === '') {
-                categoriesSection.classList.remove('hidden');
-                categoriesSection.classList.add('grid');
-                modsSection.classList.add('hidden');
-                backBtn.classList.remove('hidden');
-                backBtn.classList.add('inline-flex');
-                renderCategoryCards();
-            } else {
-                categoriesSection.classList.add('hidden');
-                categoriesSection.classList.remove('grid');
-                modsSection.classList.remove('hidden');
-
-                const hasFilter = currentCategoryFilter !== 'ALL' || currentOriginFilter !== 'ALL' || currentSearchQuery !== '';
-                backBtn.classList.toggle('hidden', !hasFilter);
-                backBtn.classList.toggle('inline-flex', hasFilter);
-
-                renderModsGrid();
-            }
-        }
-
-        function renderCategoryCards() {
-            const container = document.getElementById('categoriesShowcase');
-            container.innerHTML = CATEGORY_CARDS_CONFIG.map(cat => {
-                const count = modsList.filter(m => m.category === cat.id).length;
-
-                return `
-                    <div onclick="openCategoryFromCard('${cat.id}')" class="king-category-card bg-gradient-to-r ${cat.gradient} h-36 sm:h-40 p-5 flex flex-col justify-between cursor-pointer select-none group">
-                        <div class="absolute right-4 bottom-2 pointer-events-none opacity-15 group-hover:opacity-25 transition-opacity">
-                            <i class="fa-solid ${cat.icon} text-7xl text-white"></i>
-                        </div>
-
-                        <div class="flex items-center justify-between relative z-10">
-                            <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">${cat.subtitle}</span>
-                            <i class="fa-solid fa-chevron-right text-xs text-gray-500 group-hover:text-white group-hover:translate-x-1 transition-all"></i>
-                        </div>
-
-                        <div class="relative z-10">
-                            <div class="text-xs font-medium text-gray-300">${count} ${count === 1 ? 'mod' : 'mods'}</div>
-                            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide mt-0.5">${cat.title}</h2>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function startCardImageCarousel() {
-            if (cardCarouselInterval) {
-                clearInterval(cardCarouselInterval);
-                cardCarouselInterval = null;
-            }
-
-            const multiSlideContainers = document.querySelectorAll('[data-mod-carousel="true"]');
-            if (!multiSlideContainers.length) return;
-
-            cardCarouselInterval = setInterval(() => {
-                multiSlideContainers.forEach(container => {
-                    if (container.dataset.paused === 'true') return;
-                    const slides = container.querySelectorAll('[data-carousel-slide]');
-                    if (slides.length < 2) return;
-
-                    const currentIdx = Number(container.dataset.activeIndex || 0);
-                    const nextIdx = (currentIdx + 1) % slides.length;
-
-                    slides.forEach((slide, idx) => {
-                        slide.classList.toggle('opacity-100', idx === nextIdx);
-                        slide.classList.toggle('opacity-0', idx !== nextIdx);
-                    });
-
-                    container.dataset.activeIndex = String(nextIdx);
-                });
-            }, 3200);
-        }
-
-        function renderModsGrid() {
-            const grid = document.getElementById('modsGrid');
-            const emptyState = document.getElementById('emptyState');
-            const isHomeDefaultView = currentCategoryFilter === 'ALL' && currentOriginFilter === 'ALL' && currentSearchQuery === '';
-
-            let filtered = modsList.filter(mod => {
-                const matchOrigin = currentOriginFilter === 'ALL' || mod.origin === currentOriginFilter;
-                const matchCategory = currentCategoryFilter === 'ALL' || mod.category === currentCategoryFilter;
-                const matchSearch = currentSearchQuery === '' ||
-                    mod.title.toLowerCase().includes(currentSearchQuery) ||
-                    (mod.modCode && mod.modCode.toLowerCase().includes(currentSearchQuery)) ||
-                    mod.brand.toLowerCase().includes(currentSearchQuery) ||
-                    mod.author.toLowerCase().includes(currentSearchQuery) ||
-                    (mod.originalAuthor && mod.originalAuthor.toLowerCase().includes(currentSearchQuery));
-
-                return matchOrigin && matchCategory && matchSearch;
-            });
-
-            filtered.sort((a, b) => b.id - a.id);
-
-            if (isHomeDefaultView) {
-                filtered = filtered.slice(0, 3);
-            }
-
-            if (filtered.length === 0) {
-                if (cardCarouselInterval) {
-                    clearInterval(cardCarouselInterval);
-                    cardCarouselInterval = null;
-                }
-                grid.innerHTML = '';
-                emptyState.classList.toggle('hidden', isHomeDefaultView);
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            grid.innerHTML = filtered.map(mod => {
-                const rawImages = Array.isArray(mod.imageUrls) && mod.imageUrls.length > 0
-                    ? mod.imageUrls
-                    : (mod.imageUrl ? [mod.imageUrl] : []);
-                const images = rawImages.filter(Boolean);
-                const hasMultipleImages = images.length > 1;
-                const compatList = getModCompatibility(mod);
-
-                return `
-                    <div class="mod-card bg-fs-card border border-fs-border rounded-2xl overflow-hidden flex flex-col justify-between">
-                        <div>
-                            <div
-                                class="h-36 bg-[#121314] border-b border-fs-border relative overflow-hidden"
-                                ${hasMultipleImages ? 'data-mod-carousel="true" data-active-index="0" onmouseenter="this.dataset.paused=\'true\'" onmouseleave="this.dataset.paused=\'false\'"' : ''}
-                            >
-                                ${images.length > 0 ? images.map((url, index) => `
-                                    <img
-                                        src="${escapeHTML(url)}"
-                                        alt="${escapeHTML(mod.title)} (${index + 1}/${images.length})"
-                                        loading="lazy"
-                                        data-carousel-slide="${index}"
-                                        class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${index === 0 ? 'opacity-100' : 'opacity-0'}"
-                                        onerror="this.style.display='none'"
-                                    >
-                                `).join('') : `
-                                    <div class="absolute inset-0 flex items-center justify-center">
-                                        <i class="fa-solid fa-tractor text-6xl text-white/15"></i>
-                                    </div>
-                                `}
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/40"></div>
-                                <div class="absolute inset-0 p-4 flex flex-col justify-between">
-                                    <div class="flex items-center justify-between">
-                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-fs-green/20 text-fs-green border border-fs-green/30">
-                                            FS20
-                                        </span>
-                                        <span class="text-xs font-semibold text-white bg-black/40 px-2 py-1 rounded-md">
-                                            ${escapeHTML(mod.size)} MB
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span class="text-[11px] uppercase font-bold text-fs-green">
-                                            ${escapeHTML(mod.brand)}
-                                        </span>
-                                        <div class="text-xs text-gray-200">
-                                            ${escapeHTML(mod.category)}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="p-4 space-y-2">
-                                <div class="flex items-center justify-between gap-2">
-                                    <h3 class="font-display text-lg font-bold text-white leading-snug line-clamp-2">${escapeHTML(mod.title)}</h3>
-                                    <button type="button" onclick="copyModShortCode(event, '${escapeHTML(mod.modCode)}')" title="Copiar ID do mod" class="px-2 py-1 rounded-lg bg-[#121314] hover:bg-fs-green/20 border border-fs-border hover:border-fs-green text-[11px] font-mono font-bold text-fs-green flex items-center gap-1 shrink-0 cursor-pointer transition-colors">
-                                        <span>${escapeHTML(mod.modCode)}</span>
-                                        <i class="fa-regular fa-copy text-[10px]"></i>
-                                    </button>
-                                </div>
-                                <p class="text-xs text-gray-400 line-clamp-2">${escapeHTML(mod.description)}</p>
-                                ${compatList.length > 0 ? `
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                        ${compatList.map(c => `
-                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${c.badgeClass}">
-                                                ${escapeHTML(c.label)}
-                                            </span>
-                                        `).join('')}
-                                    </div>
-                                ` : ''}
-                            </div>
-                        </div>
-                        <div class="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-fs-border/60">
-                            <span class="text-[11px] text-gray-400 truncate"><i class="fa-solid fa-user mr-1 text-fs-green"></i>${escapeHTML(mod.author)}</span>
-                            <button type="button" onclick="openDetailsModal(${mod.id})" class="px-3.5 py-1.5 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-xs cursor-pointer shrink-0">
-                                Baixar
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            startCardImageCarousel();
-        }
-
-        function openDetailsModal(modId) {
-            const mod = modsList.find(m => m.id === modId);
-            if (!mod) return;
-
-            const isConverted = mod.origin === 'FS19->FS20';
-            document.getElementById('modalBadgeOrigin').textContent = 'FS20';
-            document.getElementById('modalBadgeOrigin').className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-fs-green/20 text-fs-green';
-            document.getElementById('modalCategory').textContent = mod.category || 'Não informado';
-            document.getElementById('modalBrand').textContent = mod.brand || 'Não informado';
-            document.getElementById('modalTitle').textContent = mod.title || 'Sem título';
-            document.getElementById('modalDescription').textContent = mod.description || 'Sem descrição informada.';
-            document.getElementById('modalPower').textContent = (mod.power !== '' && mod.power !== null && mod.power !== undefined) ? `${mod.power} CV` : 'Não informado';
-            document.getElementById('modalSpeed').textContent = (mod.speed && String(mod.speed).trim()) ? String(mod.speed).trim() : 'Não informado';
-            document.getElementById('modalPrice').textContent = (mod.price && String(mod.price).trim()) ? String(mod.price).trim() : 'Não informado';
-            document.getElementById('modalSize').textContent = (mod.size !== '' && mod.size !== null && mod.size !== undefined) ? `${mod.size} MB` : 'Não informado';
-            document.getElementById('modalAuthor').textContent = (mod.author && String(mod.author).trim()) ? String(mod.author).trim() : 'Não informado';
-            document.getElementById('modalOriginalAuthor').textContent = (mod.originalAuthor && mod.originalAuthor.trim()) ? mod.originalAuthor.trim() : 'Autor desconhecido';
-            document.getElementById('modalOriginalAuthorRow').classList.toggle('hidden', !isConverted);
-
-            const compatList = getModCompatibility(mod);
-            const compatContainer = document.getElementById('modalCompatibilityContainer');
-            if (compatContainer) {
-                compatContainer.innerHTML = compatList.map(c => `
-                    <span class="px-2.5 py-1 rounded-md text-xs font-bold ${c.badgeClass}">
-                        ${escapeHTML(c.label)}
-                    </span>
-                `).join('');
-            }
-
-            const versionSummary = compatList.length > 0
-                ? compatList.map(c => c.format).join(' e ')
-                : ((mod.version && String(mod.version).trim()) ? String(mod.version).trim() : 'Não informado');
-            document.getElementById('modalVersion').textContent = versionSummary;
-            document.getElementById('modalDownloadCount').textContent = mod.downloads || 0;
-
-            const coverUrl = (Array.isArray(mod.imageUrls) && mod.imageUrls[0]) || mod.imageUrl || '';
-            document.getElementById('modalBannerContainer').innerHTML = coverUrl ? `
-                <img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(mod.title)}" class="w-full h-full object-cover" onerror="this.outerHTML='<div class=\\'text-center p-6 space-y-2\\'><i class=\\'fa-solid fa-tractor text-5xl text-fs-green\\'></i><div class=\\'font-display font-bold text-white text-lg\\'>${escapeHTML(mod.brand)}</div></div>'">
-            ` : `
-                <div class="text-center p-6 space-y-2">
-                    <i class="fa-solid fa-tractor text-5xl text-fs-green"></i>
-                    <div class="font-display font-bold text-white text-lg">${escapeHTML(mod.brand)}</div>
-                </div>
-            `;
-
-            const actionsEl = document.getElementById('modalDownloadActions');
-            if (actionsEl) {
-                actionsEl.innerHTML = '';
-
-                const zipUrl = String(mod.linkZip || '').trim();
-                const apkUrl = String(mod.linkApk || '').trim();
-
-                if (isSafeDownloadUrl(zipUrl)) {
-                    const zipBtn = document.createElement('button');
-                    zipBtn.type = 'button';
-                    zipBtn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer';
-                    zipBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i><span>Baixar ZIP</span>';
-                    zipBtn.onclick = () => triggerFormatDownload(mod, 'ZIP', zipUrl);
-                    actionsEl.appendChild(zipBtn);
-                }
-
-                if (isSafeDownloadUrl(apkUrl)) {
-                    const apkBtn = document.createElement('button');
-                    apkBtn.type = 'button';
-                    apkBtn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-400/20 transition-all active:scale-95 cursor-pointer';
-                    apkBtn.innerHTML = '<i class="fa-brands fa-android"></i><span>Baixar APK</span>';
-                    apkBtn.onclick = () => triggerFormatDownload(mod, 'APK', apkUrl);
-                    actionsEl.appendChild(apkBtn);
-                }
-
-                if (!isSafeDownloadUrl(zipUrl) && !isSafeDownloadUrl(apkUrl) && isSafeDownloadUrl(mod.link)) {
-                    const legacyBtn = document.createElement('button');
-                    legacyBtn.type = 'button';
-                    legacyBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-xl bg-fs-green hover:bg-fs-greenDark text-black font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-fs-green/25 transition-all active:scale-95 cursor-pointer';
-                    legacyBtn.innerHTML = '<i class="fa-solid fa-download"></i><span>Baixar Mod</span>';
-                    legacyBtn.onclick = () => triggerFormatDownload(mod, 'ZIP', mod.link);
-                    actionsEl.appendChild(legacyBtn);
-                }
-
-                if (actionsEl.children.length === 0) {
-                    const emptySpan = document.createElement('span');
-                    emptySpan.className = 'text-xs text-gray-400';
-                    emptySpan.textContent = 'Link de download indisponível';
-                    actionsEl.appendChild(emptySpan);
-                }
-            }
-
-            const modal = document.getElementById('detailsModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeDetailsModal() {
-            const modal = document.getElementById('detailsModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function openConversionMethodsModal() {
-            const modal = document.getElementById('conversionMethodsModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeConversionMethodsModal(event) {
-            if (event.target.id === 'conversionMethodsModal') forceCloseConversionMethodsModal();
-        }
-
-        function forceCloseConversionMethodsModal() {
-            const modal = document.getElementById('conversionMethodsModal');
-            document.getElementById('zipAlertPopover')?.classList.add('hidden');
-            document.getElementById('apkAlertPopover')?.classList.add('hidden');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function toggleAlertPopover(popoverId) {
-            const popover = document.getElementById(popoverId);
-            if (!popover) return;
-            popover.classList.toggle('hidden');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const borderColor = type === 'success' ? 'border-fs-green' : 'border-sky-400';
-            toast.className = `pointer-events-auto bg-[#1a1c1e] border-l-4 ${borderColor} border border-[#2c3035] text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 animate-fade-in`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-fs-green' : 'fa-circle-info text-sky-400'}"></i><span>${escapeHTML(message)}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3500);
-        }
-    </script>
+    <button id="proRegisterSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Concluir Cadastro <i class="fa-solid fa-user-plus ml-1"></i></button>
+    <p class="text-center text-xs text-slate-500">Já tem uma conta? <button type="button" onclick="switchAuthMode('login')" class="font-bold text-orange-600">Fazer login</button></p>
+   </form>
+  </div>
+ </div>
+</div>
+
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+ <div class="max-w-5xl mx-auto px-4"><div class="flex items-center justify-between h-16 gap-3">
+  <a href="#" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl"><span class="fs-ref-logo text-3xl">CONVERSOR</span><span class="fs-ref-badge px-3 py-1 text-xl">FS 20</span></a>
+  <div class="flex items-center gap-2">
+   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">Entrar</button>
+   <div id="headerAccountBox" class="hidden items-center gap-2">
+    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm"><i class="fa-solid fa-circle-user text-orange-400"></i><span id="headerAccountName">Minha Conta</span></a>
+    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
+   </div>
+  </div>
+ </div></div>
+</header>
+
+<main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 pb-28 space-y-6">
+ <section id="aboutConverterBanner" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
+  <div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"><i class="fa-solid fa-wrench"></i></div><h2 class="font-display text-xl sm:text-2xl font-bold">FS 22 e 19 para 20</h2></div>
+  <p class="text-xs sm:text-sm text-slate-600">Converta veículos e mapas do FS 22 e FS 19 para o FS 20 de forma rápida e prática.</p>
+  <div class="pt-1 flex justify-end"><button type="button" onclick="openConversionMethodsModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md">CONVERTER</button></div>
+ </section>
+
+ <section class="modhub-orbit-frame p-2 sm:p-2.5 rounded-3xl shadow-md">
+  <div class="flex items-center justify-center px-2.5 pb-2"><span class="font-display italic font-bold text-sm uppercase tracking-wider text-green-600 inline-flex"><span class="modhub-letter">M</span><span class="modhub-letter" style="animation-delay:.08s">O</span><span class="modhub-letter" style="animation-delay:.16s">D</span><span class="modhub-letter" style="animation-delay:.24s">H</span><span class="modhub-letter" style="animation-delay:.32s">U</span><span class="modhub-letter" style="animation-delay:.40s">B</span></span></div>
+  <!-- Toda a área do carrossel é clicável e leva ao indexhub.html -->
+  <a href="indexhub.html" aria-label="Abrir ModHub" class="hero-link relative w-full h-44 sm:h-60 md:h-72 rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm group">
+   <div id="heroCarouselTrack" class="flex w-full h-full" style="transform:translateX(0%)">
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto1.jpg" alt="Destaque ModHub 1" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+1'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto2.jpg" alt="Destaque ModHub 2" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+2'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto3.jpg" alt="Destaque ModHub 3" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+3'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto4.jpg" alt="Destaque ModHub 4" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+4'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
+   </div>
+  </a>
+ </section>
+ <section aria-label="Redes sociais" class="flex items-center justify-center gap-8 py-8 text-slate-600">
+  <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-2xl hover:text-red-600"><i class="fa-brands fa-youtube"></i></a>
+  <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="text-2xl hover:text-pink-600"><i class="fa-brands fa-instagram"></i></a>
+  <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="text-2xl hover:text-slate-900"><i class="fa-brands fa-tiktok"></i></a>
+ </section>
+ <div class="h-4"></div>
+</main>
+
+<!-- Barra fixa inferior preservada -->
+<nav aria-label="Navegação inferior" class="fixed bottom-0 left-0 right-0 z-40 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_25px_rgba(15,23,42,0.08)]">
+ <div class="max-w-5xl mx-auto grid grid-cols-3 h-16 px-2">
+  <button type="button" onclick="openConversionMethodsModal()" class="flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-orange-600"><i class="fa-solid fa-wrench text-base"></i><span class="text-[11px] font-semibold">Conversor</span></button>
+  <button type="button" onclick="toggleNotificationsModal()" aria-label="Notificações" class="flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-orange-600"><i class="fa-solid fa-bell text-lg"></i><span class="text-[11px] font-semibold">Notificações</span></button>
+  <a href="indexhub.html" class="flex flex-col items-center justify-center gap-1 text-green-600"><i class="fa-solid fa-cubes text-base"></i><span class="text-[11px] font-bold">ModHub</span></a>
+ </div>
+</nav>
+
+<div id="notificationsModal" onclick="closeNotificationsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
+ <div onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between"><div class="flex items-center gap-2"><i class="fa-solid fa-bell text-orange-500"></i><h3 class="font-display text-lg font-bold">Notificações</h3></div><button type="button" onclick="forceCloseNotificationsModal()" class="w-8 h-8 rounded-lg bg-slate-100"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="p-4 text-center py-8 text-xs text-slate-500">Nenhuma notificação no momento.</div>
+ </div>
+</div>
+
+<div id="toastContainer" class="fixed bottom-20 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+<!-- Modal com os três métodos de conversão mantido -->
+<div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
+ <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-5 py-5">
+  <div class="flex justify-end"><button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-white text-slate-700 border border-slate-200 shadow-md"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
+   <div class="flex items-center justify-between"><span class="font-bold text-orange-600">CONVERSÃO ZIP</span><button type="button" onclick="toggleAlertPopover('zipAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
+   <p class="text-xs sm:text-sm text-slate-600">Após a conversão, salve o arquivo ZIP final na pasta <code class="bg-slate-100 px-1 rounded">Memória interna/Download/mods</code> do seu aparelho.</p>
+   <div id="zipAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Caso a pasta <code>mods</code> não exista dentro de <code>Download</code>, crie uma nova pasta com esse nome antes de salvar.</div>
+   <div class="flex justify-end"><a href="zip.html" class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs">Abrir Conversão ZIP <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
+  </div>
+  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
+   <div class="flex items-center justify-between"><span class="font-bold text-amber-600">CONVERSÃO APK</span><button type="button" onclick="toggleAlertPopover('apkAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
+   <p class="text-xs sm:text-sm text-slate-600">Após finalizar a conversão, baixe o mod e insira o arquivo manualmente dentro do APK do jogo, na pasta <code class="bg-slate-100 px-1 rounded">data/mods</code>.</p>
+   <div id="apkAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Essa etapa deve ser realizada manualmente, utilizando uma ferramenta adequada para editar os arquivos do APK.</div>
+   <div class="flex justify-end"><a href="apk.html" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Abrir Conversão APK <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
+  </div>
+  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
+   <div class="flex items-center justify-between"><span class="font-bold text-emerald-600 text-sm">CONVERSÃO DE MODELOS 3D E ESTRUTURA</span><button type="button" onclick="toggleAlertPopover('modelAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
+   <p class="text-xs sm:text-sm text-slate-600">Ajuste malhas, caminhos XML, <code class="bg-slate-100 px-1 rounded">modDesc.xml</code>, texturas e estrutura de arquivos para manter o mod estável no jogo.</p>
+   <div id="modelAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Confira caminhos de <code>i3d</code>, nós da hierarquia e configurações de materiais após ajustar os modelos 3D e a estrutura.</div>
+   <div class="flex justify-end"><a href="modelos-3d-estrutura.html" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Abrir Modelos 3D e Estrutura <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
+  </div>
+ </div>
+</div>
+
+<script>
+const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+let supabaseClient=null;
+let currentUser=null;
+let heroCurrentIndex=0;
+let heroCarouselInterval=null;
+
+document.addEventListener('DOMContentLoaded',async()=>{
+ const entrar=document.getElementById('headerEntrarBtn');
+ if(entrar) entrar.addEventListener('click',handleEntrarButtonClick);
+ initHeroCarousel();
+ try{
+  if(!window.supabase) throw new Error('Biblioteca Supabase não carregou.');
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error) throw error;
+  currentUser=data.session?.user||null;
+  updateAuthUI();
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+   currentUser=session?.user||null;
+   updateAuthUI();
+  });
+ }catch(err){
+  console.error('Falha ao inicializar autenticação Supabase:',err);
+  showToast('Não foi possível conectar à autenticação. Tente recarregar a página.','error');
+ }
+});
+
+function initHeroCarousel(){
+ const track=document.getElementById('heroCarouselTrack');
+ if(!track)return;
+ const total=track.children.length;
+ if(total<2)return;
+ if(heroCarouselInterval)clearInterval(heroCarouselInterval);
+ heroCarouselInterval=setInterval(()=>{
+  heroCurrentIndex=(heroCurrentIndex+1)%total;
+  track.style.transform=`translateX(-${heroCurrentIndex*100}%)`;
+ },4000);
+}
+function showToast(message,type='info'){
+ const container=document.getElementById('toastContainer');if(!container)return;
+ const el=document.createElement('div');
+ el.className=`${type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900'} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold`;
+ el.textContent=message;container.appendChild(el);setTimeout(()=>el.remove(),3500);
+}
+function openAuthPage(mode='login'){
+ switchAuthMode(mode);const el=document.getElementById('authPageOverlay');
+ el.classList.remove('hidden');el.classList.add('flex');
+}
+function forceCloseAuthPage(){
+ const el=document.getElementById('authPageOverlay');el.classList.add('hidden');el.classList.remove('flex');
+}
+function closeAuthPage(event){if(event.target===event.currentTarget)forceCloseAuthPage();}
+function handleEntrarButtonClick(event){if(event){event.preventDefault();event.stopPropagation();}openAuthPage('login');}
+function switchAuthMode(mode){
+ const register=mode==='register';
+ document.getElementById('proLoginForm').classList.toggle('hidden',register);
+ document.getElementById('proRegisterForm').classList.toggle('hidden',!register);
+ document.getElementById('tabBtnLogin').className=register?'px-4 py-2 rounded-xl text-sm font-bold text-slate-600':'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white';
+ document.getElementById('tabBtnRegister').className=register?'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white':'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
+ document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
+ document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
+}
+function updateAuthUI(){
+ const entrar=document.getElementById('headerEntrarBtn');
+ const box=document.getElementById('headerAccountBox');
+ const name=document.getElementById('headerAccountName');
+ if(currentUser){
+  entrar?.classList.add('hidden');box?.classList.remove('hidden');box?.classList.add('flex');
+  name.textContent=currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Minha Conta';
+ }else{
+  entrar?.classList.remove('hidden');box?.classList.add('hidden');box?.classList.remove('flex');
+ }
+}
+async function handleProLogin(event){
+ event.preventDefault();
+ if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
+ const email=document.getElementById('proLoginEmail').value.trim();
+ const password=document.getElementById('proLoginPassword').value;
+ const btn=document.getElementById('proLoginSubmitBtn');btn.disabled=true;
+ try{
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  currentUser=data.user;updateAuthUI();forceCloseAuthPage();showToast('Login realizado com sucesso!','success');
+ }catch(err){showToast(err.message||'Falha ao entrar.','error');}
+ finally{btn.disabled=false;}
+}
+async function handleProRegister(event){
+ event.preventDefault();
+ const username=document.getElementById('proRegName').value.trim();
+ const email=document.getElementById('proRegEmail').value.trim();
+ const password=document.getElementById('proRegPassword').value;
+ const confirm=document.getElementById('proRegConfirmPassword').value;
+ if(password!==confirm){showToast('As senhas não coincidem.','error');return;}
+ if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
+ const btn=document.getElementById('proRegisterSubmitBtn');btn.disabled=true;
+ try{
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});
+  if(error)throw error;
+  if(data.session&&data.user){
+   currentUser=data.user;updateAuthUI();forceCloseAuthPage();showToast('Cadastro realizado com sucesso!','success');
+  }else{
+   showToast('Cadastro enviado! Verifique seu e-mail para confirmar a conta.','success');
+   switchAuthMode('login');
+   document.getElementById('proLoginEmail').value=email;
+  }
+ }catch(err){showToast(err.message||'Erro ao cadastrar.','error');}
+ finally{btn.disabled=false;}
+}
+async function handleProLogout(){
+ if(!supabaseClient){showToast('Não foi possível conectar à autenticação.','error');return;}
+ try{
+  const {error}=await supabaseClient.auth.signOut();if(error)throw error;
+  currentUser=null;updateAuthUI();showToast('Você saiu da conta.','info');
+ }catch(err){showToast(err.message||'Não foi possível sair da conta.','error');}
+}
+async function handlePasswordRecovery(){
+ const email=document.getElementById('proLoginEmail').value.trim();
+ if(!email){showToast('Digite seu e-mail primeiro para recuperar a senha.','info');return;}
+ if(!supabaseClient){showToast('Autenticação indisponível.','error');return;}
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error)throw error;showToast('Instruções de recuperação enviadas para seu e-mail.','success');
+ }catch(err){showToast(err.message||'Erro ao solicitar recuperação.','error');}
+}
+function openConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.remove('hidden');el.classList.add('flex');}
+function forceCloseConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.add('hidden');el.classList.remove('flex');}
+function closeConversionMethodsModal(event){if(event.target===event.currentTarget)forceCloseConversionMethodsModal();}
+function toggleAlertPopover(id){document.getElementById(id)?.classList.toggle('hidden');}
+function toggleNotificationsModal(){const el=document.getElementById('notificationsModal');const open=el.classList.contains('hidden');el.classList.toggle('hidden',!open);el.classList.toggle('flex',open);}
+function forceCloseNotificationsModal(){const el=document.getElementById('notificationsModal');el.classList.add('hidden');el.classList.remove('flex');}
+function closeNotificationsModal(event){if(event.target===event.currentTarget)forceCloseNotificationsModal();}
+</script>
 </body>
 </html>

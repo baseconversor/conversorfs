@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conversor FS22 → FS20 / FS19</title>
+<title>Conversor Inteligente FS22 → FS19</title>
 <style>
   :root{--bg:#10151c;--card:#18202b;--line:#2a3646;--txt:#e8eef5;--mut:#93a1b3;--ok:#4cc38a;--warn:#f0b84a;--err:#ef6b6b;--acc:#4da3ff}
   *{box-sizing:border-box}
@@ -49,7 +49,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Conversor de mods FS22 → FS20 / FS19</h1>
+  <h1>Conversor Inteligente de mods FS22 → FS19</h1>
   <p class="sub">Envie o ZIP do mod do FS22. Tudo roda no seu navegador (nada é enviado para servidor).</p>
 
   <div class="card">
@@ -88,15 +88,16 @@
   <div class="card">
     <label class="opt"><span>Destino:</span>
       <select id="optTarget" style="background:#0e131a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px">
-        <option value="fs20">FS20 (celular)</option><option value="fs19">FS19 (PC)</option>
+        <option value="fs20">FS20 (celular)</option><option value="fs19" selected>FS19 (PC)</option>
       </select></label>
     <label class="opt"><input id="optStruct" type="checkbox" checked> Manter a estrutura do XML igual à do FS19 (nomes multilíngue, schemaOverlay name=, foldingConfigurations, fillUnit unit, transmissão por razão de marcha, CDATA, texturas padrão specular)</label>
-    <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="44"></label>
-    <label class="opt"><input id="optHalf" type="checkbox" checked> Reduzir texturas pela metade (igual ao mod de exemplo: 1024 → 512)</label>
+    <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="53"></label>
+    <label class="opt"><input id="optHalf" type="checkbox"> Reduzir texturas pela metade (quando a conversão DDS → PNG estiver ativa)</label>
+    <label class="opt"><input id="optConvertTextures" type="checkbox"> Converter texturas DDS para PNG (opcional; FS19 também pode manter DDS nativo)</label>
     <label class="opt"><input id="optShader" type="checkbox"> Adicionar vehicleShader nos materiais que não têm (sujeira / cor) — desligado por padrão: o FS19 não usa</label>
     <label class="opt"><input id="optShapes" type="checkbox" checked disabled> Converter TODOS os arquivos .shapes (v6/v7 → v5, em qualquer pasta do mod; sempre ligado)</label>
     <label class="opt"><input id="optPlaceables" type="checkbox" checked> Converter placeables simples (experimental, sem validação no jogo)</label>
-    <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS20_"></label>
+    <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS19_"></label>
   </div>
 
   <div class="card">
@@ -2381,9 +2382,16 @@ const ConversionEngine = (() => {
   }
   $('optTarget').onchange = ()=>{
     const fs19 = $('optTarget').value==='fs19';
-    $('optHalf').checked = !fs19; $('optHalf').disabled = fs19;
+    $('optHalf').disabled = fs19 && !$('optConvertTextures').checked;
+    if (fs19 && !$('optConvertTextures').checked) $('optHalf').checked = false;
     if (/^FS(19|20)_$/.test($('optPrefix').value)) $('optPrefix').value = fs19 ? 'FS19_' : 'FS20_';
   };
+  $('optConvertTextures').onchange = ()=>{
+    const fs19 = $('optTarget').value==='fs19';
+    $('optHalf').disabled = fs19 && !$('optConvertTextures').checked;
+    if (fs19 && !$('optConvertTextures').checked) $('optHalf').checked = false;
+  };
+  $('optTarget').onchange();
   $('drop').onclick = ()=>$('file').click();
   $('file').onchange = e=>setFile(e.target.files[0]);
   ['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over');}));
@@ -2397,7 +2405,7 @@ const ConversionEngine = (() => {
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19' && !$('optConvertTextures').checked, fs19Struct: $('optStruct').checked
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

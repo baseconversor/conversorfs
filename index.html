@@ -165,6 +165,8 @@ const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 let supabaseClient=null;
 let currentUser=null;
+let currentPlan=null;
+let currentSubscription=null;
 let heroCurrentIndex=0;
 let heroCarouselInterval=null;
 
@@ -180,10 +182,22 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
 currentUser=data.session?.user||null;
 updateAuthUI();
-
-supabaseClient.auth.onAuthStateChange((_event,session)=>{
+// Carregar plano da sessão atual
+await loadAccountPlan(data.session);
+// Acompanhar alterações na autenticação
+supabaseClient.auth.onAuthStateChange((event,session)=>{
   currentUser=session?.user||null;
   updateAuthUI();
+  if (event === 'SIGNED_OUT') {
+    currentPlan=null;
+    currentSubscription=null;
+  } else if (
+    event === 'SIGNED_IN' ||
+    event === 'TOKEN_REFRESHED' ||
+    event === 'USER_UPDATED'
+  ) {
+    loadAccountPlan(session);
+  }
 });
 }catch(err){
 
@@ -191,6 +205,31 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
   showToast('Não foi possível conectar à autenticação. Tente recarregar a página.','error');
  }
 });
+
+async function loadAccountPlan(session) {
+ if (!session?.access_token) {
+  currentPlan=null;
+  currentSubscription=null;
+  return;
+ }
+ try {
+  const response = await fetch('/api/account', {
+   method: 'GET',
+   headers: { Authorization: `Bearer ${session.access_token}` }
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success) {
+   throw new Error(result.error || 'Falha ao consultar plano');
+  }
+  currentPlan=result.plan;
+  currentSubscription=result.subscription;
+  console.log('Plano carregado:', currentPlan.name);
+ } catch (error) {
+  currentPlan=null;
+  currentSubscription=null;
+  console.error('Erro ao carregar plano:', error);
+ }
+}
 
 function initHeroCarousel(){
  const track=document.getElementById('heroCarouselTrack');

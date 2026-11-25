@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CONVERSOR FS - Método ZIP</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
@@ -444,6 +444,14 @@ footer {
 </div>
 
 <script>
+const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+
+const SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
 const MAIN_SCRIPT_TEXT=document.currentScript.textContent;
 /* =====================================================
    CONVERSOR FS — ZIP CONVERSION ENGINE v1.0.0
@@ -1121,131 +1129,382 @@ function runInWorker(file,onProgress){
  });
 }
 
-fInput.addEventListener('change',async e=>{
- const files=[...e.target.files];
- out.innerHTML='';
+// ========================================
+// AUTENTICAÇÃO E CONTROLE DE USO — ZIP
+// ========================================
 
- fileList.textContent=files.length?
-  files.map(f=>f.name).join(' • '):
-  'Nenhum arquivo selecionado.';
+async function reservarConversaoZIP(files) {
 
- for(const f of files){
-  const c=document.createElement('div');
-  c.className='result-card';
+    // Verifica se o usuário está logado
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
 
-  const h=document.createElement('div');
-  h.className='result-name';
-  h.textContent=f.name;
-
-  const st=document.createElement('p');
-  st.className='status';
-  st.textContent='Iniciando conversão…';
-
-  const bar=document.createElement('div');
-  bar.className='progress';
-
-  const fill=document.createElement('div');
-  fill.className='progress-fill';
-
-  bar.appendChild(fill);
-  const cancel=document.createElement('button');
-  cancel.className='cancel';
-  cancel.textContent='Cancelar conversão';
-  cancel.onclick=()=>{if(window.cancelCurrentConversion)window.cancelCurrentConversion()};
-  c.append(h,st,bar,cancel);
-  out.appendChild(c);
-
-  let last='';
-
-  try{
-   if(!window.JSZip)throw new Error('Biblioteca JSZip não carregada.');
-
-   const r=await runInWorker(f,(t,x)=>{
-    if(t===last)return;
-    last=t;
-    st.textContent=t;
-    fill.style.width=Math.round(x*100)+'%';
-   });
-
-   const tag=document.createElement('div');
-   tag.className='result-tag';
-   tag.textContent='TIPO: '+r.analysis.type;
-
-   const ul=document.createElement('ul');
-   ul.className='log';
-
-   r.log.forEach(t=>{
-    const li=document.createElement('li');
-    if(t.startsWith('<w>')){
-     li.className='warning';
-     t=t.slice(3);
+    if (sessionError) {
+        throw new Error('Não foi possível verificar seu login.');
     }
-    li.textContent=t;
-    ul.appendChild(li);
-   });
 
-   const details=document.createElement('details');
-   details.className='analysis';
+    const session = sessionData.session;
 
-   const summary=document.createElement('summary');
-   summary.textContent='Detalhes completos da análise';
+    if (!session) {
+        throw new Error('Faça login para utilizar o conversor.');
+    }
 
-   const content=document.createElement('div');
-   content.className='analysis-content';
+    // Confere a conta e o plano
+    const response = await fetch('/api/account', {
+        headers: {
+            Authorization: `Bearer ${session.access_token}`
+        }
+    });
 
-   addSection(content,'IDENTIFICAÇÃO',[
-    'Tipo: '+r.analysis.type,
-    'Arquivos encontrados: '+r.analysis.totalFiles,
-    'XMLs de veículos: '+r.analysis.totalVehicles,
-    'Arquivos relacionados ao mapa: '+r.analysis.totalMaps
-   ]);
+    const account = await response.json();
 
-   addSection(content,'TIPOS DE ARQUIVOS ENCONTRADOS',
-    Object.entries(r.analysis.extensions).map(([ext,total])=>'.'+ext+': '+total+' arquivo(s)')
-   );
+    if (!response.ok || !account.success) {
+        throw new Error('Não foi possível verificar seu plano.');
+    }
 
-   addSection(content,'ARQUIVOS ALTERADOS OU CONVERTIDOS',
-    r.analysis.changedFiles,'success'
-   );
+    // Solicita autorização ao banco
+    const { data, error } = await supabaseClient.rpc(
+        'conversor_reservar_operacao',
+        {
+            p_conversion_type: 'zip',
+            p_file_sizes_mb: files.map(
+                file => file.size / (1024 * 1024)
+            )
+        }
+    );
 
-   addSection(content,'OPERAÇÕES REALIZADAS',
-    r.analysis.operations.map(t=>t.replace(/^•\s*/,'')),'success'
-   );
+    if (error) {
+        throw new Error(error.message);
+    }
 
-   addSection(content,'AVISOS',r.analysis.warnings,'warning');
+    if (!data || !data.authorized || !data.operation_id) {
+        throw new Error('Operação não autorizada.');
+    }
 
-   addSection(content,'TEXTURAS DDS NÃO CONVERTIDAS',
-    r.analysis.remainingDDS,'warning'
-   );
+    return {
+        operationId: data.operation_id,
+        planId: data.plan_id,
+        account: account
+    };
+}
 
-   addSection(content,'ARQUIVOS ORIGINAIS ANALISADOS',
-    r.analysis.files,'',30
-   );
 
-   details.append(summary,content);
+// Finaliza a operação e contabiliza somente os sucessos
+async function finalizarConversaoZIP(operationId, successCount) {
 
-   const b=document.createElement('button');
-   b.className='download';
-   b.textContent='Salvar '+r.name;
-   b.onclick=()=>dl(r,b);
+    const { data, error } = await supabaseClient.rpc(
+        'conversor_finalizar_operacao',
+        {
+            p_operation_id: operationId,
+            p_success_count: successCount
+        }
+    );
 
-   st.replaceWith(tag,ul,details);
-   bar.remove();
-   cancel.remove();
-   c.appendChild(b);
+    if (error) {
+        throw new Error(
+            'Erro ao registrar as conversões: ' + error.message
+        );
+    }
 
-  }catch(x){
-   cancel.remove();
-   st.className='status error';
-   const msg=x&&x.message||String(x);
-   st.textContent=msg==='Conversão cancelada pelo usuário.'?msg:'Erro: '+msg+'. Verifique se o arquivo é um ZIP válido.';
-   bar.remove();
-   if(msg==='Conversão cancelada pelo usuário.')break;
-  }
-  window.cancelCurrentConversion=null;
- }
+    return data;
+}
 
- e.target.value='';
+let zipBatchProcessing = false;
+
+fInput.addEventListener('change', async e => {
+
+    const files = [...e.target.files];
+    out.innerHTML = '';
+
+    fileList.textContent = files.length
+        ? files.map(f => f.name).join(' • ')
+        : 'Nenhum arquivo selecionado.';
+
+    if (!files.length) return;
+
+    if (zipBatchProcessing) {
+        e.target.value = '';
+        return;
+    }
+
+    zipBatchProcessing = true;
+    fInput.disabled = true;
+
+    let reservation = null;
+    let successCount = 0;
+    let cancelled = false;
+
+    function showMessage(message, type = 'error') {
+        const card = document.createElement('div');
+        card.className = 'result-card';
+
+        const status = document.createElement('p');
+        status.className = 'status ' + type;
+        status.textContent = message;
+
+        card.appendChild(status);
+        out.appendChild(card);
+    }
+
+    try {
+
+        // Validação básica dos arquivos selecionados
+        for (const file of files) {
+            if (!/\.zip$/i.test(file.name)) {
+                throw new Error(
+                    'Arquivo inválido: ' + file.name
+                );
+            }
+
+            if (file.size <= 0) {
+                throw new Error(
+                    'O arquivo está vazio: ' + file.name
+                );
+            }
+        }
+
+        // Reserva a operação e verifica login/plano/limites
+        showMessage('Verificando sua conta e autorizando a conversão...', '');
+
+        reservation = await reservarConversaoZIP(files);
+
+        out.innerHTML = '';
+
+        // Processa os arquivos um por vez
+        for (const f of files) {
+
+            const c = document.createElement('div');
+            c.className = 'result-card';
+
+            const h = document.createElement('div');
+            h.className = 'result-name';
+            h.textContent = f.name;
+
+            const st = document.createElement('p');
+            st.className = 'status';
+            st.textContent = 'Iniciando conversão...';
+
+            const bar = document.createElement('div');
+            bar.className = 'progress';
+
+            const fill = document.createElement('div');
+            fill.className = 'progress-fill';
+
+            bar.appendChild(fill);
+
+            const cancel = document.createElement('button');
+            cancel.className = 'cancel';
+            cancel.textContent = 'Cancelar conversão';
+
+            cancel.onclick = () => {
+                if (window.cancelCurrentConversion) {
+                    window.cancelCurrentConversion();
+                }
+            };
+
+            c.append(h, st, bar, cancel);
+            out.appendChild(c);
+
+            let last = '';
+
+            try {
+
+                if (!window.JSZip) {
+                    throw new Error(
+                        'Biblioteca JSZip não carregada.'
+                    );
+                }
+
+                const r = await runInWorker(f, (t, x) => {
+                    if (t === last) return;
+
+                    last = t;
+                    st.textContent = t;
+                    fill.style.width =
+                        Math.round(x * 100) + '%';
+                });
+
+                // A conversão terminou com sucesso
+                successCount++;
+
+                const tag = document.createElement('div');
+                tag.className = 'result-tag';
+                tag.textContent = 'TIPO: ' + r.analysis.type;
+
+                const ul = document.createElement('ul');
+                ul.className = 'log';
+
+                r.log.forEach(t => {
+                    const li = document.createElement('li');
+
+                    if (t.startsWith('<w>')) {
+                        li.className = 'warning';
+                        t = t.slice(3);
+                    }
+
+                    li.textContent = t;
+                    ul.appendChild(li);
+                });
+
+                const details = document.createElement('details');
+                details.className = 'analysis';
+
+                const summary = document.createElement('summary');
+                summary.textContent =
+                    'Detalhes completos da análise';
+
+                const content = document.createElement('div');
+                content.className = 'analysis-content';
+
+                addSection(content, 'IDENTIFICAÇÃO', [
+                    'Tipo: ' + r.analysis.type,
+                    'Arquivos encontrados: ' +
+                        r.analysis.totalFiles,
+                    'XMLs de veículos: ' +
+                        r.analysis.totalVehicles,
+                    'Arquivos relacionados ao mapa: ' +
+                        r.analysis.totalMaps
+                ]);
+
+                addSection(
+                    content,
+                    'TIPOS DE ARQUIVOS ENCONTRADOS',
+                    Object.entries(r.analysis.extensions).map(
+                        ([ext, total]) =>
+                            '.' + ext + ': ' + total + ' arquivo(s)'
+                    )
+                );
+
+                addSection(
+                    content,
+                    'ARQUIVOS ALTERADOS OU CONVERTIDOS',
+                    r.analysis.changedFiles,
+                    'success'
+                );
+
+                addSection(
+                    content,
+                    'OPERAÇÕES REALIZADAS',
+                    r.analysis.operations.map(
+                        t => t.replace(/^•\s*/, '')
+                    ),
+                    'success'
+                );
+
+                addSection(
+                    content,
+                    'AVISOS',
+                    r.analysis.warnings,
+                    'warning'
+                );
+
+                addSection(
+                    content,
+                    'TEXTURAS DDS NÃO CONVERTIDAS',
+                    r.analysis.remainingDDS,
+                    'warning'
+                );
+
+                addSection(
+                    content,
+                    'ARQUIVOS ORIGINAIS ANALISADOS',
+                    r.analysis.files,
+                    '',
+                    30
+                );
+
+                details.append(summary, content);
+
+                const b = document.createElement('button');
+                b.className = 'download';
+                b.textContent = 'Salvar ' + r.name;
+                b.onclick = () => dl(r, b);
+
+                st.replaceWith(tag, ul, details);
+                bar.remove();
+                cancel.remove();
+                c.appendChild(b);
+
+            } catch (x) {
+
+                cancel.remove();
+
+                st.className = 'status error';
+
+                const msg = x && x.message
+                    ? x.message
+                    : String(x);
+
+                st.textContent =
+                    msg === 'Conversão cancelada pelo usuário.'
+                        ? msg
+                        : 'Erro: ' + msg +
+                          '. Verifique se o arquivo é um ZIP válido.';
+
+                bar.remove();
+
+                if (
+                    msg === 'Conversão cancelada pelo usuário.'
+                ) {
+                    cancelled = true;
+                    break;
+                }
+            }
+
+            window.cancelCurrentConversion = null;
+        }
+
+    } catch (err) {
+
+        showMessage(
+            err && err.message
+                ? err.message
+                : 'Não foi possível iniciar a conversão.'
+        );
+
+    } finally {
+
+        // Registra somente os arquivos convertidos com sucesso
+        if (reservation && reservation.operationId) {
+
+            try {
+
+                await finalizarConversaoZIP(
+                    reservation.operationId,
+                    successCount
+                );
+
+                const summary = document.createElement('div');
+                summary.className = 'result-card';
+
+                const status = document.createElement('p');
+                status.className = 'status success';
+
+                status.textContent =
+                    'Operação finalizada. ' +
+                    successCount + ' de ' +
+                    files.length +
+                    ' mod(s) convertido(s) com sucesso.';
+
+                summary.appendChild(status);
+                out.appendChild(summary);
+
+            } catch (finalError) {
+
+                showMessage(
+                    'ATENÇÃO: as conversões foram processadas, ' +
+                    'mas não foi possível registrar o uso no banco. ' +
+                    (finalError.message || ''),
+                    'error'
+                );
+            }
+        }
+
+        window.cancelCurrentConversion = null;
+        fInput.disabled = false;
+        fInput.value = '';
+        zipBatchProcessing = false;
+    }
 });
 </script>
 

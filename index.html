@@ -181,24 +181,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
 currentUser=data.session?.user||null;
 updateAuthUI();
 
-// TESTE TEMPORÁRIO DA API
-if (data.session?.access_token) {
-  try {
-    const teste = await fetch('/api/account', {
-      headers: {
-        Authorization: `Bearer ${data.session.access_token}`
-      }
-    });
-
-    const resultado = await teste.json();
-
-    alert(JSON.stringify(resultado, null, 2));
-
-  } catch (erro) {
-    alert('Erro ao testar API: ' + erro.message);
-  }
-}
-
 supabaseClient.auth.onAuthStateChange((_event,session)=>{
   currentUser=session?.user||null;
   updateAuthUI();

@@ -177,13 +177,34 @@ document.addEventListener('DOMContentLoaded',async()=>{
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
   const {data,error}=await supabaseClient.auth.getSession();
   if(error) throw error;
-  currentUser=data.session?.user||null;
+
+currentUser=data.session?.user||null;
+updateAuthUI();
+
+// TESTE TEMPORÁRIO DA API
+if (data.session?.access_token) {
+  try {
+    const teste = await fetch('/api/account', {
+      headers: {
+        Authorization: `Bearer ${data.session.access_token}`
+      }
+    });
+
+    const resultado = await teste.json();
+
+    alert(JSON.stringify(resultado, null, 2));
+
+  } catch (erro) {
+    alert('Erro ao testar API: ' + erro.message);
+  }
+}
+
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  currentUser=session?.user||null;
   updateAuthUI();
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{
-   currentUser=session?.user||null;
-   updateAuthUI();
-  });
- }catch(err){
+});
+}catch(err){
+
   console.error('Falha ao inicializar autenticação Supabase:',err);
   showToast('Não foi possível conectar à autenticação. Tente recarregar a página.','error');
  }

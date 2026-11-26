@@ -1134,8 +1134,6 @@ function runInWorker(file,onProgress){
 // ========================================
 
 async function reservarConversaoZIP(files) {
-
-    // Verifica se o usuário está logado
     const { data: sessionData, error: sessionError } =
         await supabaseClient.auth.getSession();
 
@@ -1149,7 +1147,6 @@ async function reservarConversaoZIP(files) {
         throw new Error('Faça login para utilizar o conversor.');
     }
 
-    // Confere a conta e o plano
     const response = await fetch('/api/account', {
         headers: {
             Authorization: `Bearer ${session.access_token}`
@@ -1162,12 +1159,26 @@ async function reservarConversaoZIP(files) {
         throw new Error('Não foi possível verificar seu plano.');
     }
 
-    // Solicita autorização ao banco
+    // Descobre quantos arquivos o plano permite por operação
+    const maxMods = account.plan?.max_mods_per_batch;
+
+    // Mantém os primeiros arquivos permitidos
+    const acceptedFiles = maxMods == null
+        ? files
+        : files.slice(0, Number(maxMods));
+
+    // Separa os arquivos excedentes
+    const excludedFiles = files.slice(acceptedFiles.length);
+
+    if (!acceptedFiles.length) {
+        throw new Error('Nenhum arquivo permitido para conversão.');
+    }
+
     const { data, error } = await supabaseClient.rpc(
         'conversor_reservar_operacao',
         {
             p_conversion_type: 'zip',
-            p_file_sizes_mb: files.map(
+            p_file_sizes_mb: acceptedFiles.map(
                 file => file.size / (1024 * 1024)
             )
         }
@@ -1184,7 +1195,9 @@ async function reservarConversaoZIP(files) {
     return {
         operationId: data.operation_id,
         planId: data.plan_id,
-        account: account
+        account,
+        files: acceptedFiles,
+        excludedFiles
     };
 }
 
@@ -1213,7 +1226,7 @@ let zipBatchProcessing = false;
 
 fInput.addEventListener('change', async e => {
 
-    const files = [...e.target.files];
+    let files = [...e.target.files];
     out.innerHTML = '';
 
     fileList.textContent = files.length
@@ -1248,27 +1261,39 @@ fInput.addEventListener('change', async e => {
 
     try {
 
-        // Validação básica dos arquivos selecionados
-        for (const file of files) {
-            if (!/\.zip$/i.test(file.name)) {
-                throw new Error(
-                    'Arquivo inválido: ' + file.name
-                );
-            }
-
-            if (file.size <= 0) {
-                throw new Error(
-                    'O arquivo está vazio: ' + file.name
-                );
-            }
-        }
-
-        // Reserva a operação e verifica login/plano/limites
+        // Verifica conta e autoriza somente os arquivos permitidos
         showMessage('Verificando sua conta e autorizando a conversão...', '');
 
         reservation = await reservarConversaoZIP(files);
 
+        // Atualiza a lista com os arquivos aceitos
+        const excludedFiles = reservation.excludedFiles;
+        files = reservation.files;
+
+        fileList.textContent = files.map(f => f.name).join(' • ');
+
         out.innerHTML = '';
+
+        // Informa quais arquivos foram retirados
+        if (excludedFiles.length > 0) {
+            showMessage(
+                'Seu plano permite ' + files.length +
+                ' arquivo(s) por operação. Os seguintes arquivos foram ignorados: ' +
+                excludedFiles.map(f => f.name).join(', '),
+                'success'
+            );
+        }
+
+        // Valida somente os arquivos que serão convertidos
+        for (const file of files) {
+            if (!/\.zip$/i.test(file.name)) {
+                throw new Error('Arquivo inválido: ' + file.name);
+            }
+
+            if (file.size <= 0) {
+                throw new Error('O arquivo está vazio: ' + file.name);
+            }
+        }
 
         // Processa os arquivos um por vez
         for (const f of files) {

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planos e Assinaturas | Conversor FS</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<script>
+tailwind.config = {
+ theme: {
+  extend: {
+   fontFamily: {
+    sans: ['Inter','sans-serif'],
+    display: ['Rajdhani','sans-serif']
+   }
+  }
+ }
+};
+</script>
+
+<style>
+body {
+ background:#f1f5f9;
+ background-image:
+ radial-gradient(circle at 20% 25%,rgba(249,115,22,.06),transparent 45%),
+ radial-gradient(circle at 80% 75%,rgba(14,165,233,.05),transparent 45%);
+ color:#0f172a;
+}
+.fs-logo {
+ font-family:Teko,Rajdhani,sans-serif;
+ font-weight:700;
+ font-style:italic;
+ letter-spacing:.05em;
+}
+.plan-card {
+ transition:transform .2s,box-shadow .2s;
+}
+.plan-card:hover {
+ transform:translateY(-5px);
+ box-shadow:0 18px 35px rgba(15,23,42,.12);
+}
+.featured {
+ border:2px solid #f97316;
+}
+</style>
+</head>
+
+<body class="min-h-screen antialiased">
+
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+ <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+  <a href="index.html" class="flex items-center gap-2">
+   <span class="fs-logo text-3xl">CONVERSOR</span>
+   <span class="fs-logo bg-orange-500 text-white px-3 py-1 rounded-lg text-xl">FS 20</span>
+  </a>
+
+  <div class="flex items-center gap-2">
+   <span id="accountStatus" class="hidden sm:block text-xs text-slate-500">Verificando conta...</span>
+   <a href="index.html" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold">
+    <i class="fa-solid fa-arrow-left mr-1"></i> Voltar
+   </a>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-9 pb-16">
+
+ <section class="text-center max-w-2xl mx-auto mb-10">
+  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold mb-4">
+   <i class="fa-solid fa-crown"></i> PLANOS CONVERSOR FS
+  </span>
+
+  <h1 class="font-display text-4xl sm:text-5xl font-bold text-slate-900">
+   Escolha seu plano
+  </h1>
+
+  <p class="text-sm text-slate-600 mt-3">
+   Desbloqueie mais possibilidades e aproveite todo o potencial dos conversores FS.
+  </p>
+
+  <div class="mt-5 inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+   <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+   <span class="text-xs font-semibold text-slate-600">Pagamento seguro pelo Mercado Pago</span>
+  </div>
+ </section>
+
+ <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+  <!-- PLANO ZIP -->
+  <article class="plan-card bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col">
+   <div class="flex items-center justify-between">
+    <span class="font-display text-2xl font-bold text-orange-600">PLANO ZIP</span>
+    <i class="fa-solid fa-file-zipper text-2xl text-orange-500"></i>
+   </div>
+
+   <p class="text-xs text-slate-500 mt-2">Libere todo o potencial do conversor ZIP.</p>
+
+   <div class="mt-6">
+    <span class="text-4xl font-extrabold text-slate-900">R$ 9,90</span>
+    <span class="text-xs text-slate-500">/ mês</span>
+   </div>
+
+   <div class="h-px bg-slate-100 my-5"></div>
+
+   <ul class="space-y-3 text-sm flex-grow">
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Até 40 mods por operação</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões ZIP ilimitadas</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversor APK com limites Free</li>
+   </ul>
+
+   <button onclick="selectPlan('zip')" class="mt-7 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+    Escolher ZIP
+   </button>
+  </article>
+
+  <!-- PLANO APK -->
+  <article class="plan-card bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col">
+   <div class="flex items-center justify-between">
+    <span class="font-display text-2xl font-bold text-amber-600">PLANO APK</span>
+    <i class="fa-solid fa-mobile-screen-button text-2xl text-amber-500"></i>
+   </div>
+
+   <p class="text-xs text-slate-500 mt-2">Libere todo o potencial do conversor APK.</p>
+
+   <div class="mt-6">
+    <span class="text-4xl font-extrabold text-slate-900">R$ 9,90</span>
+    <span class="text-xs text-slate-500">/ mês</span>
+   </div>
+
+   <div class="h-px bg-slate-100 my-5"></div>
+
+   <ul class="space-y-3 text-sm flex-grow">
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Até 40 mods por operação</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões APK ilimitadas</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversor ZIP com limites Free</li>
+   </ul>
+
+   <button onclick="selectPlan('apk')" class="mt-7 w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
+    Escolher APK
+   </button>
+  </article>
+
+  <!-- PLANO UNIVERSAL -->
+  <article class="plan-card featured bg-white rounded-3xl p-6 shadow-lg flex flex-col relative">
+   <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-orange-500 text-white text-[10px] font-extrabold tracking-wider whitespace-nowrap">
+    MELHOR OPÇÃO
+   </div>
+
+   <div class="flex items-center justify-between mt-2">
+    <span class="font-display text-2xl font-bold text-orange-600">UNIVERSAL</span>
+    <i class="fa-solid fa-crown text-2xl text-orange-500"></i>
+   </div>
+
+   <p class="text-xs text-slate-500 mt-2">Todos os benefícios em um único plano.</p>
+
+   <div class="mt-6">
+    <span class="text-4xl font-extrabold text-slate-900">R$ 14,90</span>
+    <span class="text-xs text-slate-500">/ mês</span>
+   </div>
+
+   <div class="h-px bg-slate-100 my-5"></div>
+
+   <ul class="space-y-3 text-sm flex-grow">
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Mods ilimitados por operação</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões ZIP ilimitadas</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões APK ilimitadas</li>
+    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Acesso completo aos dois conversores</li>
+   </ul>
+
+   <button onclick="selectPlan('universal')" class="mt-7 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md">
+    Escolher Universal
+   </button>
+  </article>
+
+ </section>
+
+ <!-- PLANO ATUAL -->
+ <section class="mt-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+  <div class="flex items-center gap-3">
+   <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+    <i class="fa-solid fa-user-circle text-xl"></i>
+   </div>
+   <div>
+    <h2 class="font-display text-xl font-bold">Sua assinatura</h2>
+    <p id="currentPlanText" class="text-xs text-slate-500">Consultando seu plano atual...</p>
+   </div>
+  </div>
+ </section>
+
+ <!-- RENOVAÇÃO -->
+ <section id="renewalSection" class="hidden mt-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+  <div class="flex items-center justify-between gap-3">
+   <h2 class="font-display text-2xl font-bold">Escolha a renovação</h2>
+   <button onclick="closeRenewal()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600">
+    <i class="fa-solid fa-xmark"></i>
+   </button>
+  </div>
+
+  <p class="text-xs text-slate-500 mt-1">Plano selecionado: <strong id="selectedPlanName"></strong></p>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+
+   <label class="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-orange-400">
+    <div class="flex items-start gap-3">
+     <input type="radio" name="renewal" value="manual" checked class="mt-1 accent-orange-500">
+     <div>
+      <strong class="text-sm">Renovação manual</strong>
+      <p class="text-xs text-slate-500 mt-1">Você recebe um aviso antes do vencimento e realiza um novo pagamento quando desejar continuar.</p>
+     </div>
+    </div>
+   </label>
+
+   <label class="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-orange-400">
+    <div class="flex items-start gap-3">
+     <input type="radio" name="renewal" value="automatic" class="mt-1 accent-orange-500">
+     <div>
+      <strong class="text-sm">Renovação automática</strong>
+      <p class="text-xs text-slate-500 mt-1">Cobrança recorrente mediante autorização, com possibilidade de cancelamento conforme as regras do Mercado Pago.</p>
+     </div>
+    </div>
+   </label>
+
+  </div>
+
+  <div class="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
+   <i class="fa-solid fa-info-circle mr-1"></i>
+   A escolha será utilizada na contratação. O pagamento será processado somente após a integração segura com o Mercado Pago.
+  </div>
+
+  <button id="checkoutButton" disabled class="mt-5 w-full py-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed">
+   Pagamento em preparação
+  </button>
+
+  <p class="text-[11px] text-slate-400 text-center mt-3">
+   A contratação ainda não está disponível nesta etapa.
+  </p>
+ </section>
+
+ <section class="text-center mt-10">
+  <p class="text-xs text-slate-500">
+   Precisa de ajuda? Entre em contato com o suporte do Conversor FS.
+  </p>
+ </section>
+
+</main>
+
+<footer class="border-t border-slate-200 bg-white py-5 text-center">
+ <p class="text-xs text-slate-400">© Conversor FS — Todos os direitos reservados.</p>
+</footer>
+
+<script>
+const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+
+let supabaseClient = null;
+let currentUser = null;
+let selectedPlan = null;
+
+const plans = {
+ zip: {
+  name: 'ZIP',
+  price: 'R$ 9,90'
+ },
+ apk: {
+  name: 'APK',
+  price: 'R$ 9,90'
+ },
+ universal: {
+  name: 'Universal',
+  price: 'R$ 14,90'
+ }
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+ try {
+  supabaseClient = window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+  );
+
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) throw error;
+
+  currentUser = data.session?.user || null;
+
+  document.getElementById('accountStatus').textContent =
+   currentUser ? 'Conta conectada' : 'Visitante';
+
+  await loadCurrentPlan(data.session);
+
+ } catch (error) {
+  console.error(error);
+  document.getElementById('accountStatus').textContent =
+   'Não foi possível verificar a conta';
+ }
+});
+
+async function loadCurrentPlan(session) {
+ const element = document.getElementById('currentPlanText');
+
+ if (!session?.access_token) {
+  element.textContent = 'Você está utilizando o plano Free. Entre na sua conta para consultar sua assinatura.';
+  return;
+ }
+
+ try {
+  const response = await fetch('/api/account', {
+   headers: {
+    Authorization: `Bearer ${session.access_token}`
+   }
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+   throw new Error(result.error || 'Falha ao consultar assinatura');
+  }
+
+  const planName = result.plan?.name || result.plan?.id || 'Free';
+
+  element.textContent = `Seu plano atual: ${planName}`;
+
+ } catch (error) {
+  console.error(error);
+  element.textContent = 'Não foi possível consultar seu plano atual.';
+ }
+}
+
+function selectPlan(planId) {
+ if (!plans[planId]) return;
+
+ selectedPlan = planId;
+
+ document.getElementById('selectedPlanName').textContent =
+  `${plans[planId].name} — ${plans[planId].price}/mês`;
+
+ document.getElementById('renewalSection').classList.remove('hidden');
+
+ document.getElementById('renewalSection').scrollIntoView({
+  behavior: 'smooth',
+  block: 'start'
+ });
+}
+
+function closeRenewal() {
+ document.getElementById('renewalSection').classList.add('hidden');
+ selectedPlan = null;
+}
+</script>
+
+</body>
+</html>

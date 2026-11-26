@@ -257,7 +257,7 @@ async function loadAccountPlan(session) {
   updateCurrentPlanUI();
   console.log('Plano carregado:', currentPlan.name);
  } catch (error) {
-  currentPlan = null;
+  currentPlan = { id: 'free', name: 'Free' };
   currentSubscription = null;
   updateCurrentPlanUI();
   console.error('Erro ao carregar plano:', error);
@@ -320,6 +320,18 @@ function switchAuthMode(mode){
  document.getElementById('tabBtnRegister').className=register?'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white':'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
  document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
  document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
+}
+function updateAuthUI(){
+ const entrar=document.getElementById('headerEntrarBtn');
+ const box=document.getElementById('headerAccountBox');
+ const name=document.getElementById('headerAccountName');
+ if(currentUser){
+  entrar?.classList.add('hidden');box?.classList.remove('hidden');box?.classList.add('flex');
+  name.textContent=currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Minha Conta';
+ }else{
+  entrar?.classList.remove('hidden');box?.classList.add('hidden');box?.classList.remove('flex');
+ }
+ updateCurrentPlanUI();
 }
 async function handleProLogin(event){
  event.preventDefault();

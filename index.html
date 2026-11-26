@@ -81,10 +81,20 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  <div class="max-w-5xl mx-auto px-4"><div class="flex items-center justify-between h-16 gap-3">
   <a href="#" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl"><span class="fs-ref-logo text-3xl">CONVERSOR</span><span class="fs-ref-badge px-3 py-1 text-xl">FS 20</span></a>
   <div class="flex items-center gap-2">
-   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">Entrar</button>
+   <a href="planos.html" class="px-3 py-2 rounded-full border border-orange-500 text-orange-600 hover:bg-orange-50 font-bold text-xs sm:text-sm whitespace-nowrap">
+    <i class="fa-solid fa-crown mr-1"></i> Ver planos
+   </a>
+   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">
+    Entrar
+   </button>
    <div id="headerAccountBox" class="hidden items-center gap-2">
-    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm"><i class="fa-solid fa-circle-user text-orange-400"></i><span id="headerAccountName">Minha Conta</span></a>
-    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
+    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm">
+     <i class="fa-solid fa-circle-user text-orange-400"></i>
+     <span id="headerAccountName">Minha Conta</span>
+    </a>
+    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600">
+     <i class="fa-solid fa-right-from-bracket text-xs"></i>
+    </button>
    </div>
   </div>
  </div></div>
@@ -171,7 +181,7 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
    <div class="flex justify-end"><a href="apk.html" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Abrir Conversão APK <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
   </div>
   <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
-   <div class="flex items-center justify-between"><span class="font-bold text-emerald-600 text-sm">FS22 CONVERSÃO/span><button type="button" onclick="toggleAlertPopover('modelAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
+   <div class="flex items-center justify-between"><span class="font-bold text-emerald-600 text-sm">FS22 CONVERSÃO</span><button type="button" onclick="toggleAlertPopover('modelAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
    <p class="text-xs sm:text-sm text-slate-600">Ajuste de XML, <code class="bg-slate-100 px-1 rounded">modDesc.xml</code>, texturas e estrutura de arquivos para manter o mod estável no jogo.</p>
    <div id="modelAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Confira caminhos de <code>i3d</code>, nós da hierarquia e configurações de materiais após ajustar os modelos 3D e a estrutura.</div>
    <div class="flex justify-end"><a href="fs22.html" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Abrir conversão <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,14 +9,15 @@
 
 <style>
 :root {
-    --bg: #0c0c0d;
-    --card: #171719;
-    --border: #2b2b2f;
-    --text: #f5f5f5;
-    --muted: #999;
-    --blue: #2563eb;
-    --green: #22c55e;
-    --red: #ef4444;
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --border: #e5e5e5;
+    --text: #171717;
+    --muted: #737373;
+    --orange: #f97316;
+    --orange-dark: #ea580c;
+    --green: #16a34a;
+    --red: #dc2626;
 }
 
 * {
@@ -44,50 +44,61 @@ body {
 .header h1 {
     margin: 0 0 8px;
     font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
 }
 
 .header p {
     color: var(--muted);
     margin: 0;
+    font-size: 14px;
 }
 
 .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 18px;
     padding: 22px;
     margin-bottom: 18px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.035);
 }
 
 .card h2 {
     font-size: 19px;
-    margin: 0 0 18px;
+    font-weight: 800;
+    margin: 0 0 20px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #eeeeee;
 }
 
 .field {
-    margin-bottom: 17px;
+    margin-bottom: 18px;
 }
 
 label {
     display: block;
     font-size: 14px;
+    font-weight: 700;
     margin-bottom: 8px;
-    color: #ddd;
+    color: #404040;
 }
 
 input, textarea {
     width: 100%;
-    padding: 13px;
-    background: #0f0f10;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: white;
+    padding: 14px;
+    background: #fafafa;
+    border: 1px solid #dedede;
+    border-radius: 11px;
+    color: #171717;
     font-size: 15px;
     outline: none;
+    transition: border-color .2s, box-shadow .2s;
 }
 
 input:focus, textarea:focus {
-    border-color: var(--blue);
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
+    background: #fff;
 }
 
 textarea {
@@ -103,70 +114,194 @@ textarea {
 }
 
 .email {
-    color: var(--muted);
+    color: #525252;
     font-size: 14px;
     word-break: break-word;
+    background: #f8f8f8;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #eeeeee;
+}
+
+.username-display {
+    display: inline-block;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--orange-dark);
+    margin-bottom: 8px;
+    background: #fff7ed;
+    padding: 8px 13px;
+    border-radius: 10px;
 }
 
 button {
     border: 0;
-    border-radius: 10px;
-    padding: 13px 18px;
+    border-radius: 11px;
+    padding: 14px 18px;
     font-size: 15px;
-    font-weight: bold;
+    font-weight: 800;
     cursor: pointer;
+    transition: .2s;
 }
 
 .primary {
-    background: var(--blue);
+    background: var(--orange);
     color: white;
     width: 100%;
+    box-shadow: 0 3px 8px rgba(249,115,22,0.18);
+}
+
+.primary:hover {
+    background: var(--orange-dark);
+    transform: translateY(-1px);
 }
 
 .secondary {
-    background: #29292d;
-    color: white;
+    background: #f1f1f1;
+    color: #333;
     width: 100%;
     margin-top: 10px;
+    border: 1px solid #e5e5e5;
+}
+
+.secondary:hover {
+    background: #e8e8e8;
 }
 
 button:disabled {
     opacity: .5;
     cursor: not-allowed;
+    transform: none;
 }
 
 .status {
     display: none;
-    padding: 12px;
-    border-radius: 10px;
-    margin-bottom: 15px;
+    padding: 13px;
+    border-radius: 11px;
+    margin-bottom: 16px;
     font-size: 14px;
     line-height: 1.5;
+    font-weight: 600;
 }
 
 .status.success {
     display: block;
-    background: #12351f;
-    color: #86efac;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
 }
 
 .status.error {
     display: block;
-    background: #3a1717;
-    color: #fca5a5;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
 }
 
 .status.info {
     display: block;
-    background: #172b48;
-    color: #93c5fd;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
 }
 
-.username-display {
-    font-size: 22px;
-    font-weight: bold;
-    color: #60a5fa;
-    margin-bottom: 8px;
+/* PLANO */
+
+.plan-card {
+    border: 1px solid #fed7aa;
+    background: linear-gradient(145deg, #ffffff, #fff7ed);
+}
+
+.plan-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.plan-name {
+    font-size: 25px;
+    font-weight: 900;
+    color: var(--orange-dark);
+}
+
+.plan-badge {
+    background: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+    border-radius: 30px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.plan-price {
+    font-size: 17px;
+    font-weight: 800;
+    margin-bottom: 18px;
+}
+
+.plan-price small {
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--muted);
+}
+
+.plan-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.plan-detail {
+    background: #ffffff;
+    border: 1px solid #eeeeee;
+    border-radius: 11px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.plan-detail span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.plan-detail strong {
+    display: block;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.plan-upgrade {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    background: var(--orange);
+    color: white;
+    padding: 14px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 800;
+    margin-top: 17px;
+    transition: .2s;
+}
+
+.plan-upgrade:hover {
+    background: var(--orange-dark);
+}
+
+.plan-loading {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.plan-error {
+    color: var(--red);
+    font-size: 13px;
 }
 
 @media (max-width: 480px) {
@@ -178,8 +313,17 @@ button:disabled {
         margin: 15px auto;
     }
 
+    .header h1 {
+        font-size: 25px;
+    }
+
     .card {
         padding: 17px;
+        border-radius: 15px;
+    }
+
+    .plan-details {
+        grid-template-columns: 1fr 1fr;
     }
 }
 </style>
@@ -212,6 +356,59 @@ button:disabled {
             <div id="usernameCooldown" class="hint"></div>
         </div>
     </div>
+
+    <!-- MEU PLANO -->
+
+    <div class="card plan-card">
+        <h2>Meu Plano</h2>
+
+        <div id="planLoading" class="plan-loading">
+            Consultando sua assinatura...
+        </div>
+
+        <div id="planContent" style="display:none;">
+
+            <div class="plan-header">
+                <div id="planName" class="plan-name">Free</div>
+                <div id="planBadge" class="plan-badge">PLANO ATUAL</div>
+            </div>
+
+            <div id="planPrice" class="plan-price"></div>
+
+            <div class="plan-details">
+
+                <div class="plan-detail">
+                    <span>Status</span>
+                    <strong id="planStatus">-</strong>
+                </div>
+
+                <div class="plan-detail">
+                    <span>Renovação</span>
+                    <strong id="planRenewal">-</strong>
+                </div>
+
+                <div class="plan-detail">
+                    <span>Início</span>
+                    <strong id="planStart">-</strong>
+                </div>
+
+                <div class="plan-detail">
+                    <span>Vencimento</span>
+                    <strong id="planExpiry">-</strong>
+                </div>
+
+            </div>
+
+            <a href="planos.html" class="plan-upgrade">
+                Ver planos e opções de assinatura
+            </a>
+
+        </div>
+
+        <div id="planError" class="plan-error" style="display:none;"></div>
+    </div>
+
+    <!-- EDITAR PERFIL -->
 
     <div class="card">
         <h2>Editar perfil</h2>
@@ -269,9 +466,6 @@ button:disabled {
 <script>
 /* =====================================================
    CONFIGURAÇÃO SUPABASE
-   Substitua pelos dados do seu projeto.
-   Use somente a chave pública anon/publishable.
-   NUNCA coloque service_role no HTML.
 ===================================================== */
 
 const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
@@ -316,6 +510,142 @@ function hideStatus() {
 }
 
 /* =====================================================
+   FORMATAR DATA
+===================================================== */
+
+function formatDate(dateValue) {
+    if (!dateValue) {
+        return "Não informado";
+    }
+
+    const date = new Date(dateValue);
+
+    if (isNaN(date.getTime())) {
+        return "Não informado";
+    }
+
+    return date.toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+    });
+}
+
+/* =====================================================
+   CARREGAR PLANO PELO API/ACCOUNT
+===================================================== */
+
+async function loadAccountPlan(accessToken) {
+    const loading = document.getElementById("planLoading");
+    const content = document.getElementById("planContent");
+    const errorElement = document.getElementById("planError");
+
+    loading.style.display = "block";
+    content.style.display = "none";
+    errorElement.style.display = "none";
+
+    try {
+        const response = await fetch("/api/account", {
+            method: "GET",
+            headers: {
+                "Authorization": "Bearer " + accessToken
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "Não foi possível consultar seu plano."
+            );
+        }
+
+        const plan = result.plan;
+        const subscription = result.subscription;
+
+        if (!plan) {
+            throw new Error("Informações do plano não encontradas.");
+        }
+
+        const planId = String(plan.id || "free").toLowerCase();
+
+        const planNames = {
+            free: "Free",
+            zip: "ZIP",
+            apk: "APK",
+            universal: "Universal"
+        };
+
+        const planPrices = {
+            free: "Gratuito",
+            zip: "R$ 9,90 <small>/ mês</small>",
+            apk: "R$ 9,90 <small>/ mês</small>",
+            universal: "R$ 14,90 <small>/ mês</small>"
+        };
+
+        document.getElementById("planName").textContent =
+            planNames[planId] || plan.name || planId.toUpperCase();
+
+        document.getElementById("planPrice").innerHTML =
+            planPrices[planId] || "Consulte os planos disponíveis";
+
+        const statusNames = {
+            active: "Ativa",
+            pending: "Pendente",
+            cancelled: "Cancelada",
+            canceled: "Cancelada",
+            expired: "Expirada",
+            paused: "Pausada"
+        };
+
+        document.getElementById("planStatus").textContent =
+            subscription
+                ? (statusNames[subscription.status] || subscription.status)
+                : "Plano gratuito";
+
+        const renewalNames = {
+            automatic: "Automática",
+            auto: "Automática",
+            manual: "Manual",
+            recurring: "Automática"
+        };
+
+        document.getElementById("planRenewal").textContent =
+            subscription
+                ? (renewalNames[subscription.renewal_type] ||
+                   subscription.renewal_type ||
+                   "Não informado")
+                : "Não se aplica";
+
+        document.getElementById("planStart").textContent =
+            subscription
+                ? formatDate(subscription.starts_at)
+                : "Não se aplica";
+
+        document.getElementById("planExpiry").textContent =
+            subscription
+                ? (
+                    subscription.expires_at
+                        ? formatDate(subscription.expires_at)
+                        : "Sem vencimento informado"
+                  )
+                : "Sem vencimento";
+
+        document.getElementById("planBadge").textContent =
+            subscription ? "ASSINATURA ATIVA" : "PLANO GRATUITO";
+
+        loading.style.display = "none";
+        content.style.display = "block";
+
+    } catch (error) {
+        loading.style.display = "none";
+        errorElement.textContent =
+            error.message || "Erro ao carregar informações do plano.";
+        errorElement.style.display = "block";
+    }
+}
+
+/* =====================================================
    CARREGAR USUÁRIO E PERFIL
 ===================================================== */
 
@@ -346,6 +676,14 @@ async function initializeAccount() {
     currentUser = user;
 
     emailElement.textContent = user.email || "E-mail não disponível";
+
+    const {
+        data: { session }
+    } = await supabaseClient.auth.getSession();
+
+    if (session && session.access_token) {
+        await loadAccountPlan(session.access_token);
+    }
 
     const { data: profile, error: profileError } =
         await supabaseClient
@@ -461,11 +799,6 @@ document.getElementById("profileForm")
             throw new Error("A biografia deve ter no máximo 250 caracteres.");
         }
 
-        /*
-         * Atualiza nome e biografia.
-         * A política RLS permite somente editar o próprio perfil.
-         */
-
         const { error: profileUpdateError } =
             await supabaseClient
                 .from("profiles")
@@ -478,11 +811,6 @@ document.getElementById("profileForm")
         if (profileUpdateError) {
             throw profileUpdateError;
         }
-
-        /*
-         * Username é atualizado por função do banco.
-         * O banco valida unicidade e cooldown de 5 dias.
-         */
 
         if (newUsername !== originalUsername) {
             const { error: usernameError } =

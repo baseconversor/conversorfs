@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,13 +11,32 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:['Rajdhani','sans-serif']},colors:{fs:{green:'#f97316',greenDark:'#ea580c'}}}}};
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:['Rajdhani','sans-serif']}}}};
 </script>
 <style>
 body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(249,115,22,.06),transparent 45%),radial-gradient(circle at 80% 75%,rgba(14,165,233,.05),transparent 45%);color:#0f172a;overflow-x:hidden}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:4px}
-.fs-ref-logo{font-family:Teko,Rajdhani,sans-serif;font-weight:700;font-style:italic;letter-spacing:.05em;line-height:.85;transform:skewX(-8deg);background:linear-gradient(180deg,#0f172a,#334155 55%,#475569);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.fs-ref-badge{font-family:Teko,Rajdhani,sans-serif;font-weight:700;font-style:italic;line-height:.95;background:linear-gradient(135deg,#fb923c,#f97316 50%,#ea580c);color:white;border:0;border-radius:6px 14px 6px 14px;box-shadow:0 4px 14px rgba(249,115,22,.35)}
+.fs-ref-logo {
+    font-family: 'Teko', 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: .05em;
+    line-height: .85;
+    transform: skewX(-8deg);
+    background: linear-gradient(90deg, #0f172a, #334155, #475569);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.fs-ref-badge {
+    font-weight: 700;
+    font-style: italic;
+    background: linear-gradient(135deg, #fb923c, #f97316, #ea580c);
+    color: white;
+    border-radius: 6px 14px 6px 14px;
+    box-shadow: 0 4px 14px rgba(249,115,22,.35);
+}
 .modhub-orbit-frame{position:relative;overflow:hidden;isolation:isolate}
 .modhub-orbit-frame:before{content:"";position:absolute;inset:-140%;z-index:-2;background:conic-gradient(from 0deg,transparent 0deg 275deg,rgba(34,197,94,.25) 305deg,#22c55e 340deg,#86efac 355deg,#22c55e 360deg);animation:orbit 5s linear infinite}
 .modhub-orbit-frame:after{content:"";position:absolute;inset:2.5px;z-index:-1;border-radius:calc(1.5rem - 2.5px);background:white}
@@ -33,7 +52,7 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
-<!-- LOGIN E CADASTRO: MANTIDOS -->
+<!-- MODAL DE LOGIN E CADASTRO -->
 <div id="authPageOverlay" onclick="closeAuthPage(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md overflow-y-auto">
  <div onclick="event.stopPropagation()" class="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 animate-auth-modal my-auto">
   <div class="md:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-7 sm:p-8 flex flex-col justify-between">
@@ -64,7 +83,11 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
    </form>
    <form id="proRegisterForm" onsubmit="handleProRegister(event)" class="hidden space-y-4">
     <div><h3 class="font-display text-xl font-bold">Criar nova conta</h3><p class="text-xs text-slate-500">Preencha os campos para se registrar.</p></div>
-    <div><label for="proRegName" class="block text-xs font-semibold mb-1">Nome de usuário</label><input type="text" id="proRegName" required minlength="3" maxlength="24" placeholder="ex: silva_mods" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+    <div>
+     <label for="proRegName" class="block text-xs font-semibold mb-1">Nome de usuário</label>
+     <input type="text" id="proRegName" required minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ex: silva_mods" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500">
+     <p class="text-[11px] text-slate-500 mt-1">De 3 a 20 caracteres: apenas letras minúsculas, números e underline (_).</p>
+    </div>
     <div><label for="proRegEmail" class="block text-xs font-semibold mb-1">E-mail</label><input type="email" id="proRegEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
      <div><label for="proRegPassword" class="block text-xs font-semibold mb-1">Senha</label><input type="password" id="proRegPassword" required minlength="6" autocomplete="new-password" placeholder="Mín. 6 caracteres" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
@@ -77,32 +100,59 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  </div>
 </div>
 
+<!-- CABEÇALHO -->
 <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
- <div class="max-w-5xl mx-auto px-4"><div class="flex items-center justify-between h-16 gap-3">
-  <a href="#" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl"><span class="fs-ref-logo text-3xl">CONVERSOR</span><span class="fs-ref-badge px-3 py-1 text-xl">FS 20</span></a>
-  <div class="flex items-center gap-2">
-   <a href="planos.html" class="px-3 py-2 rounded-full border border-orange-500 text-orange-600 hover:bg-orange-50 font-bold text-xs sm:text-sm whitespace-nowrap">
-    <i class="fa-solid fa-crown mr-1"></i> Ver planos
+ <div class="max-w-5xl mx-auto px-3 sm:px-4"><div class="flex items-center justify-between h-16 gap-1.5 sm:gap-3">
+  <a href="#" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl">
+    <span class="fs-ref-logo text-3xl">CONVERSOR</span>
+    <span class="fs-ref-badge px-3 py-1 text-xl">FS 20</span>
+  </a>
+  <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+   <a href="planos.html" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-orange-500 text-orange-600 hover:bg-orange-50 font-bold text-[11px] sm:text-sm whitespace-nowrap shrink-0">
+    <i class="fa-solid fa-crown mr-1"></i>Ver planos
    </a>
-   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">Entrar</button>
-   <div id="headerAccountBox" class="hidden items-center gap-2">
-    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm"><i class="fa-solid fa-circle-user text-orange-400"></i><span id="headerAccountName">Minha Conta</span></a>
-    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
+   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm shrink-0">Entrar</button>
+   <div id="headerAccountBox" class="hidden items-center gap-1.5 sm:gap-2 shrink-0">
+    <a href="conta.html" aria-label="Minha Conta" title="Minha Conta" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-900 text-white hover:bg-slate-800 flex items-center justify-center shadow-sm">
+     <i class="fa-solid fa-circle-user text-orange-400 text-base sm:text-lg"></i>
+    </a>
+    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" title="Sair da conta" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket text-xs sm:text-sm"></i></button>
    </div>
   </div>
  </div></div>
 </header>
 
+<!-- CONTEÚDO PRINCIPAL -->
 <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 pb-28 space-y-6">
- <section id="aboutConverterBanner" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
-  <div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"><i class="fa-solid fa-wrench"></i></div><h2 class="font-display text-xl sm:text-2xl font-bold">FS 22 e 19 para 20</h2></div>
-  <p class="text-xs sm:text-sm text-slate-600">Converta veículos e mapas do FS 22 e FS 19 para o FS 20 de forma rápida e prática.</p>
-  <div id="currentPlanInfo" class="hidden items-center gap-2 text-xs font-semibold text-slate-600 bg-orange-50 border border-orange-100 rounded-xl px-3 py-2">
-   <i class="fa-solid fa-crown text-orange-500"></i>
-   <span>Seu plano:</span>
-   <strong id="currentPlanName" class="text-orange-700">Carregando...</strong>
+ <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700/80 rounded-3xl p-6 sm:p-7 text-white shadow-xl">
+  <div class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-orange-500/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-24 -left-16 w-48 h-48 rounded-full bg-amber-400/10 blur-3xl"></div>
+
+  <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+   <div class="space-y-3 max-w-xl">
+    <div class="flex items-center gap-3">
+     <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
+      <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+     </div>
+     <div>
+      <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-none">FS 19 para FS 20</h2>
+      <p class="text-xs text-slate-400 mt-1">Conversão rápida via ZIP ou APK</p>
+     </div>
+    </div>
+
+    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+     Converta veículos, implementos e mapas do FS 19 para o FS 20 de forma rápida, prática e otimizada para mobile.
+    </p>
+   </div>
+
+   <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10 shrink-0">
+    <button type="button" onclick="openConversionMethodsModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 active:scale-[0.98] transition-all text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-lg shadow-orange-500/30">
+     <i class="fa-solid fa-rotate"></i>
+     <span>CONVERTER AGORA</span>
+     <i class="fa-solid fa-arrow-right text-xs"></i>
+    </button>
+   </div>
   </div>
-  <div class="pt-1 flex justify-end"><button type="button" onclick="openConversionMethodsModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md">CONVERTER</button></div>
  </section>
 
  <section class="modhub-orbit-frame p-2 sm:p-2.5 rounded-3xl shadow-md">
@@ -126,7 +176,7 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  <div class="h-4"></div>
 </main>
 
-<!-- Barra fixa inferior preservada -->
+<!-- BARRA FIXA INFERIOR -->
 <nav aria-label="Navegação inferior" class="fixed bottom-0 left-0 right-0 z-40 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_25px_rgba(15,23,42,0.08)]">
  <div class="max-w-5xl mx-auto grid grid-cols-3 h-16 px-2">
   <button type="button" onclick="openConversionMethodsModal()" class="flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-orange-600"><i class="fa-solid fa-wrench text-base"></i><span class="text-[11px] font-semibold">Conversor</span></button>
@@ -135,6 +185,7 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  </div>
 </nav>
 
+<!-- MODAL DE NOTIFICAÇÕES -->
 <div id="notificationsModal" onclick="closeNotificationsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
  <div onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
   <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between"><div class="flex items-center gap-2"><i class="fa-solid fa-bell text-orange-500"></i><h3 class="font-display text-lg font-bold">Notificações</h3></div><button type="button" onclick="forceCloseNotificationsModal()" class="w-8 h-8 rounded-lg bg-slate-100"><i class="fa-solid fa-xmark"></i></button></div>
@@ -142,9 +193,10 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  </div>
 </div>
 
+<!-- CONTAINER DE NOTIFICAÇÕES TOAST -->
 <div id="toastContainer" class="fixed bottom-20 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-<!-- Modal com os três métodos de conversão mantido -->
+<!-- MODAL COM OS MÉTODOS DE CONVERSÃO -->
 <div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
  <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-5 py-5">
   <div class="flex justify-end"><button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-white text-slate-700 border border-slate-200 shadow-md"><i class="fa-solid fa-xmark"></i></button></div>
@@ -160,56 +212,67 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
    <div id="apkAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Essa etapa deve ser realizada manualmente, utilizando uma ferramenta adequada para editar os arquivos do APK.</div>
    <div class="flex justify-end"><a href="apk.html" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Abrir Conversão APK <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
   </div>
-  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
-   <div class="flex items-center justify-between"><span class="font-bold text-emerald-600 text-sm">FS22 CONVERSÃO</span><button type="button" onclick="toggleAlertPopover('modelAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
-   <p class="text-xs sm:text-sm text-slate-600">Ajuste de XML, <code class="bg-slate-100 px-1 rounded">modDesc.xml</code>, texturas e estrutura de arquivos para manter o mod estável no jogo.</p>
-   <div id="modelAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Confira caminhos de <code>i3d</code>, nós da hierarquia e configurações de materiais após ajustar os modelos 3D e a estrutura.</div>
-   <div class="flex justify-end"><a href="fs22.html" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Abrir conversão <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
-  </div>
  </div>
 </div>
 
 <script>
 const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const USERNAME_REGEX=/^[a-z0-9_]{3,20}$/;
 let supabaseClient=null;
 let currentUser=null;
-let currentPlan=null;
-let currentSubscription=null;
 let heroCurrentIndex=0;
 let heroCarouselInterval=null;
 
+function sanitizeUsernameInput(input){
+ if(!input)return;
+ const start=input.selectionStart;
+ const raw=input.value;
+ const cleaned=raw.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
+ if(raw!==cleaned){
+  input.value=cleaned;
+  if(typeof start==='number'){
+   const removedBeforeCursor=raw.slice(0,start).replace(/[a-z0-9_]/gi,'').length;
+   const nextPos=Math.min(Math.max(0,start-removedBeforeCursor),cleaned.length);
+   input.setSelectionRange(nextPos,nextPos);
+  }
+ }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
  initHeroCarousel();
+
+ const regNameInput=document.getElementById('proRegName');
+ if(regNameInput){
+  regNameInput.addEventListener('input',function(){
+   sanitizeUsernameInput(this);
+  });
+ }
+
  try {
   if (!window.supabase) {
    throw new Error('Biblioteca Supabase não carregou.');
   }
   supabaseClient = window.supabase.createClient(
    SUPABASE_URL,
-   SUPABASE_PUBLISHABLE_KEY
+   SUPABASE_PUBLISHABLE_KEY,
+   {
+    auth: {
+     persistSession: true,
+     autoRefreshToken: true,
+     detectSessionInUrl: true,
+     storage: window.localStorage,
+     storageKey: 'fs20-conversor-auth'
+    }
+   }
   );
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) throw error;
   currentUser = data.session?.user || null;
   updateAuthUI();
-  await loadAccountPlan(data.session);
   supabaseClient.auth.onAuthStateChange((event, session) => {
    currentUser = session?.user || null;
    updateAuthUI();
-   if (event === 'SIGNED_OUT') {
-    currentPlan = null;
-    currentSubscription = null;
-    updateCurrentPlanUI();
-    return;
-   }
-   if (
-    event === 'SIGNED_IN' ||
-    event === 'TOKEN_REFRESHED' ||
-    event === 'USER_UPDATED'
-   ) {
-    loadAccountPlan(session);
-   }
   });
  } catch (err) {
   console.error('Falha ao inicializar autenticação:', err);
@@ -220,70 +283,18 @@ document.addEventListener('DOMContentLoaded', async () => {
  }
 });
 
-function updateCurrentPlanUI() {
- const info = document.getElementById('currentPlanInfo');
- const name = document.getElementById('currentPlanName');
- if (!info || !name) return;
- if (!currentUser) {
-  info.classList.add('hidden');
-  info.classList.remove('flex');
-  return;
- }
- const planName = currentPlan?.name || 'Free';
- name.textContent = planName;
- info.classList.remove('hidden');
- info.classList.add('flex');
-}
-
-async function loadAccountPlan(session) {
- if (!session?.access_token) {
-  currentPlan = null;
-  currentSubscription = null;
-  updateCurrentPlanUI();
-  return;
- }
- try {
-  const response = await fetch('/api/account', {
-   method: 'GET',
-   headers: { Authorization: `Bearer ${session.access_token}` },
-   cache: 'no-store'
-  });
-  const result = await response.json();
-  if (!response.ok || !result.success) {
-   throw new Error(result.error || 'Falha ao consultar plano.');
-  }
-  currentPlan = result.plan || { id: 'free', name: 'Free' };
-  currentSubscription = result.subscription || null;
-  updateCurrentPlanUI();
-  console.log('Plano carregado:', currentPlan.name);
- } catch (error) {
-  currentPlan = { id: 'free', name: 'Free' };
-  currentSubscription = null;
-  updateCurrentPlanUI();
-  console.error('Erro ao carregar plano:', error);
- }
-}
-
 function updateAuthUI() {
  const entrar = document.getElementById('headerEntrarBtn');
  const box = document.getElementById('headerAccountBox');
- const name = document.getElementById('headerAccountName');
  if (currentUser) {
   entrar?.classList.add('hidden');
   box?.classList.remove('hidden');
   box?.classList.add('flex');
-  if (name) {
-   name.textContent =
-    currentUser.user_metadata?.username ||
-    currentUser.email?.split('@')[0] ||
-    'Minha Conta';
-  }
  } else {
   entrar?.classList.remove('hidden');
   box?.classList.add('hidden');
   box?.classList.remove('flex');
  }
- updateCurrentPlanUI();
 }
 
 function initHeroCarousel(){
@@ -297,21 +308,27 @@ function initHeroCarousel(){
   track.style.transform=`translateX(-${heroCurrentIndex*100}%)`;
  },4000);
 }
+
 function showToast(message,type='info'){
  const container=document.getElementById('toastContainer');if(!container)return;
  const el=document.createElement('div');
  el.className=`${type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900'} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold`;
  el.textContent=message;container.appendChild(el);setTimeout(()=>el.remove(),3500);
 }
+
 function openAuthPage(mode='login'){
  switchAuthMode(mode);const el=document.getElementById('authPageOverlay');
  el.classList.remove('hidden');el.classList.add('flex');
 }
+
 function forceCloseAuthPage(){
  const el=document.getElementById('authPageOverlay');el.classList.add('hidden');el.classList.remove('flex');
 }
+
 function closeAuthPage(event){if(event.target===event.currentTarget)forceCloseAuthPage();}
+
 function handleEntrarButtonClick(event){if(event){event.preventDefault();event.stopPropagation();}openAuthPage('login');}
+
 function switchAuthMode(mode){
  const register=mode==='register';
  document.getElementById('proLoginForm').classList.toggle('hidden',register);
@@ -321,18 +338,7 @@ function switchAuthMode(mode){
  document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
  document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
 }
-function updateAuthUI(){
- const entrar=document.getElementById('headerEntrarBtn');
- const box=document.getElementById('headerAccountBox');
- const name=document.getElementById('headerAccountName');
- if(currentUser){
-  entrar?.classList.add('hidden');box?.classList.remove('hidden');box?.classList.add('flex');
-  name.textContent=currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Minha Conta';
- }else{
-  entrar?.classList.remove('hidden');box?.classList.add('hidden');box?.classList.remove('flex');
- }
- updateCurrentPlanUI();
-}
+
 async function handleProLogin(event){
  event.preventDefault();
  if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
@@ -344,28 +350,58 @@ async function handleProLogin(event){
   if(error)throw error;
   currentUser=data.user;
   updateAuthUI();
-  await loadAccountPlan(data.session);
   forceCloseAuthPage();
   showToast('Login realizado com sucesso!','success');
  }catch(err){showToast(err.message||'Falha ao entrar.','error');}
  finally{btn.disabled=false;}
 }
+
 async function handleProRegister(event){
  event.preventDefault();
- const username=document.getElementById('proRegName').value.trim();
+ const regNameInput=document.getElementById('proRegName');
+ sanitizeUsernameInput(regNameInput);
+ const username=regNameInput.value.trim().toLowerCase();
  const email=document.getElementById('proRegEmail').value.trim();
  const password=document.getElementById('proRegPassword').value;
  const confirm=document.getElementById('proRegConfirmPassword').value;
- if(password!==confirm){showToast('As senhas não coincidem.','error');return;}
- if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
- const btn=document.getElementById('proRegisterSubmitBtn');btn.disabled=true;
+
+ if(!USERNAME_REGEX.test(username)){
+  showToast('Use de 3 a 20 caracteres com apenas letras minúsculas, números e underline (_).','error');
+  regNameInput.focus();
+  return;
+ }
+ if(!email||!email.includes('@')){
+  showToast('Informe um e-mail válido.','error');
+  document.getElementById('proRegEmail').focus();
+  return;
+ }
+ if(password.length<6){
+  showToast('A senha deve ter no mínimo 6 caracteres.','error');
+  document.getElementById('proRegPassword').focus();
+  return;
+ }
+ if(password!==confirm){
+  showToast('As senhas não coincidem.','error');
+  document.getElementById('proRegConfirmPassword').focus();
+  return;
+ }
+ if(!supabaseClient){
+  showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');
+  return;
+ }
+
+ const btn=document.getElementById('proRegisterSubmitBtn');
+ btn.disabled=true;
  try{
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});
+  const {data,error}=await supabaseClient.auth.signUp({
+   email,
+   password,
+   options:{data:{username}}
+  });
   if(error)throw error;
   if(data.session&&data.user){
    currentUser=data.user;
    updateAuthUI();
-   await loadAccountPlan(data.session);
    forceCloseAuthPage();
    showToast('Cadastro realizado com sucesso!','success');
   }else{
@@ -373,22 +409,24 @@ async function handleProRegister(event){
    switchAuthMode('login');
    document.getElementById('proLoginEmail').value=email;
   }
- }catch(err){showToast(err.message||'Erro ao cadastrar.','error');}
- finally{btn.disabled=false;}
+ }catch(err){
+  showToast(err.message||'Erro ao cadastrar.','error');
+ }finally{
+  btn.disabled=false;
+ }
 }
+
 async function handleProLogout(){
  if(!supabaseClient){showToast('Não foi possível conectar à autenticação.','error');return;}
  try{
   const {error}=await supabaseClient.auth.signOut();
   if(error)throw error;
   currentUser=null;
-  currentPlan=null;
-  currentSubscription=null;
   updateAuthUI();
-  updateCurrentPlanUI();
   showToast('Você saiu da conta.','info');
  }catch(err){showToast(err.message||'Não foi possível sair da conta.','error');}
 }
+
 async function handlePasswordRecovery(){
  const email=document.getElementById('proLoginEmail').value.trim();
  if(!email){showToast('Digite seu e-mail primeiro para recuperar a senha.','info');return;}
@@ -398,6 +436,7 @@ async function handlePasswordRecovery(){
   if(error)throw error;showToast('Instruções de recuperação enviadas para seu e-mail.','success');
  }catch(err){showToast(err.message||'Erro ao solicitar recuperação.','error');}
 }
+
 function openConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.remove('hidden');el.classList.add('flex');}
 function forceCloseConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.add('hidden');el.classList.remove('flex');}
 function closeConversionMethodsModal(event){if(event.target===event.currentTarget)forceCloseConversionMethodsModal();}

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -175,18 +176,6 @@ button {
     background: var(--orange-dark);
 }
 
-.secondary {
-    background: #f1f1f1;
-    color: #333;
-    width: 100%;
-    margin-top: 10px;
-    border: 1px solid #e5e5e5;
-}
-
-.secondary:hover {
-    background: #e8e8e8;
-}
-
 button:disabled {
     opacity: .5;
     cursor: not-allowed;
@@ -221,6 +210,36 @@ button:disabled {
     background: #fff7ed;
     border: 1px solid #fed7aa;
     color: #9a3412;
+}
+
+/* BOTÃO VOLTAR PADRÃO DO SITE */
+
+.btn-voltar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 105px;
+    height: 42px;
+    background: #ffffff;
+    color: #f97316;
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 20px;
+    padding: 0;
+    transition: 0.2s;
+}
+
+.btn-voltar:hover {
+    background: #fff7ed;
+    border-color: #f97316;
+}
+
+.btn-voltar:active {
+    transform: scale(0.97);
 }
 
 /* PLANO */
@@ -446,6 +465,12 @@ button:disabled {
 
 <div class="container">
 
+    <!-- VOLTAR NO TOPO -->
+
+    <button class="btn-voltar" type="button" onclick="goBack()">
+        Voltar
+    </button>
+
     <div class="header">
         <h1>Minha Conta</h1>
         <p>Gerencie suas informações no CONVERSOR FS.</p>
@@ -464,6 +489,7 @@ button:disabled {
                 class="edit-account-button"
                 type="button"
                 onclick="openEditModal()"
+                disabled
             >
                 Editar conta
             </button>
@@ -535,12 +561,6 @@ button:disabled {
         <div id="planError" class="plan-error" style="display:none;"></div>
     </div>
 
-    <!-- VOLTAR -->
-
-    <button class="secondary" onclick="goBack()">
-        ← Voltar
-    </button>
-
 </div>
 
 <!-- MODAL EDITAR CONTA -->
@@ -575,13 +595,18 @@ button:disabled {
                         id="newUsername"
                         type="text"
                         maxlength="20"
+                        minlength="3"
+                        pattern="[a-z0-9_]{3,20}"
                         placeholder="seu_usuario"
                         autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')"
                     >
 
                     <div class="hint">
                         De 3 a 20 caracteres. Use letras, números e underline.
-                        A alteração só poderá ser feita novamente após 5 dias.
+                        O @usuário só poderá ser alterado novamente após 5 dias.
                     </div>
                 </div>
 
@@ -645,9 +670,24 @@ const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
 
 const SUPABASE_ANON_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
 
+/*
+   IMPORTANTE:
+   O storageKey precisa ser exatamente igual ao utilizado
+   no Index.html para compartilhar a mesma sessão.
+*/
+
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_ANON_KEY
+    SUPABASE_ANON_KEY,
+    {
+        auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storage: window.localStorage,
+            storageKey: 'fs20-conversor-auth'
+        }
+    }
 );
 
 let currentUser = null;
@@ -690,6 +730,11 @@ function hideModalMessage() {
 /* MODAL */
 
 function openEditModal() {
+    if (!currentUser) {
+        showStatus("Você precisa estar conectado.", "error");
+        return;
+    }
+
     hideModalMessage();
 
     document.getElementById("newUsername").value =
@@ -807,9 +852,11 @@ async function loadAccountPlan(accessToken) {
 
         document.getElementById("planRenewal").textContent =
             subscription
-                ? (renewalNames[subscription.renewal_type] ||
-                   subscription.renewal_type ||
-                   "Não informado")
+                ? (
+                    renewalNames[subscription.renewal_type] ||
+                    subscription.renewal_type ||
+                    "Não informado"
+                  )
                 : "Não se aplica";
 
         document.getElementById("planStart").textContent =
@@ -833,6 +880,8 @@ async function loadAccountPlan(accessToken) {
         content.style.display = "block";
 
     } catch (error) {
+        console.error("Erro ao carregar plano:", error);
+
         loading.style.display = "none";
         errorElement.textContent =
             error.message || "Erro ao carregar informações do plano.";
@@ -845,71 +894,107 @@ async function loadAccountPlan(accessToken) {
 async function initializeAccount() {
     hideStatus();
 
-    const {
-        data: { user },
-        error: authError
-    } = await supabaseClient.auth.getUser();
+    try {
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
 
-    if (authError || !user) {
-        showStatus(
-            "Você precisa entrar na sua conta para acessar esta página.",
-            "error"
-        );
+        if (sessionError) {
+            throw sessionError;
+        }
 
-        document.querySelector(".edit-account-button").disabled = true;
-        emailElement.textContent = "Não conectado";
+        if (!session) {
+            showStatus(
+                "Você precisa entrar na sua conta para acessar esta página.",
+                "error"
+            );
 
-        setTimeout(() => {
-            window.location.href = "Index.html";
-        }, 2500);
+            emailElement.textContent = "Não conectado";
+            usernameElement.textContent = "@não definido";
 
-        return;
-    }
+            document.querySelector(".edit-account-button").disabled = true;
 
-    currentUser = user;
+            document.getElementById("planLoading").style.display = "none";
 
-    emailElement.textContent = user.email || "E-mail não disponível";
+            setTimeout(() => {
+                window.location.href = "Index.html";
+            }, 3000);
 
-    const {
-        data: { session }
-    } = await supabaseClient.auth.getSession();
+            return;
+        }
 
-    if (session && session.access_token) {
+        const {
+            data: { user },
+            error: authError
+        } = await supabaseClient.auth.getUser(session.access_token);
+
+        if (authError) {
+            throw authError;
+        }
+
+        if (!user) {
+            throw new Error("Não foi possível identificar sua conta.");
+        }
+
+        currentUser = user;
+
+        emailElement.textContent =
+            user.email || "E-mail não disponível";
+
+        document.querySelector(".edit-account-button").disabled = false;
+
+        /* CARREGAR PLANO */
+
         await loadAccountPlan(session.access_token);
-    }
 
-    const { data: profile, error: profileError } =
-        await supabaseClient
+        /* CARREGAR PERFIL */
+
+        const {
+            data: profile,
+            error: profileError
+        } = await supabaseClient
             .from("profiles")
-            .select("*")
+            .select("username, username_changed_at")
             .eq("id", user.id)
             .maybeSingle();
 
-    if (profileError) {
+        if (profileError) {
+            throw new Error(
+                "Erro ao carregar perfil: " + profileError.message
+            );
+        }
+
+        if (!profile) {
+            showStatus(
+                "Seu perfil ainda não foi encontrado. Entre em contato com o administrador.",
+                "error"
+            );
+            return;
+        }
+
+        originalUsername = profile.username || "";
+
+        document.getElementById("newUsername").value =
+            originalUsername;
+
+        usernameElement.textContent =
+            originalUsername
+                ? "@" + originalUsername
+                : "@não definido";
+
+        updateUsernameCooldown(profile.username_changed_at);
+
+        hideStatus();
+
+    } catch (error) {
+        console.error("Erro ao inicializar Minha Conta:", error);
+
         showStatus(
-            "Erro ao carregar perfil: " + profileError.message,
+            error.message || "Não foi possível carregar sua conta.",
             "error"
         );
-        return;
     }
-
-    if (!profile) {
-        showStatus(
-            "Seu perfil ainda não foi criado. Contate o administrador.",
-            "error"
-        );
-        return;
-    }
-
-    originalUsername = profile.username || "";
-
-    document.getElementById("newUsername").value =
-        originalUsername;
-
-    usernameElement.textContent =
-        profile.username ? "@" + profile.username : "@não definido";
-
-    updateUsernameCooldown(profile.username_changed_at);
 }
 
 /* PRAZO PARA ALTERAR USERNAME */
@@ -922,6 +1007,7 @@ function updateUsernameCooldown(changedAt) {
     }
 
     const changedDate = new Date(changedAt);
+
     const nextChange = new Date(
         changedDate.getTime() + 5 * 24 * 60 * 60 * 1000
     );
@@ -998,18 +1084,28 @@ document.getElementById("usernameForm")
         }
 
         originalUsername = newUsername;
+
         usernameElement.textContent = "@" + newUsername;
+
+        document.getElementById("newUsername").value = newUsername;
 
         showModalMessage(
             "Nome de usuário atualizado com sucesso!",
             "success"
         );
 
-        const { data: profile } = await supabaseClient
+        const {
+            data: profile,
+            error: profileError
+        } = await supabaseClient
             .from("profiles")
             .select("username_changed_at")
             .eq("id", currentUser.id)
             .maybeSingle();
+
+        if (profileError) {
+            console.error("Erro ao consultar prazo:", profileError);
+        }
 
         updateUsernameCooldown(profile?.username_changed_at);
 
@@ -1088,11 +1184,22 @@ document.getElementById("passwordForm")
 /* VOLTAR PARA PÁGINA ANTERIOR */
 
 function goBack() {
-    if (window.history.length > 1) {
-        window.history.back();
-    } else {
-        window.location.href = "Index.html";
+    const anterior = document.referrer;
+
+    try {
+        if (
+            anterior &&
+            new URL(anterior).origin === window.location.origin &&
+            window.history.length > 1
+        ) {
+            window.history.back();
+            return;
+        }
+    } catch (error) {
+        console.warn("Não foi possível identificar a página anterior.");
     }
+
+    window.location.href = "Index.html";
 }
 
 /* INICIAR */

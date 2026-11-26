@@ -6,6 +6,7 @@
 <title>CONVERSOR FS - Método 2</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
@@ -378,6 +379,13 @@ input:focus,select:focus{border-color:var(--orange)}
 <script>
 "use strict";
 
+const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
+const SUPABASE_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const $ = id => document.getElementById(id);
 const zipInput = $("zipFile");
 
@@ -545,6 +553,78 @@ function detectModRoot(entries) {
     return uniqueRoots[0];
   }
   return "";
+}
+
+// ================================================
+// AUTENTICAÇÃO E CONTROLE DE USO — APK
+// ================================================
+async function reservarConversaoAPK(file) {
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError) {
+    throw new Error("Não foi possível verificar seu login.");
+  }
+
+  const session = sessionData.session;
+
+  if (!session) {
+    throw new Error("Faça login para utilizar o conversor.");
+  }
+
+  const response = await fetch("/api/account", {
+    headers: {
+      Authorization: `Bearer ${session.access_token}`
+    }
+  });
+
+  const account = await response.json();
+
+  if (!response.ok || !account.success) {
+    throw new Error("Não foi possível verificar seu plano.");
+  }
+
+  const { data, error } = await supabaseClient.rpc(
+    "conversor_reservar_operacao",
+    {
+      p_conversion_type: "apk",
+      p_file_sizes_mb: [
+        file.size / (1024 * 1024)
+      ]
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || !data.authorized || !data.operation_id) {
+    throw new Error("Operação não autorizada.");
+  }
+
+  return {
+    operationId: data.operation_id,
+    planId: data.plan_id,
+    account
+  };
+}
+
+async function finalizarConversaoAPK(operationId, successCount) {
+  const { data, error } = await supabaseClient.rpc(
+    "conversor_finalizar_operacao",
+    {
+      p_operation_id: operationId,
+      p_success_count: successCount
+    }
+  );
+
+  if (error) {
+    throw new Error(
+      "Erro ao registrar as conversões: " + error.message
+    );
+  }
+
+  return data;
 }
 
 // ================================================
@@ -1132,6 +1212,10 @@ async function convertMod(){
   clearDiagnostics();
   fileRegistry = createFileRegistry();
 
+  let reservation = null;
+  let conversionSucceeded = false;
+  let usageFinalized = false;
+
   const add = (message) => {
     addReport(message);
   };
@@ -1156,6 +1240,10 @@ async function convertMod(){
   };
 
   try{
+    // Autorização e reserva da operação no Supabase
+    status("Verificando sua conta e autorizando a conversão...", "warning");
+    reservation = await reservarConversaoAPK(selectedFile);
+
     // 5% — Inicialização
     setProgress(5);
     status("Inicializando conversor e detectando pasta raiz...", "warning");
@@ -1425,6 +1513,7 @@ async function convertMod(){
 
     outputBlob = tempBlob;
     outputName = "FS20_" + modRoot + "_METODO2.zip";
+    conversionSucceeded = true;
 
     $("conversionSummary").textContent = `Pasta do mod: ${modRoot}/ | Arquivo gerado: ${outputName}`;
 
@@ -1529,6 +1618,7 @@ async function convertMod(){
 
   }catch(err){
     console.error("Erro na conversão:", err);
+    conversionSucceeded = false;
     outputBlob=null;
     $("downloadBtn").disabled=true;
     status("Erro na conversão: "+err.message,"error");
@@ -1561,6 +1651,30 @@ async function convertMod(){
     }
     $("conversionResults").style.display="block";
   }finally{
+    if (reservation && reservation.operationId && !usageFinalized) {
+      usageFinalized = true;
+      try {
+        await finalizarConversaoAPK(
+          reservation.operationId,
+          conversionSucceeded ? 1 : 0
+        );
+        if (conversionSucceeded) {
+          status(
+            "Conversão concluída e uso registrado com sucesso!",
+            "success"
+          );
+        }
+      } catch (finalError) {
+        console.error("Erro ao registrar uso APK:", finalError);
+        if (conversionSucceeded) {
+          status(
+            "ATENÇÃO: o ZIP foi gerado, mas não foi possível registrar o uso no banco. " +
+            (finalError.message || ""),
+            "warning"
+          );
+        }
+      }
+    }
     isConverting = false;
     updateConvertButtonState();
   }

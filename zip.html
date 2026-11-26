@@ -874,7 +874,9 @@ async function fixZip(JSZ,buf,fname,opt){
  if(dup)log.push('• '+dup+' veículos com nome repetido: nome do arquivo adicionado à loja');
 
  const base=fname.replace(/\.zip$/i,'');
- let md=modDescPath?bin(files.get(modDescPath)):null;
+ let md = (modDescPath && files.has(modDescPath))
+     ? bin(files.get(modDescPath))
+     : null;
  const items=md?[...md.matchAll(/xmlFilename="([^"]+)"/g)].map(m=>m[1]):[];
 
  if(!(md&&items.length&&items.every(i=>files.has(resolveStorePath(i))||files.has(i)))){

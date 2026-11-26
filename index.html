@@ -84,17 +84,10 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
    <a href="planos.html" class="px-3 py-2 rounded-full border border-orange-500 text-orange-600 hover:bg-orange-50 font-bold text-xs sm:text-sm whitespace-nowrap">
     <i class="fa-solid fa-crown mr-1"></i> Ver planos
    </a>
-   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">
-    Entrar
-   </button>
+   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm">Entrar</button>
    <div id="headerAccountBox" class="hidden items-center gap-2">
-    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm">
-     <i class="fa-solid fa-circle-user text-orange-400"></i>
-     <span id="headerAccountName">Minha Conta</span>
-    </a>
-    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600">
-     <i class="fa-solid fa-right-from-bracket text-xs"></i>
-    </button>
+    <a href="conta.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm"><i class="fa-solid fa-circle-user text-orange-400"></i><span id="headerAccountName">Minha Conta</span></a>
+    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
    </div>
   </div>
  </div></div>
@@ -104,6 +97,11 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
  <section id="aboutConverterBanner" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
   <div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"><i class="fa-solid fa-wrench"></i></div><h2 class="font-display text-xl sm:text-2xl font-bold">FS 22 e 19 para 20</h2></div>
   <p class="text-xs sm:text-sm text-slate-600">Converta veículos e mapas do FS 22 e FS 19 para o FS 20 de forma rápida e prática.</p>
+  <div id="currentPlanInfo" class="hidden items-center gap-2 text-xs font-semibold text-slate-600 bg-orange-50 border border-orange-100 rounded-xl px-3 py-2">
+   <i class="fa-solid fa-crown text-orange-500"></i>
+   <span>Seu plano:</span>
+   <strong id="currentPlanName" class="text-orange-700">Carregando...</strong>
+  </div>
   <div class="pt-1 flex justify-end"><button type="button" onclick="openConversionMethodsModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:brightness-110 text-white text-xs font-extrabold shadow-md">CONVERTER</button></div>
  </section>
 
@@ -119,24 +117,6 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
    </div>
   </a>
  </section>
-
- <!-- [DIAGNÓSTICO TEMPORÁRIO - INÍCIO] -->
- <aside id="planDebugPanel" aria-label="Diagnóstico de plano" class="bg-slate-900/95 text-slate-100 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4 shadow-md text-xs">
-  <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-800">
-   <span class="font-semibold text-amber-400 tracking-wide uppercase text-[11px]"><i class="fa-solid fa-bug mr-1.5"></i>Diagnóstico /api/account (Temp)</span>
-   <span class="text-[10px] text-slate-400">Teste</span>
-  </div>
-  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
-   <div class="flex justify-between sm:justify-start sm:gap-2"><dt class="text-slate-400">Auth:</dt><dd id="dbgAuthStatus" class="font-semibold text-slate-200">Deslogado</dd></div>
-   <div class="flex justify-between sm:justify-start sm:gap-2 truncate"><dt class="text-slate-400 shrink-0">E-mail:</dt><dd id="dbgUserEmail" class="font-mono text-slate-200 truncate">—</dd></div>
-   <div class="flex justify-between sm:justify-start sm:gap-2"><dt class="text-slate-400">API:</dt><dd id="dbgApiStatus" class="font-semibold text-slate-300">Aguardando</dd></div>
-   <div class="flex justify-between sm:justify-start sm:gap-2"><dt class="text-slate-400">Plano:</dt><dd id="dbgPlanName" class="font-semibold text-slate-200">—</dd></div>
-   <div class="flex justify-between sm:justify-start sm:gap-2"><dt class="text-slate-400">ID Plano:</dt><dd id="dbgPlanId" class="font-mono text-slate-200">—</dd></div>
-   <div class="flex justify-between sm:justify-start sm:gap-2"><dt class="text-slate-400">Assinatura:</dt><dd id="dbgSubStatus" class="font-semibold text-slate-200">Sem assinatura</dd></div>
-  </dl>
-  <p id="dbgErrorMsg" class="hidden mt-2 pt-2 border-t border-slate-800 text-rose-400 font-mono break-words"></p>
- </aside>
- <!-- [DIAGNÓSTICO TEMPORÁRIO - FIM] -->
 
  <section aria-label="Redes sociais" class="flex items-center justify-center gap-8 py-8 text-slate-600">
   <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-2xl hover:text-red-600"><i class="fa-brands fa-youtube"></i></a>
@@ -199,127 +179,111 @@ let currentSubscription=null;
 let heroCurrentIndex=0;
 let heroCarouselInterval=null;
 
-document.addEventListener('DOMContentLoaded',async()=>{
- const entrar=document.getElementById('headerEntrarBtn');
- if(entrar) entrar.addEventListener('click',handleEntrarButtonClick);
+document.addEventListener('DOMContentLoaded', async () => {
  initHeroCarousel();
- renderPlanDebugPanel({apiStatus:null,errorMsg:null});
- try{
-  if(!window.supabase) throw new Error('Biblioteca Supabase não carregou.');
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error) throw error;
-
-currentUser=data.session?.user||null;
-updateAuthUI();
-renderPlanDebugPanel({apiStatus:currentUser?'Consultando...':'Aguardando login',errorMsg:null});
-// Carregar plano da sessão atual
-await loadAccountPlan(data.session);
-// Acompanhar alterações na autenticação
-supabaseClient.auth.onAuthStateChange((event,session)=>{
-  currentUser=session?.user||null;
+ try {
+  if (!window.supabase) {
+   throw new Error('Biblioteca Supabase não carregou.');
+  }
+  supabaseClient = window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_PUBLISHABLE_KEY
+  );
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+  currentUser = data.session?.user || null;
   updateAuthUI();
-  if (event === 'SIGNED_OUT') {
-    currentPlan=null;
-    currentSubscription=null;
-    renderPlanDebugPanel({apiStatus:'Deslogado',errorMsg:null});
-  } else if (
+  await loadAccountPlan(data.session);
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+   currentUser = session?.user || null;
+   updateAuthUI();
+   if (event === 'SIGNED_OUT') {
+    currentPlan = null;
+    currentSubscription = null;
+    updateCurrentPlanUI();
+    return;
+   }
+   if (
     event === 'SIGNED_IN' ||
     event === 'TOKEN_REFRESHED' ||
     event === 'USER_UPDATED'
-  ) {
-    renderPlanDebugPanel({apiStatus:'Consultando...',errorMsg:null});
+   ) {
     loadAccountPlan(session);
-  } else {
-    renderPlanDebugPanel({apiStatus:null,errorMsg:null});
-  }
-});
-}catch(err){
-
-  console.error('Falha ao inicializar autenticação Supabase:',err);
-  renderPlanDebugPanel({apiStatus:'Erro auth',errorMsg:err?.message||'Falha ao inicializar autenticação Supabase.'});
-  showToast('Não foi possível conectar à autenticação. Tente recarregar a página.','error');
+   }
+  });
+ } catch (err) {
+  console.error('Falha ao inicializar autenticação:', err);
+  showToast(
+   'Não foi possível conectar à autenticação. Tente recarregar a página.',
+   'error'
+  );
  }
 });
 
-/* [DIAGNÓSTICO TEMPORÁRIO - INÍCIO] */
-function renderPlanDebugPanel({apiStatus,errorMsg}={}){
- const panel=document.getElementById('planDebugPanel');
- if(!panel) return;
- const authEl=document.getElementById('dbgAuthStatus');
- const emailEl=document.getElementById('dbgUserEmail');
- const apiEl=document.getElementById('dbgApiStatus');
- const planNameEl=document.getElementById('dbgPlanName');
- const planIdEl=document.getElementById('dbgPlanId');
- const subEl=document.getElementById('dbgSubStatus');
- const errEl=document.getElementById('dbgErrorMsg');
-
- const isLoggedIn=Boolean(currentUser);
- if(authEl){
-  authEl.textContent=isLoggedIn?'Logado':'Deslogado';
-  authEl.className=isLoggedIn?'font-semibold text-emerald-400':'font-semibold text-slate-300';
+function updateCurrentPlanUI() {
+ const info = document.getElementById('currentPlanInfo');
+ const name = document.getElementById('currentPlanName');
+ if (!info || !name) return;
+ if (!currentUser) {
+  info.classList.add('hidden');
+  info.classList.remove('flex');
+  return;
  }
- if(emailEl){
-  emailEl.textContent=isLoggedIn?(currentUser.email||'Sem e-mail'):'—';
- }
- if(apiEl&&apiStatus!==null&&apiStatus!==undefined){
-  apiEl.textContent=apiStatus;
-  if(apiStatus==='OK') apiEl.className='font-semibold text-emerald-400';
-  else if(apiStatus==='Erro') apiEl.className='font-semibold text-rose-400';
-  else if(apiStatus==='Consultando...') apiEl.className='font-semibold text-amber-400';
-  else apiEl.className='font-semibold text-slate-300';
- }
-
- const resolvedPlanId=currentPlan?.id||currentPlan?.slug||currentPlan?.code||(isLoggedIn?'free':'—');
- const resolvedPlanName=currentPlan?.name||(isLoggedIn?'Free':'—');
- if(planNameEl) planNameEl.textContent=resolvedPlanName;
- if(planIdEl) planIdEl.textContent=resolvedPlanId;
-
- const subStatusRaw=String(currentSubscription?.status||'').toLowerCase();
- const hasActiveSub=Boolean(currentSubscription)&&(subStatusRaw==='active'||subStatusRaw==='ativa'||currentSubscription?.active===true);
- if(subEl){
-  subEl.textContent=hasActiveSub?'Ativa':'Sem assinatura';
-  subEl.className=hasActiveSub?'font-semibold text-emerald-400':'font-semibold text-slate-300';
- }
-
- if(errEl){
-  if(errorMsg){
-   errEl.textContent=`Erro: ${errorMsg}`;
-   errEl.classList.remove('hidden');
-  }else if(apiStatus==='OK'||apiStatus==='Consultando...'||apiStatus==='Deslogado'||apiStatus==='Aguardando login'||!isLoggedIn){
-   errEl.textContent='';
-   errEl.classList.add('hidden');
-  }
- }
+ const planName = currentPlan?.name || 'Free';
+ name.textContent = planName;
+ info.classList.remove('hidden');
+ info.classList.add('flex');
 }
-/* [DIAGNÓSTICO TEMPORÁRIO - FIM] */
 
 async function loadAccountPlan(session) {
  if (!session?.access_token) {
-  currentPlan=null;
-  currentSubscription=null;
-  renderPlanDebugPanel({apiStatus:currentUser?'Sem sessão':'Aguardando login',errorMsg:null});
+  currentPlan = null;
+  currentSubscription = null;
+  updateCurrentPlanUI();
   return;
  }
  try {
   const response = await fetch('/api/account', {
    method: 'GET',
-   headers: { Authorization: `Bearer ${session.access_token}` }
+   headers: { Authorization: `Bearer ${session.access_token}` },
+   cache: 'no-store'
   });
   const result = await response.json();
   if (!response.ok || !result.success) {
-   throw new Error(result.error || 'Falha ao consultar plano');
+   throw new Error(result.error || 'Falha ao consultar plano.');
   }
-  currentPlan=result.plan;
-  currentSubscription=result.subscription;
+  currentPlan = result.plan || { id: 'free', name: 'Free' };
+  currentSubscription = result.subscription || null;
+  updateCurrentPlanUI();
   console.log('Plano carregado:', currentPlan.name);
-  renderPlanDebugPanel({apiStatus:'OK',errorMsg:null});
  } catch (error) {
-  currentPlan=null;
-  currentSubscription=null;
+  currentPlan = null;
+  currentSubscription = null;
+  updateCurrentPlanUI();
   console.error('Erro ao carregar plano:', error);
-  renderPlanDebugPanel({apiStatus:'Erro',errorMsg:error?.message||'Falha ao consultar plano'});
  }
+}
+
+function updateAuthUI() {
+ const entrar = document.getElementById('headerEntrarBtn');
+ const box = document.getElementById('headerAccountBox');
+ const name = document.getElementById('headerAccountName');
+ if (currentUser) {
+  entrar?.classList.add('hidden');
+  box?.classList.remove('hidden');
+  box?.classList.add('flex');
+  if (name) {
+   name.textContent =
+    currentUser.user_metadata?.username ||
+    currentUser.email?.split('@')[0] ||
+    'Minha Conta';
+  }
+ } else {
+  entrar?.classList.remove('hidden');
+  box?.classList.add('hidden');
+  box?.classList.remove('flex');
+ }
+ updateCurrentPlanUI();
 }
 
 function initHeroCarousel(){
@@ -357,17 +321,6 @@ function switchAuthMode(mode){
  document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
  document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
 }
-function updateAuthUI(){
- const entrar=document.getElementById('headerEntrarBtn');
- const box=document.getElementById('headerAccountBox');
- const name=document.getElementById('headerAccountName');
- if(currentUser){
-  entrar?.classList.add('hidden');box?.classList.remove('hidden');box?.classList.add('flex');
-  name.textContent=currentUser.user_metadata?.username||currentUser.email?.split('@')[0]||'Minha Conta';
- }else{
-  entrar?.classList.remove('hidden');box?.classList.add('hidden');box?.classList.remove('flex');
- }
-}
 async function handleProLogin(event){
  event.preventDefault();
  if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
@@ -377,7 +330,11 @@ async function handleProLogin(event){
  try{
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error)throw error;
-  currentUser=data.user;updateAuthUI();forceCloseAuthPage();showToast('Login realizado com sucesso!','success');
+  currentUser=data.user;
+  updateAuthUI();
+  await loadAccountPlan(data.session);
+  forceCloseAuthPage();
+  showToast('Login realizado com sucesso!','success');
  }catch(err){showToast(err.message||'Falha ao entrar.','error');}
  finally{btn.disabled=false;}
 }
@@ -394,7 +351,11 @@ async function handleProRegister(event){
   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});
   if(error)throw error;
   if(data.session&&data.user){
-   currentUser=data.user;updateAuthUI();forceCloseAuthPage();showToast('Cadastro realizado com sucesso!','success');
+   currentUser=data.user;
+   updateAuthUI();
+   await loadAccountPlan(data.session);
+   forceCloseAuthPage();
+   showToast('Cadastro realizado com sucesso!','success');
   }else{
    showToast('Cadastro enviado! Verifique seu e-mail para confirmar a conta.','success');
    switchAuthMode('login');
@@ -406,8 +367,14 @@ async function handleProRegister(event){
 async function handleProLogout(){
  if(!supabaseClient){showToast('Não foi possível conectar à autenticação.','error');return;}
  try{
-  const {error}=await supabaseClient.auth.signOut();if(error)throw error;
-  currentUser=null;updateAuthUI();showToast('Você saiu da conta.','info');
+  const {error}=await supabaseClient.auth.signOut();
+  if(error)throw error;
+  currentUser=null;
+  currentPlan=null;
+  currentSubscription=null;
+  updateAuthUI();
+  updateCurrentPlanUI();
+  showToast('Você saiu da conta.','info');
  }catch(err){showToast(err.message||'Não foi possível sair da conta.','error');}
 }
 async function handlePasswordRecovery(){

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -208,7 +209,9 @@ body {
    </button>
   </div>
 
-  <p class="text-xs text-slate-500 mt-1">Plano selecionado: <strong id="selectedPlanName"></strong></p>
+  <p class="text-xs text-slate-500 mt-1">
+   Plano selecionado: <strong id="selectedPlanName"></strong>
+  </p>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
 
@@ -217,17 +220,21 @@ body {
      <input type="radio" name="renewal" value="manual" checked class="mt-1 accent-orange-500">
      <div>
       <strong class="text-sm">Renovação manual</strong>
-      <p class="text-xs text-slate-500 mt-1">Você recebe um aviso antes do vencimento e realiza um novo pagamento quando desejar continuar.</p>
+      <p class="text-xs text-slate-500 mt-1">
+       Você recebe um aviso antes do vencimento e realiza um novo pagamento quando desejar continuar.
+      </p>
      </div>
     </div>
    </label>
 
-   <label class="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-orange-400">
+   <label class="border border-slate-200 rounded-xl p-4 opacity-60 cursor-not-allowed">
     <div class="flex items-start gap-3">
-     <input type="radio" name="renewal" value="automatic" class="mt-1 accent-orange-500">
+     <input type="radio" name="renewal" value="automatic" disabled class="mt-1">
      <div>
-      <strong class="text-sm">Renovação automática</strong>
-      <p class="text-xs text-slate-500 mt-1">Cobrança recorrente mediante autorização, com possibilidade de cancelamento conforme as regras do Mercado Pago.</p>
+      <strong class="text-sm">Renovação automática — em breve</strong>
+      <p class="text-xs text-slate-500 mt-1">
+       Estamos preparando a cobrança recorrente autorizada pelo cliente.
+      </p>
      </div>
     </div>
    </label>
@@ -236,16 +243,14 @@ body {
 
   <div class="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
    <i class="fa-solid fa-info-circle mr-1"></i>
-   A escolha será utilizada na contratação. O pagamento será processado somente após a integração segura com o Mercado Pago.
+   O pagamento será processado com segurança pelo Mercado Pago. Seu plano será ativado após a confirmação do pagamento.
   </div>
 
-  <button id="checkoutButton" disabled class="mt-5 w-full py-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed">
-   Pagamento em preparação
+  <button id="checkoutButton" onclick="startCheckout()" class="mt-5 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+   <i class="fa-solid fa-lock mr-1"></i> Continuar para pagamento
   </button>
 
-  <p class="text-[11px] text-slate-400 text-center mt-3">
-   A contratação ainda não está disponível nesta etapa.
-  </p>
+  <p id="checkoutMessage" class="text-xs text-slate-500 text-center mt-3" role="status"></p>
  </section>
 
  <section class="text-center mt-10">
@@ -267,6 +272,7 @@ const SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 let supabaseClient = null;
 let currentUser = null;
 let selectedPlan = null;
+let checkoutInProgress = false;
 
 const plans = {
  zip: {
@@ -287,7 +293,15 @@ document.addEventListener('DOMContentLoaded', async () => {
  try {
   supabaseClient = window.supabase.createClient(
    SUPABASE_URL,
-   SUPABASE_KEY
+   SUPABASE_KEY,
+   {
+    auth: {
+     storageKey: 'fs20-conversor-auth',
+     persistSession: true,
+     autoRefreshToken: true,
+     detectSessionInUrl: true
+    }
+   }
   );
 
   const { data, error } = await supabaseClient.auth.getSession();
@@ -301,10 +315,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await loadCurrentPlan(data.session);
 
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+   currentUser = session?.user || null;
+
+   document.getElementById('accountStatus').textContent =
+    currentUser ? 'Conta conectada' : 'Visitante';
+  });
+
  } catch (error) {
-  console.error(error);
+  console.error('Erro ao iniciar Supabase:', error);
+
   document.getElementById('accountStatus').textContent =
    'Não foi possível verificar a conta';
+
+  document.getElementById('currentPlanText').textContent =
+   'Não foi possível verificar sua assinatura.';
  }
 });
 
@@ -312,7 +337,8 @@ async function loadCurrentPlan(session) {
  const element = document.getElementById('currentPlanText');
 
  if (!session?.access_token) {
-  element.textContent = 'Você está utilizando o plano Free. Entre na sua conta para consultar sua assinatura.';
+  element.textContent =
+   'Você está utilizando o plano Free. Entre na sua conta para consultar sua assinatura.';
   return;
  }
 
@@ -334,8 +360,10 @@ async function loadCurrentPlan(session) {
   element.textContent = `Seu plano atual: ${planName}`;
 
  } catch (error) {
-  console.error(error);
-  element.textContent = 'Não foi possível consultar seu plano atual.';
+  console.error('Erro ao consultar plano:', error);
+
+  element.textContent =
+   'Não foi possível consultar seu plano atual.';
  }
 }
 
@@ -347,6 +375,8 @@ function selectPlan(planId) {
  document.getElementById('selectedPlanName').textContent =
   `${plans[planId].name} — ${plans[planId].price}/mês`;
 
+ document.getElementById('checkoutMessage').textContent = '';
+
  document.getElementById('renewalSection').classList.remove('hidden');
 
  document.getElementById('renewalSection').scrollIntoView({
@@ -357,7 +387,94 @@ function selectPlan(planId) {
 
 function closeRenewal() {
  document.getElementById('renewalSection').classList.add('hidden');
+
  selectedPlan = null;
+
+ document.getElementById('checkoutMessage').textContent = '';
+}
+
+async function startCheckout() {
+ if (checkoutInProgress) return;
+
+ const button = document.getElementById('checkoutButton');
+ const message = document.getElementById('checkoutMessage');
+
+ if (!selectedPlan || !plans[selectedPlan]) {
+  message.textContent = 'Selecione um plano antes de continuar.';
+  return;
+ }
+
+ if (!supabaseClient) {
+  message.textContent = 'Não foi possível conectar ao sistema. Atualize a página.';
+  return;
+ }
+
+ try {
+  checkoutInProgress = true;
+
+  button.disabled = true;
+  button.classList.add('opacity-60', 'cursor-wait');
+  button.innerHTML =
+   '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Preparando pagamento...';
+
+  message.textContent = '';
+
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) throw error;
+
+  const session = data.session;
+
+  if (!session?.access_token) {
+   throw new Error('Faça login no Conversor FS antes de contratar um plano.');
+  }
+
+  const response = await fetch('/api/mp-create-payment.js', {
+   method: 'POST',
+   headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${session.access_token}`
+   },
+   body: JSON.stringify({
+    plan_id: selectedPlan
+   })
+  });
+
+  let result;
+
+  try {
+   result = await response.json();
+  } catch {
+   throw new Error('O servidor retornou uma resposta inválida.');
+  }
+
+  if (!response.ok || !result.success) {
+   throw new Error(
+    result.error || 'Não foi possível iniciar o pagamento.'
+   );
+  }
+
+  if (!result.checkout_url) {
+   throw new Error('O Mercado Pago não retornou o endereço do checkout.');
+  }
+
+  message.textContent = 'Redirecionando para o Mercado Pago...';
+
+  window.location.href = result.checkout_url;
+
+ } catch (error) {
+  console.error('Erro no checkout:', error);
+
+  message.textContent =
+   error.message || 'Ocorreu um erro ao iniciar o pagamento.';
+
+  button.disabled = false;
+  button.classList.remove('opacity-60', 'cursor-wait');
+  button.innerHTML =
+   '<i class="fa-solid fa-lock mr-1"></i> Tentar novamente';
+
+  checkoutInProgress = false;
+ }
 }
 </script>
 

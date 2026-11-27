@@ -1,4 +1,3 @@
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({
@@ -198,8 +197,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       payment_id: payment.id,
-      checkout_url:
-        preference.sandbox_init_point || preference.init_point
+      checkout_url: preference.init_point
     });
 
   } catch (error) {

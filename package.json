@@ -1,10 +1,10 @@
+
 {
   "name": "conversor-fs22-fs19",
   "version": "2.0.0",
   "private": true,
-  "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "20.x"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

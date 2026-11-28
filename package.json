@@ -1,11 +1,19 @@
-
 {
-  "name": "conversor-fs",
+  "name": "conversor-fs22-fs19",
   "version": "1.0.0",
   "private": true,
-  "description": "Conversor Farming Simulator 22 para Farming Simulator 19",
+  "description": "Conversor de mods Farming Simulator 22 → 19 (motor em Node.js + interface estática, pronto para a Vercel)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build-browser.js",
+    "test": "node test/node-smoke.test.js"
+  },
   "dependencies": {
-    "jszip": "^3.10.1",
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/supabase-js": "^2.45.0",
+    "@xmldom/xmldom": "0.8.10",
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

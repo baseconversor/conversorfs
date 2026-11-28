@@ -1,52 +1,48 @@
-/* POST /api/convert   (Authorization: Bearer <access_token do Supabase>)
-   corpo: {"path": "<path devolvido por /api/upload-url>", "options": {descVersion, halveTextures, addShader,
-           convertShapes, keepDDS, fs19Struct, convertPlaceables}}
-   resposta: {"downloadUrl", "report": [[nivel, texto], ...], "wheels", "bytes"}
-   Baixa o ZIP do bucket de envio, converte com o MESMO motor do navegador, grava o resultado no bucket de
-   resultados e devolve um link de download temporário (10 min). */
-const ConversionEngine = require('../lib/engine/conversionEngine');
-const { findGameWheelRefs } = require('../lib/wheels/wheelRefs');
-const { createWheelLibrary } = require('../lib/wheels/wheelLibrary');
-const { authenticate, downloadUpload, uploadResult, signedDownloadUrl, getAdmin, buckets, httpError } = require('../lib/server/supabase');
+/* POST /api/convert  { path, filename }  →  { ok, downloadUrl, filename, summary, wheels }
+   Baixa o ZIP enviado (do Supabase), converte no servidor, guarda o resultado e devolve um link
+   de download assinado (válido por 15 minutos). */
+import {convertMod, outputName, zipToBuffer} from '../lib/conversion-engine.js';
+import {
+  isValidInputPath, downloadTemp, saveOutput, removeTemp,
+  identifyWheelRefs, matchWheels
+} from '../lib/wheel-library.js';
 
-const OPTION_TYPES = { descVersion: 'number', halveTextures: 'boolean', addShader: 'boolean', convertShapes: 'boolean',
-                       keepDDS: 'boolean', fs19Struct: 'boolean', convertPlaceables: 'boolean' };
+export default async function handler(req, res){
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ok: false, error: 'Método não permitido.'});
 
-/* só repassa ao motor as opções conhecidas, com o tipo certo */
-function pickOptions(raw) {
-  const out = {};
-  for (const [k, type] of Object.entries(OPTION_TYPES)) {
-    if (raw && typeof raw[k] === type && (type !== 'number' || Number.isFinite(raw[k]))) out[k] = raw[k];
-  }
-  return out;
-}
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const inputPath = body.path;
+  if (!isValidInputPath(inputPath)) return res.status(400).json({ok: false, error: 'Envio inválido. Escolha o ZIP novamente.'});
 
-module.exports = async (req, res) => {
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Use POST' }); }
   try {
-    const user = await authenticate(req);
-    const body = req.body || {};
-    const objectPath = String(body.path || '');
-    if (!objectPath.startsWith(user.id + '/') || objectPath.includes('..')) throw httpError(403, 'Esse arquivo não pertence ao seu usuário');
+    const input = await downloadTemp(inputPath);
+    const result = await convertMod(input);
 
-    const input = await downloadUpload(objectPath);
-    const result = await ConversionEngine.convert('fs22-to-fs20', input, pickOptions(body.options));
+    /* identificação das rodas (a substituição automática ainda não é aplicada) */
+    const refs = await identifyWheelRefs(result.zip);
+    const wheels = await matchWheels(refs);
+    for (const w of wheels.wheels)
+      result.report.push(['err', 'roda ' + w.ref + ' (citado em ' + w.files.slice(0, 2).join(', ') + ')' +
+        (w.candidates.length ? ' — ' + w.candidates.length + ' candidata(s) na biblioteca' : '')]);
+    if (wheels.error) result.report.push(['warn', 'biblioteca de rodas indisponível: ' + wheels.error]);
 
-    // Biblioteca privada de rodas: por enquanto só informa o que ela consegue atender (não altera o mod).
-    const refs = Array.from((await findGameWheelRefs(result.zip)).keys());
-    let wheels = null;
-    if (refs.length) {
-      const library = createWheelLibrary(getAdmin(), buckets.wheels);
-      wheels = { referenced: refs, library: library ? await library.check(refs) : null };
-    }
+    const filename = outputName(body.filename);
+    const id = inputPath.replace(/^_temp\/in\//, '').replace(/\.zip$/, '');
+    const saved = await saveOutput(id, await zipToBuffer(result.zip), filename);
 
-    const buffer = await result.zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-    const base = objectPath.split('/').pop().replace(/^\d+-/, '').replace(/\.zip$/i, '');
-    const resultPath = `${user.id}/${Date.now()}-FS19_${base}.zip`;
-    await uploadResult(resultPath, buffer);
-
-    return res.status(200).json({ downloadUrl: await signedDownloadUrl(resultPath, 600), report: result.report, wheels, bytes: buffer.length });
-  } catch (e) {
-    return res.status(e.status || 500).json({ error: e.message });
+    const count = lvl => result.report.filter(r => r[0] === lvl).length;
+    return res.status(200).json({
+      ok: true,
+      downloadUrl: saved.url,
+      filename,
+      summary: {errors: count('err'), warnings: count('warn'), actions: count('ok')},
+      wheels: {identified: refs.length, withCandidates: wheels.wheels.filter(w => w.candidates.length).length}
+    });
+  } catch (err) {
+    console.error('convert:', err);
+    return res.status(500).json({ok: false, error: err.message || 'Erro na conversão.'});
+  } finally {
+    await removeTemp([inputPath]);                            // o ZIP enviado não é mantido
   }
-};
+}

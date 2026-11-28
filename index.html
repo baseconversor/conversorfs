@@ -244,8 +244,249 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
 
 <script>
 const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co';
-// ... existing code ... -->
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const USERNAME_REGEX=/^[a-z0-9_]{3,20}$/;
+let supabaseClient=null;
+let currentUser=null;
+let heroCurrentIndex=0;
+let heroCarouselInterval=null;
+
+function sanitizeUsernameInput(input){
+ if(!input)return;
+ const start=input.selectionStart;
+ const raw=input.value;
+ const cleaned=raw.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
+ if(raw!==cleaned){
+  input.value=cleaned;
+  if(typeof start==='number'){
+   const removedBeforeCursor=raw.slice(0,start).replace(/[a-z0-9_]/gi,'').length;
+   const nextPos=Math.min(Math.max(0,start-removedBeforeCursor),cleaned.length);
+   input.setSelectionRange(nextPos,nextPos);
+  }
+ }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+ initHeroCarousel();
+
+ const regNameInput=document.getElementById('proRegName');
+ if(regNameInput){
+  regNameInput.addEventListener('input',function(){
+   sanitizeUsernameInput(this);
+  });
+ }
+
+ try {
+  if (!window.supabase) {
+   throw new Error('Biblioteca Supabase não carregou.');
+  }
+  supabaseClient = window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_PUBLISHABLE_KEY,
+   {
+    auth: {
+     persistSession: true,
+     autoRefreshToken: true,
+     detectSessionInUrl: true,
+     storage: window.localStorage,
+     storageKey: 'fs20-conversor-auth'
+    }
+   }
+  );
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+  currentUser = data.session?.user || null;
+  updateAuthUI();
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+   currentUser = session?.user || null;
+   updateAuthUI();
+  });
+ } catch (err) {
+  console.error('Falha ao inicializar autenticação:', err);
+  showToast(
+   'Não foi possível conectar à autenticação. Tente recarregar a página.',
+   'error'
+  );
+ }
+});
+
+function updateAuthUI() {
+ const entrar = document.getElementById('headerEntrarBtn');
+ const box = document.getElementById('headerAccountBox');
+ if (currentUser) {
+  entrar?.classList.add('hidden');
+  box?.classList.remove('hidden');
+  box?.classList.add('flex');
+ } else {
+  entrar?.classList.remove('hidden');
+  box?.classList.add('hidden');
+  box?.classList.remove('flex');
+ }
+}
+
+function initHeroCarousel(){
+ const track=document.getElementById('heroCarouselTrack');
+ if(!track)return;
+ const total=track.children.length;
+ if(total<2)return;
+ if(heroCarouselInterval)clearInterval(heroCarouselInterval);
+ heroCarouselInterval=setInterval(()=>{
+  heroCurrentIndex=(heroCurrentIndex+1)%total;
+  track.style.transform=`translateX(-${heroCurrentIndex*100}%)`;
+ },4000);
+}
+
+function showToast(message,type='info'){
+ const container=document.getElementById('toastContainer');if(!container)return;
+ const el=document.createElement('div');
+ el.className=`${type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900'} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold`;
+ el.textContent=message;container.appendChild(el);setTimeout(()=>el.remove(),3500);
+}
+
+function openAuthPage(mode='login'){
+ switchAuthMode(mode);const el=document.getElementById('authPageOverlay');
+ el.classList.remove('hidden');el.classList.add('flex');
+}
+
+function forceCloseAuthPage(){
+ const el=document.getElementById('authPageOverlay');el.classList.add('hidden');el.classList.remove('flex');
+}
+
+function closeAuthPage(event){if(event.target===event.currentTarget)forceCloseAuthPage();}
+
+function handleEntrarButtonClick(event){if(event){event.preventDefault();event.stopPropagation();}openAuthPage('login');}
+
+function switchAuthMode(mode){
+ const register=mode==='register';
+ document.getElementById('proLoginForm').classList.toggle('hidden',register);
+ document.getElementById('proRegisterForm').classList.toggle('hidden',!register);
+ document.getElementById('tabBtnLogin').className=register?'px-4 py-2 rounded-xl text-sm font-bold text-slate-600':'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white';
+ document.getElementById('tabBtnRegister').className=register?'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white':'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
+ document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
+ document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
+}
+
+async function handleProLogin(event){
+ event.preventDefault();
+ if(!supabaseClient){showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');return;}
+ const email=document.getElementById('proLoginEmail').value.trim();
+ const password=document.getElementById('proLoginPassword').value;
+ const btn=document.getElementById('proLoginSubmitBtn');btn.disabled=true;
+ try{
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  currentUser=data.user;
+  updateAuthUI();
+  forceCloseAuthPage();
+  showToast('Login realizado com sucesso!','success');
+ }catch(err){showToast(err.message||'Falha ao entrar.','error');}
+ finally{btn.disabled=false;}
+}
+
+async function handleProRegister(event){
+ event.preventDefault();
+ const regNameInput=document.getElementById('proRegName');
+ sanitizeUsernameInput(regNameInput);
+ const username=regNameInput.value.trim().toLowerCase();
+ const email=document.getElementById('proRegEmail').value.trim();
+ const password=document.getElementById('proRegPassword').value;
+ const confirm=document.getElementById('proRegConfirmPassword').value;
+
+ if(!USERNAME_REGEX.test(username)){
+  showToast('Use de 3 a 20 caracteres com apenas letras minúsculas, números e underline (_).','error');
+  regNameInput.focus();
+  return;
+ }
+ if(!email||!email.includes('@')){
+  showToast('Informe um e-mail válido.','error');
+  document.getElementById('proRegEmail').focus();
+  return;
+ }
+ if(password.length<6){
+  showToast('A senha deve ter no mínimo 6 caracteres.','error');
+  document.getElementById('proRegPassword').focus();
+  return;
+ }
+ if(password!==confirm){
+  showToast('As senhas não coincidem.','error');
+  document.getElementById('proRegConfirmPassword').focus();
+  return;
+ }
+ if(!supabaseClient){
+  showToast('Autenticação indisponível. Recarregue a página e tente novamente.','error');
+  return;
+ }
+
+ const btn=document.getElementById('proRegisterSubmitBtn');
+ btn.disabled=true;
+ try{
+  const {data,error}=await supabaseClient.auth.signUp({
+   email,
+   password,
+   options:{data:{username}}
+  });
+  if(error)throw error;
+  if(data.session&&data.user){
+   currentUser=data.user;
+   updateAuthUI();
+   forceCloseAuthPage();
+   showToast('Cadastro realizado com sucesso!','success');
+  }else{
+   showToast('Cadastro enviado! Verifique seu e-mail para confirmar a conta.','success');
+   switchAuthMode('login');
+   document.getElementById('proLoginEmail').value=email;
+  }
+ }catch(err){
+  showToast(err.message||'Erro ao cadastrar.','error');
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+async function handleProLogout(){
+ if(!supabaseClient){showToast('Não foi possível conectar à autenticação.','error');return;}
+ try{
+  const {error}=await supabaseClient.auth.signOut();
+  if(error)throw error;
+  currentUser=null;
+  updateAuthUI();
+  showToast('Você saiu da conta.','info');
+ }catch(err){showToast(err.message||'Não foi possível sair da conta.','error');}
+}
+
+async function handlePasswordRecovery(){
+ const email=document.getElementById('proLoginEmail').value.trim();
+ if(!email){showToast('Digite seu e-mail primeiro para recuperar a senha.','info');return;}
+ if(!supabaseClient){showToast('Autenticação indisponível.','error');return;}
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error)throw error;showToast('Instruções de recuperação enviadas para seu e-mail.','success');
+ }catch(err){showToast(err.message||'Erro ao solicitar recuperação.','error');}
+}
+
+function openConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.remove('hidden');el.classList.add('flex');}
+function forceCloseConversionMethodsModal(){const el=document.getElementById('conversionMethodsModal');el.classList.add('hidden');el.classList.remove('flex');}
+function closeConversionMethodsModal(event){if(event.target===event.currentTarget)forceCloseConversionMethodsModal();}
+function toggleAlertPopover(id){document.getElementById(id)?.classList.toggle('hidden');}
+function toggleNotificationsModal(){const el=document.getElementById('notificationsModal');const open=el.classList.contains('hidden');el.classList.toggle('hidden',!open);el.classList.toggle('flex',open);}
+function forceCloseNotificationsModal(){const el=document.getElementById('notificationsModal');el.classList.add('hidden');el.classList.remove('flex');}
+function closeNotificationsModal(event){if(event.target===event.currentTarget)forceCloseNotificationsModal();}
+
+function openFs22PasswordModal(){
+ const input=document.getElementById('fs22AccessPassword');
+ if(input)input.value='';
+ const el=document.getElementById('fs22PasswordModal');
+ el.classList.remove('hidden');
+ el.classList.add('flex');
+ setTimeout(()=>input?.focus(),50);
+}
+function forceCloseFs22PasswordModal(){
+ const el=document.getElementById('fs22PasswordModal');
+ el.classList.add('hidden');
+ el.classList.remove('flex');
+}
 function closeFs22PasswordModal(event){if(event.target===event.currentTarget)forceCloseFs22PasswordModal();}
+
 async function handleFs22PasswordSubmit(event){
  event.preventDefault();
  const input=document.getElementById('fs22AccessPassword');

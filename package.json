@@ -1,15 +1,14 @@
-
 {
   "name": "conversor-fs22-fs19",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": "20.x"
+    "node": ">=20"
   },
-  "scripts": {},
   "dependencies": {
-    "jszip": "^3.10.1",
-    "@xmldom/xmldom": "^0.9.8",
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/supabase-js": "^2.45.0",
+    "@xmldom/xmldom": "^0.8.10",
+    "jszip": "^3.10.1"
   }
 }

@@ -1,12 +1,14 @@
+
 {
   "framework": null,
   "buildCommand": null,
-  "outputDirectory": "public",
-  "rewrites": [
-    { "source": "/", "destination": "/EngineMRE-19index.html" }
-  ],
+  "outputDirectory": ".",
   "functions": {
-    "api/upload-url.js": { "maxDuration": 15 },
-    "api/convert.js": { "maxDuration": 60 }
+    "api/upload-url.js": {
+      "maxDuration": 15
+    },
+    "api/convert.js": {
+      "maxDuration": 60
+    }
   }
 }

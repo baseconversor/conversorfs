@@ -7,47 +7,280 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:['Rajdhani','sans-serif']}}}};
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Montserrat', 'sans-serif'],
+        display: ['Montserrat', 'sans-serif']
+      },
+      colors: {
+        fsBlack: '#000000',
+        fsGreen: '#47752C',
+        fsDarkGreen: '#202B1B',
+        fsLime: '#84CC16',
+        fsYellow: '#E8B92E',
+        fsWhite: '#FFFFFF',
+        fsGray: '#C0C0C0'
+      }
+    }
+  }
+};
 </script>
 <style>
-body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(249,115,22,.06),transparent 45%),radial-gradient(circle at 80% 75%,rgba(14,165,233,.05),transparent 45%);color:#0f172a;overflow-x:hidden}
-::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:4px}
+body {
+  background-color: #000000;
+  color: #FFFFFF;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 500;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #47752C;
+  border-radius: 4px;
+}
+
 .fs-ref-logo {
-    font-family: 'Teko', 'Rajdhani', sans-serif;
-    font-weight: 700;
-    font-style: italic;
-    letter-spacing: .05em;
-    line-height: .85;
-    transform: skewX(-8deg);
-    background: linear-gradient(90deg, #0f172a, #334155, #475569);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  line-height: 0.9;
+  transform: skewX(-6deg);
+  color: #FFFFFF;
 }
 
 .fs-ref-badge {
-    font-weight: 700;
-    font-style: italic;
-    background: linear-gradient(135deg, #fb923c, #f97316, #ea580c);
-    color: white;
-    border-radius: 6px 14px 6px 14px;
-    box-shadow: 0 4px 14px rgba(249,115,22,.35);
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  background-color: #E8B92E;
+  color: #000000;
+  border-radius: 6px 12px 6px 12px;
+  box-shadow: 0 4px 14px rgba(232, 185, 46, 0.25);
 }
-.modhub-orbit-frame{position:relative;overflow:hidden;isolation:isolate}
-.modhub-orbit-frame:before{content:"";position:absolute;inset:-140%;z-index:-2;background:conic-gradient(from 0deg,transparent 0deg 275deg,rgba(34,197,94,.25) 305deg,#22c55e 340deg,#86efac 355deg,#22c55e 360deg);animation:orbit 5s linear infinite}
-.modhub-orbit-frame:after{content:"";position:absolute;inset:2.5px;z-index:-1;border-radius:calc(1.5rem - 2.5px);background:white}
-@keyframes orbit{to{transform:rotate(360deg)}}
-.modhub-letter{display:inline-block;animation:wave 3.2s ease-in-out infinite}
-@keyframes wave{0%,70%,100%{transform:translateY(0);color:#16a34a}15%{transform:translateY(-4px) scale(1.12);color:#15803d}30%{transform:translateY(0)}}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.animate-auth-modal{animation:fadeIn .28s ease-out}
-#heroCarouselTrack{transition:transform .7s ease-out}
-.hero-link{cursor:pointer;display:block}
-.hero-link:focus-visible{outline:3px solid #f97316;outline-offset:-3px}
+
+.modhub-orbit-frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #000000;
+  border: 1px solid #84CC16;
+}
+.modhub-orbit-frame:before {
+  content: "";
+  position: absolute;
+  inset: -140%;
+  z-index: -2;
+  background: conic-gradient(from 0deg, transparent 0deg 275deg, rgba(132, 204, 22, 0.35) 305deg, #84CC16 340deg, #E8B92E 355deg, #84CC16 360deg);
+  animation: orbit 5s linear infinite;
+}
+.modhub-orbit-frame:after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: calc(1rem - 2px);
+  background: #000000;
+}
+@keyframes orbit {
+  to { transform: rotate(360deg); }
+}
+
+.modhub-letter {
+  display: inline-block;
+  animation: wave 3.2s ease-in-out infinite;
+}
+@keyframes wave {
+  0%, 70%, 100% { transform: translateY(0); color: #E8B92E; }
+  15% { transform: translateY(-3px) scale(1.08); color: #84CC16; }
+  30% { transform: translateY(0); color: #FFFFFF; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-auth-modal {
+  animation: fadeIn 0.28s ease-out;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(71, 117, 44, 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(71, 117, 44, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(71, 117, 44, 0); }
+}
+@keyframes sheenSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  55%, 100% { transform: translateX(280%) skewX(-18deg); }
+}
+@keyframes btnFloatPulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.025); }
+}
+@keyframes iconSpinSlow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes slideBehindReveal {
+  0%, 12% {
+    opacity: 0;
+    transform: translateX(-105%);
+    clip-path: inset(0 100% 0 0);
+  }
+  42%, 100% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes letterSBounce {
+  0%, 44%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  51% {
+    transform: translateY(-9px) scale(1.16);
+  }
+  57% {
+    transform: translateY(2px) scale(0.95);
+  }
+  63% {
+    transform: translateY(-4px) scale(1.05);
+  }
+  69% {
+    transform: translateY(0) scale(1);
+  }
+}
+.title-fixed-word {
+  position: relative;
+  z-index: 2;
+  background-color: #000000;
+  padding-right: 0.25rem;
+}
+.title-slide-wrapper {
+  display: inline-flex;
+  align-items: baseline;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.title-slide-text {
+  display: inline-block;
+  animation: slideBehindReveal 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.title-s-hop {
+  display: inline-block;
+  animation: letterSBounce 5.5s ease-out infinite;
+}
+.converter-card {
+  background: #000000;
+  border: 1px solid rgba(132, 204, 22, 0.55);
+  box-shadow: 0 24px 50px -15px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(132, 204, 22, 0.2);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.converter-card:hover {
+  transform: translateY(-4px);
+  border-color: #84CC16;
+  box-shadow: 0 28px 60px -15px rgba(132, 204, 22, 0.22), inset 0 1px 0 rgba(132, 204, 22, 0.45);
+}
+.converter-grid-bg {
+  background-image: radial-gradient(rgba(132, 204, 22, 0.14) 1px, transparent 1px),
+                    linear-gradient(to right, rgba(71, 117, 44, 0.14) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(71, 117, 44, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px, 32px 32px, 32px 32px;
+}
+.converter-cta-btn {
+  position: relative;
+  overflow: hidden;
+  animation: pulseRing 2.4s infinite, btnFloatPulse 3s ease-in-out infinite;
+}
+.converter-cta-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(132, 204, 22, 0.35), rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: sheenSweep 3.2s ease-in-out infinite;
+}
+.converter-cta-btn:hover {
+  animation-play-state: paused;
+  transform: scale(1.03);
+}
+.converter-cta-icon {
+  animation: iconSpinSlow 6s linear infinite;
+}
+.converter-cta-btn:hover .converter-cta-icon {
+  animation-duration: 1.2s;
+}
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+.pro-panel-card {
+  background: #000000;
+  border: 1px solid rgba(132, 204, 22, 0.5);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.pro-panel-card:hover {
+  transform: translateY(-2px);
+  border-color: #84CC16;
+  box-shadow: 0 22px 48px -12px rgba(132, 204, 22, 0.2), inset 0 1px 0 rgba(132, 204, 22, 0.35);
+}
+.pro-corner-accent::before,
+.pro-corner-accent::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: #84CC16;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.pro-corner-accent::before {
+  top: 10px;
+  left: 10px;
+  border-top: 2px solid #84CC16;
+  border-left: 2px solid #84CC16;
+  border-top-left-radius: 4px;
+}
+.pro-corner-accent::after {
+  bottom: 10px;
+  right: 10px;
+  border-bottom: 2px solid #84CC16;
+  border-right: 2px solid #84CC16;
+  border-bottom-right-radius: 4px;
+}
+
+#heroCarouselTrack {
+  transition: transform 0.7s ease-out;
+}
+.hero-link {
+  cursor: pointer;
+  display: block;
+}
+.hero-link:focus-visible {
+  outline: 3px solid #E8B92E;
+  outline-offset: -3px;
+}
 </style>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -55,145 +288,263 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 </head>
-<body class="min-h-screen flex flex-col antialiased">
+<body class="min-h-screen flex flex-col antialiased bg-[#000000] text-[#FFFFFF]">
 
 <!-- MODAL DE LOGIN E CADASTRO -->
-<div id="authPageOverlay" onclick="closeAuthPage(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md overflow-y-auto">
- <div onclick="event.stopPropagation()" class="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 animate-auth-modal my-auto">
-  <div class="md:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-7 sm:p-8 flex flex-col justify-between">
-   <div class="space-y-6">
-    <div class="inline-flex items-center gap-1.5"><span class="font-display italic font-bold text-2xl">CONVERSOR</span><span class="px-2.5 py-0.5 rounded-lg bg-orange-500 font-display italic font-bold">FS 20</span></div>
-    <div class="space-y-2"><h2 id="authSideTitle" class="font-display text-3xl font-bold">Bem-vindo de volta</h2><p id="authSideSubtitle" class="text-sm text-slate-300">Acesse sua conta para gerenciar seu perfil na comunidade.</p></div>
+<div id="authPageOverlay" onclick="closeAuthPage(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#000000]/85 backdrop-blur-md overflow-y-auto">
+ <div onclick="event.stopPropagation()" class="w-full max-w-md pro-panel-card pro-corner-accent relative rounded-2xl overflow-hidden animate-auth-modal my-auto">
+  <div class="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full bg-[#84CC16]/15 blur-2xl"></div>
+  <div class="pointer-events-none absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-[#E8B92E]/10 blur-2xl"></div>
+
+  <div class="relative px-6 pt-6 pb-4 border-b border-[#84CC16]/30 flex items-center justify-between">
+   <div class="inline-flex items-center gap-2">
+    <span class="fs-ref-logo text-lg">CONVERSOR</span>
+    <span class="fs-ref-badge px-2 py-0.5 text-xs">FS 20</span>
    </div>
-   <div class="pt-8 space-y-3 text-xs text-slate-300">
-    <div><i class="fa-solid fa-bolt text-orange-400 mr-2"></i>Conversões para FS 20</div>
-    <div><i class="fa-solid fa-bell text-orange-400 mr-2"></i>Novidades e atualizações</div>
-    <div><i class="fa-solid fa-shield-halved text-orange-400 mr-2"></i>Acesso ao ModHub</div>
-   </div>
+   <button type="button" onclick="forceCloseAuthPage()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#000000] border border-[#84CC16]/45 text-[#C0C0C0] hover:border-[#84CC16] hover:text-[#E8B92E] flex items-center justify-center transition-colors">
+    <i class="fa-solid fa-xmark text-sm"></i>
+   </button>
   </div>
-  <div class="md:col-span-7 p-6 sm:p-8 bg-white flex flex-col justify-between space-y-6">
-   <div class="flex items-center justify-between">
-    <div class="inline-flex p-1 bg-slate-100 rounded-2xl">
-     <button type="button" id="tabBtnLogin" onclick="switchAuthMode('login')" class="px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white">Entrar</button>
-     <button type="button" id="tabBtnRegister" onclick="switchAuthMode('register')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600">Criar Conta</button>
-    </div>
-    <button type="button" onclick="forceCloseAuthPage()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+
+  <div class="relative p-6 space-y-5">
+   <div class="grid grid-cols-2 p-1 bg-[#0A0F08] border border-[#84CC16]/40 rounded-xl">
+    <button type="button" id="tabBtnLogin" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-extrabold tracking-wide bg-[#47752C] text-[#FFFFFF] border border-[#84CC16]/60 transition-all">Entrar</button>
+    <button type="button" id="tabBtnRegister" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-xs font-extrabold tracking-wide text-[#C0C0C0] hover:text-[#FFFFFF] transition-all">Criar Conta</button>
    </div>
+
    <form id="proLoginForm" onsubmit="handleProLogin(event)" class="space-y-4">
-    <div><h3 class="font-display text-xl font-bold">Entrar na sua conta</h3><p class="text-xs text-slate-500">Informe seu e-mail e senha cadastrados.</p></div>
-    <div><label for="proLoginEmail" class="block text-xs font-semibold mb-1.5">E-mail</label><input type="email" id="proLoginEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
-    <div><div class="flex justify-between mb-1.5"><label for="proLoginPassword" class="text-xs font-semibold">Senha</label><button type="button" onclick="handlePasswordRecovery()" class="text-xs font-semibold text-orange-600">Esqueceu a senha?</button></div><input type="password" id="proLoginPassword" required autocomplete="current-password" placeholder="Sua senha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
-    <button id="proLoginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Acessar Plataforma <i class="fa-solid fa-arrow-right ml-1"></i></button>
-    <p class="text-center text-xs text-slate-500">Ainda não possui conta? <button type="button" onclick="switchAuthMode('register')" class="font-bold text-orange-600">Cadastre-se gratuitamente</button></p>
+    <div class="text-center space-y-1">
+     <h3 class="font-black text-lg text-[#FFFFFF]">Bem-vindo de volta</h3>
+     <p class="text-xs text-[#C0C0C0]">Entre com suas credenciais para continuar.</p>
+    </div>
+
+    <div class="space-y-3">
+     <div>
+      <label for="proLoginEmail" class="block text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0] mb-1">E-mail</label>
+      <div class="relative">
+       <i class="fa-solid fa-envelope text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+       <input type="email" id="proLoginEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+      </div>
+     </div>
+
+     <div>
+      <div class="flex items-center justify-between mb-1">
+       <label for="proLoginPassword" class="text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0]">Senha</label>
+       <button type="button" onclick="handlePasswordRecovery()" class="text-[11px] font-bold text-[#E8B92E] hover:underline">Esqueceu?</button>
+      </div>
+      <div class="relative">
+       <i class="fa-solid fa-lock text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+       <input type="password" id="proLoginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-10 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+       <button type="button" onclick="togglePasswordVisibility('proLoginPassword', this)" aria-label="Mostrar senha" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#C0C0C0]/60 hover:text-[#E8B92E] text-xs transition-colors">
+        <i class="fa-solid fa-eye"></i>
+       </button>
+      </div>
+     </div>
+    </div>
+
+    <button id="proLoginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 active:scale-[0.98] border border-[#84CC16] text-[#FFFFFF] font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg">
+     Acessar Plataforma <i class="fa-solid fa-arrow-right text-[#E8B92E] ml-1.5"></i>
+    </button>
+
+    <p class="text-center text-xs text-[#C0C0C0]">Não tem conta? <button type="button" onclick="switchAuthMode('register')" class="font-bold text-[#E8B92E] hover:underline">Cadastre-se grátis</button></p>
    </form>
-   <form id="proRegisterForm" onsubmit="handleProRegister(event)" class="hidden space-y-4">
-    <div><h3 class="font-display text-xl font-bold">Criar nova conta</h3><p class="text-xs text-slate-500">Preencha os campos para se registrar.</p></div>
-    <div>
-     <label for="proRegName" class="block text-xs font-semibold mb-1">Nome de usuário</label>
-     <input type="text" id="proRegName" required minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ex: silva_mods" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500">
-     <p class="text-[11px] text-slate-500 mt-1">De 3 a 20 caracteres: apenas letras minúsculas, números e underline (_).</p>
+
+   <form id="proRegisterForm" onsubmit="handleProRegister(event)" class="hidden space-y-3.5">
+    <div class="text-center space-y-1">
+     <h3 class="font-black text-lg text-[#FFFFFF]">Criar nova conta</h3>
+     <p class="text-xs text-[#C0C0C0]">Rápido, gratuito.</p>
     </div>
-    <div><label for="proRegEmail" class="block text-xs font-semibold mb-1">E-mail</label><input type="email" id="proRegEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-     <div><label for="proRegPassword" class="block text-xs font-semibold mb-1">Senha</label><input type="password" id="proRegPassword" required minlength="6" autocomplete="new-password" placeholder="Mín. 6 caracteres" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
-     <div><label for="proRegConfirmPassword" class="block text-xs font-semibold mb-1">Confirmar senha</label><input type="password" id="proRegConfirmPassword" required minlength="6" autocomplete="new-password" placeholder="Repita a senha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-orange-500"></div>
+
+    <div class="space-y-3">
+     <div>
+      <label for="proRegName" class="block text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0] mb-1">Usuário</label>
+      <div class="relative">
+       <i class="fa-solid fa-at text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+       <input type="text" id="proRegName" required minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="nansimulador" class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+      </div>
+      <p class="text-[10px] text-[#C0C0C0]/75 mt-1">3 a 20 caracteres: letras minúsculas, números e _</p>
+     </div>
+
+     <div>
+      <label for="proRegEmail" class="block text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0] mb-1">E-mail</label>
+      <div class="relative">
+       <i class="fa-solid fa-envelope text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+       <input type="email" id="proRegEmail" required autocomplete="email" placeholder="seuemail@gmail.com" class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+      </div>
+     </div>
+
+     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div>
+       <label for="proRegPassword" class="block text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0] mb-1">Senha</label>
+       <div class="relative">
+        <i class="fa-solid fa-lock text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="password" id="proRegPassword" required minlength="6" autocomplete="new-password" placeholder="Mín. 6 díg." class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-8 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+        <button type="button" onclick="togglePasswordVisibility('proRegPassword', this)" aria-label="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#C0C0C0]/60 hover:text-[#E8B92E] text-xs transition-colors">
+         <i class="fa-solid fa-eye"></i>
+        </button>
+       </div>
+      </div>
+
+      <div>
+       <label for="proRegConfirmPassword" class="block text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0] mb-1">Confirmar</label>
+       <div class="relative">
+        <i class="fa-solid fa-shield-halved text-[#84CC16]/75 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="password" id="proRegConfirmPassword" required minlength="6" autocomplete="new-password" placeholder="Repetir" class="w-full bg-[#070A06] border border-[#84CC16]/45 rounded-xl pl-9 pr-8 py-2.5 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/40 focus:outline-none focus:border-[#84CC16] transition-colors">
+        <button type="button" onclick="togglePasswordVisibility('proRegConfirmPassword', this)" aria-label="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#C0C0C0]/60 hover:text-[#E8B92E] text-xs transition-colors">
+         <i class="fa-solid fa-eye"></i>
+        </button>
+       </div>
+      </div>
+     </div>
     </div>
-    <button id="proRegisterSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Concluir Cadastro <i class="fa-solid fa-user-plus ml-1"></i></button>
-    <p class="text-center text-xs text-slate-500">Já tem uma conta? <button type="button" onclick="switchAuthMode('login')" class="font-bold text-orange-600">Fazer login</button></p>
+
+    <button id="proRegisterSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 active:scale-[0.98] border border-[#84CC16] text-[#FFFFFF] font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg">
+     Concluir Cadastro <i class="fa-solid fa-user-plus text-[#E8B92E] ml-1.5"></i>
+    </button>
+
+    <p class="text-center text-xs text-[#C0C0C0]">Já possui conta? <button type="button" onclick="switchAuthMode('login')" class="font-bold text-[#E8B92E] hover:underline">Fazer login</button></p>
    </form>
   </div>
  </div>
 </div>
 
 <!-- CABEÇALHO -->
-<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
- <div class="max-w-5xl mx-auto px-3 sm:px-4"><div class="flex items-center justify-between h-16 gap-1.5 sm:gap-3">
-  <a href="#" class="inline-flex items-center gap-2 px-2 py-1 rounded-xl">
-    <span class="fs-ref-logo text-3xl">CONVERSOR</span>
-    <span class="fs-ref-badge px-3 py-1 text-xl">FS 20</span>
-  </a>
-  <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-   <a href="planos.html" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-orange-500 text-orange-600 hover:bg-orange-50 font-bold text-[11px] sm:text-sm whitespace-nowrap shrink-0">
-    <i class="fa-solid fa-crown mr-1"></i>Ver planos
-   </a>
-   <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm shrink-0">Entrar</button>
-   <div id="headerAccountBox" class="hidden items-center gap-1.5 sm:gap-2 shrink-0">
-    <a href="conta.html" aria-label="Minha Conta" title="Minha Conta" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-900 text-white hover:bg-slate-800 flex items-center justify-center shadow-sm">
-     <i class="fa-solid fa-circle-user text-orange-400 text-base sm:text-lg"></i>
+<header class="sticky top-0 z-40 bg-[#000000]/95 backdrop-blur-md border-b border-[#84CC16]/45 shadow-md">
+ <div class="max-w-5xl mx-auto px-3 sm:px-4">
+  <div class="grid grid-cols-3 items-center h-20 sm:h-24 gap-1">
+   <div class="flex items-center justify-start">
+    <a href="planos.html" id="headerPlanosBtn" class="hidden items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-[#202B1B] via-[#2C3E22] to-[#202B1B] border border-[#E8B92E]/70 text-[#FFFFFF] hover:border-[#E8B92E] hover:text-[#E8B92E] hover:shadow-[0_0_16px_rgba(232,185,46,0.35)] font-black tracking-wider text-[10px] sm:text-xs whitespace-nowrap transition-all active:scale-95">
+     <i class="fa-solid fa-crown text-[#E8B92E] text-[11px] sm:text-xs"></i><span>ASSINATURA</span>
     </a>
-    <button type="button" onclick="handleProLogout()" aria-label="Sair da conta" title="Sair da conta" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket text-xs sm:text-sm"></i></button>
+   </div>
+   <div class="flex items-center justify-center">
+    <a href="#" aria-label="Conversor FS 20" class="inline-flex items-center justify-center py-1 rounded-xl">
+     <img src="imagem/logo-oficial.png" alt="Conversor FS 20" class="h-14 sm:h-20 w-auto max-w-none object-contain">
+    </a>
+   </div>
+   <div class="flex items-center justify-end gap-1.5 sm:gap-2">
+    <button type="button" id="headerEntrarBtn" onclick="handleEntrarButtonClick(event)" class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-[#47752C] hover:bg-[#47752C]/90 border border-[#84CC16]/70 text-[#FFFFFF] font-bold text-xs sm:text-sm shrink-0 transition-colors">Entrar</button>
+    <div id="headerAccountBox" class="hidden items-center shrink-0">
+     <a href="conta.html" aria-label="Minha Conta" title="Minha Conta" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-transparent hover:bg-[#FFFFFF]/5 text-[#E8B92E] hover:text-[#84CC16] flex items-center justify-center transition-all hover:scale-105">
+      <i class="fa-solid fa-circle-user text-2xl sm:text-[26px]"></i>
+     </a>
+    </div>
    </div>
   </div>
- </div></div>
+ </div>
 </header>
 
 <!-- CONTEÚDO PRINCIPAL -->
-<main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 pb-28 space-y-6">
- <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700/80 rounded-3xl p-6 sm:p-7 text-white shadow-xl">
-  <div class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-orange-500/20 blur-3xl"></div>
-  <div class="pointer-events-none absolute -bottom-24 -left-16 w-48 h-48 rounded-full bg-amber-400/10 blur-3xl"></div>
+<main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 pb-8 space-y-6">
+ <section class="converter-card pro-corner-accent group relative overflow-hidden rounded-2xl p-6 sm:p-9 text-[#FFFFFF] animate-auth-modal">
+  <div class="pointer-events-none absolute inset-0 converter-grid-bg opacity-75"></div>
+  <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#E8B92E]/15 blur-3xl animate-float-slow"></div>
+  <div class="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#84CC16]/15 blur-3xl"></div>
+  <div class="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#84CC16] to-transparent"></div>
 
-  <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-   <div class="space-y-3 max-w-xl">
-    <div class="flex items-center gap-3">
-     <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
-      <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
-     </div>
-     <div>
-      <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-none">FS 19 para FS 20</h2>
-      <p class="text-xs text-slate-400 mt-1">Conversão rápida via ZIP ou APK</p>
-     </div>
+  <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
+   <div class="space-y-4 max-w-xl">
+    <div>
+     <h2 class="font-black text-2xl sm:text-4xl tracking-tight text-[#FFFFFF] leading-none flex flex-wrap items-baseline">
+      <span class="title-fixed-word">CONVERSOR</span>
+      <span class="title-slide-wrapper">
+       <span class="title-slide-text text-[#E8B92E]">DE MOD<span class="title-s-hop">S</span></span>
+      </span>
+     </h2>
     </div>
 
-    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+    <p class="text-xs sm:text-sm text-[#C0C0C0] font-medium leading-relaxed">
      Converta veículos, implementos e mapas do FS 19 para o FS 20 de forma rápida, prática e otimizada para mobile.
     </p>
    </div>
 
-   <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10 shrink-0">
-    <button type="button" onclick="openConversionMethodsModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 active:scale-[0.98] transition-all text-white text-xs sm:text-sm font-extrabold tracking-wide shadow-lg shadow-orange-500/30">
-     <i class="fa-solid fa-rotate"></i>
+   <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#84CC16]/40 lg:pl-7 shrink-0">
+    <div class="hidden lg:flex items-center gap-2 text-[11px] font-bold text-[#C0C0C0] uppercase tracking-wider">
+     <i class="fa-solid fa-circle-check text-[#84CC16]"></i>
+     <span>Pronto para processar</span>
+    </div>
+    <button type="button" onclick="openConversionMethodsModal()" class="converter-cta-btn w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-4 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 active:scale-[0.97] transition-all text-[#FFFFFF] text-xs sm:text-sm font-black tracking-wider shadow-xl border border-[#84CC16] group/btn">
+     <i class="fa-solid fa-rotate text-[#E8B92E] converter-cta-icon"></i>
      <span>CONVERTER AGORA</span>
-     <i class="fa-solid fa-arrow-right text-xs"></i>
     </button>
    </div>
   </div>
  </section>
 
- <section class="modhub-orbit-frame p-2 sm:p-2.5 rounded-3xl shadow-md">
-  <div class="flex items-center justify-center px-2.5 pb-2"><span class="font-display italic font-bold text-sm uppercase tracking-wider text-green-600 inline-flex"><span class="modhub-letter">M</span><span class="modhub-letter" style="animation-delay:.08s">O</span><span class="modhub-letter" style="animation-delay:.16s">D</span><span class="modhub-letter" style="animation-delay:.24s">H</span><span class="modhub-letter" style="animation-delay:.32s">U</span><span class="modhub-letter" style="animation-delay:.40s">B</span></span></div>
-  <a href="indexhub.html" aria-label="Abrir ModHub" class="hero-link relative w-full h-44 sm:h-60 md:h-72 rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm group">
+ <section class="modhub-orbit-frame p-2 sm:p-2.5 rounded-2xl shadow-2xl border border-[#84CC16]">
+  <a href="indexhub.html" aria-label="Abrir ModHub" class="hero-link relative w-full h-44 sm:h-60 md:h-72 rounded-xl overflow-hidden border border-[#84CC16]/70 bg-[#000000] shadow-inner group">
    <div id="heroCarouselTrack" class="flex w-full h-full" style="transform:translateX(0%)">
-    <div class="relative w-full h-full shrink-0"><img src="imagem/foto1.jpg" alt="Destaque ModHub 1" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+1'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
-    <div class="relative w-full h-full shrink-0"><img src="imagem/foto2.jpg" alt="Destaque ModHub 2" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+2'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
-    <div class="relative w-full h-full shrink-0"><img src="imagem/foto3.jpg" alt="Destaque ModHub 3" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+3'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
-    <div class="relative w-full h-full shrink-0"><img src="imagem/foto4.jpg" alt="Destaque ModHub 4" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/1e293b/22c55e?text=MODHUB+FS20+4'"><div class="absolute inset-0 bg-gradient-to-t from-slate-950/50 to-transparent"></div></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto1.jpg" alt="Destaque ModHub 1" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/202B1B/E8B92E?text=MODHUB+FS20+1'"></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto2.jpg" alt="Destaque ModHub 2" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/202B1B/E8B92E?text=MODHUB+FS20+2'"></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto3.jpg" alt="Destaque ModHub 3" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/202B1B/E8B92E?text=MODHUB+FS20+3'"></div>
+    <div class="relative w-full h-full shrink-0"><img src="imagem/foto4.jpg" alt="Destaque ModHub 4" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" onerror="this.onerror=null;this.src='https://placehold.co/1200x480/202B1B/E8B92E?text=MODHUB+FS20+4'"></div>
+   </div>
+   <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000000]/90 via-[#000000]/20 to-transparent"></div>
+   <div class="pointer-events-none absolute bottom-3 left-4 sm:bottom-5 sm:left-6">
+    <span class="font-black italic text-2xl sm:text-3xl tracking-wider leading-none flex items-center gap-0.5 drop-shadow-[0_3px_10px_rgba(0,0,0,0.95)]">
+     <span class="modhub-letter" style="animation-delay:0.0s">M</span>
+     <span class="modhub-letter" style="animation-delay:0.1s">O</span>
+     <span class="modhub-letter" style="animation-delay:0.2s">D</span>
+     <span class="w-1.5 sm:w-2"></span>
+     <span class="modhub-letter" style="animation-delay:0.35s">H</span>
+     <span class="modhub-letter" style="animation-delay:0.45s">U</span>
+     <span class="modhub-letter" style="animation-delay:0.55s">B</span>
+    </span>
    </div>
   </a>
  </section>
-
- <section aria-label="Redes sociais" class="flex items-center justify-center gap-8 py-8 text-slate-600">
-  <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-2xl hover:text-red-600"><i class="fa-brands fa-youtube"></i></a>
-  <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="text-2xl hover:text-pink-600"><i class="fa-brands fa-instagram"></i></a>
-  <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="text-2xl hover:text-slate-900"><i class="fa-brands fa-tiktok"></i></a>
- </section>
- <div class="h-4"></div>
 </main>
 
-<!-- BARRA FIXA INFERIOR -->
-<nav aria-label="Navegação inferior" class="fixed bottom-0 left-0 right-0 z-40 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_25px_rgba(15,23,42,0.08)]">
- <div class="max-w-5xl mx-auto grid grid-cols-3 h-16 px-2">
-  <button type="button" onclick="openConversionMethodsModal()" class="flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-orange-600"><i class="fa-solid fa-wrench text-base"></i><span class="text-[11px] font-semibold">Conversor</span></button>
-  <button type="button" onclick="toggleNotificationsModal()" aria-label="Notificações" class="flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-orange-600"><i class="fa-solid fa-bell text-lg"></i><span class="text-[11px] font-semibold">Notificações</span></button>
-  <a href="indexhub.html" class="flex flex-col items-center justify-center gap-1 text-green-600"><i class="fa-solid fa-cubes text-base"></i><span class="text-[11px] font-bold">ModHub</span></a>
+<!-- RODAPÉ -->
+<footer class="mt-auto border-t border-[#84CC16]/35 bg-[#000000]">
+ <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-5">
+   <div class="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5">
+    <div class="inline-flex items-center gap-2">
+     <span class="fs-ref-logo text-lg">CONVERSOR</span>
+     <span class="fs-ref-badge px-2 py-0.5 text-xs">FS 20</span>
+    </div>
+    <p class="text-xs text-[#C0C0C0] font-medium">Plataforma de conversão e comunidade de mods para Farming Simulator 20.</p>
+   </div>
+
+   <div class="flex flex-col items-center sm:items-end gap-2">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-[#C0C0C0]">Redes Sociais</span>
+    <div class="flex items-center gap-2.5">
+     <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube" class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/45 hover:border-[#FF0000] text-[#FFFFFF] hover:text-[#FF0000] flex items-center justify-center transition-all hover:-translate-y-0.5">
+      <i class="fa-brands fa-youtube text-base"></i>
+     </a>
+     <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/45 hover:border-[#E1306C] text-[#FFFFFF] hover:text-[#E1306C] flex items-center justify-center transition-all hover:-translate-y-0.5">
+      <i class="fa-brands fa-instagram text-base"></i>
+     </a>
+     <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok" class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/45 hover:border-[#00F2FE] text-[#FFFFFF] hover:text-[#00F2FE] flex items-center justify-center transition-all hover:-translate-y-0.5">
+      <i class="fa-brands fa-tiktok text-base"></i>
+     </a>
+    </div>
+   </div>
+  </div>
+
+  <div class="mt-5 pt-4 border-t border-[#84CC16]/20 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#C0C0C0]/80">
+   <span>&copy; 2026 Conversor FS 20. Todos os direitos reservados.</span>
+   <div class="flex items-center gap-4">
+    <a href="diretrizes.html" class="hover:text-[#E8B92E] transition-colors">Diretrizes</a>
+   </div>
+  </div>
  </div>
-</nav>
+</footer>
 
 <!-- MODAL DE NOTIFICAÇÕES -->
-<div id="notificationsModal" onclick="closeNotificationsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
- <div onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between"><div class="flex items-center gap-2"><i class="fa-solid fa-bell text-orange-500"></i><h3 class="font-display text-lg font-bold">Notificações</h3></div><button type="button" onclick="forceCloseNotificationsModal()" class="w-8 h-8 rounded-lg bg-slate-100"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="p-4 text-center py-8 text-xs text-slate-500">Nenhuma notificação no momento.</div>
+<div id="notificationsModal" onclick="closeNotificationsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#000000]/85 backdrop-blur-sm">
+ <div onclick="event.stopPropagation()" class="pro-panel-card rounded-2xl w-full max-w-md overflow-hidden">
+  <div class="px-5 py-4 bg-[#000000]/60 border-b border-[#84CC16]/45 flex items-center justify-between">
+   <div class="flex items-center gap-2.5">
+    <span class="w-8 h-8 rounded-lg bg-[#000000] border border-[#84CC16]/60 flex items-center justify-center">
+     <i class="fa-solid fa-bell text-[#E8B92E] text-xs"></i>
+    </span>
+    <h3 class="font-extrabold text-base text-[#FFFFFF] tracking-wide">Notificações</h3>
+   </div>
+   <button type="button" onclick="forceCloseNotificationsModal()" class="w-8 h-8 rounded-lg bg-[#000000]/80 border border-[#84CC16]/50 text-[#FFFFFF] hover:border-[#84CC16] hover:text-[#E8B92E] transition-colors"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="p-6 text-center py-10 text-xs text-[#C0C0C0] font-medium">Nenhuma notificação no momento.</div>
  </div>
 </div>
 
@@ -201,47 +552,93 @@ body{background:#f1f5f9;background-image:radial-gradient(circle at 20% 25%,rgba(
 <div id="toastContainer" class="fixed bottom-20 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
 <!-- MODAL COM OS MÉTODOS DE CONVERSÃO -->
-<div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
- <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-5 py-5">
-  <div class="flex justify-end"><button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-9 h-9 rounded-xl bg-white text-slate-700 border border-slate-200 shadow-md"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
-   <div class="flex items-center justify-between"><span class="font-bold text-orange-600">CONVERSÃO ZIP</span><button type="button" onclick="toggleAlertPopover('zipAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
-   <p class="text-xs sm:text-sm text-slate-600">Após a conversão, salve o arquivo ZIP final na pasta <code class="bg-slate-100 px-1 rounded">Memória interna/Download/mods</code> do seu aparelho.</p>
-   <div id="zipAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Caso a pasta <code>mods</code> não exista dentro de <code>Download</code>, crie uma nova pasta com esse nome antes de salvar.</div>
-   <div class="flex justify-end"><a href="zip.html" class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs">Abrir Conversão ZIP <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
+<div id="conversionMethodsModal" onclick="closeConversionMethodsModal(event)" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#000000]/85 backdrop-blur-sm overflow-y-auto">
+ <div onclick="event.stopPropagation()" class="w-full max-w-2xl space-y-4 py-5 animate-auth-modal">
+  <div class="flex items-center justify-between bg-[#000000]/90 border border-[#84CC16]/55 rounded-xl px-4 py-3">
+   <div class="flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
+    <span class="text-xs font-extrabold uppercase tracking-wider text-[#FFFFFF]">Selecione o Método de Conversão</span>
+   </div>
+   <button type="button" onclick="forceCloseConversionMethodsModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#202B1B] text-[#FFFFFF] border border-[#84CC16]/60 hover:border-[#84CC16] hover:text-[#E8B92E] transition-colors"><i class="fa-solid fa-xmark"></i></button>
   </div>
-  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
-   <div class="flex items-center justify-between"><span class="font-bold text-amber-600">CONVERSÃO APK</span><button type="button" onclick="toggleAlertPopover('apkAlertPopover')" class="text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></button></div>
-   <p class="text-xs sm:text-sm text-slate-600">Após finalizar a conversão, baixe o mod e insira o arquivo manualmente dentro do APK do jogo, na pasta <code class="bg-slate-100 px-1 rounded">data/mods</code>.</p>
-   <div id="apkAlertPopover" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">Essa etapa deve ser realizada manualmente, utilizando uma ferramenta adequada para editar os arquivos do APK.</div>
-   <div class="flex justify-end"><a href="apk.html" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Abrir Conversão APK <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a></div>
+
+  <div class="pro-panel-card rounded-2xl p-5 space-y-3.5 relative overflow-hidden">
+   <div class="pointer-events-none absolute top-0 left-0 bottom-0 w-1 bg-[#84CC16]"></div>
+   <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+     <span class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/60 flex items-center justify-center shadow-inner"><i class="fa-solid fa-file-zipper text-[#E8B92E] text-base"></i></span>
+     <div>
+      <span class="block font-black text-sm text-[#FFFFFF] tracking-wide">CONVERSÃO <span class="text-[#E8B92E]">ZIP</span></span>
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-[#C0C0C0]">Instalação em pasta mods</span>
+     </div>
+    </div>
+    <button type="button" onclick="toggleAlertPopover('zipAlertPopover')" title="Aviso importante" class="w-8 h-8 rounded-lg bg-[#000000]/80 border border-[#84CC16]/55 text-[#E8B92E] hover:border-[#84CC16] transition-colors"><i class="fa-solid fa-triangle-exclamation text-xs"></i></button>
+   </div>
+   <p class="text-xs sm:text-sm text-[#C0C0C0] font-medium leading-relaxed">Após a conversão, salve o arquivo ZIP final na pasta <code class="bg-[#000000] text-[#E8B92E] border border-[#84CC16]/55 px-1.5 py-0.5 rounded font-bold">Memória interna/Download/mods</code> do seu aparelho.</p>
+   <div id="zipAlertPopover" class="hidden bg-[#000000] border-l-4 border-[#84CC16] rounded-r-xl p-3 text-xs text-[#FFFFFF]">Caso a pasta <code class="text-[#E8B92E] font-bold">mods</code> não exista dentro de <code class="text-[#E8B92E] font-bold">Download</code>, crie uma nova pasta com esse nome antes de salvar.</div>
+   <div class="flex justify-end pt-1">
+    <a href="zip.html" class="px-5 py-2.5 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 text-[#FFFFFF] border border-[#84CC16]/70 font-extrabold text-xs tracking-wide transition-all shadow-md">Usar <i class="fa-solid fa-arrow-up-right-from-square text-[#E8B92E] ml-1"></i></a>
+   </div>
   </div>
-  <div class="bg-white/95 border border-slate-200 rounded-2xl p-5 shadow-2xl space-y-3">
-   <div class="flex items-center justify-between"><span class="font-bold text-emerald-600">FS 22 CONVERSOR</span></div>
-   <p class="text-xs sm:text-sm text-slate-600">Converta mods do Farming Simulator 22 diretamente pela ferramenta integrada EngineMRE.</p>
-   <div class="flex justify-end"><button type="button" onclick="openFs22PasswordModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Abrir FS 22 Conversor <i class="fa-solid fa-lock ml-1"></i></button></div>
+
+  <div class="pro-panel-card rounded-2xl p-5 space-y-3.5 relative overflow-hidden">
+   <div class="pointer-events-none absolute top-0 left-0 bottom-0 w-1 bg-[#84CC16]"></div>
+   <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+     <span class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/60 flex items-center justify-center shadow-inner"><i class="fa-brands fa-android text-[#47752C] text-base"></i></span>
+     <div>
+      <span class="block font-black text-sm text-[#FFFFFF] tracking-wide">CONVERSÃO <span class="text-[#E8B92E]">APK</span></span>
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-[#C0C0C0]">Integração direta no pacote</span>
+     </div>
+    </div>
+    <button type="button" onclick="toggleAlertPopover('apkAlertPopover')" title="Aviso importante" class="w-8 h-8 rounded-lg bg-[#000000]/80 border border-[#84CC16]/55 text-[#E8B92E] hover:border-[#84CC16] transition-colors"><i class="fa-solid fa-triangle-exclamation text-xs"></i></button>
+   </div>
+   <p class="text-xs sm:text-sm text-[#C0C0C0] font-medium leading-relaxed">Após finalizar a conversão, baixe o mod e insira o arquivo manualmente dentro do APK do jogo, na pasta <code class="bg-[#000000] text-[#E8B92E] border border-[#84CC16]/55 px-1.5 py-0.5 rounded font-bold">data/mods</code>.</p>
+   <div id="apkAlertPopover" class="hidden bg-[#000000] border-l-4 border-[#84CC16] rounded-r-xl p-3 text-xs text-[#FFFFFF]">Essa etapa deve ser realizada manualmente, utilizando uma ferramenta adequada para editar os arquivos do APK.</div>
+   <div class="flex justify-end pt-1">
+    <a href="apk.html" class="px-5 py-2.5 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 text-[#FFFFFF] border border-[#84CC16]/70 font-extrabold text-xs tracking-wide transition-all shadow-md">Usar <i class="fa-solid fa-arrow-up-right-from-square text-[#E8B92E] ml-1"></i></a>
+   </div>
+  </div>
+
+  <div class="pro-panel-card rounded-2xl p-5 space-y-3.5 relative overflow-hidden">
+   <div class="pointer-events-none absolute top-0 left-0 bottom-0 w-1 bg-[#84CC16]"></div>
+   <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+     <span class="w-10 h-10 rounded-xl bg-[#000000] border border-[#84CC16]/60 flex items-center justify-center shadow-inner"><i class="fa-solid fa-gears text-[#FFFFFF] text-base"></i></span>
+     <div>
+      <span class="block font-black text-sm text-[#FFFFFF] tracking-wide">FS 22 <span class="text-[#E8B92E]">CONVERSOR</span></span>
+     </div>
+    </div>
+    <span class="px-2.5 py-1 rounded-md bg-[#000000] border border-[#84CC16]/55 text-[10px] font-extrabold text-[#E8B92E] uppercase">Restrito</span>
+   </div>
+   <p class="text-xs sm:text-sm text-[#C0C0C0] font-medium leading-relaxed">Esta ferramenta ainda está em fase de testes.</p>
+   <div class="flex justify-end pt-1">
+    <button type="button" onclick="openFs22PasswordModal()" class="px-5 py-2.5 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 text-[#FFFFFF] border border-[#84CC16]/70 font-extrabold text-xs tracking-wide transition-all shadow-md">Usar <i class="fa-solid fa-lock text-[#E8B92E] ml-1"></i></button>
+   </div>
   </div>
  </div>
 </div>
 
 <!-- MODAL DE SENHA DO FS 22 CONVERSOR -->
-<div id="fs22PasswordModal" onclick="closeFs22PasswordModal(event)" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
- <div onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-auth-modal">
-  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-   <div class="flex items-center gap-2">
-    <i class="fa-solid fa-lock text-emerald-600"></i>
-    <h3 class="font-display text-lg font-bold">Acesso Restrito</h3>
+<div id="fs22PasswordModal" onclick="closeFs22PasswordModal(event)" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 bg-[#000000]/85 backdrop-blur-sm">
+ <div onclick="event.stopPropagation()" class="pro-panel-card rounded-2xl w-full max-w-sm overflow-hidden animate-auth-modal">
+  <div class="px-5 py-4 bg-[#000000]/60 border-b border-[#84CC16]/45 flex items-center justify-between">
+   <div class="flex items-center gap-2.5">
+    <span class="w-8 h-8 rounded-lg bg-[#000000] border border-[#84CC16]/60 flex items-center justify-center">
+     <i class="fa-solid fa-lock text-[#E8B92E] text-xs"></i>
+    </span>
+    <h3 class="font-extrabold text-base text-[#FFFFFF]">Acesso Restrito</h3>
    </div>
-   <button type="button" onclick="forceCloseFs22PasswordModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+   <button type="button" onclick="forceCloseFs22PasswordModal()" aria-label="Fechar" class="w-8 h-8 rounded-lg bg-[#000000]/80 border border-[#84CC16]/50 text-[#FFFFFF] hover:border-[#84CC16] hover:text-[#E8B92E] transition-colors"><i class="fa-solid fa-xmark"></i></button>
   </div>
   <form onsubmit="handleFs22PasswordSubmit(event)" class="p-5 space-y-4">
-   <p class="text-xs text-slate-600">Insira a senha de acesso para abrir o <strong>FS 22 Conversor</strong>.</p>
+   <p class="text-xs text-[#C0C0C0] font-medium">Insira a senha de acesso para abrir o <strong class="text-[#E8B92E]">FS 22 Conversor</strong>.</p>
    <div>
-    <label for="fs22AccessPassword" class="block text-xs font-semibold mb-1.5">Senha de acesso</label>
-    <input type="password" id="fs22AccessPassword" required placeholder="Digite a senha..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-emerald-600">
+    <label for="fs22AccessPassword" class="block text-xs font-bold text-[#FFFFFF] mb-1.5">Senha de acesso</label>
+    <input type="password" id="fs22AccessPassword" required placeholder="Digite a senha..." class="w-full bg-[#000000] border border-[#84CC16]/50 rounded-xl px-4 py-3 text-sm text-[#FFFFFF] placeholder-[#C0C0C0]/50 focus:outline-none focus:border-[#84CC16] transition-colors">
    </div>
-   <button id="fs22SubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm disabled:opacity-60">
-    Acessar Ferramenta <i class="fa-solid fa-arrow-right ml-1"></i>
+   <button id="fs22SubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-[#47752C] hover:bg-[#47752C]/90 border border-[#84CC16]/70 text-[#FFFFFF] font-extrabold text-xs sm:text-sm disabled:opacity-60 transition-all shadow-md">
+    Acessar Ferramenta <i class="fa-solid fa-arrow-right text-[#E8B92E] ml-1"></i>
    </button>
   </form>
  </div>
@@ -317,13 +714,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function updateAuthUI() {
  const entrar = document.getElementById('headerEntrarBtn');
+ const planos = document.getElementById('headerPlanosBtn');
  const box = document.getElementById('headerAccountBox');
  if (currentUser) {
   entrar?.classList.add('hidden');
+  planos?.classList.remove('hidden');
+  planos?.classList.add('inline-flex');
   box?.classList.remove('hidden');
   box?.classList.add('flex');
  } else {
   entrar?.classList.remove('hidden');
+  planos?.classList.add('hidden');
+  planos?.classList.remove('inline-flex');
   box?.classList.add('hidden');
   box?.classList.remove('flex');
  }
@@ -344,7 +746,7 @@ function initHeroCarousel(){
 function showToast(message,type='info'){
  const container=document.getElementById('toastContainer');if(!container)return;
  const el=document.createElement('div');
- el.className=`${type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900'} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold`;
+ el.className=`${type==='success'?'bg-[#202B1B] border border-[#84CC16] text-[#FFFFFF]':type==='error'?'bg-[#000000] border border-[#E8B92E] text-[#E8B92E]':'bg-[#202B1B] border border-[#84CC16]/70 text-[#FFFFFF]'} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold`;
  el.textContent=message;container.appendChild(el);setTimeout(()=>el.remove(),3500);
 }
 
@@ -365,10 +767,17 @@ function switchAuthMode(mode){
  const register=mode==='register';
  document.getElementById('proLoginForm').classList.toggle('hidden',register);
  document.getElementById('proRegisterForm').classList.toggle('hidden',!register);
- document.getElementById('tabBtnLogin').className=register?'px-4 py-2 rounded-xl text-sm font-bold text-slate-600':'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white';
- document.getElementById('tabBtnRegister').className=register?'px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white':'px-4 py-2 rounded-xl text-sm font-bold text-slate-600';
- document.getElementById('authSideTitle').textContent=register?'Crie sua conta no ModHub FS20':'Bem-vindo de volta';
- document.getElementById('authSideSubtitle').textContent=register?'Cadastre seu nome de usuário e e-mail para acompanhar conversões e novidades.':'Acesse sua conta para gerenciar seu perfil na comunidade.';
+ document.getElementById('tabBtnLogin').className=register?'py-2 rounded-lg text-xs font-extrabold tracking-wide text-[#C0C0C0] hover:text-[#FFFFFF] transition-all':'py-2 rounded-lg text-xs font-extrabold tracking-wide bg-[#47752C] text-[#FFFFFF] border border-[#84CC16]/60 transition-all';
+ document.getElementById('tabBtnRegister').className=register?'py-2 rounded-lg text-xs font-extrabold tracking-wide bg-[#47752C] text-[#FFFFFF] border border-[#84CC16]/60 transition-all':'py-2 rounded-lg text-xs font-extrabold tracking-wide text-[#C0C0C0] hover:text-[#FFFFFF] transition-all';
+}
+
+function togglePasswordVisibility(inputId,btn){
+ const input=document.getElementById(inputId);
+ const icon=btn?.querySelector('i');
+ if(!input||!icon)return;
+ const isPassword=input.type==='password';
+ input.type=isPassword?'text':'password';
+ icon.className=isPassword?'fa-solid fa-eye-slash':'fa-solid fa-eye';
 }
 
 async function handleProLogin(event){

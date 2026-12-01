@@ -1,0 +1,1360 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CONVERSOR FS - Método ZIP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+    --bg:#000000;
+    --card:rgba(13,15,13,0.82);
+    --card2:rgba(20,20,20,0.88);
+    --border:rgba(132,204,22,0.22);
+    --text:#ffffff;
+    --muted:#9ca3af;
+    --muted-light:#d1d5db;
+    --lime:#84cc16;
+    --leaf:#47752c;
+    --leaf-bright:#65a30d;
+    --gold:#facc15;
+    --gold-dark:#eab308;
+    --green:#22c55e;
+    --red:#ef4444;
+}
+
+*{box-sizing:border-box}
+
+body {
+    margin:0;
+    padding:20px;
+    min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+        radial-gradient(rgba(132,204,22,0.16) 1px, transparent 1px),
+        linear-gradient(to right, rgba(132,204,22,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(132,204,22,0.04) 1px, transparent 1px);
+    background-size:24px 24px, 48px 48px, 48px 48px;
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+.container{max-width:850px;margin:auto}
+
+header {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    margin-bottom:25px;
+    min-height:40px;
+}
+
+.back {
+    position:absolute;
+    left:0;
+    background:var(--card2);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 15px;
+    border-radius:9px;
+    text-decoration:none;
+    font-size:13px;
+    transition:.2s;
+}
+
+.back:hover {
+    border-color:var(--lime);
+    color:var(--lime);
+}
+
+.header-title {
+    font-size:22px;
+    font-weight:900;
+    font-style:italic;
+    margin:0;
+    text-align:center;
+    letter-spacing:.5px;
+    color:var(--text);
+}
+
+.header-title span {color:var(--lime)}
+
+.zip-anim {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:46px;
+    margin-left:5px;
+    vertical-align:baseline;
+}
+
+.zip-anim i {
+    font-style:italic;
+    display:inline-block;
+    color:var(--lime);
+    animation:zipMerge 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    text-shadow:0 0 12px rgba(132,204,22,0.45);
+}
+
+.zip-anim i:nth-child(1) {--sep-y:-12px;animation-delay:0s}
+.zip-anim i:nth-child(2) {--sep-y:0px;animation-delay:.06s}
+.zip-anim i:nth-child(3) {--sep-y:12px;animation-delay:.12s}
+
+@keyframes zipMerge {
+    0%,12% {
+        transform:translateY(var(--sep-y)) scale(.92);
+        opacity:.65;
+        filter:blur(.6px);
+    }
+    32%,78% {
+        transform:translateY(0) scale(1);
+        opacity:1;
+        filter:blur(0);
+        text-shadow:0 0 18px rgba(132,204,22,.75);
+    }
+    92%,100% {
+        transform:translateY(var(--sep-y)) scale(.92);
+        opacity:.65;
+        filter:blur(.6px);
+    }
+}
+
+.hero{margin-bottom:22px}
+
+.hero p {
+    color:var(--muted-light);
+    font-size:14px;
+    line-height:1.6;
+    margin:0;
+    text-align:center;
+}
+
+.pro-card {
+    background:linear-gradient(145deg,rgba(17,20,17,.88),rgba(13,15,13,.92));
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--border);
+    box-shadow:0 12px 35px rgba(0,0,0,.75),inset 0 1px 0 rgba(132,204,22,.12);
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:18px;
+}
+
+.pro-header {
+    display:flex;
+    align-items:center;
+    gap:13px;
+    margin-bottom:18px;
+}
+
+.pro-icon {
+    width:48px;
+    height:48px;
+    flex-shrink:0;
+    background:rgba(71,117,44,.28);
+    border:1px solid rgba(132,204,22,.35);
+    color:var(--lime);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+}
+
+.pro-title{flex:1;min-width:0}
+.pro-title h2{font-size:17px;margin:0 0 5px;color:var(--text)}
+.pro-title p{font-size:12px;color:var(--muted);margin:0}
+
+.file-area {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:100%;
+    padding:14px 18px;
+    border:1px solid var(--lime);
+    background:linear-gradient(135deg,var(--lime),var(--leaf-bright));
+    color:#000;
+    border-radius:10px;
+    text-align:center;
+    cursor:pointer;
+    transition:.2s;
+    position:relative;
+    font-weight:900;
+    box-shadow:0 4px 18px rgba(132,204,22,.25);
+}
+
+.file-area:hover {
+    filter:brightness(1.08);
+    box-shadow:0 6px 24px rgba(132,204,22,.38);
+}
+
+.file-icon{display:flex;align-items:center;justify-content:center;line-height:1}
+.file-area strong{font-size:14px;line-height:1.2}
+
+.file-area input {
+    position:absolute;
+    width:1px;
+    height:1px;
+    opacity:0;
+    overflow:hidden;
+    pointer-events:none;
+}
+
+.format-selector {
+    margin-top:14px;
+    padding:10px;
+    background:rgba(13,15,13,.75);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    border:1px solid var(--border);
+    border-radius:28px;
+}
+
+.format-label {
+    display:block;
+    font-size:12px;
+    font-weight:bold;
+    color:var(--muted-light);
+    margin:0 0 8px 6px;
+}
+
+.format-options {
+    position:relative;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    padding:4px;
+    background:#0a0c0a;
+    border:1px solid rgba(132,204,22,.2);
+    border-radius:999px;
+}
+
+.format-options::before {
+    content:"";
+    position:absolute;
+    top:4px;
+    bottom:4px;
+    left:4px;
+    width:calc(50% - 7px);
+    border-radius:999px;
+    background:linear-gradient(135deg,rgba(71,117,44,.55),rgba(132,204,22,.22));
+    border:1.5px solid var(--lime);
+    box-shadow:0 0 16px rgba(132,204,22,.32);
+    transition:transform .34s cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none;
+    z-index:0;
+}
+
+.format-options:has(input[value="ast"]:checked)::before {
+    transform:translateX(calc(100% + 6px));
+}
+
+.format-card {
+    position:relative;
+    z-index:1;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 14px;
+    background:transparent;
+    border:none;
+    border-radius:999px;
+    cursor:pointer;
+    transition:transform .2s ease,color .25s ease;
+    user-select:none;
+}
+
+.format-card:hover{transform:scale(1.01)}
+.format-card:active{transform:scale(.97)}
+.format-card:has(input:checked){background:transparent;border:none;box-shadow:none}
+
+.format-card input {
+    position:absolute;
+    opacity:0;
+    pointer-events:none;
+}
+
+.format-icon {
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    background:#141414;
+    border:1px solid rgba(132,204,22,.2);
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.3px;
+    flex-shrink:0;
+    transition:all .3s cubic-bezier(.34,1.56,.64,1);
+}
+
+.format-card:has(input:checked) .format-icon {
+    background:var(--lime);
+    border-color:var(--lime);
+    color:#000;
+    transform:scale(1.08);
+    box-shadow:0 0 10px rgba(132,204,22,.5);
+}
+
+.format-info{display:flex;flex-direction:column;min-width:0}
+.format-info strong{font-size:13px;color:var(--text);transition:color .25s ease}
+.format-card:has(input:checked) .format-info strong{color:var(--lime)}
+.format-info small{font-size:10px;color:var(--muted);margin-top:2px}
+
+.format-check {
+    margin-left:auto;
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    border:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    color:transparent;
+    flex-shrink:0;
+    transform:scale(.4) rotate(-25deg);
+    opacity:0;
+    transition:all .3s cubic-bezier(.34,1.56,.64,1);
+}
+
+.format-card:has(input:checked) .format-check {
+    background:var(--lime);
+    color:#000;
+    font-weight:bold;
+    transform:scale(1) rotate(0);
+    opacity:1;
+}
+
+.main-download-btn {
+    width:100%;
+    margin-top:12px;
+    padding:14px 18px;
+    background:rgba(20,20,20,.85);
+    color:var(--muted);
+    border:1px solid var(--border);
+    border-radius:10px;
+    font-size:14px;
+    font-weight:bold;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:not-allowed;
+    transition:.2s;
+}
+
+.main-download-btn.ready {
+    background:linear-gradient(135deg,var(--leaf-bright),var(--leaf));
+    color:#fff;
+    border-color:var(--lime);
+    box-shadow:0 4px 18px rgba(101,163,13,.3);
+    cursor:pointer;
+}
+
+.main-download-btn.ready:hover{filter:brightness(1.1)}
+
+.file-list {
+    display:block;
+    width:100%;
+    margin-top:12px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+}
+
+.file-info-item {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 12px;
+    margin-top:6px;
+    background:rgba(13,15,13,.85);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    border:1px solid var(--border);
+    border-radius:8px;
+}
+
+.file-info-item:first-child{margin-top:0}
+.file-info-name{color:var(--text);font-weight:bold;font-size:12px;overflow-wrap:anywhere}
+
+.file-info-size {
+    flex-shrink:0;
+    background:rgba(71,117,44,.3);
+    color:var(--lime);
+    border:1px solid rgba(132,204,22,.35);
+    padding:3px 8px;
+    border-radius:5px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.result-card {
+    background:var(--card);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:15px;
+    margin-top:12px;
+    margin-bottom:12px;
+    overflow:hidden;
+}
+
+.result-name{font-size:14px;font-weight:bold;color:var(--text);overflow-wrap:anywhere}
+.status{color:var(--muted-light);font-size:12px;margin-top:9px}
+
+.progress {
+    height:6px;
+    background:#141414;
+    border:1px solid rgba(132,204,22,.15);
+    border-radius:20px;
+    margin-top:12px;
+    overflow:hidden;
+}
+
+.progress-fill {
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--leaf-bright),var(--lime));
+    transition:width .2s;
+}
+
+.result-tag {
+    display:inline-block;
+    margin-top:12px;
+    padding:5px 8px;
+    border-radius:5px;
+    background:rgba(250,204,21,.14);
+    border:1px solid rgba(234,179,8,.4);
+    color:var(--gold);
+    font-size:10px;
+    font-weight:bold;
+}
+
+.ast-stats-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    margin-top:12px;
+}
+
+.ast-stat-box {
+    background:rgba(0,0,0,.55);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:9px 10px;
+    text-align:center;
+}
+
+.ast-stat-box strong{display:block;font-size:15px;color:var(--lime)}
+.ast-stat-box span{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+
+.log {
+    margin-top:12px;
+    padding:10px 10px 10px 28px;
+    background:rgba(0,0,0,.65);
+    border:1px solid rgba(132,204,22,.15);
+    border-radius:8px;
+    color:var(--muted-light);
+    font-size:11px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    max-height:350px;
+    overflow-y:auto;
+}
+
+.log .warning{color:var(--gold)}
+
+.download {
+    width:100%;
+    margin-top:14px;
+    padding:13px;
+    background:linear-gradient(135deg,var(--lime),var(--leaf-bright));
+    color:#000;
+    border:none;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:900;
+    cursor:pointer;
+}
+
+.download:disabled{opacity:.5;cursor:not-allowed}
+
+.cancel {
+    width:100%;
+    margin-top:9px;
+    padding:11px;
+    background:rgba(239,68,68,.15);
+    color:#fca5a5;
+    border:1px solid rgba(239,68,68,.45);
+    border-radius:8px;
+    font-size:12px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.cancel:disabled{opacity:.45;cursor:not-allowed}
+.error{color:#f87171}
+.success{color:var(--lime)}
+
+.msg-plain{margin:10px 2px;font-size:12px;line-height:1.5}
+.plan-cta:hover{filter:brightness(1.08)}
+
+.subscription-note {
+    text-align:center;
+    margin-top:20px;
+    padding:8px 12px;
+    background:transparent;
+    border:none;
+    font-size:13px;
+    line-height:1.5;
+    color:var(--text);
+}
+
+.subscription-note a {
+    color:var(--gold);
+    font-weight:bold;
+    text-decoration:none;
+    margin-left:4px;
+}
+
+.subscription-note a:hover{text-decoration:underline}
+
+@media(max-width:500px) {
+    body{padding:14px}
+    .pro-card{padding:15px}
+    .pro-header{gap:9px}
+    .pro-title h2{font-size:15px}
+    .pro-title p{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <a href="index.html" class="back">← Voltar</a>
+    <h1 class="header-title">MÉTODO <span class="zip-anim" aria-label="ZIP"><i>Z</i><i>I</i><i>P</i></span></h1>
+</header>
+
+<section class="hero">
+    <p>
+        Converta mods do Farming Simulator 19 para o Farming Simulator 20.
+        Selecione o arquivo original e aguarde a conversão das texturas.
+    </p>
+</section>
+
+<section class="pro-card">
+    <div class="pro-header">
+        <div class="pro-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73Z"/>
+                <path d="m3.3 7 8.7 5 8.7-5"/>
+                <path d="M12 22V12"/>
+            </svg>
+        </div>
+        <div class="pro-title">
+            <h2>Conversor FS19 para FS20</h2>
+            <p>Conversão automática em pacote compactado</p>
+        </div>
+    </div>
+
+    <label class="file-area" for="f">
+        <span class="file-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+        </span>
+        <strong>Selecionar arquivo ZIP</strong>
+        <input id="f" type="file" accept=".zip,application/zip" multiple>
+    </label>
+
+    <div class="format-selector" id="textureFormatGroup">
+        <label class="format-label" for="textureFormat">Formato das texturas convertidas:</label>
+
+        <select id="textureFormat" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" aria-label="Formato das texturas">
+            <option value="png" selected>PNG</option>
+            <option value="ast">AST</option>
+        </select>
+
+        <div class="format-options">
+            <label class="format-card">
+                <input type="radio" name="texFormat" value="png" checked>
+                <span class="format-icon">PNG</span>
+                <span class="format-info"><strong>PNG</strong></span>
+                <span class="format-check">✓</span>
+            </label>
+
+            <label class="format-card">
+                <input type="radio" name="texFormat" value="ast">
+                <span class="format-icon">AST</span>
+                <span class="format-info"><strong>AST</strong></span>
+                <span class="format-check">✓</span>
+            </label>
+        </div>
+    </div>
+
+    <button id="mainDownloadBtn" type="button" class="main-download-btn" disabled>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span id="mainDownloadText">Baixar arquivo convertido</span>
+    </button>
+
+    <div id="fileList" class="file-list">Nenhum arquivo selecionado.</div>
+    <div id="out"></div>
+</section>
+
+<p class="subscription-note">
+    Precisa de mais limites ou recursos? Acesse a aba <a href="planos.html">Assinatura</a>.
+</p>
+
+</div>
+
+<script>
+'use strict';
+
+const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {
+        auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storage: window.localStorage,
+            storageKey: 'fs20-conversor-auth'
+        }
+    }
+);
+
+/* ELEMENTOS DA INTERFACE */
+
+const $ = id => document.getElementById(id);
+
+const fInput = $('f');
+const out = $('out');
+const fileList = $('fileList');
+const mainDownloadBtn = $('mainDownloadBtn');
+const mainDownloadText = $('mainDownloadText');
+const textureFormatSelect = $('textureFormat');
+
+let convertedResults = [];
+let activeWorker = null;
+let cancelRequested = false;
+let zipBatchProcessing = false;
+
+/* SELEÇÃO DO FORMATO PNG / AST */
+
+document.querySelectorAll('input[name="texFormat"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        if (radio.checked && textureFormatSelect) {
+            textureFormatSelect.value = radio.value;
+        }
+    });
+});
+
+if (textureFormatSelect) {
+    textureFormatSelect.addEventListener('change', () => {
+        const target = document.querySelector(
+            'input[name="texFormat"][value="' +
+            textureFormatSelect.value + '"]'
+        );
+
+        if (target) target.checked = true;
+    });
+}
+
+function getSelectedTextureFormat() {
+    const value = textureFormatSelect?.value || 'png';
+    return ['png', 'ast'].includes(value.toLowerCase())
+        ? value.toLowerCase()
+        : 'png';
+}
+
+/* UTILITÁRIOS */
+
+function formatFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.min(
+        Math.floor(Math.log(bytes) / Math.log(1024)),
+        units.length - 1
+    );
+
+    const value = bytes / Math.pow(1024, i);
+
+    return (i === 0
+        ? value
+        : value.toFixed(2).replace('.', ',')
+    ) + ' ' + units[i];
+}
+
+function renderSelectedFiles(files) {
+    fileList.innerHTML = '';
+
+    if (!files || !files.length) {
+        fileList.textContent = 'Nenhum arquivo selecionado.';
+        return;
+    }
+
+    files.forEach(file => {
+        const item = document.createElement('div');
+        item.className = 'file-info-item';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'file-info-name';
+        nameEl.textContent = file.name;
+
+        const sizeEl = document.createElement('span');
+        sizeEl.className = 'file-info-size';
+        sizeEl.textContent = formatFileSize(file.size);
+
+        item.append(nameEl, sizeEl);
+        fileList.appendChild(item);
+    });
+}
+
+function showMessage(message, type = 'error', showPlansLink = false) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-plain';
+
+    const status = document.createElement('p');
+    status.className = 'status ' + type;
+    status.style.marginTop = '0';
+    status.textContent = message;
+
+    wrap.appendChild(status);
+
+    if (showPlansLink) {
+        const link = document.createElement('a');
+        link.href = 'planos.html';
+        link.className = 'plan-cta';
+        link.textContent = 'Ver planos';
+        wrap.appendChild(link);
+    }
+
+    out.appendChild(wrap);
+}
+
+function addSection(container, title, items, className = '', maxItems = Infinity) {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    container.appendChild(h);
+
+    if (!items || !items.length) {
+        const p = document.createElement('p');
+        p.textContent = 'Nenhum registro.';
+        container.appendChild(p);
+        return;
+    }
+
+    const list = document.createElement('ul');
+    if (className) list.className = className;
+
+    items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.appendChild(li);
+    });
+
+    if (items.length > maxItems) {
+        list.style.maxHeight = '220px';
+        list.style.overflowY = 'auto';
+    }
+
+    container.appendChild(list);
+}
+
+/* DOWNLOAD */
+
+mainDownloadBtn.addEventListener('click', () => {
+    if (!convertedResults.length) return;
+
+    convertedResults.forEach(result => dl(result));
+});
+
+async function dl(result) {
+    const url = URL.createObjectURL(
+        new Blob([result.data], { type: 'application/zip' })
+    );
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = result.name;
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* WORKER */
+
+function createConversionWorker() {
+    if (typeof Worker === 'undefined') {
+        throw new Error('Este navegador não suporta Web Worker.');
+    }
+
+    return new Worker('./js/worker.js');
+}
+
+function runInWorker(file, format, onProgress) {
+    const selectedFormat = (format || 'png').toLowerCase();
+
+    return new Promise((resolve, reject) => {
+        let worker;
+
+        try {
+            worker = createConversionWorker();
+        } catch (err) {
+            reject(err);
+            return;
+        }
+
+        activeWorker = worker;
+        cancelRequested = false;
+
+        let settled = false;
+
+        function finish() {
+            if (worker) worker.terminate();
+
+            if (activeWorker === worker) {
+                activeWorker = null;
+            }
+
+            if (window.cancelCurrentConversion === cancelConversion) {
+                window.cancelCurrentConversion = null;
+            }
+        }
+
+        function cancelConversion() {
+            if (settled) return;
+
+            settled = true;
+            cancelRequested = true;
+
+            finish();
+            reject(new Error('Conversão cancelada.'));
+        }
+
+        window.cancelCurrentConversion = cancelConversion;
+
+        worker.onmessage = event => {
+            const message = event.data || {};
+
+            if (message.type === 'progress') {
+                if (typeof onProgress === 'function') {
+                    onProgress(
+                        message.label || 'Convertendo...',
+                        message.value
+                    );
+                }
+                return;
+            }
+
+            if (settled) return;
+
+            settled = true;
+            finish();
+
+            if (message.type === 'done') {
+                resolve(message.result);
+            } else {
+                reject(new Error(message.message || 'Falha na conversão.'));
+            }
+        };
+
+        worker.onerror = event => {
+            if (settled) return;
+
+            settled = true;
+            finish();
+
+            reject(new Error(
+                event.message || 'Erro ao iniciar o worker.js.'
+            ));
+        };
+
+        file.arrayBuffer()
+            .then(buffer => {
+                if (cancelRequested || settled) return;
+
+                worker.postMessage({
+                    type: 'convert',
+                    buffer: buffer,
+                    name: file.name,
+                    format: selectedFormat
+                }, [buffer]);
+            })
+            .catch(err => {
+                if (settled) return;
+
+                settled = true;
+                finish();
+                reject(err);
+            });
+    });
+}
+
+/* AUTENTICAÇÃO E CONTROLE DE USO — ZIP */
+
+async function reservarConversaoZIP(files) {
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    if (sessionError) {
+        throw new Error('Erro ao verificar login.');
+    }
+
+    const session = sessionData.session;
+
+    if (!session) {
+        throw new Error('Faça login para usar o conversor.');
+    }
+
+    const response = await fetch('/api/account', {
+        headers: {
+            Authorization: `Bearer ${session.access_token}`
+        }
+    });
+
+    let account;
+
+    try {
+        account = await response.json();
+    } catch (_) {
+        throw new Error('Não foi possível verificar seu plano.');
+    }
+
+    if (!response.ok || !account.success) {
+        throw new Error('Erro ao verificar seu plano.');
+    }
+
+    const maxMods = account.plan?.max_mods_per_batch;
+
+    const acceptedFiles = maxMods == null
+        ? files
+        : files.slice(0, Math.max(0, Number(maxMods)));
+
+    const excludedFiles = files.slice(acceptedFiles.length);
+
+    if (!acceptedFiles.length) {
+        throw new Error('Nenhum arquivo permitido pelo seu plano.');
+    }
+
+    const { data, error } = await supabaseClient.rpc(
+        'conversor_reservar_operacao',
+        {
+            p_conversion_type: 'zip',
+            p_file_sizes_mb: acceptedFiles.map(
+                file => file.size / (1024 * 1024)
+            )
+        }
+    );
+
+    if (error) {
+        throw new Error(error.message);
+    }
+
+    if (!data || !data.authorized || !data.operation_id) {
+        throw new Error('Conversão não autorizada.');
+    }
+
+    return {
+        operationId: data.operation_id,
+        planId: data.plan_id,
+        account,
+        files: acceptedFiles,
+        excludedFiles
+    };
+}
+
+/* FINALIZAÇÃO E CONTABILIZAÇÃO */
+
+async function finalizarConversaoZIP(operationId, successCount) {
+    const { data, error } = await supabaseClient.rpc(
+        'conversor_finalizar_operacao',
+        {
+            p_operation_id: operationId,
+            p_success_count: successCount
+        }
+    );
+
+    if (error) {
+        throw new Error('Erro ao registrar uso: ' + error.message);
+    }
+
+    return data;
+}
+
+/* RESULTADO DA CONVERSÃO */
+
+function createStatsGrid(result) {
+    const stats = result.engine === 'ast'
+        ? result.astStats
+        : result.pngStats;
+
+    const safeStats = stats || {
+        converted: 0,
+        failed: 0,
+        refs: 0
+    };
+
+    const formatName = result.engine.toUpperCase();
+    const grid = document.createElement('div');
+    grid.className = 'ast-stats-grid';
+
+    const values = [
+        {
+            number: safeStats.converted,
+            label: 'Convertidas (.' + formatName.toLowerCase() + ')'
+        },
+        {
+            number: safeStats.refs,
+            label: 'Referências atualizadas'
+        },
+        {
+            number: safeStats.failed,
+            label: 'Falhas'
+        }
+    ];
+
+    values.forEach(item => {
+        const box = document.createElement('div');
+        box.className = 'ast-stat-box';
+
+        const number = document.createElement('strong');
+        number.textContent = item.number;
+
+        const label = document.createElement('span');
+        label.textContent = item.label;
+
+        box.append(number, label);
+        grid.appendChild(box);
+    });
+
+    return grid;
+}
+
+function createLogList(logs) {
+    const list = document.createElement('ul');
+    list.className = 'log';
+
+    (logs || []).forEach(message => {
+        let text = String(message);
+        const li = document.createElement('li');
+
+        if (
+            text.startsWith('<w>') ||
+            text.startsWith('ERRO') ||
+            text.startsWith('IGNORADO')
+        ) {
+            li.className = 'warning';
+
+            if (text.startsWith('<w>')) {
+                text = text.slice(3);
+            }
+        }
+
+        li.textContent = text;
+        list.appendChild(li);
+    });
+
+    return list;
+}
+
+function displayConversionResult(card, status, bar, cancelButton, result) {
+    if (!result || !result.data || !result.name) {
+        throw new Error('O worker retornou um resultado inválido.');
+    }
+
+    const engine = String(result.engine || '').toLowerCase();
+
+    if (engine !== 'png' && engine !== 'ast') {
+        throw new Error('O worker retornou um formato desconhecido.');
+    }
+
+    const tag = document.createElement('div');
+    tag.className = 'result-tag';
+    tag.textContent = 'MOTOR: ' + engine.toUpperCase();
+
+    const statsGrid = createStatsGrid(result);
+    const logs = createLogList(result.log);
+
+    const downloadButton = document.createElement('button');
+    downloadButton.className = 'download';
+    downloadButton.textContent = 'Salvar ' + result.name;
+    downloadButton.onclick = () => dl(result);
+
+    status.replaceWith(tag, statsGrid, logs);
+    bar.remove();
+    cancelButton.remove();
+    card.appendChild(downloadButton);
+}
+
+/* PROCESSAMENTO EM LOTE */
+
+fInput.addEventListener('change', async event => {
+    if (zipBatchProcessing) return;
+
+    let files = Array.from(event.target.files || []);
+
+    out.innerHTML = '';
+    convertedResults = [];
+
+    mainDownloadBtn.disabled = true;
+    mainDownloadBtn.classList.remove('ready');
+    mainDownloadText.textContent = 'Baixar arquivo convertido';
+
+    renderSelectedFiles(files);
+
+    if (!files.length) return;
+
+    zipBatchProcessing = true;
+    fInput.disabled = true;
+
+    let reservation = null;
+    let successCount = 0;
+    let cancelled = false;
+
+    const selectedFormat = getSelectedTextureFormat();
+
+    try {
+        /* VALIDA OS ARQUIVOS */
+
+        for (const file of files) {
+            if (!/\.zip$/i.test(file.name)) {
+                throw new Error(
+                    'Arquivo inválido (' + file.name + '). Envie apenas .ZIP.'
+                );
+            }
+
+            if (file.size <= 0) {
+                throw new Error('Arquivo vazio: ' + file.name + '.');
+            }
+        }
+
+        /* RESERVA DE USO E VERIFICAÇÃO DO PLANO */
+
+        reservation = await reservarConversaoZIP(files);
+
+        const excludedFiles = reservation.excludedFiles;
+        files = reservation.files;
+
+        renderSelectedFiles(files);
+        out.innerHTML = '';
+
+        if (excludedFiles.length > 0) {
+            showMessage(
+                'Seu plano permite até ' + files.length +
+                ' arquivo(s) por vez. Ignorados: ' +
+                excludedFiles.map(file => file.name).join(', ') + '.',
+                'error',
+                true
+            );
+        }
+
+        /* CONVERTE UM ZIP POR VEZ */
+
+        for (const file of files) {
+            const card = document.createElement('div');
+            card.className = 'result-card';
+
+            const heading = document.createElement('div');
+            heading.className = 'result-name';
+            heading.textContent = file.name;
+
+            const status = document.createElement('p');
+            status.className = 'status';
+            status.textContent =
+                'Iniciando conversão para ' +
+                selectedFormat.toUpperCase() + '...';
+
+            const bar = document.createElement('div');
+            bar.className = 'progress';
+
+            const fill = document.createElement('div');
+            fill.className = 'progress-fill';
+
+            bar.appendChild(fill);
+
+            const cancelButton = document.createElement('button');
+            cancelButton.className = 'cancel';
+            cancelButton.textContent = 'Cancelar conversão';
+
+            cancelButton.onclick = () => {
+                if (window.cancelCurrentConversion) {
+                    window.cancelCurrentConversion();
+                }
+            };
+
+            card.append(heading, status, bar, cancelButton);
+            out.appendChild(card);
+
+            try {
+                const result = await runInWorker(
+                    file,
+                    selectedFormat,
+                    (label, value) => {
+                        status.textContent = label || 'Convertendo...';
+
+                        const percentage = Math.max(
+                            0,
+                            Math.min(100, Math.round((Number(value) || 0) * 100))
+                        );
+
+                        fill.style.width = percentage + '%';
+                    }
+                );
+
+                /* SUCESSO */
+
+                if (!result || !result.data || !result.name) {
+                    throw new Error('Resultado da conversão inválido.');
+                }
+
+                successCount++;
+                convertedResults.push(result);
+
+                mainDownloadBtn.disabled = false;
+                mainDownloadBtn.classList.add('ready');
+
+                mainDownloadText.textContent =
+                    convertedResults.length > 1
+                        ? 'Baixar ' + convertedResults.length + ' arquivos convertidos'
+                        : 'Baixar ' + result.name;
+
+                displayConversionResult(
+                    card,
+                    status,
+                    bar,
+                    cancelButton,
+                    result
+                );
+
+            } catch (error) {
+                cancelButton.remove();
+                bar.remove();
+
+                const message = error && error.message
+                    ? error.message
+                    : String(error);
+
+                status.className = 'status error';
+                status.textContent = message === 'Conversão cancelada.'
+                    ? message
+                    : 'Erro: ' + message;
+
+                if (message === 'Conversão cancelada.') {
+                    cancelled = true;
+                    break;
+                }
+            }
+
+            window.cancelCurrentConversion = null;
+        }
+
+    } catch (error) {
+        const rawMessage = error && error.message
+            ? error.message
+            : 'Erro ao iniciar conversão.';
+
+        const lowerMessage = rawMessage.toLowerCase();
+
+        const isPlanLimitError =
+            lowerMessage.includes('limite') ||
+            lowerMessage.includes('50 mb') ||
+            lowerMessage.includes('50mb') ||
+            lowerMessage.includes('tamanho') ||
+            lowerMessage.includes('plano') ||
+            lowerMessage.includes('cota') ||
+            lowerMessage.includes('quota') ||
+            lowerMessage.includes('exced');
+
+        if (isPlanLimitError) {
+            const limitLabel = reservation?.account?.plan?.max_file_size_mb
+                ? reservation.account.plan.max_file_size_mb + ' MB'
+                : '50 MB';
+
+            showMessage(
+                'Limite do plano: até ' + limitLabel + ' por arquivo.',
+                'error',
+                true
+            );
+        } else {
+            showMessage(rawMessage, 'error', false);
+        }
+
+    } finally {
+        /* REGISTRA SOMENTE OS SUCESSOS */
+
+        if (reservation && reservation.operationId) {
+            try {
+                await finalizarConversaoZIP(
+                    reservation.operationId,
+                    successCount
+                );
+
+                const summary = document.createElement('div');
+                summary.className = 'msg-plain';
+
+                const status = document.createElement('p');
+                status.className = 'status success';
+                status.style.marginTop = '0';
+
+                status.textContent = cancelled
+                    ? 'Cancelado: ' + successCount +
+                      ' de ' + files.length + ' mod(s) convertido(s).'
+                    : 'Concluído: ' + successCount +
+                      ' de ' + files.length + ' mod(s) convertido(s).';
+
+                summary.appendChild(status);
+                out.appendChild(summary);
+
+            } catch (finalError) {
+                showMessage(
+                    'Conversão realizada, mas falhou ao registrar no sistema: ' +
+                    (finalError.message || ''),
+                    'error'
+                );
+            }
+        }
+
+        window.cancelCurrentConversion = null;
+        activeWorker = null;
+        cancelRequested = false;
+
+        fInput.disabled = false;
+        fInput.value = '';
+        zipBatchProcessing = false;
+    }
+});
+</script>
+
+</body>
+</html>

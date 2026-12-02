@@ -29,7 +29,7 @@
 <body>
 <div class="wrap">
   <h1>Conversor de mods FS22 → FS19</h1>
-  <p class="sub">Envie o ZIP do mod, converta e baixe o resultado.</p>
+  <p class="sub">Processamento local no navegador: envie o ZIP, converta e baixe o resultado.</p>
 
   <div class="card">
     <div id="drop">Clique ou arraste o ZIP do mod FS22 aqui</div>
@@ -48,90 +48,141 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  let fileObj = null, downloadUrl = null, downloadName = '', busy = false, timer = null;
+  let fileObj = null, downloadUrl = null, downloadName = '', busy = false;
 
   function setStatus(cls, msg, detail){
     const s = $('status'); s.className = cls; s.textContent = msg;
     $('detail').textContent = detail || '';
   }
   function setBar(p){ $('bar').style.display = 'block'; $('bar').firstElementChild.style.width = Math.max(0, Math.min(100, p)) + '%'; }
-  function stopCreep(){ if (timer){ clearInterval(timer); timer = null; } }
+
+  function clearDownloadUrl(){
+    if (downloadUrl){ URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
+  }
 
   function setFile(f){
     if (!f || busy) return;
     if (!/\.zip$/i.test(f.name)){ setStatus('err', 'Escolha um arquivo .zip.'); return; }
-    fileObj = f; downloadUrl = null;
+    clearDownloadUrl();
+    fileObj = f;
     $('fname').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
     $('go').disabled = false; $('dl').disabled = true; $('bar').style.display = 'none';
     setStatus('inf', 'Arquivo pronto. Clique em Converter.');
   }
 
-  async function postJSON(url, data){
-    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
-    let j = null;
-    try { j = await r.json(); } catch (e) { /* resposta sem JSON (ex.: tempo esgotado) */ }
-    if (!r.ok || !j || !j.ok){
-      if (!j && r.status === 504) throw new Error('A conversão demorou demais e foi interrompida. Tente um mod menor.');
-      throw new Error((j && j.error) || 'Erro do servidor (' + r.status + ').');
+  // Ajuste aqui as regras reais de conversão de XML / arquivos do mod
+  function transformXmlText(path, text){
+    let warnings = 0;
+    let out = text;
+
+    if (/moddesc\.xml$/i.test(path)){
+      // Exemplo: ajustar descVersion para FS19 (ex.: 44 -> 42; confirme a versão exata do seu alvo)
+      const next = out.replace(/(<modDesc[^>]*\bdescVersion=["'])\d+(["'])/i, (_, a, b) => {
+        warnings++;
+        return a + '42' + b;
+      });
+      out = next;
     }
-    return j;
+
+    return { text: out, warnings };
   }
 
-  function upload(signedUrl, file){
-    return new Promise((resolve, reject) => {
-      const fd = new FormData();
-      fd.append('cacheControl', '3600');
-      fd.append('', file);
-      const x = new XMLHttpRequest();
-      x.open('PUT', signedUrl);
-      x.setRequestHeader('x-upsert', 'false');
-      x.upload.onprogress = e => { if (e.lengthComputable) setBar(e.loaded / e.total * 40); };
-      x.onload = () => x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('Falha ao enviar o arquivo (' + x.status + ').'));
-      x.onerror = () => reject(new Error('Falha de conexão ao enviar o arquivo.'));
-      x.send(fd);
+  async function convertLocal(file){
+    if (!window.JSZip) throw new Error('Biblioteca JSZip não carregou.');
+
+    setBar(15);
+    const zip = await JSZip.loadAsync(file);
+    const outZip = new JSZip();
+
+    const entries = Object.values(zip.files);
+    let errors = 0, warnings = 0, wheelsIdentified = 0;
+
+    for (let i = 0; i < entries.length; i++){
+      const entry = entries[i];
+      if (entry.dir){
+        outZip.folder(entry.name);
+        continue;
+      }
+
+      try {
+        if (/wheel/i.test(entry.name)) wheelsIdentified++;
+
+        if (/\.xml$/i.test(entry.name)){
+          const rawText = await entry.async('string');
+          const res = transformXmlText(entry.name, rawText);
+          warnings += res.warnings;
+          outZip.file(entry.name, res.text);
+        } else {
+          const bin = await entry.async('uint8array');
+          outZip.file(entry.name, bin);
+        }
+      } catch (e){
+        errors++;
+        const bin = await entry.async('uint8array');
+        outZip.file(entry.name, bin);
+      }
+
+      setBar(15 + ((i + 1) / Math.max(1, entries.length)) * 65);
+    }
+
+    setBar(85);
+    const blob = await outZip.generateAsync({ type: 'blob' }, meta => {
+      setBar(85 + (meta.percent || 0) * 0.15);
     });
+
+    const baseName = file.name.replace(/\.zip$/i, '');
+    return {
+      downloadUrl: URL.createObjectURL(blob),
+      filename: baseName + '_FS19.zip',
+      summary: { errors, warnings },
+      wheels: { identified: wheelsIdentified }
+    };
   }
 
   $('go').onclick = async () => {
     if (!fileObj || busy) return;
-    busy = true; downloadUrl = null;
+    busy = true;
+    clearDownloadUrl();
     $('go').disabled = true; $('dl').disabled = true; setBar(0);
+
     try {
-      setStatus('inf', 'Enviando o arquivo…');
-      const t = await postJSON('/api/upload-url', {filename: fileObj.name, size: fileObj.size});
-      await upload(t.signedUrl, fileObj);
+      setStatus('inf', 'Lendo e convertendo o ZIP no navegador…');
+      const r = await convertLocal(fileObj);
+      setBar(100);
 
-      setStatus('inf', 'Convertendo… isso pode levar alguns minutos.');
-      let p = 40; setBar(p);
-      timer = setInterval(() => { p += (95 - p) * 0.04; setBar(p); }, 700);   // progresso estimado: o servidor não informa etapas
-      const r = await postJSON('/api/convert', {path: t.path, filename: fileObj.name});
-      stopCreep(); setBar(100);
-
-      downloadUrl = r.downloadUrl; downloadName = r.filename;
+      downloadUrl = r.downloadUrl;
+      downloadName = r.filename;
       const s = r.summary, w = r.wheels;
       const cls = s.errors ? 'err' : s.warnings ? 'warn' : 'ok';
       const head = s.errors || s.warnings
         ? 'Conversão concluída com ' + s.errors + ' erro(s) e ' + s.warnings + ' aviso(s).'
         : 'Conversão concluída sem erros.';
       const extra = [];
-      if (w && w.identified) extra.push(w.identified + ' roda(s) do jogo base identificada(s); podem não existir no FS19.');
+      if (w && w.identified) extra.push(w.identified + ' item(ns) ligado(s) a rodas identificado(s); podem não existir no FS19.');
       extra.push('Teste o mod no jogo e confira o log.txt.');
       setStatus(cls, head, extra.join(' '));
       $('dl').disabled = false;
     } catch (err) {
-      stopCreep(); $('bar').style.display = 'none';
+      $('bar').style.display = 'none';
       setStatus('err', 'Erro: ' + err.message);
     }
-    busy = false; $('go').disabled = false;
+
+    busy = false;
+    $('go').disabled = false;
   };
 
   $('dl').onclick = () => {
     if (!downloadUrl) return;
     const a = document.createElement('a');
-    a.href = downloadUrl; a.download = downloadName || 'mod.zip'; document.body.appendChild(a); a.click(); a.remove();
+    a.href = downloadUrl;
+    a.download = downloadName || 'mod_FS19.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   };
 
   $('drop').onclick = () => $('file').click();

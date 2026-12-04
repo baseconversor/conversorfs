@@ -218,7 +218,7 @@
       position: relative;
       overflow: hidden;
       background: linear-gradient(145deg, #18181C 0%, #131316 100%);
-      border: 1px solid var(--border-lime);
+      border: 1px solid var(--border);
       border-radius: 22px;
       padding: 36px 26px;
       min-height: 204px;
@@ -622,15 +622,19 @@
       color: var(--text);
       font-family: inherit;
       text-align: left;
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
       position: relative;
       overflow: hidden;
     }
 
-    .editor-card:hover {
-      background: #18181C;
-      border-color: var(--lime);
-      transform: translateY(-2px);
+    .editor-card:hover,
+    .editor-card:active,
+    .editor-card:focus,
+    .editor-card:focus-visible {
+      background: var(--surface);
+      border-color: var(--border);
+      transform: none;
+      box-shadow: none;
+      outline: none;
     }
 
     .editor-bg-watermark {
@@ -767,12 +771,6 @@
       color: #FFFFFF;
       white-space: nowrap;
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .editor-card:hover .split-badge {
-      background: #1E1E23;
-      border-color: #FF7714;
-      color: #FF7714;
     }
 
     .modhub-card {
@@ -1123,7 +1121,7 @@
     .footer-links {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
@@ -1132,11 +1130,31 @@
       font-weight: 700;
       color: var(--muted);
       text-decoration: none;
-      transition: color 0.15s ease;
+      transition: color 0.15s ease, transform 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .footer-links a:hover {
       color: var(--lime);
+    }
+
+    .social-icon-link {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #18181C;
+      border: 1px solid #28282E;
+      color: #A1A1AA;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .social-icon-link:hover {
+      background: #1E1E23;
+      border-color: #FF7714;
+      color: #FF7714;
+      transform: translateY(-1px);
     }
 
     @media (max-width: 680px) {
@@ -1192,7 +1210,7 @@
 
   <main class="main" id="top">
     <div class="greeting">
-      <h1>Olá, <span id="userName">Usuário</span></h1>
+      <h1>Olá, <span id="userName">Carregando...</span></h1>
     </div>
 
     <section class="converter-card">
@@ -1333,11 +1351,33 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <strong>CONVERSOR <span>FS</span></strong>
-        <small>Ferramentas para mods do Farming Simulator • Todos os direitos reservados.</small>
+        <small>Plataforma de ferramentas para mods de Farming Simulator.</small>
+        <small>© 2026 Conversor FS • Desde novembro de 2026. Todos os direitos reservados.</small>
       </div>
 
       <nav class="footer-links" aria-label="Links do rodapé">
         <a href="planos.html">Assinatura</a>
+
+        <a href="https://www.tiktok.com/@nansimulador?_r=1&_t=ZS-9BwlugHqvEF" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="TikTok" title="TikTok">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+          </svg>
+        </a>
+
+        <a href="https://youtube.com/@nansimulador?si=ncAQpfqEP0L8eIj-" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="YouTube" title="YouTube">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+            <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+          </svg>
+        </a>
+
+        <a href="https://www.instagram.com/nansimuladorr?fqnt=aHhqa2djODJodDF3" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="Instagram" title="Instagram">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+        </a>
       </nav>
     </div>
   </footer>
@@ -1524,50 +1564,65 @@
       let currentUserName = 'Usuário';
       let currentUserEmail = '';
 
-      function applyUserName(name, email) {
-        const cleanName = (name || '').trim();
-        if (cleanName) {
-          currentUserName = cleanName;
-        } else if (email && email.includes('@')) {
-          currentUserName = email.split('@')[0];
+      const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+
+      const supabaseClient = window.supabase
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true,
+              storage: window.localStorage,
+              storageKey: 'fs20-conversor-auth'
+            }
+          })
+        : null;
+
+      async function carregarNomeUsuario() {
+        const elemento = document.getElementById('userName');
+        if (!elemento) return;
+
+        if (!supabaseClient) {
+          elemento.textContent = 'Usuário';
+          return;
         }
-        if (email) {
-          currentUserEmail = email;
-        }
-        const userNameEl = document.getElementById('userName');
-        if (userNameEl) {
-          userNameEl.textContent = currentUserName;
+
+        try {
+          const { data: { session }, error } = await supabaseClient.auth.getSession();
+
+          if (error) throw error;
+
+          if (!session) {
+            currentUserName = 'Visitante';
+            elemento.textContent = 'Visitante';
+            return;
+          }
+
+          currentUserEmail = session.user.email || '';
+
+          const { data: profile, error: profileError } = await supabaseClient
+            .from('profiles')
+            .select('username')
+            .eq('id', session.user.id)
+            .maybeSingle();
+
+          if (profileError) throw profileError;
+
+          const resolvedName = profile?.username
+            ? '@' + profile.username
+            : 'Usuário';
+
+          currentUserName = resolvedName;
+          elemento.textContent = resolvedName;
+        } catch (error) {
+          console.error('Erro ao carregar usuário:', error);
+          currentUserName = 'Usuário';
+          elemento.textContent = 'Usuário';
         }
       }
 
-      // Carrega nome salvo localmente (caso já tenha sido armazenado no login)
-      try {
-        const storedName = localStorage.getItem('user_name') || localStorage.getItem('nome_usuario');
-        const storedEmail = localStorage.getItem('user_email') || '';
-        if (storedName || storedEmail) {
-          applyUserName(storedName, storedEmail);
-        }
-      } catch (e) {}
-
-      // Busca o usuário logado no Supabase Auth
-      const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
-      const SUPABASE_ANON_KEY = 'SUA_ANON_KEY_AQUI';
-
-      (async function loadLoggedUser() {
-        if (!window.supabase || SUPABASE_ANON_KEY === 'SUA_ANON_KEY_AQUI') return;
-        try {
-          const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          const { data: { session } } = await client.auth.getSession();
-
-          if (session && session.user) {
-            const meta = session.user.user_metadata || {};
-            const resolvedName = meta.full_name || meta.name || meta.username || '';
-            applyUserName(resolvedName, session.user.email || '');
-          }
-        } catch (err) {
-          console.warn('Erro ao buscar usuário logado:', err);
-        }
-      })();
+      carregarNomeUsuario();
 
       function openAccount() {
         openModal('Minha Conta', `

@@ -1448,8 +1448,7 @@
 
       const modeRoutes = {
         zip: 'converter/conversorzip.html',
-        apk: 'converter/conversorapk.html',
-        fs22: 'converter/conversor22.html'
+        apk: 'converter/conversorapk.html'
       };
 
       function setActiveWedge(wedge) {
@@ -1466,6 +1465,12 @@
       }
 
       function navigateToMode(mode) {
+        if (mode === 'fs22') {
+          wheelOverlay.classList.remove('open');
+          openFs22AccessModal();
+          return;
+        }
+
         const target = modeRoutes[mode];
         if (target) {
           window.location.href = target;
@@ -1526,6 +1531,98 @@
         } catch (err) {
           console.warn('Erro ao fechar modal:', err);
         }
+      }
+
+      // Acesso protegido ao conversor FS22 > FS19 pelo Supabase Edge Function.
+      function openFs22AccessModal() {
+        openModal('Acesso ao conversor FS22 > 19', `
+          <p>Digite a senha para acessar o conversor.</p>
+          <input
+            type="password"
+            id="fs22AccessPassword"
+            class="input"
+            autocomplete="current-password"
+            placeholder="Digite a senha"
+            aria-label="Senha de acesso"
+          />
+          <button type="button" class="btn btn-lime" id="fs22AccessSubmit">
+            Acessar conversor
+          </button>
+          <p class="error-text" id="fs22AccessMessage" role="alert" aria-live="polite"></p>
+        `);
+
+        const passwordInput = document.getElementById('fs22AccessPassword');
+        const submitButton = document.getElementById('fs22AccessSubmit');
+        const message = document.getElementById('fs22AccessMessage');
+        if (!passwordInput || !submitButton || !message) return;
+
+        async function validateFs22Password() {
+          const password = passwordInput.value;
+          message.textContent = '';
+
+          if (!password) {
+            message.textContent = 'Digite a senha para continuar.';
+            passwordInput.focus();
+            return;
+          }
+
+          submitButton.disabled = true;
+          submitButton.textContent = 'Verificando...';
+          passwordInput.disabled = true;
+
+          try {
+            const response = await fetch(
+              `${SUPABASE_URL}/functions/v1/validate-fs22-access`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': SUPABASE_ANON_KEY,
+                  'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                },
+                body: JSON.stringify({ password })
+              }
+            );
+
+            let data = {};
+            try {
+              data = await response.json();
+            } catch (_) {
+              data = {};
+            }
+
+            if (response.ok && data.success && data.redirect) {
+              message.className = 'ok-text';
+              message.textContent = 'Senha correta! Abrindo conversor...';
+              window.location.replace(data.redirect);
+              return;
+            }
+
+            message.className = 'error-text';
+            if (response.status === 401) {
+              message.textContent = 'Senha incorreta. Tente novamente.';
+            } else if (response.status === 429) {
+              message.textContent = 'Muitas tentativas. Aguarde um pouco e tente novamente.';
+            } else {
+              message.textContent = data.error || data.message || 'Não foi possível validar a senha. Tente novamente.';
+            }
+          } catch (error) {
+            console.error('Erro ao validar acesso FS22:', error);
+            message.className = 'error-text';
+            message.textContent = 'Falha de conexão. Verifique sua internet e tente novamente.';
+          } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Acessar conversor';
+            passwordInput.disabled = false;
+            passwordInput.focus();
+          }
+        }
+
+        submitButton.addEventListener('click', validateFs22Password);
+        passwordInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') validateFs22Password();
+        });
+        passwordInput.focus();
       }
 
       if (closeModalBtn) {

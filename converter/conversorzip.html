@@ -509,6 +509,7 @@ button,a{
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
+  <script src="/auth-storage.js"></script>
 </head>
 <body>
 <div class="container">
@@ -1134,7 +1135,7 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
     persistSession:true,
     autoRefreshToken:true,
     detectSessionInUrl:true,
-    storage:window.localStorage,
+    storage:window.conversorFsAuthStorage,
     storageKey:'fs20-conversor-auth'
   }
 });

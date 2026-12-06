@@ -622,17 +622,18 @@ async function checkPaymentReturnStatus() {
   let activated = false;
 
   for (let attempt = 0; attempt < 5; attempt++) {
+   if (!supabaseClient) break;
    const { data } = await supabaseClient.auth.getSession();
    const token = data?.session?.access_token;
-   if (!token) break;
+   const paymentId = params.get('payment_id');
+   if (!token || !paymentId) break;
 
    try {
-    const response = await fetch('/api/account', {
+    const response = await fetch(`/api/account?payment_id=${encodeURIComponent(paymentId)}`, {
      headers: { 'Authorization': `Bearer ${token}` }
     });
     const account = await response.json();
-    if (response.ok && account.subscription?.status === 'active' &&
-        account.subscription.plan_id && account.subscription.plan_id !== 'free') {
+    if (response.ok && account.payment_confirmed === true) {
      activated = true;
      break;
     }

@@ -103,10 +103,18 @@
     return { pkg, xmlPath, i3dPath: found.path, data };
   }
 
+  function setStatus(message, level) {
+    const el = document.getElementById("wheelAutoStatus");
+    if (!el) return;
+    el.textContent = message;
+    el.className = level || "inf";
+  }
+
   async function apply(conversion, options) {
     const report = conversion.report || (conversion.report = []);
     const target = options && options.target;
     if (target !== "fs19") {
+      setStatus("Selecione FS19 como destino para ativar a substituição automática de rodas.", "inf");
       report.push(["inf", "Substituição automática de rodas: disponível quando o destino selecionado é FS19."]);
       return { replaced: 0, skipped: 0 };
     }
@@ -115,11 +123,13 @@
       return { replaced: 0, skipped: 0 };
     }
 
+    setStatus("Identificando as rodas do veículo e consultando a biblioteca FS19…", "inf");
     report.push(["inf", "Iniciando identificação automática de rodas e consulta à biblioteca FS19…"]);
     let catalog;
     try {
       catalog = await loadCatalog(report);
     } catch (error) {
+      setStatus("Biblioteca indisponível. As rodas originais foram preservadas. " + error.message, "warn");
       report.push(["warn", "Biblioteca de rodas indisponível: " + error.message + " O mod foi mantido sem substituir as rodas."]);
       return { replaced: 0, skipped: 0 };
     }
@@ -207,6 +217,7 @@
       const finalBytes = await workspace.build("uint8array");
       conversion.zip = await JSZip.loadAsync(finalBytes);
     }
+    setStatus("Concluído: " + replaced + " roda(s) substituída(s), " + skipped + " preservada(s). Confira os avisos no relatório.", replaced ? "ok" : "warn");
     report.push(["inf", "Substituição automática concluída: " + replaced + " roda(s) substituída(s), " + skipped + " preservada(s)."]);
     return { replaced, skipped };
   }

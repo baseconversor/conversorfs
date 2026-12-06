@@ -455,3 +455,31 @@ html[data-theme="dark"] body :where(table th,table td) {
 html[data-theme="light"] body :where(.badge,.tag,.chip) {
   color:#343a40;
 }
+
+
+/* Página inicial — cartões de módulos no tema claro */
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) {
+  background: linear-gradient(145deg,#ffffff 0%,#f7f8fa 100%) !important;
+  color:#202124 !important;
+  border-color:#e1e4e8 !important;
+  box-shadow:0 12px 30px rgba(20,25,35,.08) !important;
+}
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) :where(h3,h4,p) {
+  color:#343a40 !important;
+}
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) [class~="text-white"],
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) [class~="text-zinc-200"],
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) [class~="text-zinc-300"],
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) [class~="text-zinc-400"] {
+  color:#4b5563 !important;
+}
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) [class*="text-[#A1A1AA]"] {
+  color:#626873 !important;
+}
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) :where(.bg-\[\#0C0C0F\],.bg-\[\#15151A\],.bg-\[\#16161C\]) {
+  background:#f1f3f5 !important;
+  border-color:#dfe3e8 !important;
+}
+html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) :where(.tool-card-active) {
+  border-color:rgba(255,119,20,.65) !important;
+}

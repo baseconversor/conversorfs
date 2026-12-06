@@ -115,3 +115,25 @@ html[data-theme="dark"] [class~="text-zinc-900"]{color:#f5f5f5!important}
 html[data-theme] :where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button){color:#fff!important}
 html[data-theme="light"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#202124!important}
 html[data-theme="dark"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#f5f5f5!important}
+
+html[data-theme="light"] [class*="bg-brand-dark"],
+html[data-theme="light"] [class*="bg-brand-surface"],
+html[data-theme="light"] [class*="bg-brand-card"],
+html[data-theme="light"] [class*="bg-surface-panel"],
+html[data-theme="light"] [class*="bg-surface-card"],
+html[data-theme="light"] [class*="bg-[#0B"],
+html[data-theme="light"] [class*="bg-[#0b"],
+html[data-theme="light"] [class*="bg-[#131"],
+html[data-theme="light"] [class*="bg-[#141"],
+html[data-theme="light"] [class*="bg-[#181"]{background-color:#fff!important}
+html[data-theme="dark"] [class*="bg-[#f1f5f9]"],
+html[data-theme="dark"] [class*="bg-[#f5f5f5]"],
+html[data-theme="dark"] [class*="bg-white"],
+html[data-theme="dark"] [class*="bg-slate-50"],
+html[data-theme="dark"] [class*="bg-gray-50"]{background-color:#171719!important}
+html[data-theme="light"] .fs-theme-choice button[aria-pressed="false"]{
+  background:#fff!important;color:#343434!important;border-color:#d8dbe0!important;
+}
+html[data-theme="dark"] .fs-theme-choice button[aria-pressed="false"]{
+  background:#202024!important;color:#f5f5f5!important;border-color:#38383e!important;
+}

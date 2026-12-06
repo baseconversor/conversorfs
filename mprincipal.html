@@ -1507,10 +1507,10 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         }
       }
 
-      function navigateToMode(mode) {
+      async function navigateToMode(mode) {
         if (mode === 'fs22') {
           wheelOverlay.classList.remove('open');
-          openFs22AccessModal();
+          await requestFs22Access();
           return;
         }
 
@@ -1576,6 +1576,42 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         }
       }
 
+      // Verifica a tag "dono" no servidor antes de pedir senha.
+      // A decisão de acesso não depende de metadados editáveis pelo usuário no navegador.
+      async function requestFs22Access() {
+        try {
+          const sessionResult = supabaseClient
+            ? await supabaseClient.auth.getSession()
+            : null;
+          const accessToken = sessionResult?.data?.session?.access_token || '';
+          const response = await fetch(
+            `${SUPABASE_URL}/functions/v1/validate-fs22-access`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+              },
+              body: JSON.stringify({ accessToken })
+            }
+          );
+          const data = await response.json().catch(() => ({}));
+          if (response.ok && data.success && data.redirect) {
+            window.location.replace(data.redirect);
+            return;
+          }
+          if (data.requiresPassword) {
+            openFs22AccessModal();
+            return;
+          }
+          openFs22AccessModal();
+        } catch (error) {
+          console.error('Erro ao verificar acesso FS22:', error);
+          openFs22AccessModal();
+        }
+      }
+
       // Acesso protegido ao conversor FS22 > FS19 pelo Supabase Edge Function.
       function openFs22AccessModal() {
         openModal('Acesso ao conversor FS22 > 19', `
@@ -1589,7 +1625,7 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
             aria-label="Senha de acesso"
           />
           <button type="button" class="btn btn-lime" id="fs22AccessSubmit">
-            Acessar conversor
+            Entrar
           </button>
           <p class="error-text" id="fs22AccessMessage" role="alert" aria-live="polite"></p>
         `);
@@ -1623,7 +1659,10 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
                   'apikey': SUPABASE_ANON_KEY,
                   'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
                 },
-                body: JSON.stringify({ password })
+                body: JSON.stringify({
+                  password,
+                  accessToken: (await supabaseClient?.auth.getSession())?.data?.session?.access_token || ''
+                })
               }
             );
 
@@ -1655,7 +1694,7 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
             message.textContent = 'Falha de conexão. Verifique sua internet e tente novamente.';
           } finally {
             submitButton.disabled = false;
-            submitButton.textContent = 'Acessar conversor';
+            submitButton.textContent = 'Entrar';
             passwordInput.disabled = false;
             passwordInput.focus();
           }

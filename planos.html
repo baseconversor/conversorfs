@@ -126,6 +126,7 @@ body {
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
+  <script src="/auth-storage.js"></script>
 </head>
 
 <body class="min-h-screen antialiased bg-[#f1f5f9]">
@@ -425,7 +426,7 @@ const supabaseClient = window.supabase
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storage: window.localStorage,
+      storage: window.conversorFsAuthStorage,
       storageKey: 'fs20-conversor-auth'
      }
    })

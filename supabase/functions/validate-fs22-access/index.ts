@@ -29,16 +29,28 @@ async function safeCompare(a: string, b: string): Promise<boolean> {
   return difference === 0;
 }
 
-async function createProtectedLink(supabase: ReturnType<typeof createClient>) {
-  const { data, error } = await supabase.storage
+async function createProtectedPage(supabase: ReturnType<typeof createClient>) {
+  const { data: file, error } = await supabase.storage
     .from("fs22-protected")
-    .createSignedUrl("fs22-to-fs19.html", 60);
+    .download("fs22-to-fs19.html");
 
-  if (error || !data?.signedUrl) {
+  if (error || !file) {
     console.error("Erro no arquivo protegido:", error?.message);
     return response({ error: "Arquivo protegido indisponível." }, 500);
   }
-  return response({ success: true, redirect: data.signedUrl });
+
+  // Entrega o conteúdo já autorizado como HTML real, evitando que o browser
+  // mostre o código-fonte por causa do MIME type salvo no Storage.
+  const html = await file.text();
+  return new Response(html, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -85,7 +97,7 @@ Deno.serve(async (req: Request) => {
           return response({ error: "Não foi possível verificar suas permissões." }, 500);
         }
         if (ownerTag?.tag === "dono") {
-          return await createProtectedLink(supabase);
+          return await createProtectedPage(supabase);
         }
       }
     }
@@ -131,7 +143,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!valid) return response({ error: "Senha incorreta." }, 401);
 
-    return await createProtectedLink(supabase);
+    return await createProtectedPage(supabase);
   } catch (error) {
     console.error("Erro interno:", error);
     return response({ error: "Erro ao processar solicitação." }, 400);

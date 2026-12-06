@@ -16,7 +16,12 @@ function validarAssinatura(req, secret, dataId) {
     if (key && value) parts[key] = value;
   });
 
-  if (!parts.ts || !parts.v1) {
+  if (
+    !parts.ts ||
+    !/^\\d+$/.test(parts.ts) ||
+    !parts.v1 ||
+    !/^[a-f0-9]{64}$/i.test(parts.v1)
+  ) {
     return false;
   }
 
@@ -91,10 +96,10 @@ export default async function handler(req, res) {
       });
     }
 
-    if (!dataId) {
+    if (!dataId || !/^\\d+$/.test(String(dataId))) {
       return res.status(400).json({
         success: false,
-        error: 'ID do pagamento ausente'
+        error: 'ID do pagamento inválido'
       });
     }
 
@@ -154,9 +159,12 @@ export default async function handler(req, res) {
 
     if (
       !paymentId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(paymentId)) ||
       !Number.isFinite(amount) ||
+      amount <= 0 ||
       mpPayment.currency_id !== 'BRL' ||
-      !mpPayment.date_approved
+      !mpPayment.date_approved ||
+      !mpPayment.transaction_amount
     ) {
       console.error('Dados do pagamento inválidos');
 

@@ -522,3 +522,65 @@ html[data-theme="light"] body:has(.main-card) .download-main:disabled {
   border-color:#d9dfd3 !important;
   opacity:1 !important;
 }
+
+
+/* Correção específica de contraste da autenticação nos dois temas */
+html[data-theme="light"] body:has(#authCard) {
+  color: #202124 !important;
+}
+html[data-theme="light"] #authCard,
+html[data-theme="light"] #successCard {
+  background: rgba(255,255,255,.96) !important;
+  color: #202124 !important;
+  border-color: #e1e4e8 !important;
+  box-shadow: 0 18px 55px rgba(20,25,35,.12) !important;
+}
+html[data-theme="light"] #authCard :where(h1,h2,h3,p,label,span:not(.text-\[\#FF7714\]),small,strong) {
+  color: #202124;
+}
+html[data-theme="light"] #authCard :where(.text-\[\#A1A1AA\]) {
+  color: #626873 !important;
+}
+html[data-theme="light"] #authCard :where(input:not([type="checkbox"]), select, textarea) {
+  background: #ffffff !important;
+  color: #202124 !important;
+  border-color: #d5d8de !important;
+}
+html[data-theme="light"] #authCard input::placeholder {
+  color: #737985 !important;
+  opacity: 1;
+}
+html[data-theme="light"] #authCard #rememberLogin {
+  accent-color: #e9680b;
+}
+html[data-theme="light"] #authCard #rememberLoginWrap {
+  color: #626873 !important;
+}
+html[data-theme="light"] #authCard [role="tablist"] {
+  background: #f1f2f4 !important;
+  border-color: #e1e4e8 !important;
+}
+html[data-theme="light"] #authCard [role="tablist"] button:not([aria-selected="true"]) {
+  color: #626873 !important;
+}
+html[data-theme="light"] #authCard #authTitle,
+html[data-theme="light"] #successCard :where(h2,p) {
+  color: #202124 !important;
+}
+html[data-theme="light"] #authCard .text-\[\#FF7714\],
+html[data-theme="light"] #authCard a {
+  color: #c65308 !important;
+}
+html[data-theme="light"] #authCard .btn-cta-gradient {
+  color: #111111 !important;
+}
+html[data-theme="dark"] #authCard,
+html[data-theme="dark"] #successCard {
+  color: #f7f7f8;
+}
+html[data-theme="dark"] #authCard :where(h1,h2,h3,p,label,span,small,strong) {
+  color: inherit;
+}
+html[data-theme="dark"] #authCard :where(.text-\[\#FF7714\]) {
+  color: #ff7714 !important;
+}

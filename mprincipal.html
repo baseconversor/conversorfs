@@ -1193,6 +1193,21 @@ html[data-theme="light"] .btn-lime,html[data-theme="light"] .btn-dark{color:#202
 html[data-theme="light"] :where(.word-de,.word-mods,.greeting h1 span,.plan-pill){color:#d85e0b!important}
 
   </style>
+<style id="site-control-contrast-fixes">
+
+/* Botões de alternância, seleção e estado ativo no tema claro */
+html[data-theme="light"] .btn-lime,
+html[data-theme="light"] .btn-dark,
+html[data-theme="light"] .icon-btn,
+html[data-theme="light"] .icon-btn.diamond-btn{background:#fff!important;color:#202124!important;border-color:#dfe3e8!important}
+html[data-theme="light"] .btn-lime.active,
+html[data-theme="light"] .btn-dark.active,
+html[data-theme="light"] .icon-btn.active,
+html[data-theme="light"] [aria-pressed="true"].btn,
+html[data-theme="light"] [aria-selected="true"].btn{background:#fff3e8!important;color:#c65308!important;border-color:#ff7714!important}
+html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!important;border-color:#f3c49f!important}
+
+</style>
 </head>
 <body>
   <header class="topbar">

@@ -205,3 +205,35 @@ html[data-theme="light"] body:has(#fsmm-app) {
 html[data-theme="light"] #fsmm-app :where(.card,.panel,.hero) { background:#fff !important; color:#202820 !important; border-color:#dce5dc !important; }
 html[data-theme="light"] #fsmm-app :where(button, .button) { color:#20301b; }
 @media(prefers-reduced-motion:reduce) { body { transition:none; } }
+
+
+/* Controles do menu principal no tema claro */
+html[data-theme="light"] .btn-dark,
+html[data-theme="light"] .btn-lime,
+html[data-theme="light"] .split-badge,
+html[data-theme="light"] .icon-btn {
+  background: #ffffff !important;
+  color: #252525 !important;
+  border-color: #dfe2e7 !important;
+  box-shadow: 0 2px 8px rgba(20,25,35,.06);
+}
+html[data-theme="light"] :where(.btn-dark:hover, .btn-lime:hover, .split-badge:hover, .icon-btn:hover) {
+  background: #fff3e9 !important;
+  color: #c65308 !important;
+  border-color: #ffb47e !important;
+}
+html[data-theme="dark"] :where(.btn-dark, .btn-lime, .split-badge, .icon-btn) {
+  background: #18181c;
+  color: #f7f7f8;
+  border-color: #303036;
+}
+html[data-theme="light"] .converter-card .btn-hero {
+  background: #ffffff !important;
+  color: #c65308 !important;
+  border-color: #e1e4e8 !important;
+}
+html[data-theme="light"] .modhub-card .modhub-cta {
+  background: #ffffff !important;
+  color: #252525 !important;
+  border-color: #dfe2e7 !important;
+}

@@ -184,6 +184,7 @@
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
+  <script src="/auth-storage.js"></script>
 </head>
 <body class="relative min-h-screen bg-[#0B0B0C] text-white font-sans antialiased flex flex-col justify-between overflow-x-hidden">
 
@@ -328,6 +329,11 @@
             </div>
             <p data-error="password" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
           </div>
+
+          <label id="rememberLoginWrap" for="rememberLogin" class="flex items-center gap-2.5 text-sm text-[#A1A1AA] cursor-pointer select-none">
+            <input type="checkbox" id="rememberLogin" name="rememberLogin" class="h-4 w-4 rounded border-[#52525B] accent-[#FF7714] cursor-pointer" />
+            <span>Lembrar meu login neste dispositivo</span>
+          </label>
 
           <!-- Botão principal com degradê animado e pulso -->
           <button
@@ -490,11 +496,24 @@
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true,
-            storage: window.localStorage,
+            storage: window.conversorFsAuthStorage,
             storageKey: 'fs20-conversor-auth',
           },
         }
       );
+
+      const rememberLoginCheckbox = document.getElementById('rememberLogin');
+      if (rememberLoginCheckbox) {
+        rememberLoginCheckbox.checked = localStorage.getItem('conversorfs-remember-login') === '1';
+        rememberLoginCheckbox.addEventListener('change', () => {
+          if (rememberLoginCheckbox.checked) localStorage.setItem('conversorfs-remember-login', '1');
+          else {
+            localStorage.removeItem('conversorfs-remember-login');
+            localStorage.removeItem('fs20-conversor-auth');
+            sessionStorage.removeItem('fs20-conversor-auth');
+          }
+        });
+      }
 
       const MAIN_APP_URL = `${window.location.origin}/?screen=app`;
 
@@ -934,6 +953,14 @@
             setSubmittingState(false);
           }
           return;
+        }
+
+        if (document.getElementById('rememberLogin')?.checked) {
+          localStorage.setItem('conversorfs-remember-login', '1');
+        } else {
+          localStorage.removeItem('conversorfs-remember-login');
+          localStorage.removeItem('fs20-conversor-auth');
+          sessionStorage.removeItem('fs20-conversor-auth');
         }
 
         setSubmittingState(true, 'Entrando...');

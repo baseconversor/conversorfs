@@ -584,3 +584,44 @@ html[data-theme="dark"] #authCard :where(h1,h2,h3,p,label,span,small,strong) {
 html[data-theme="dark"] #authCard :where(.text-\[\#FF7714\]) {
   color: #ff7714 !important;
 }
+
+
+/* Padrão global para abas, filtros e seletores em todos os módulos */
+html[data-theme="light"] :where(
+  [role="tab"],[role="tablist"] button,[aria-selected="true"],
+  [aria-pressed="true"],.tab,.tab-btn,.tab-button,.filter-btn,
+  .filter-pill,.segmented-button,.segment-button,.toggle-option
+):not(.btn-cta-gradient):not(.main-btn):not(.upload-btn):not(.btn-primary) {
+  color:#343a40;
+}
+html[data-theme="light"] :where(
+  [role="tab"][aria-selected="true"],
+  [role="tablist"] button[aria-selected="true"],
+  button[aria-pressed="true"],.tab.active,.tab-btn.active,
+  .tab-button.active,.filter-btn.active,.filter-pill.active,
+  .segmented-button.active,.segment-button.active,.toggle-option.active
+):not(.btn-cta-gradient):not(.main-btn):not(.upload-btn):not(.btn-primary) {
+  background:#fff1e6!important;
+  color:#b94f08!important;
+  border-color:#f3b17f!important;
+}
+html[data-theme="light"] :where(
+  [role="tab"][aria-selected="false"],
+  [role="tablist"] button[aria-selected="false"],
+  button[aria-pressed="false"],.tab:not(.active),.tab-btn:not(.active),
+  .tab-button:not(.active),.filter-btn:not(.active),.filter-pill:not(.active),
+  .segmented-button:not(.active),.segment-button:not(.active),.toggle-option:not(.active)
+):not(.btn-cta-gradient):not(.main-btn):not(.upload-btn):not(.btn-primary) {
+  background:#fff!important;
+  color:#626873!important;
+  border-color:#dfe3e8!important;
+}
+/* Evita que cores utilitárias escuras permaneçam dentro de controles no tema claro */
+html[data-theme="light"] body :where(
+  [class*="bg-[#241912]"],[class*="bg-[#271A12]"],[class*="bg-[#26262C]"],
+  [class*="bg-[#29170d]"],[class*="bg-[#2B1517]"],[class*="bg-[#1E1611]"]
+):not(.btn-cta-gradient):not(.main-btn):not(.upload-btn) {
+  background:#fff3e8!important;
+  color:#b94f08!important;
+  border-color:#f3b17f!important;
+}

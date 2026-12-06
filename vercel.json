@@ -1,0 +1,145 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "home"
+        }
+      ],
+      "destination": "/home.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "login"
+        }
+      ],
+      "destination": "/cadastro.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "app"
+        }
+      ],
+      "destination": "/mprincipal.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "account"
+        }
+      ],
+      "destination": "/conta.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "plans"
+        }
+      ],
+      "destination": "/planos.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "zip"
+        }
+      ],
+      "destination": "/converter/conversorzip.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "apk"
+        }
+      ],
+      "destination": "/converter/conversorapk.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "fsmanager"
+        }
+      ],
+      "destination": "/fsmanager/index.html"
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "query",
+          "key": "screen"
+        }
+      ],
+      "destination": "/home.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/?screen=home",
+      "permanent": false
+    },
+    {
+      "source": "/cadastro.html",
+      "destination": "/?screen=login",
+      "permanent": false
+    },
+    {
+      "source": "/mprincipal.html",
+      "destination": "/?screen=app",
+      "permanent": false
+    },
+    {
+      "source": "/conta.html",
+      "destination": "/?screen=account",
+      "permanent": false
+    },
+    {
+      "source": "/planos.html",
+      "destination": "/?screen=plans",
+      "permanent": false
+    },
+    {
+      "source": "/converter/conversorzip.html",
+      "destination": "/?screen=zip",
+      "permanent": false
+    },
+    {
+      "source": "/converter/conversorapk.html",
+      "destination": "/?screen=apk",
+      "permanent": false
+    },
+    {
+      "source": "/fsmanager/index.html",
+      "destination": "/?screen=fsmanager",
+      "permanent": false
+    }
+  ]
+}

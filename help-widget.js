@@ -57,7 +57,7 @@
       button.addEventListener('click', () => {
         const topic = topics[Number(button.dataset.topic)];
         if (!topic) return;
-        const message = 'Olá! ' + topic[1] + '\\n\\nPágina: ' + window.location.href;
+        const message = 'Olá! ' + topic[1] + '\n\nPágina: ' + window.location.href;
         const url = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
         window.open(url, '_blank', 'noopener,noreferrer');
       });

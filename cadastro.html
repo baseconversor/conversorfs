@@ -493,7 +493,7 @@
         }
       );
 
-      const MAIN_APP_URL = `${window.location.origin}/mprincipal.html`;
+      const MAIN_APP_URL = `${window.location.origin}/?screen=app`;
 
       let mode = 'login';
       let isSubmitting = false;
@@ -982,7 +982,7 @@
           const { error } = await supabaseClient.auth.resetPasswordForEmail(
             resetEmail,
             {
-              redirectTo: `${window.location.origin}/cadastro.html`,
+              redirectTo: `${window.location.origin}/?screen=login`,
             }
           );
 

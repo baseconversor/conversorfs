@@ -459,6 +459,9 @@ button:disabled {
     }
 }
 </style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
 </head>
 
 <body>
@@ -477,6 +480,16 @@ button:disabled {
     </div>
 
     <div id="status" class="status"></div>
+
+    <div class="card" id="themeSettings">
+        <h2>Aparência do Conversor FS</h2>
+        <p>Escolha como você prefere visualizar o site. A opção será aplicada em todas as páginas e ficará salva neste navegador.</p>
+        <div class="fs-theme-choice" role="group" aria-label="Escolher tema">
+            <button type="button" data-fs-theme="light" aria-pressed="false">☀️ Tema claro</button>
+            <button type="button" data-fs-theme="dark" aria-pressed="false">🌙 Tema escuro</button>
+        </div>
+        <p class="fs-theme-note">Você pode mudar essa opção quando quiser nesta área da sua conta.</p>
+    </div>
 
     <!-- INFORMAÇÕES DA CONTA -->
 

@@ -552,7 +552,7 @@ button:disabled {
 
             </div>
 
-            <a href="planos.html" class="plan-upgrade">
+            <a href="/?screen=plans" class="plan-upgrade">
                 Ver planos e opções de assinatura
             </a>
 
@@ -918,7 +918,7 @@ async function initializeAccount() {
             document.getElementById("planLoading").style.display = "none";
 
             setTimeout(() => {
-                window.location.href = "Index.html";
+                window.location.href = "/?screen=home";
             }, 3000);
 
             return;
@@ -1199,7 +1199,7 @@ function goBack() {
         console.warn("Não foi possível identificar a página anterior.");
     }
 
-    window.location.href = "Index.html";
+    window.location.href = "/?screen=home";
 }
 
 /* INICIAR */

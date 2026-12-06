@@ -493,7 +493,7 @@
         }
       );
 
-      const MAIN_APP_URL = `${window.location.origin}/mprincipal.html`;
+      const MAIN_APP_URL = `${window.location.origin}/?screen=app`;
 
       let mode = 'login';
       let isSubmitting = false;
@@ -913,7 +913,7 @@
             if (data && data.session) {
               showSuccess(
                 'Conta criada com sucesso!',
-                'Sua sessão foi iniciada. Redirecionando para mprincipal.html...',
+                'Sua sessão foi iniciada. Redirecionando para a área principal...',
                 false
               );
               scheduleMainRedirect(1200);
@@ -948,7 +948,7 @@
           if (data && data.session) {
             showSuccess(
               'Login realizado!',
-              'Autenticação concluída. Redirecionando para mprincipal.html...',
+              'Autenticação concluída. Redirecionando para a área principal...',
               false
             );
             scheduleMainRedirect(900);
@@ -982,7 +982,7 @@
           const { error } = await supabaseClient.auth.resetPasswordForEmail(
             resetEmail,
             {
-              redirectTo: `${window.location.origin}/cadastro.html`,
+              redirectTo: `${window.location.origin}/?screen=login`,
             }
           );
 
@@ -1049,7 +1049,7 @@
 
           showSuccess(
             'Senha atualizada!',
-            'Sua nova senha foi salva com sucesso. Redirecionando para mprincipal.html...',
+            'Sua nova senha foi salva com sucesso. Redirecionando para a área principal...',
             false
           );
           scheduleMainRedirect(1200);

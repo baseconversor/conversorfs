@@ -414,10 +414,18 @@ body {
 </div>
 
 <script>
-const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
-const supabaseClient = window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT')
- ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const supabaseClient = window.supabase
+ ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+     auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage,
+      storageKey: 'fs20-conversor-auth'
+     }
+   })
  : null;
 
 const PLAN_LABELS = {
@@ -586,24 +594,58 @@ function goBack() {
 }
 
 /**
- * Verifica se o retorno do Mercado Pago indica pagamento aprovado e exibe a tela por 4s.
+ * O retorno do navegador não confirma pagamento. Consulta a conta no servidor;
+ * somente a assinatura criada pelo webhook pode liberar a tela de sucesso.
  */
-function checkPaymentReturnStatus() {
+async function checkPaymentReturnStatus() {
  const params = new URLSearchParams(window.location.search);
- const status = (params.get('status') || params.get('collection_status') || '').toLowerCase();
+ const paymentReturn = (params.get('payment') || '').toLowerCase();
+ if (!['success', 'failure', 'pending'].includes(paymentReturn)) return;
 
- if (status === 'approved') {
-  const successScreen = document.getElementById('paymentSuccessScreen');
-  if (successScreen) {
-   successScreen.classList.remove('hidden');
-   successScreen.classList.add('flex');
+ const msgEl = document.getElementById('checkoutMessage');
+ if (paymentReturn === 'failure') {
+  if (msgEl) msgEl.textContent = 'O pagamento não foi concluído. Você pode tentar novamente.';
+ } else if (paymentReturn === 'pending') {
+  if (msgEl) msgEl.textContent = 'Pagamento pendente. Assim que o Mercado Pago confirmar, seu plano será liberado.';
+ } else {
+  if (msgEl) msgEl.textContent = 'Pagamento recebido. Estamos aguardando a confirmação segura do Mercado Pago...';
+  await loadAccountStatus();
+  let activated = false;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+   const { data } = await supabaseClient.auth.getSession();
+   const token = data?.session?.access_token;
+   if (!token) break;
+
+   try {
+    const response = await fetch('/api/account', {
+     headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const account = await response.json();
+    if (response.ok && account.subscription?.status === 'active' &&
+        account.subscription.plan_id && account.subscription.plan_id !== 'free') {
+     activated = true;
+     break;
+    }
+   } catch (_) {}
+
+   await new Promise(resolve => setTimeout(resolve, 2000));
   }
-  if (window.history && window.history.replaceState) {
-   window.history.replaceState({}, document.title, window.location.pathname);
+
+  if (activated) {
+   const successScreen = document.getElementById('paymentSuccessScreen');
+   if (successScreen) {
+    successScreen.classList.remove('hidden');
+    successScreen.classList.add('flex');
+   }
+   if (msgEl) msgEl.textContent = 'Pagamento confirmado e plano ativado!';
+  } else if (msgEl) {
+   msgEl.textContent = 'Ainda aguardando a confirmação do Mercado Pago. Não faça outro pagamento; atualize esta página em instantes.';
   }
-  setTimeout(() => {
-   window.location.href = 'index.html';
-  }, 4000);
+ }
+
+ if (window.history?.replaceState) {
+  window.history.replaceState({}, document.title, window.location.pathname);
  }
 }
 
@@ -615,13 +657,13 @@ async function loadAccountStatus() {
  if (!statusEl) return;
 
  if (!supabaseClient) {
-  statusEl.textContent = 'Pronto para assinar';
+  statusEl.textContent = 'Falha ao conectar à conta';
   return;
  }
 
  try {
-  const { data } = await supabaseClient.auth.getUser();
-  currentUser = data && data.user ? data.user : null;
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  currentUser = sessionData?.session?.user || null;
   statusEl.textContent = currentUser && currentUser.email
    ? `Conta: ${currentUser.email}`
    : 'Visitante';

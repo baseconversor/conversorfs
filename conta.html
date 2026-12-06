@@ -482,6 +482,11 @@ html[data-theme="dark"] .btn-voltar{background:#202024!important;color:var(--ora
 html[data-theme="dark"] .edit-account-button{background:#2a1b12!important;color:#ff9b54!important;border-color:#70401e!important}
 
   </style>
+<style id="username-focus-cleanup">
+/* Campo de nome de usuário: foco discreto, sem borda/anel laranja defeituoso */
+#newUsername:focus,#usernameForm input:focus{border-color:#cbd5e1!important;outline:0!important;box-shadow:0 0 0 2px rgba(100,116,139,.12)!important}
+html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm input:focus{border-color:#52525b!important;box-shadow:0 0 0 2px rgba(161,161,170,.12)!important}
+</style>
 </head>
 
 <body>

@@ -18,7 +18,7 @@ function validarAssinatura(req, secret, dataId) {
 
   if (
     !parts.ts ||
-    !/^\\d+$/.test(parts.ts) ||
+    !/^\d+$/.test(parts.ts) ||
     !parts.v1 ||
     !/^[a-f0-9]{64}$/i.test(parts.v1)
   ) {
@@ -96,7 +96,7 @@ export default async function handler(req, res) {
       });
     }
 
-    if (!dataId || !/^\\d+$/.test(String(dataId))) {
+    if (!dataId || !/^\d+$/.test(String(dataId))) {
       return res.status(400).json({
         success: false,
         error: 'ID do pagamento inválido'

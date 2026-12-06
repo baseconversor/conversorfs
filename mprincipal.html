@@ -1174,6 +1174,7 @@
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
+  <script src="/auth-storage.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -1679,7 +1680,7 @@
               persistSession: true,
               autoRefreshToken: true,
               detectSessionInUrl: true,
-              storage: window.localStorage,
+              storage: window.conversorFsAuthStorage,
               storageKey: 'fs20-conversor-auth'
             }
           })

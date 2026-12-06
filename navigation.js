@@ -1,52 +1,71 @@
-/* Conversor FS — navegação consistente entre páginas */
+/* Conversor FS — botão Voltar padronizado apenas nas ferramentas */
 (function () {
   "use strict";
   function goBack() {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      window.location.href = "/mprincipal.html";
-    }
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "/mprincipal.html";
   }
-  function isBackControl(el) {
-    if (!el || !el.closest) return false;
-    const control = el.closest('a,button,[role="button"]');
-    if (!control) return false;
-    if (control.hasAttribute("data-fs-back")) return true;
-    const label = [
-      control.innerText,
-      control.getAttribute("aria-label"),
-      control.getAttribute("title"),
-      control.getAttribute("class")
-    ].filter(Boolean).join(" ").toLowerCase();
-    return /\bvoltar\b|\bgo.?back\b/.test(label) || /(^|\s)back(\s|$)/.test(label);
+  function findBackControl() {
+    return document.querySelector("[data-fs-back], a.back, button.back, [role='button'].back");
   }
-  document.addEventListener("click", function (event) {
-    if (!isBackControl(event.target)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    goBack();
-  }, true);
-  document.addEventListener("DOMContentLoaded", function () {
-    const existing = Array.from(document.querySelectorAll('a,button,[role="button"]')).some(isBackControl);
-    if (!existing) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.fsBack = "true";
-      button.setAttribute("aria-label", "Voltar à página anterior");
-      button.title = "Voltar à página anterior";
-      button.textContent = "← Voltar";
-      Object.assign(button.style, {
-        position: "fixed", top: "14px", left: "14px", zIndex: "9999",
-        padding: "10px 14px", borderRadius: "12px",
-        border: "1px solid var(--fs-border, #444)",
-        background: "var(--fs-surface, #171717)",
-        color: "var(--fs-text, #fff)", font: "600 13px Inter, sans-serif",
-        cursor: "pointer", boxShadow: "0 4px 16px rgba(0,0,0,.15)"
-      });
-      button.addEventListener("click", goBack);
-      document.body.appendChild(button);
+  function installStyle() {
+    if (document.getElementById("fs-back-style")) return;
+    const style = document.createElement("style");
+    style.id = "fs-back-style";
+    style.textContent = `
+      .fs-back-standard {
+        box-sizing: border-box !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        min-height: 42px !important;
+        padding: 10px 15px !important;
+        border: 1px solid rgba(255,119,20,.42) !important;
+        border-radius: 12px !important;
+        background: rgba(255,119,20,.10) !important;
+        color: var(--fs-text, #fff) !important;
+        font: 700 13px/1.2 Inter, system-ui, sans-serif !important;
+        text-decoration: none !important;
+        cursor: pointer !important;
+        transition: background .18s ease, border-color .18s ease, transform .18s ease !important;
+      }
+      .fs-back-standard:hover {
+        background: rgba(255,119,20,.18) !important;
+        border-color: #ff7714 !important;
+        transform: translateY(-1px) !important;
+      }
+      .fs-back-floating {
+        position: fixed !important;
+        top: 14px !important;
+        left: 14px !important;
+        z-index: 9999 !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  function init() {
+    installStyle();
+    const existing = findBackControl();
+    if (existing) {
+      existing.classList.add("fs-back-standard");
+      existing.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        goBack();
+      }, true);
+      return;
     }
-  });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "fs-back-standard fs-back-floating";
+    button.dataset.fsBack = "true";
+    button.setAttribute("aria-label", "Voltar à página anterior");
+    button.textContent = "← Voltar";
+    button.addEventListener("click", goBack);
+    document.body.appendChild(button);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
   window.ConversorFSNavigation = { back: goBack };
 })();

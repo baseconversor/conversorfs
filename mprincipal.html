@@ -1524,6 +1524,12 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         wedge.addEventListener('click', (e) => {
           e.stopPropagation();
           const mode = wedge.getAttribute('data-mode');
+          // FS22 > 19 abre a autorização imediatamente no primeiro toque.
+          if (mode === 'fs22') {
+            setActiveWedge(wedge);
+            navigateToMode(mode);
+            return;
+          }
           if (selectedMode === mode) {
             navigateToMode(mode);
           } else {
@@ -1596,11 +1602,15 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
               body: JSON.stringify({ accessToken })
             }
           );
-          const data = await response.json().catch(() => ({}));
-          if (response.ok && data.success && data.redirect) {
-            window.location.replace(data.redirect);
+          const contentType = response.headers.get('content-type') || '';
+          if (response.ok && contentType.includes('text/html')) {
+            const authorizedHtml = await response.text();
+            document.open();
+            document.write(authorizedHtml);
+            document.close();
             return;
           }
+          const data = await response.json().catch(() => ({}));
           if (data.requiresPassword) {
             openFs22AccessModal();
             return;
@@ -1666,18 +1676,22 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
               }
             );
 
+            const contentType = response.headers.get('content-type') || '';
+            if (response.ok && contentType.includes('text/html')) {
+              message.className = 'ok-text';
+              message.textContent = 'Acesso autorizado! Abrindo conversor...';
+              const authorizedHtml = await response.text();
+              document.open();
+              document.write(authorizedHtml);
+              document.close();
+              return;
+            }
+
             let data = {};
             try {
               data = await response.json();
             } catch (_) {
               data = {};
-            }
-
-            if (response.ok && data.success && data.redirect) {
-              message.className = 'ok-text';
-              message.textContent = 'Senha correta! Abrindo conversor...';
-              window.location.replace(data.redirect);
-              return;
             }
 
             message.className = 'error-text';

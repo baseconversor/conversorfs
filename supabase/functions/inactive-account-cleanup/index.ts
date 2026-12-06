@@ -92,6 +92,39 @@ Deno.serve(async (req: Request) => {
 
   const results: Array<{ user_id: string; status: string; detail?: string }> = [];
   for (const candidate of candidates) {
+    // Recheck immediately before deletion to avoid races with a fresh login,
+    // a newly assigned owner tag, or a newly activated subscription.
+    const { data: freshUserData, error: freshUserError } =
+      await admin.auth.admin.getUserById(candidate.id);
+    if (freshUserError || !freshUserData.user) {
+      results.push({ user_id: candidate.id, status: "skipped", detail: "Could not revalidate account." });
+      continue;
+    }
+
+    const freshLastAccess = new Date(
+      freshUserData.user.last_sign_in_at ?? freshUserData.user.created_at,
+    );
+    if (freshLastAccess > cutoff) {
+      results.push({ user_id: candidate.id, status: "skipped", detail: "User accessed the account after the initial scan." });
+      continue;
+    }
+
+    const [{ data: freshOwnerTag, error: freshTagError }, { data: freshSubscription, error: freshSubError }] =
+      await Promise.all([
+        admin.from("user_tags").select("user_id").eq("user_id", candidate.id).eq("tag", "dono").maybeSingle(),
+        admin.from("conversor_subscriptions").select("user_id").eq("user_id", candidate.id)
+          .eq("status", "active").or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`).maybeSingle(),
+      ]);
+
+    if (freshTagError || freshSubError) {
+      results.push({ user_id: candidate.id, status: "skipped", detail: "Could not revalidate owner tag or subscription." });
+      continue;
+    }
+    if (freshOwnerTag || freshSubscription) {
+      results.push({ user_id: candidate.id, status: "protected", detail: "Owner tag or active subscription." });
+      continue;
+    }
+
     const { data: logRow, error: logError } = await admin
       .from("conversor_account_deletion_log")
       .insert({

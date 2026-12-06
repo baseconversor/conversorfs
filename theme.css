@@ -274,3 +274,184 @@ html[data-theme="light"] .editor-card .voxel-car-svg circle[fill="#131316"] {
 html[data-theme="light"] header a[aria-label="Conversor FS"] span[style*="color:#fff"] {
   color: #202124 !important;
 }
+
+
+/* =========================================================
+   Ajuste global de contraste — todas as páginas do Conversor FS
+   Mantém as cores de identidade dos conversores e ferramentas.
+   ========================================================= */
+
+/* Textos definidos diretamente em branco nos HTML antigos */
+html[data-theme="light"] body :where(
+  h1,h2,h3,h4,h5,h6,p,label,small,strong,em,b,summary,li,dt,dd,
+  .title,.subtitle,.description,.hint,.helper,.file-name,.card-head-text,
+  .card-head-text h2,.hero-sub,.format-label,.sub-note,.result-name,
+  .file-item-name,.section-title,.engine-footer,.version
+):not(button):not(.button):not(.btn):not(.main-btn):not(.upload-btn):not(.download-main):not(.back):not(.zip-anim):not(.zip-anim *):not(.status):not(.status *):not(.success):not(.error):not(.warning) {
+  color: var(--fs-text);
+}
+html[data-theme="light"] body :where(
+  [style*="color:#fff"],[style*="color: #fff"],
+  [style*="color:white"],[style*="color: white"],
+  [style*="color: rgb(255, 255, 255)"]
+):not(button):not(.button):not(.btn):not(.main-btn):not(.upload-btn):not(.download-main):not(.zip-anim):not(.zip-anim *) {
+  color: var(--fs-text) !important;
+}
+html[data-theme="light"] body :where(
+  [class~="text-white"],[class~="text-slate-100"],[class~="text-gray-100"],
+  [class~="text-zinc-100"],[class~="text-neutral-100"]
+):not(button):not(.button):not(.btn) {
+  color: var(--fs-text) !important;
+}
+
+/* Método ZIP — identidade verde preservada nos dois temas */
+html[data-theme="light"] body:has(.main-card) {
+  --bg:#f3f4f6;
+  --surface:#ffffff;
+  --surface-2:#f7f8fa;
+  --border:#dfe3e8;
+  --text:#202124;
+  --muted:#626873;
+  background-color:#f3f4f6 !important;
+  background-image:none !important;
+  color:#202124 !important;
+}
+html[data-theme="dark"] body:has(.main-card) {
+  --bg:#060705;
+  --surface:#0f120d;
+  --surface-2:#151912;
+  --border:#22281d;
+  --text:#f4f6f2;
+  --muted:#a1a1aa;
+}
+html[data-theme="light"] body:has(.main-card) .main-card {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#dfe3e8 !important;
+  box-shadow:0 12px 32px rgba(20,25,35,.08) !important;
+}
+html[data-theme="light"] body:has(.main-card) :where(
+  .hero-title,.card-head-text h2,.hero-sub,.format-label,.sub-note,
+  .file-item,.file-item-name,.result-card,.result-head,.result-name,
+  .batch-counter,.status,.file-list
+) { color:#202124 !important; }
+html[data-theme="light"] body:has(.main-card) :where(
+  .format-box,.seg-control,.file-item,.result-card,.status,.file-list
+) {
+  background:#f7f8fa !important;
+  border-color:#dfe3e8 !important;
+}
+html[data-theme="light"] body:has(.main-card) .seg-opt:not(.active) {
+  color:#626873 !important;
+}
+html[data-theme="light"] body:has(.main-card) .seg-opt.active {
+  color:#14200b !important;
+}
+html[data-theme="light"] body:has(.main-card) .download-main:disabled {
+  color:#687064 !important;
+  background:#e8ece5 !important;
+  border-color:#d8ded3 !important;
+}
+html[data-theme="light"] body:has(.main-card) .back {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#dfe3e8 !important;
+}
+html[data-theme="dark"] body:has(.main-card) .main-card {
+  background:linear-gradient(180deg,#12160f 0%,#0c0f0a 100%) !important;
+  color:#f4f6f2 !important;
+}
+html[data-theme="dark"] body:has(.main-card) :where(.hero-sub,.card-head-text h2,.format-label,.file-item-name,.result-name) {
+  color:#f4f6f2 !important;
+}
+
+/* Conversor APK — cartões, diagnósticos e campos acompanham o tema */
+html[data-theme="light"] body:has(.file-area) {
+  --bg:#f3f4f6;
+  --card:#ffffff;
+  --card2:#f7f8fa;
+  --border:#dfe3e8;
+  --text:#202124;
+  --muted:#626873;
+  background:#f3f4f6 !important;
+  color:#202124 !important;
+}
+html[data-theme="dark"] body:has(.file-area) {
+  --bg:#0c0c0d;
+  --card:#161618;
+  --card2:#202023;
+  --border:#303034;
+  --text:#f7f7f8;
+  --muted:#a5a5aa;
+}
+html[data-theme="light"] body:has(.file-area) :where(
+  .card,.summary-panel,.summary-stat,.iivc-panel,.iivc-item,
+  .diagnostic-group,.diagnostic-card,.notice,.status,.file-area
+) {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#dfe3e8 !important;
+  box-shadow:0 8px 22px rgba(20,25,35,.045);
+}
+html[data-theme="light"] body:has(.file-area) :where(
+  .description,.hero p,label,.summary-stat span,.file-area small,
+  .engine-footer,.version,.diagnostic-group-content,.notice
+) { color:#626873 !important; }
+html[data-theme="light"] body:has(.file-area) :where(input,select,textarea) {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#d5d9df !important;
+}
+html[data-theme="light"] body:has(.file-area) .back {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#dfe3e8 !important;
+}
+html[data-theme="light"] body:has(.file-area) .logo { color:#202124 !important; }
+html[data-theme="light"] body:has(.file-area) .logo span {
+  color:#ffffff !important;
+  background:#ff6a00 !important;
+}
+html[data-theme="light"] body:has(.file-area) .main-btn {
+  color:#ffffff !important;
+  background:linear-gradient(135deg,#ff7714,#bd4d00) !important;
+}
+html[data-theme="light"] body:has(.file-area) .status.error { color:#b42318 !important; background:#fff1f0 !important; }
+html[data-theme="light"] body:has(.file-area) .status.success { color:#16803c !important; background:#effaf2 !important; }
+html[data-theme="light"] body:has(.file-area) .status.warning { color:#925f05 !important; background:#fff8e7 !important; }
+html[data-theme="dark"] body:has(.file-area) :where(.card,.summary-panel,.iivc-panel,.diagnostic-group) {
+  background:#161618 !important;
+  color:#f7f7f8 !important;
+  border-color:#303034 !important;
+}
+
+/* Elementos comuns de todas as demais páginas */
+html[data-theme="light"] body :where(
+  .modal,.modal-content,.modal-box,.dropdown-menu,.popover,.tooltip-panel,
+  .table-wrap,.table-container,.empty-state,.list-item,.settings-row,
+  .profile-card,.account-card,.subscription-card,.notification-card
+) {
+  background-color:#ffffff !important;
+  color:#202124 !important;
+  border-color:#e1e4e8 !important;
+}
+html[data-theme="dark"] body :where(
+  .modal,.modal-content,.modal-box,.dropdown-menu,.popover,.tooltip-panel,
+  .table-wrap,.table-container,.empty-state,.list-item,.settings-row,
+  .profile-card,.account-card,.subscription-card,.notification-card
+) {
+  background-color:#19191c !important;
+  color:#f7f7f8 !important;
+  border-color:#303036 !important;
+}
+html[data-theme="light"] body :where(table th,table td) {
+  color:#30343b !important;
+  border-color:#e1e4e8 !important;
+}
+html[data-theme="dark"] body :where(table th,table td) {
+  color:#e5e7eb !important;
+  border-color:#303036 !important;
+}
+html[data-theme="light"] body :where(.badge,.tag,.chip) {
+  color:#343a40;
+}

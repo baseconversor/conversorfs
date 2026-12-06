@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Notificações — Conversor FS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{color-scheme:dark;--n-bg:#0b0b0c;--n-card:#141417;--n-card2:#19191d;--n-border:#29292e;--n-text:#f4f4f5;--n-muted:#a1a1aa;--n-subtle:#71717a;--n-accent:#ff7714}
+html[data-theme="light"]{color-scheme:light;--n-bg:#f3f4f6;--n-card:#fff;--n-card2:#f8f9fb;--n-border:#e1e4e8;--n-text:#202124;--n-muted:#626873;--n-subtle:#747b85;--n-accent:#ed6b12}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--n-bg);color:var(--n-text);font-family:Inter,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--n-bg) 92%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--n-border)}
+.head,.filters,main{max-width:760px;margin:auto;padding-left:18px;padding-right:18px}.head{height:68px;display:flex;align-items:center;justify-content:space-between;gap:10px}.head-left,.head-actions{display:flex;align-items:center;gap:9px}.head h1{font:800 19px 'Plus Jakarta Sans';margin:0}.btn{border:1px solid var(--n-border);background:var(--n-card);color:var(--n-text);border-radius:12px;padding:10px 12px;font:600 12px Inter;display:inline-flex;align-items:center;gap:7px;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.primary{background:var(--n-accent);color:#171717;border-color:var(--n-accent)}.btn.danger{color:#ef6262}.filters{display:flex;gap:8px;padding-bottom:13px}.pill{border:1px solid var(--n-border);background:var(--n-card);color:var(--n-muted);padding:8px 14px;border-radius:999px;font:600 12px Inter;cursor:pointer}.pill.active{background:var(--n-text);color:var(--n-bg);border-color:var(--n-text)}.pill b{background:var(--n-accent);color:#171717;border-radius:20px;padding:2px 6px;margin-left:4px}
+main{padding-top:22px;padding-bottom:48px}.list{display:grid;gap:11px}.notice{position:relative;display:flex;gap:13px;text-align:left;width:100%;padding:16px;background:var(--n-card);border:1px solid var(--n-border);border-radius:17px;color:var(--n-text);cursor:pointer}.notice.unread{background:var(--n-card2);border-color:color-mix(in srgb,var(--n-accent) 40%,var(--n-border))}.notice-icon{width:42px;height:42px;border-radius:13px;background:color-mix(in srgb,var(--n-accent) 13%,var(--n-card));color:var(--n-accent);display:grid;place-items:center;flex:none}.notice-content{min-width:0;flex:1}.meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--n-subtle);font-size:11px;margin-bottom:7px}.category{border:1px solid var(--n-border);border-radius:6px;padding:3px 7px;color:var(--n-muted)}.notice h2{font:700 14px 'Plus Jakarta Sans';margin:0 30px 5px 0}.notice p{font-size:12px;color:var(--n-muted);line-height:1.55;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.delete-one{position:absolute;right:10px;top:10px;border:0;background:transparent;color:var(--n-subtle);font-size:18px;padding:5px;cursor:pointer}.empty{padding:64px 20px;text-align:center;color:var(--n-muted)}.empty h2{color:var(--n-text);font:700 17px 'Plus Jakarta Sans'}.modal-backdrop{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}.modal-backdrop.open{display:flex}.modal{width:min(100%,520px);background:var(--n-card);border:1px solid var(--n-border);border-radius:22px;padding:22px;box-shadow:0 24px 80px #0005}.modal h2{font:800 19px 'Plus Jakarta Sans';margin:16px 0 8px}.modal p{color:var(--n-muted);line-height:1.65;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.modal-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--n-border)}.status{padding:12px;border-radius:12px;background:var(--n-card2);color:var(--n-muted);font-size:13px;text-align:center}
+@media(max-width:460px){.head h1{font-size:16px}.btn{padding:9px;font-size:11px}.head-actions{gap:5px}.notice{padding:13px}.head,.filters,main{padding-left:13px;padding-right:13px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="head-left"><button class="btn" id="backBtn" aria-label="Voltar">←</button><h1>Notificações</h1></div><div class="head-actions"><button class="btn" id="readAllBtn">✓✓ <span>Ler todas</span></button><button class="btn danger" id="deleteAllBtn">⌫ <span>Excluir todas</span></button></div></div><nav class="filters" aria-label="Filtros"><button class="pill active" data-filter="all">Todas</button><button class="pill" data-filter="unread">Não lidas <b id="unreadCount">0</b></button></nav></header>
+<main><div id="status" class="status">Carregando suas notificações…</div><section id="noticeList" class="list" aria-live="polite"></section><section id="emptyState" class="empty" hidden><div style="font-size:38px">♧</div><h2>Nenhuma notificação por aqui</h2><p>Quando houver avisos do Conversor FS, eles aparecerão aqui.</p></section></main>
+<div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal"><div class="meta"><span id="detailCategory" class="category">Sistema</span><span id="detailTime"></span><button id="closeModal" class="btn" style="margin-left:auto">Fechar</button></div><h2 id="detailTitle"></h2><p id="detailBody"></p><div class="modal-actions"><button id="detailDelete" class="btn danger">Excluir</button><a id="detailAction" class="btn primary" href="#" hidden> Acessar ↗</a></div></div></div>
+<script>
+(() => {
+ const URL='https://piskplionlvgrthmpzai.supabase.co';
+ const KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+ const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:localStorage,storageKey:'fs20-conversor-auth'}});
+ const $=id=>document.getElementById(id);
+ let user=null,items=[],filter='all',selected=null;
+ const labels={profile:'Perfil',system:'Sistema',modhub:'ModHub',subscription:'Assinatura'};
+ const icons={profile:'♙',system:'⚙',modhub:'▣',subscription:'♛'};
+ const dateText=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});};
+ function toastStatus(msg,error=false){$('status').hidden=false;$('status').textContent=msg;$('status').style.color=error?'#dc6262':'var(--n-muted)';}
+ async function init(){
+  if(!client){toastStatus('Não foi possível iniciar o serviço de notificações.',true);return;}
+  const {data:{session},error}=await client.auth.getSession();
+  if(error||!session){location.href='/cadastro.html';return;}
+  user=session.user;
+  await load();
+  client.channel('conversor-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'conversor_notifications',filter:'user_id=eq.'+user.id},()=>load(false)).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
+  setInterval(()=>{if(!document.hidden)load(false)},45000);
+ }
+ async function load(show=true){
+  if(show)toastStatus('Carregando suas notificações…');
+  const {data,error}=await client.from('conversor_notifications').select('id,user_id,title,message,is_read,created_at,category,summary,full_details,action_label,action_url').eq('user_id',user.id).order('created_at',{ascending:false}).limit(200);
+  if(error){toastStatus('Não foi possível carregar as notificações. '+error.message,true);return;}
+  items=data||[];render();
+ }
+ function render(){
+  const list=$('noticeList');list.replaceChildren();
+  const shown=items.filter(n=>filter==='all'||!n.is_read);
+  const unread=items.filter(n=>!n.is_read).length;
+  $('unreadCount').textContent=unread;
+  $('readAllBtn').disabled=unread===0;$('deleteAllBtn').disabled=items.length===0;
+  document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));
+  $('emptyState').hidden=shown.length!==0;
+  $('status').hidden=true;
+  for(const n of shown){
+   const card=document.createElement('article');card.className='notice'+(!n.is_read?' unread':'');card.tabIndex=0;
+   const ico=document.createElement('div');ico.className='notice-icon';ico.textContent=icons[n.category]||icons.system;
+   const content=document.createElement('div');content.className='notice-content';
+   const meta=document.createElement('div');meta.className='meta';
+   if(!n.is_read){const dot=document.createElement('span');dot.textContent='●';dot.style.color='var(--n-accent)';meta.append(dot);}
+   const cat=document.createElement('span');cat.className='category';cat.textContent=labels[n.category]||'Sistema';
+   const time=document.createElement('span');time.textContent=dateText(n.created_at);meta.append(cat,time);
+   const title=document.createElement('h2');title.textContent=n.title||'Notificação';
+   const summary=document.createElement('p');summary.textContent=n.summary||n.message||'';
+   content.append(meta,title,summary);card.append(ico,content);
+   const del=document.createElement('button');del.className='delete-one';del.type='button';del.textContent='×';del.setAttribute('aria-label','Excluir notificação');del.addEventListener('click',e=>{e.stopPropagation();removeOne(n.id)});card.append(del);
+   card.addEventListener('click',()=>openDetail(n));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(n)}});
+   list.append(card);
+  }
+ }
+ async function openDetail(n){
+  selected=n;
+  if(!n.is_read){const {error}=await client.from('conversor_notifications').update({is_read:true}).eq('id',n.id).eq('user_id',user.id);if(error){toastStatus('Não foi possível marcar como lida.',true);return;}n.is_read=true;render();}
+  $('detailCategory').textContent=labels[n.category]||'Sistema';$('detailTime').textContent=dateText(n.created_at);$('detailTitle').textContent=n.title||'Notificação';$('detailBody').textContent=n.full_details||n.message||n.summary||'';
+  const action=$('detailAction');
+  if(n.action_label&&n.action_url&&safeHref(n.action_url)){action.hidden=false;action.textContent=n.action_label+' ↗';action.href=n.action_url;}else{action.hidden=true;action.removeAttribute('href');}
+  $('detailModal').classList.add('open');
+ }
+ function safeHref(v){try{const u=new URL(v,location.origin);return u.origin===location.origin&&v.startsWith('/')||u.protocol==='https:'&&['conversorfs.vercel.app','conversor-fs.vercel.app'].includes(u.hostname)}catch{return false}}
+ async function removeOne(id){const {error}=await client.from('conversor_notifications').delete().eq('id',id).eq('user_id',user.id);if(error){toastStatus('Não foi possível excluir a notificação.',true);return;}items=items.filter(n=>n.id!==id);$('detailModal').classList.remove('open');render();}
+ $('backBtn').onclick=()=>{if(history.length>1)history.back();else location.href='/mprincipal.html'};
+ $('closeModal').onclick=()=>$('detailModal').classList.remove('open');
+ $('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('open')});
+ $('detailDelete').onclick=()=>selected&&removeOne(selected.id);
+ $('detailAction').addEventListener('click',()=>{$('detailModal').classList.remove('open')});
+ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
+ $('readAllBtn').onclick=async()=>{const {error}=await client.from('conversor_notifications').update({is_read:true}).eq('user_id',user.id).eq('is_read',false);if(error){toastStatus('Falha ao marcar notificações.',true);return;}items=items.map(n=>({...n,is_read:true}));render();};
+ $('deleteAllBtn').onclick=async()=>{if(!confirm('Excluir todas as suas notificações?'))return;const {error}=await client.from('conversor_notifications').delete().eq('user_id',user.id);if(error){toastStatus('Falha ao excluir notificações.',true);return;}items=[];render();};
+ init();
+})();
+</script>
+</body></html>

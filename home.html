@@ -113,6 +113,20 @@ html[data-theme="light"] body :where(input,select,textarea){background:#fff!impo
 html[data-theme="light"] body :where(.bg-orange-500,.bg-orange-600,.bg-\[\#FF7714\]){color:#171717!important}
 
   </style>
+<style id="site-control-contrast-fixes">
+
+/* Seletor de formato e controles selecionados no tema claro */
+html[data-theme="light"] #formatBtnPNG,
+html[data-theme="light"] #formatBtnAST{background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
+html[data-theme="light"] #formatBtnPNG[aria-pressed="true"],
+html[data-theme="light"] #formatBtnPNG.active,
+html[data-theme="light"] #formatBtnAST[aria-pressed="true"],
+html[data-theme="light"] #formatBtnAST.active{background:#fff3e8!important;color:#c65308!important;border-color:#ff7714!important}
+html[data-theme="light"] #downloadConvertedBtn:not(:disabled){background:#fff!important;color:#c65308!important;border-color:#e1e4e8!important}
+html[data-theme="light"] #resetWorkspaceBtn,
+html[data-theme="light"] #modFileInputBtn{background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
+
+</style>
 </head>
 <body class="antialiased selection:bg-[#FF7714] selection:text-black">
 

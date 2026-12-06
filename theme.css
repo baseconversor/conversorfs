@@ -237,3 +237,40 @@ html[data-theme="light"] .modhub-card .modhub-cta {
   color: #252525 !important;
   border-color: #dfe2e7 !important;
 }
+
+
+/* Correção de contraste dos textos originalmente brancos no menu principal */
+html[data-theme="light"] body:has(.converter-card) {
+  --text: #202124;
+  --muted: #626873;
+  --surface: #ffffff;
+  --surface-hover: #f6f7f9;
+  --border: #e1e4e8;
+}
+html[data-theme="light"] .converter-card .converter-head h2,
+html[data-theme="light"] .converter-card .converter-head h2 .word-first {
+  color: #202124 !important;
+}
+html[data-theme="light"] .modhub-card .card-top h3,
+html[data-theme="light"] .modhub-card .card-top h3 .mh-letter {
+  color: #202124 !important;
+  animation: none !important;
+}
+html[data-theme="light"] .modhub-card .card-top h3 .mh-letter:nth-child(4) {
+  color: #ff7714 !important;
+}
+html[data-theme="light"] .modhub-card .modhub-bg-fallback {
+  color: rgba(32,33,36,.12) !important;
+}
+html[data-theme="light"] .editor-card .editor-bg-watermark {
+  color: rgba(32,33,36,.12) !important;
+}
+html[data-theme="light"] .editor-card .voxel-car-svg [stroke="#FFFFFF"] {
+  stroke: #737b86 !important;
+}
+html[data-theme="light"] .editor-card .voxel-car-svg circle[fill="#131316"] {
+  fill: #e4e7eb !important;
+}
+html[data-theme="light"] header a[aria-label="Conversor FS"] span[style*="color:#fff"] {
+  color: #202124 !important;
+}

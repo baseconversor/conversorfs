@@ -483,3 +483,42 @@ html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#tool
 html[data-theme="light"] body:has(#toolCard1) :where(#toolCard1,#toolCard2,#toolCard3) :where(.tool-card-active) {
   border-color:rgba(255,119,20,.65) !important;
 }
+
+
+/* Método ZIP — reforço de contraste no seletor de formato (tema claro) */
+html[data-theme="light"] body:has(.main-card) .format-box .format-label {
+  color:#343a40 !important;
+  opacity:1 !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-control {
+  background:#f4f6f2 !important;
+  border-color:#dfe5d8 !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-glider {
+  background:linear-gradient(90deg,#e4f6d2,#d8efc1) !important;
+  border-color:#72bd20 !important;
+  box-shadow:0 0 12px rgba(94,160,25,.16),inset 0 0 8px rgba(94,160,25,.08) !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-opt {
+  color:#596252 !important;
+  background:transparent !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-opt.active,
+html[data-theme="light"] body:has(.main-card) .format-box .seg-opt.active span:not(.seg-pill) {
+  color:#17210f !important;
+  opacity:1 !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-opt.active .seg-pill {
+  background:#7ed321 !important;
+  color:#10170b !important;
+}
+html[data-theme="light"] body:has(.main-card) .format-box .seg-opt:not(.active) .seg-pill {
+  background:#e5e9e1 !important;
+  color:#596252 !important;
+}
+html[data-theme="light"] body:has(.main-card) .download-main:disabled {
+  background:#eef1eb !important;
+  color:#596252 !important;
+  border-color:#d9dfd3 !important;
+  opacity:1 !important;
+}

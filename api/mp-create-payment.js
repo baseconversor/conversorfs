@@ -152,7 +152,7 @@ export default async function handler(req, res) {
             plan_id: plan.id
           },
           back_urls: {
-            success: `${siteUrl}/planos.html?payment=success`,
+            success: `${siteUrl}/planos.html?payment=success&payment_id=${encodeURIComponent(payment.id)}`,
             failure: `${siteUrl}/planos.html?payment=failure`,
             pending: `${siteUrl}/planos.html?payment=pending`
           },

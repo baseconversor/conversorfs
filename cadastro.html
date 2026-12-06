@@ -211,6 +211,11 @@ html[data-theme="light"] #authCard .btn-cta-gradient{
 }
 
 </style>
+<style id="username-focus-cleanup">
+/* Campos de usuário sem anel laranja duplicado que desalinha a borda */
+#username:focus{border-color:#cbd5e1!important;outline:0!important;box-shadow:0 0 0 2px rgba(100,116,139,.12)!important;--tw-ring-shadow:0 0 #0000!important}
+html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shadow:0 0 0 2px rgba(161,161,170,.12)!important}
+</style>
 </head>
 <body class="relative min-h-screen bg-[#0B0B0C] text-white font-sans antialiased flex flex-col justify-between overflow-x-hidden">
 

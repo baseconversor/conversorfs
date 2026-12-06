@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Planos e Assinaturas | Conversor FS</title>
 
+<!-- Tailwind CSS & Supabase SDK -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@700&display=swap" rel="stylesheet">
 
+<!-- Font Awesome Icons -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
 <script>
@@ -30,10 +32,7 @@ tailwind.config = {
 
 <style>
 body {
- background:#f1f5f9;
- background-image:
- radial-gradient(circle at 20% 25%,rgba(249,115,22,.06),transparent 45%),
- radial-gradient(circle at 80% 75%,rgba(14,165,233,.05),transparent 45%);
+ background-color:#f1f5f9;
  color:#0f172a;
 }
 .fs-logo {
@@ -42,44 +41,113 @@ body {
  font-style:italic;
  letter-spacing:.05em;
 }
-.plan-card {
- transition:transform .2s,box-shadow .2s;
+.deck-stage {
+ position:relative;
+ min-height:520px;
+ touch-action:pan-y;
 }
-.plan-card:hover {
- transform:translateY(-5px);
- box-shadow:0 18px 35px rgba(15,23,42,.12);
+.deck-card {
+ position:absolute;
+ top:50%;
+ left:50%;
+ width:100%;
+ max-width:340px;
+ background:#ffffff;
+ border:1px solid #e2e8f0;
+ transition:
+  transform .45s cubic-bezier(.22,1,.36,1),
+  box-shadow .45s cubic-bezier(.22,1,.36,1),
+  border-color .35s ease,
+  opacity .45s ease;
+ will-change:transform;
 }
-.featured {
+.deck-card[data-pos="center"] {
+ z-index:30;
+ opacity:1;
  border:2px solid #f97316;
+ box-shadow:0 24px 48px rgba(249,115,22,.18),0 12px 28px rgba(15,23,42,.10);
+ transform:translate(-50%,-50%) scale(1) rotate(0deg);
+ cursor:default;
+}
+.deck-card[data-pos="left"] {
+ z-index:10;
+ opacity:.88;
+ box-shadow:0 12px 26px rgba(15,23,42,.08);
+ transform:translate(calc(-50% - 48%),-48%) scale(.88) rotate(-4deg);
+ cursor:pointer;
+}
+.deck-card[data-pos="right"] {
+ z-index:10;
+ opacity:.88;
+ box-shadow:0 12px 26px rgba(15,23,42,.08);
+ transform:translate(calc(-50% + 48%),-48%) scale(.88) rotate(4deg);
+ cursor:pointer;
+}
+.deck-card[data-pos="left"]:hover {
+ opacity:.96;
+ transform:translate(calc(-50% - 53%),-49%) scale(.90) rotate(-3deg);
+}
+.deck-card[data-pos="right"]:hover {
+ opacity:.96;
+ transform:translate(calc(-50% + 53%),-49%) scale(.90) rotate(3deg);
+}
+@media (max-width: 640px) {
+ .deck-stage {
+  min-height:510px;
+ }
+ .deck-card {
+  max-width:295px;
+ }
+ .deck-card[data-pos="left"] {
+  transform:translate(calc(-50% - 22%),-48%) scale(.86) rotate(-4deg);
+ }
+ .deck-card[data-pos="right"] {
+  transform:translate(calc(-50% + 22%),-48%) scale(.86) rotate(4deg);
+ }
+}
+@keyframes popCheck {
+ 0% {
+  opacity:0;
+  transform:scale(.6);
+ }
+ 70% {
+  opacity:1;
+  transform:scale(1.06);
+ }
+ 100% {
+  opacity:1;
+  transform:scale(1);
+ }
+}
+.animate-pop-check {
+ animation:popCheck .45s cubic-bezier(.22,1,.36,1) forwards;
 }
 </style>
 </head>
 
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased bg-[#f1f5f9]">
 
-<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+<!-- Top Navigation Header -->
+<header class="sticky top-0 z-40 bg-[#f1f5f9] border-b border-slate-200">
  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-3">
+   <button type="button" onclick="goBack()" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+    <i class="fa-solid fa-arrow-left mr-1"></i> Voltar
+   </button>
+   <span id="accountStatus" class="hidden sm:block text-xs text-slate-500">Verificando conta...</span>
+  </div>
+
   <a href="index.html" class="flex items-center gap-2">
-   <span class="fs-logo text-3xl">CONVERSOR</span>
+   <span class="fs-logo text-3xl text-slate-900">CONVERSOR</span>
    <span class="fs-logo bg-orange-500 text-white px-3 py-1 rounded-lg text-xl">FS 20</span>
   </a>
-
-  <div class="flex items-center gap-2">
-   <span id="accountStatus" class="hidden sm:block text-xs text-slate-500">Verificando conta...</span>
-   <a href="index.html" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold">
-    <i class="fa-solid fa-arrow-left mr-1"></i> Voltar
-   </a>
-  </div>
  </div>
 </header>
 
-<main class="max-w-6xl mx-auto px-4 py-9 pb-16">
+<main class="max-w-6xl mx-auto px-4 py-10 pb-16">
 
- <section class="text-center max-w-2xl mx-auto mb-10">
-  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold mb-4">
-   <i class="fa-solid fa-crown"></i> PLANOS CONVERSOR FS
-  </span>
-
+ <!-- Hero / Intro Section -->
+ <section class="text-center max-w-2xl mx-auto mb-12">
   <h1 class="font-display text-4xl sm:text-5xl font-bold text-slate-900">
    Escolha seu plano
   </h1>
@@ -87,396 +155,487 @@ body {
   <p class="text-sm text-slate-600 mt-3">
    Desbloqueie mais possibilidades e aproveite todo o potencial dos conversores FS.
   </p>
+ </section>
 
-  <div class="mt-5 inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-   <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-   <span class="text-xs font-semibold text-slate-600">Pagamento seguro pelo Mercado Pago</span>
+ <!-- Plans Deck (Cards sobrepostos que alternam para frente/trás) -->
+ <section class="max-w-5xl mx-auto overflow-hidden py-4">
+  <!-- Stacked Deck Stage -->
+  <div id="plansDeck" class="deck-stage max-w-4xl mx-auto select-none">
+
+   <!-- CARD: PLANO ZIP -->
+   <article id="card-zip" data-plan="zip" data-pos="left" onclick="handleDeckCardClick(event, 'zip')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
+    <div>
+     <div class="flex items-center justify-between gap-2">
+      <span class="font-display text-2xl font-bold text-orange-600">PLANO ZIP</span>
+      <i class="fa-solid fa-file-zipper text-xl text-orange-500"></i>
+     </div>
+
+     <p class="text-xs text-slate-500 mt-1.5">Libere todo o potencial do conversor ZIP.</p>
+
+     <ul class="space-y-3 text-sm text-slate-700 mt-6">
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Até 40 mods por operação</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Tamanho de arquivo ilimitado</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversões ZIP ilimitadas</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversor APK com limites Free</span>
+      </li>
+     </ul>
+    </div>
+
+    <div class="mt-8 pt-2 text-center">
+     <button type="button" onclick="event.stopPropagation(); selectPlan('zip')" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-sm transition">
+      Escolher ZIP
+     </button>
+
+     <div class="mt-5">
+      <div class="flex items-baseline justify-center gap-1">
+       <span class="text-3xl sm:text-4xl font-extrabold text-slate-900">R$ 9,90</span>
+       <span class="text-xs text-slate-500">/15 dias</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1">(acesso por 15 dias)</p>
+     </div>
+    </div>
+   </article>
+
+   <!-- CARD: PLANO UNIVERSAL -->
+   <article id="card-universal" data-plan="universal" data-pos="center" onclick="handleDeckCardClick(event, 'universal')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[490px] overflow-hidden">
+    <!-- Top Center Pill Badge -->
+    <div class="flex justify-center -mt-7 mb-3">
+     <span class="px-5 py-1 rounded-b-xl bg-orange-100 border-x border-b border-orange-200 text-orange-700 text-[11px] font-extrabold tracking-wide">
+      MELHOR OPÇÃO
+     </span>
+    </div>
+
+    <!-- Corner Diagonal Ribbon -->
+    <div class="pointer-events-none absolute top-4 -right-9 w-32 rotate-45 bg-orange-500 text-center py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
+     Popular
+    </div>
+
+    <div>
+     <div class="flex items-center justify-between gap-2">
+      <span class="font-display text-2xl sm:text-[28px] font-bold text-orange-600">UNIVERSAL</span>
+      <i class="fa-solid fa-crown text-xl text-orange-500"></i>
+     </div>
+
+     <p class="text-xs text-slate-500 mt-1.5">Todos os benefícios em um único plano.</p>
+
+     <ul class="space-y-3 text-sm text-slate-800 mt-5">
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Mods ilimitados por operação</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Tamanho de arquivo ilimitado</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversões ZIP ilimitadas</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversões APK ilimitadas</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Acesso completo aos dois conversores</span>
+      </li>
+     </ul>
+    </div>
+
+    <div class="mt-7 pt-2 text-center">
+     <button type="button" onclick="event.stopPropagation(); selectPlan('universal')" class="w-full py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md shadow-orange-500/25 transition">
+      Escolher Universal
+     </button>
+
+     <div class="mt-5">
+      <div class="flex items-baseline justify-center gap-1">
+       <span class="text-4xl sm:text-[42px] font-extrabold text-slate-900">R$ 14,90</span>
+       <span class="text-xs text-slate-500">/15 dias</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1">(acesso completo por 15 dias)</p>
+     </div>
+    </div>
+   </article>
+
+   <!-- CARD: PLANO APK -->
+   <article id="card-apk" data-plan="apk" data-pos="right" onclick="handleDeckCardClick(event, 'apk')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
+    <div>
+     <div class="flex items-center justify-between gap-2">
+      <span class="font-display text-2xl font-bold text-amber-600">PLANO APK</span>
+      <i class="fa-solid fa-mobile-screen-button text-xl text-amber-500"></i>
+     </div>
+
+     <p class="text-xs text-slate-500 mt-1.5">Libere todo o potencial do conversor APK.</p>
+
+     <ul class="space-y-3 text-sm text-slate-700 mt-6">
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Até 40 mods por operação</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Tamanho de arquivo ilimitado</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversões APK ilimitadas</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+       <i class="fa-solid fa-check text-emerald-500 mt-1"></i>
+       <span>Conversor ZIP com limites Free</span>
+      </li>
+     </ul>
+    </div>
+
+    <div class="mt-8 pt-2 text-center">
+     <button type="button" onclick="event.stopPropagation(); selectPlan('apk')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition">
+      Escolher APK
+     </button>
+
+     <div class="mt-5">
+      <div class="flex items-baseline justify-center gap-1">
+       <span class="text-3xl sm:text-4xl font-extrabold text-slate-900">R$ 9,90</span>
+       <span class="text-xs text-slate-500">/15 dias</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-1">(acesso por 15 dias)</p>
+     </div>
+    </div>
+   </article>
+
+  </div>
+
+  <!-- Hint -->
+  <div class="flex items-center justify-center mt-3">
+   <span class="text-[11px] text-slate-500 font-medium">Toque nos cards atrás ou deslize para alternar</span>
   </div>
  </section>
 
- <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+ <!-- Checkout Feedback Message -->
+ <p id="checkoutMessage" class="text-xs text-slate-500 text-center max-w-2xl mx-auto mt-6 min-h-[1rem]" role="status"></p>
 
-  <!-- PLANO ZIP -->
-  <article class="plan-card bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col">
-   <div class="flex items-center justify-between">
-    <span class="font-display text-2xl font-bold text-orange-600">PLANO ZIP</span>
-    <i class="fa-solid fa-file-zipper text-2xl text-orange-500"></i>
+</main>
+
+<!-- Footer -->
+<footer class="border-t border-slate-200 bg-[#f1f5f9] mt-12">
+ <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+  <!-- Brand & Info -->
+  <div class="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
+   <div class="flex items-center gap-1.5">
+    <span class="fs-logo text-2xl text-slate-900">CONVERSOR</span>
+    <span class="fs-logo bg-orange-500 text-white px-2.5 py-0.5 rounded-md text-base">FS 20</span>
    </div>
+   <span class="hidden sm:inline text-slate-300">|</span>
+   <p class="text-xs text-slate-500">
+    Pagamentos processados com segurança via Mercado Pago.
+   </p>
+  </div>
 
-   <p class="text-xs text-slate-500 mt-2">Libere todo o potencial do conversor ZIP.</p>
-
-   <div class="mt-6">
-    <span class="text-4xl font-extrabold text-slate-900">R$ 9,90</span>
-    <span class="text-xs text-slate-500">/ mês</span>
-   </div>
-
-   <div class="h-px bg-slate-100 my-5"></div>
-
-   <ul class="space-y-3 text-sm flex-grow">
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Até 40 mods por operação</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões ZIP ilimitadas</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversor APK com limites Free</li>
-   </ul>
-
-   <button onclick="selectPlan('zip')" class="mt-7 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
-    Escolher ZIP
-   </button>
-  </article>
-
-  <!-- PLANO APK -->
-  <article class="plan-card bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col">
-   <div class="flex items-center justify-between">
-    <span class="font-display text-2xl font-bold text-amber-600">PLANO APK</span>
-    <i class="fa-solid fa-mobile-screen-button text-2xl text-amber-500"></i>
-   </div>
-
-   <p class="text-xs text-slate-500 mt-2">Libere todo o potencial do conversor APK.</p>
-
-   <div class="mt-6">
-    <span class="text-4xl font-extrabold text-slate-900">R$ 9,90</span>
-    <span class="text-xs text-slate-500">/ mês</span>
-   </div>
-
-   <div class="h-px bg-slate-100 my-5"></div>
-
-   <ul class="space-y-3 text-sm flex-grow">
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Até 40 mods por operação</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões APK ilimitadas</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversor ZIP com limites Free</li>
-   </ul>
-
-   <button onclick="selectPlan('apk')" class="mt-7 w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
-    Escolher APK
-   </button>
-  </article>
-
-  <!-- PLANO UNIVERSAL -->
-  <article class="plan-card featured bg-white rounded-3xl p-6 shadow-lg flex flex-col relative">
-   <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-orange-500 text-white text-[10px] font-extrabold tracking-wider whitespace-nowrap">
-    MELHOR OPÇÃO
-   </div>
-
-   <div class="flex items-center justify-between mt-2">
-    <span class="font-display text-2xl font-bold text-orange-600">UNIVERSAL</span>
-    <i class="fa-solid fa-crown text-2xl text-orange-500"></i>
-   </div>
-
-   <p class="text-xs text-slate-500 mt-2">Todos os benefícios em um único plano.</p>
-
-   <div class="mt-6">
-    <span class="text-4xl font-extrabold text-slate-900">R$ 14,90</span>
-    <span class="text-xs text-slate-500">/ mês</span>
-   </div>
-
-   <div class="h-px bg-slate-100 my-5"></div>
-
-   <ul class="space-y-3 text-sm flex-grow">
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Mods ilimitados por operação</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Tamanho de arquivo ilimitado</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões ZIP ilimitadas</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Conversões APK ilimitadas</li>
-    <li class="flex gap-2"><i class="fa-solid fa-check text-emerald-500 mt-1"></i> Acesso completo aos dois conversores</li>
-   </ul>
-
-   <button onclick="selectPlan('universal')" class="mt-7 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md">
-    Escolher Universal
-   </button>
-  </article>
-
- </section>
-
- <!-- PLANO ATUAL -->
- <section class="mt-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+  <!-- Help CTA Button -->
   <div class="flex items-center gap-3">
-   <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-    <i class="fa-solid fa-user-circle text-xl"></i>
-   </div>
-   <div>
-    <h2 class="font-display text-xl font-bold">Sua assinatura</h2>
-    <p id="currentPlanText" class="text-xs text-slate-500">Consultando seu plano atual...</p>
-   </div>
+   <a href="https://wa.me/5518988234279?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20os%20planos%20do%20Conversor%20FS." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+    <i class="fa-brands fa-whatsapp text-sm"></i>
+    <span>Precisa de ajuda?</span>
+   </a>
   </div>
- </section>
+ </div>
 
- <!-- RENOVAÇÃO -->
- <section id="renewalSection" class="hidden mt-8 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-  <div class="flex items-center justify-between gap-3">
-   <h2 class="font-display text-2xl font-bold">Escolha a renovação</h2>
-   <button onclick="closeRenewal()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600">
+ <div class="border-t border-slate-200/70 py-4 px-4 bg-[#f1f5f9]">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 text-[11px] text-slate-400">
+   <p>© Conversor FS — Todos os direitos reservados.</p>
+  </div>
+ </div>
+</footer>
+
+<!-- Help / Support Modal -->
+<div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onclick="closeHelpModal(event)">
+ <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl relative" onclick="event.stopPropagation()">
+  <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+   <div class="flex items-center gap-2.5">
+    <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+     <i class="fa-solid fa-headset text-lg"></i>
+    </div>
+    <div>
+     <h2 class="font-display text-xl font-bold text-slate-900">Suporte Conversor FS</h2>
+     <p class="text-xs text-slate-500">Tire suas dúvidas sobre planos e pagamentos</p>
+    </div>
+   </div>
+   <button type="button" onclick="closeHelpModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" aria-label="Fechar ajuda">
     <i class="fa-solid fa-xmark"></i>
    </button>
   </div>
 
-  <p class="text-xs text-slate-500 mt-1">
-   Plano selecionado: <strong id="selectedPlanName"></strong>
-  </p>
+  <div class="space-y-3 my-5 text-xs text-slate-600">
+   <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+    <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-bolt text-orange-500 mr-1.5"></i>Ativação do plano</p>
+    <p>Após a aprovação do pagamento no Mercado Pago, seu plano de <strong>15 dias</strong> é liberado automaticamente na sua conta.</p>
+   </div>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
-
-   <label class="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-orange-400">
-    <div class="flex items-start gap-3">
-     <input type="radio" name="renewal" value="manual" checked class="mt-1 accent-orange-500">
-     <div>
-      <strong class="text-sm">Renovação manual</strong>
-      <p class="text-xs text-slate-500 mt-1">
-       Você recebe um aviso antes do vencimento e realiza um novo pagamento quando desejar continuar.
-      </p>
-     </div>
-    </div>
-   </label>
-
-   <label class="border border-slate-200 rounded-xl p-4 opacity-60 cursor-not-allowed">
-    <div class="flex items-start gap-3">
-     <input type="radio" name="renewal" value="automatic" disabled class="mt-1">
-     <div>
-      <strong class="text-sm">Renovação automática — em breve</strong>
-      <p class="text-xs text-slate-500 mt-1">
-       Estamos preparando a cobrança recorrente autorizada pelo cliente.
-      </p>
-     </div>
-    </div>
-   </label>
-
+   <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+    <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>Conta conectada</p>
+    <p>Certifique-se de estar logado na mesma conta do Conversor FS antes de concluir a assinatura.</p>
+   </div>
   </div>
 
-  <div class="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
-   <i class="fa-solid fa-info-circle mr-1"></i>
-   O pagamento será processado com segurança pelo Mercado Pago. Seu plano será ativado após a confirmação do pagamento.
+  <div class="flex flex-col sm:flex-row gap-2.5">
+   <a href="index.html" class="flex-1 py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs text-center transition">
+    <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i>Ir para o Conversor
+   </a>
+   <button type="button" onclick="closeHelpModal()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+    Fechar
+   </button>
   </div>
+ </div>
+</div>
 
-  <button id="checkoutButton" onclick="startCheckout()" class="mt-5 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
-   <i class="fa-solid fa-lock mr-1"></i> Continuar para pagamento
-  </button>
-
-  <p id="checkoutMessage" class="text-xs text-slate-500 text-center mt-3" role="status"></p>
- </section>
-
- <section class="text-center mt-10">
-  <p class="text-xs text-slate-500">
-   Precisa de ajuda? Entre em contato com o suporte do Conversor FS.
+<!-- Payment Approved Full-Screen Overlay -->
+<div id="paymentSuccessScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-[#f1f5f9] px-6 text-center">
+ <div class="animate-pop-check flex flex-col items-center max-w-md">
+  <div class="w-24 h-24 rounded-full bg-emerald-500 text-white flex items-center justify-center text-5xl font-bold shadow-xl shadow-emerald-500/25 mb-6 select-none">
+   ✓
+  </div>
+  <h2 class="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+   Seu plano está ativo!
+  </h2>
+  <p class="text-sm sm:text-base text-slate-600 mt-2">
+   Obrigado pelo seu apoio.
   </p>
- </section>
-
-</main>
-
-<footer class="border-t border-slate-200 bg-white py-5 text-center">
- <p class="text-xs text-slate-400">© Conversor FS — Todos os direitos reservados.</p>
-</footer>
+ </div>
+</div>
 
 <script>
-const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const supabaseClient = window.supabase && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_PROJECT')
+ ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+ : null;
 
-let supabaseClient = null;
-let currentUser = null;
-let selectedPlan = null;
-let checkoutInProgress = false;
-
-const plans = {
- zip: {
-  name: 'ZIP',
-  price: 'R$ 9,90'
- },
- apk: {
-  name: 'APK',
-  price: 'R$ 9,90'
- },
- universal: {
-  name: 'Universal',
-  price: 'R$ 14,90'
- }
+const PLAN_LABELS = {
+ zip: 'Plano ZIP',
+ universal: 'Plano Universal',
+ apk: 'Plano APK'
 };
 
-document.addEventListener('DOMContentLoaded', async () => {
- try {
-  supabaseClient = window.supabase.createClient(
-   SUPABASE_URL,
-   SUPABASE_KEY,
-   {
-    auth: {
-     storageKey: 'fs20-conversor-auth',
-     persistSession: true,
-     autoRefreshToken: true,
-     detectSessionInUrl: true
-    }
-   }
-  );
+// Ordem inicial do deck: esquerda = zip, centro = universal, direita = apk
+let deckOrder = ['zip', 'universal', 'apk'];
+let currentUser = null;
+let touchStartX = 0;
+let touchEndX = 0;
 
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if (error) throw error;
-
-  currentUser = data.session?.user || null;
-
-  document.getElementById('accountStatus').textContent =
-   currentUser ? 'Conta conectada' : 'Visitante';
-
-  await loadCurrentPlan(data.session);
-
-  supabaseClient.auth.onAuthStateChange((_event, session) => {
-   currentUser = session?.user || null;
-
-   document.getElementById('accountStatus').textContent =
-    currentUser ? 'Conta conectada' : 'Visitante';
-  });
-
- } catch (error) {
-  console.error('Erro ao iniciar Supabase:', error);
-
-  document.getElementById('accountStatus').textContent =
-   'Não foi possível verificar a conta';
-
-  document.getElementById('currentPlanText').textContent =
-   'Não foi possível verificar sua assinatura.';
- }
-});
-
-async function loadCurrentPlan(session) {
- const element = document.getElementById('currentPlanText');
-
- if (!session?.access_token) {
-  element.textContent =
-   'Você está utilizando o plano Free. Entre na sua conta para consultar sua assinatura.';
-  return;
- }
-
- try {
-  const response = await fetch('/api/account', {
-   headers: {
-    Authorization: `Bearer ${session.access_token}`
-   }
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-   throw new Error(result.error || 'Falha ao consultar assinatura');
+/**
+ * Atualiza a posição visual de cada card no deck com base em `deckOrder`.
+ */
+function renderDeck() {
+ const positions = ['left', 'center', 'right'];
+ deckOrder.forEach((planId, index) => {
+  const card = document.getElementById(`card-${planId}`);
+  if (card) {
+   card.setAttribute('data-pos', positions[index]);
   }
-
-  const planName = result.plan?.name || result.plan?.id || 'Free';
-
-  element.textContent = `Seu plano atual: ${planName}`;
-
- } catch (error) {
-  console.error('Erro ao consultar plano:', error);
-
-  element.textContent =
-   'Não foi possível consultar seu plano atual.';
- }
-}
-
-function selectPlan(planId) {
- if (!plans[planId]) return;
-
- selectedPlan = planId;
-
- document.getElementById('selectedPlanName').textContent =
-  `${plans[planId].name} — ${plans[planId].price}/mês`;
-
- document.getElementById('checkoutMessage').textContent = '';
-
- document.getElementById('renewalSection').classList.remove('hidden');
-
- document.getElementById('renewalSection').scrollIntoView({
-  behavior: 'smooth',
-  block: 'start'
  });
 }
 
-function closeRenewal() {
- document.getElementById('renewalSection').classList.add('hidden');
+/**
+ * Traz um card específico para o centro mantendo os outros dois nas laterais.
+ */
+function bringCardToFront(planId) {
+ if (!deckOrder.includes(planId)) return;
+ if (deckOrder[1] === planId) return;
 
- selectedPlan = null;
-
- document.getElementById('checkoutMessage').textContent = '';
+ const others = deckOrder.filter((id) => id !== planId);
+ deckOrder = [others[0], planId, others[1]];
+ renderDeck();
 }
 
-async function startCheckout() {
- if (checkoutInProgress) return;
-
- const button = document.getElementById('checkoutButton');
- const message = document.getElementById('checkoutMessage');
-
- if (!selectedPlan || !plans[selectedPlan]) {
-  message.textContent = 'Selecione um plano antes de continuar.';
-  return;
+/**
+ * Gira o deck para a esquerda ou direita ao deslizar no toque.
+ */
+function rotateDeck(direction) {
+ if (direction === 'next') {
+  deckOrder = [deckOrder[1], deckOrder[2], deckOrder[0]];
+ } else {
+  deckOrder = [deckOrder[2], deckOrder[0], deckOrder[1]];
  }
+ renderDeck();
+}
 
- if (!supabaseClient) {
-  message.textContent = 'Não foi possível conectar ao sistema. Atualize a página.';
-  return;
+/**
+ * Trata cliques nos cards: se não estiver no centro, traz para frente.
+ */
+function handleDeckCardClick(event, planId) {
+ if (Math.abs(touchEndX - touchStartX) > 35) return;
+ const card = document.getElementById(`card-${planId}`);
+ if (card && card.getAttribute('data-pos') !== 'center') {
+  event.preventDefault();
+  bringCardToFront(planId);
+ }
+}
+
+/**
+ * Configura gestos de deslize (swipe) na área dos cards.
+ */
+function initDeckSwipe() {
+ const stage = document.getElementById('plansDeck');
+ if (!stage) return;
+
+ stage.addEventListener('touchstart', (e) => {
+  if (!e.touches || !e.touches.length) return;
+  touchStartX = e.touches[0].clientX;
+  touchEndX = touchStartX;
+ }, { passive: true });
+
+ stage.addEventListener('touchmove', (e) => {
+  if (!e.touches || !e.touches.length) return;
+  touchEndX = e.touches[0].clientX;
+ }, { passive: true });
+
+ stage.addEventListener('touchend', () => {
+  const deltaX = touchEndX - touchStartX;
+  if (Math.abs(deltaX) > 45) {
+   if (deltaX < 0) {
+    rotateDeck('next');
+   } else {
+    rotateDeck('prev');
+   }
+  }
+  touchStartX = 0;
+  touchEndX = 0;
+ }, { passive: true });
+}
+
+/**
+ * Inicia o processo de checkout do plano selecionado.
+ */
+async function selectPlan(planId) {
+ const msgEl = document.getElementById('checkoutMessage');
+ const planName = PLAN_LABELS[planId] || planId;
+
+ bringCardToFront(planId);
+
+ if (msgEl) {
+  msgEl.textContent = `Preparando checkout do ${planName}...`;
  }
 
  try {
-  checkoutInProgress = true;
-
-  button.disabled = true;
-  button.classList.add('opacity-60', 'cursor-wait');
-  button.innerHTML =
-   '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Preparando pagamento...';
-
-  message.textContent = '';
-
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if (error) throw error;
-
-  const session = data.session;
-
-  if (!session?.access_token) {
-   throw new Error('Faça login no Conversor FS antes de contratar um plano.');
+  const headers = { 'Content-Type': 'application/json' };
+  if (currentUser && currentUser.id) {
+   headers['x-user-id'] = currentUser.id;
   }
 
   const response = await fetch('/api/mp-create-payment.js', {
    method: 'POST',
-   headers: {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${session.access_token}`
-   },
+   headers,
    body: JSON.stringify({
-    plan_id: selectedPlan
+    plan: planId,
+    userId: currentUser ? currentUser.id : null
    })
   });
 
-  let result;
-
-  try {
-   result = await response.json();
-  } catch {
-   throw new Error('O servidor retornou uma resposta inválida.');
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.checkout_url) {
+   throw new Error(data.error || 'Não foi possível iniciar o pagamento agora.');
   }
 
-  if (!response.ok || !result.success) {
-   throw new Error(
-    result.error || 'Não foi possível iniciar o pagamento.'
-   );
+  window.location.href = data.checkout_url;
+ } catch (err) {
+  if (msgEl) {
+   msgEl.textContent = err.message || 'Erro ao iniciar o checkout. Tente novamente.';
   }
-
-  if (!result.checkout_url) {
-   throw new Error('O Mercado Pago não retornou o endereço do checkout.');
-  }
-
-  message.textContent = 'Redirecionando para o Mercado Pago...';
-
-  window.location.href = result.checkout_url;
-
- } catch (error) {
-  console.error('Erro no checkout:', error);
-
-  message.textContent =
-   error.message || 'Ocorreu um erro ao iniciar o pagamento.';
-
-  button.disabled = false;
-  button.classList.remove('opacity-60', 'cursor-wait');
-  button.innerHTML =
-   '<i class="fa-solid fa-lock mr-1"></i> Tentar novamente';
-
-  checkoutInProgress = false;
  }
 }
-</script>
 
+/**
+ * Abre o modal de ajuda.
+ */
+function openHelpModal() {
+ const modal = document.getElementById('helpModal');
+ if (!modal) return;
+ modal.classList.remove('hidden');
+ modal.classList.add('flex');
+}
+
+/**
+ * Fecha o modal de ajuda.
+ */
+function closeHelpModal() {
+ const modal = document.getElementById('helpModal');
+ if (!modal) return;
+ modal.classList.add('hidden');
+ modal.classList.remove('flex');
+}
+
+/**
+ * Retorna para a página anterior ou para index.html.
+ */
+function goBack() {
+ if (window.history.length > 1) {
+  window.history.back();
+ } else {
+  window.location.href = 'index.html';
+ }
+}
+
+/**
+ * Verifica se o retorno do Mercado Pago indica pagamento aprovado e exibe a tela por 4s.
+ */
+function checkPaymentReturnStatus() {
+ const params = new URLSearchParams(window.location.search);
+ const status = (params.get('status') || params.get('collection_status') || '').toLowerCase();
+
+ if (status === 'approved') {
+  const successScreen = document.getElementById('paymentSuccessScreen');
+  if (successScreen) {
+   successScreen.classList.remove('hidden');
+   successScreen.classList.add('flex');
+  }
+  if (window.history && window.history.replaceState) {
+   window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  setTimeout(() => {
+   window.location.href = 'index.html';
+  }, 4000);
+ }
+}
+
+/**
+ * Carrega o estado da sessão do usuário caso o Supabase esteja configurado.
+ */
+async function loadAccountStatus() {
+ const statusEl = document.getElementById('accountStatus');
+ if (!statusEl) return;
+
+ if (!supabaseClient) {
+  statusEl.textContent = 'Pronto para assinar';
+  return;
+ }
+
+ try {
+  const { data } = await supabaseClient.auth.getUser();
+  currentUser = data && data.user ? data.user : null;
+  statusEl.textContent = currentUser && currentUser.email
+   ? `Conta: ${currentUser.email}`
+   : 'Visitante';
+ } catch (_) {
+  statusEl.textContent = 'Pronto para assinar';
+ }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+ renderDeck();
+ initDeckSwipe();
+ checkPaymentReturnStatus();
+ loadAccountStatus();
+});
+</script>
 </body>
 </html>

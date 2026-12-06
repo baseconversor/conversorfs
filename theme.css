@@ -52,15 +52,6 @@ html[data-theme="dark"] :where(input,select,textarea){
 :where(input,select,textarea):focus{border-color:var(--fs-orange)!important;outline-color:var(--fs-orange)!important}
 html[data-theme="light"] :where(label,.muted,.hint,.description,.dim,.subtitle,.text-muted,.plan-details span,.plan-detail span){color:#626873!important}
 html[data-theme="dark"] :where(label,.muted,.hint,.description,.dim,.subtitle,.text-muted,.plan-details span,.plan-detail span){color:#a1a1aa!important}
-:where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button){
-  border-color:var(--fs-orange)!important;
-}
-:where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button):not(:disabled):not(.danger):not(.delete):not(.secondary){
-  background:var(--fs-orange)!important;color:#fff!important;
-}
-:where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button):not(:disabled):hover{
-  background:var(--fs-orange-hover)!important;color:#fff!important;
-}
 html[data-theme="light"] :where(a:not(.button):not(.btn):not(.plan-upgrade)){color:#c65308}
 html[data-theme="dark"] :where(a:not(.button):not(.btn):not(.plan-upgrade)){color:#ff9a52}
 :where(.status.error,.error,.danger,.delete,.bad){color:#dc2626}
@@ -81,21 +72,6 @@ html[data-theme="dark"] :where(table,th,td){border-color:#34343a!important}
 
 /* Accentuação laranja também nas abas e no FS MOD MANAGER */
 html[data-theme] :where(h1 b,h2,.stat,.active,.on,.selected,.tab.active,.nav-link.active){color:var(--fs-orange)!important}
-html[data-theme] :where(nav button:not(.on),nav button:not(.active)){
-  background:transparent!important;color:var(--fs-muted)!important;border-color:transparent!important;
-}
-html[data-theme] :where(nav button.on,nav button.active){
-  background:rgba(255,119,20,.14)!important;color:var(--fs-orange)!important;border-color:rgba(255,119,20,.35)!important;
-}
-html[data-theme] [class*="text-green-"],
-html[data-theme] [class*="text-lime-"],
-html[data-theme] [class*="text-emerald-"]{color:var(--fs-orange)!important}
-html[data-theme] [class*="border-green-"],
-html[data-theme] [class*="border-lime-"],
-html[data-theme] [class*="border-emerald-"]{border-color:rgba(255,119,20,.45)!important}
-html[data-theme] [class*="bg-green-"],
-html[data-theme] [class*="bg-lime-"],
-html[data-theme] [class*="bg-emerald-"]{background-color:rgba(255,119,20,.14)!important}
 html[data-theme="light"] #toast{background:#fff!important;color:#202124!important;border-color:#ff7714!important}
 html[data-theme="dark"] #toast{background:#19191c!important;color:#f5f5f5!important;border-color:#ff7714!important}
 
@@ -112,7 +88,6 @@ html[data-theme="dark"] [class~="text-slate-900"],
 html[data-theme="dark"] [class~="text-gray-900"],
 html[data-theme="dark"] [class~="text-gray-800"],
 html[data-theme="dark"] [class~="text-zinc-900"]{color:#f5f5f5!important}
-html[data-theme] :where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button){color:#fff!important}
 html[data-theme="light"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#202124!important}
 html[data-theme="dark"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#f5f5f5!important}
 

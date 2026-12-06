@@ -102,6 +102,16 @@
   ],
   "redirects": [
     {
+      "source": "/home.html",
+      "destination": "/?screen=home",
+      "permanent": false
+    },
+    {
+      "source": "/Index.html",
+      "destination": "/?screen=home",
+      "permanent": false
+    },
+    {
       "source": "/index.html",
       "destination": "/?screen=home",
       "permanent": false

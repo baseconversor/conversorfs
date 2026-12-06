@@ -83,6 +83,36 @@ export default async function handler(req, res) {
     const subscriptions = await subscriptionResponse.json();
     const subscription = subscriptions[0] || null;
 
+    // Confirma o pagamento exato do checkout; assinatura antiga não conta.
+    let paymentConfirmed = false;
+    const paymentId = typeof req.query?.payment_id === 'string' ? req.query.payment_id : null;
+
+    if (paymentId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) {
+      const paymentUrl = new URL(`${SUPABASE_URL}/rest/v1/conversor_payments`);
+      paymentUrl.searchParams.set('select', 'id,status,subscription_id');
+      paymentUrl.searchParams.set('id', `eq.${paymentId}`);
+      paymentUrl.searchParams.set('user_id', `eq.${user.id}`);
+      paymentUrl.searchParams.set('status', 'eq.approved');
+      paymentUrl.searchParams.set('subscription_id', 'not.is.null');
+      paymentUrl.searchParams.set('limit', '1');
+
+      const paymentResponse = await fetch(paymentUrl, {
+        headers: {
+          apikey: SUPABASE_SECRET_KEY,
+          Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+        }
+      });
+
+      if (!paymentResponse.ok) {
+        throw new Error('Falha ao consultar confirmação do pagamento');
+      }
+
+      const confirmedPayments = await paymentResponse.json();
+      paymentConfirmed = confirmedPayments.length > 0 &&
+        subscription?.status === 'active' &&
+        confirmedPayments[0].subscription_id === subscription.id;
+    }
+
     // 3. Determinar o plano do usuário
     const planId = subscription?.plan_id || 'free';
 
@@ -120,7 +150,8 @@ export default async function handler(req, res) {
         email: user.email
       },
       plan,
-      subscription
+      subscription,
+      payment_confirmed: paymentConfirmed
     });
 
   } catch (error) {

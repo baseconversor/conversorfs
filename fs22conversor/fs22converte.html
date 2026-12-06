@@ -50,7 +50,7 @@
 <body>
 <div class="wrap">
   <h1>Conversor de mods FS22 → FS20 / FS19</h1>
-  <p class="sub">Envie o ZIP do mod do FS22. Tudo roda no seu navegador (nada é enviado para servidor).</p>
+  <p class="sub">Envie o ZIP do mod FS22. O mod é processado no navegador; os arquivos de rodas compatíveis são consultados na biblioteca privada do Supabase.</p>
 
   <div class="card">
     <div id="drop">Clique ou arraste o ZIP do mod FS22 aqui</div>
@@ -85,6 +85,12 @@
     </div>
   </div>
 
+  <div class="card" id="wheelAutoCard">
+    <strong>🛞 Substituição automática de rodas FS19</strong>
+    <p class="inf" style="margin:6px 0 0">Ao escolher FS19 como destino, o sistema identifica as rodas do veículo, compara medidas com a biblioteca e tenta inserir automaticamente o conjunto mais compatível. Se não houver correspondência segura, preserva a roda original.</p>
+    <div id="wheelAutoStatus" class="inf" style="margin-top:8px">Aguardando o mod. A substituição automática será executada somente no destino FS19.</div>
+  </div>
+
   <div class="card">
     <label class="opt"><span>Destino:</span>
       <select id="optTarget" style="background:#0e131a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px">
@@ -111,6 +117,20 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<!-- Motor de rodas reaproveitado do FS MOD MANAGER -->
+<script src="/fsmanager/js/core/zip-engine.js"></script>
+<script src="/fsmanager/js/core/xml-engine.js"></script>
+<script src="/fsmanager/js/core/i3d-engine.js"></script>
+<script src="/fsmanager/js/core/mod-scanner.js"></script>
+<script src="/fsmanager/js/core/package-engine.js"></script>
+<script src="/fsmanager/js/core/wheelxml-engine.js"></script>
+<script src="/fsmanager/js/core/wheel-manager.js"></script>
+<script src="/fsmanager/js/core/vehicle-engine.js"></script>
+<script src="/fsmanager/js/core/compatibility-engine.js"></script>
+<script src="/fsmanager/js/core/wheelxml-swap.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/auth-storage.js"></script>
+<script src="/fs22conversor/wheel-auto-engine.js"></script>
 <script>
 /* ===== js/lib/pathUtils.js ===== */
 /* ======================================================================
@@ -2128,6 +2148,9 @@ const ConversionEngine = (() => {
             convert: async (file, opts, onProgress) => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
+              if (opts && opts.autoWheelSwap && window.FS22WheelAuto) {
+                await window.FS22WheelAuto.apply(r, {target: opts.target});
+              }
               return r;
             }});
 
@@ -2397,7 +2420,7 @@ const ConversionEngine = (() => {
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
-        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked
+        halveTextures: $('optHalf').checked, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: $('optTarget').value==='fs19', fs19Struct: $('optStruct').checked, autoWheelSwap: $('optTarget').value==='fs19', target: $('optTarget').value
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;

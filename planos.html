@@ -535,18 +535,27 @@ async function selectPlan(planId) {
  }
 
  try {
-  const headers = { 'Content-Type': 'application/json' };
-  if (currentUser && currentUser.id) {
-   headers['x-user-id'] = currentUser.id;
+  if (!supabaseClient) {
+   throw new Error('Não foi possível conectar à autenticação. Atualize a página e tente novamente.');
   }
+
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) {
+   throw new Error('Entre na sua conta antes de escolher um plano.');
+  }
+
+  const headers = {
+   'Content-Type': 'application/json',
+   'Authorization': `Bearer ${accessToken}`
+  };
 
   const response = await fetch('/api/mp-create-payment.js', {
    method: 'POST',
    headers,
-   body: JSON.stringify({
-    plan: planId,
-    userId: currentUser ? currentUser.id : null
-   })
+   body: JSON.stringify({ plan_id: planId })
   });
 
   const data = await response.json().catch(() => ({}));

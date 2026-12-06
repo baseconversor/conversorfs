@@ -152,6 +152,7 @@
     const eligible = detected.filter(w => w.type === "xml" && w.filename && number(w.radius) && number(w.width));
     const unsupported = detected.filter(w => !eligible.includes(w));
     let replaced = 0, skipped = unsupported.length;
+    const oldRoots = new Set();
     if (!detected.length) {
       report.push(["warn", "Nenhuma configuração de roda foi identificada automaticamente nos XMLs do veículo."]);
       return { replaced: 0, skipped: 0 };
@@ -169,6 +170,10 @@
         report.push(["warn", wheel.file + " · " + wheel.xpath + ": nenhuma roda FS19 dentro da faixa de compatibilidade (raio/largura). Roda original preservada."]);
         continue;
       }
+
+      const oldReference = scan.refs.find(ref => ref.from === wheel.file &&
+        String(ref.ref).trim() === String(wheel.filename).trim() && ref.path && workspace.has(ref.path));
+      if (oldReference) oldRoots.add(oldReference.path);
 
       let done = false, lastError = null;
       for (const match of ranked.slice(0, 5)) {
@@ -214,8 +219,31 @@
     }
 
     if (replaced) {
+      const finalScan = await FS.scanner.scan(workspace);
       const finalBytes = await workspace.build("uint8array");
-      conversion.zip = await JSZip.loadAsync(finalBytes);
+      const finalZip = await JSZip.loadAsync(finalBytes);
+      let removed = 0;
+      for (const root of oldRoots) {
+        const closure = new Set([root]), queue = [root];
+        while (queue.length) {
+          const current = queue.shift();
+          for (const ref of scan.refs) {
+            if (ref.from !== current || !ref.path || !workspace.has(ref.path) || closure.has(ref.path)) continue;
+            closure.add(ref.path);
+            queue.push(ref.path);
+          }
+        }
+        const shared = finalScan.refs.some(ref => ref.path && closure.has(ref.path) && !closure.has(ref.from));
+        if (!shared) {
+          for (const path of closure) {
+            if (finalZip.file(path)) { finalZip.remove(path); removed++; }
+          }
+        } else {
+          report.push(["inf", "Arquivos antigos de roda preservados porque ainda são compartilhados por outra parte do mod: " + root]);
+        }
+      }
+      conversion.zip = finalZip;
+      if (removed) report.push(["ok", removed + " arquivo(s) antigos de roda removidos após confirmar que não eram mais utilizados."]);
     }
     setStatus("Concluído: " + replaced + " roda(s) substituída(s), " + skipped + " preservada(s). Confira os avisos no relatório.", replaced ? "ok" : "warn");
     report.push(["inf", "Substituição automática concluída: " + replaced + " roda(s) substituída(s), " + skipped + " preservada(s)."]);

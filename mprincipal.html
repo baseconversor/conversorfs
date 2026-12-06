@@ -1176,7 +1176,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-left">
-        <a href="planos.html" class="icon-btn diamond-btn" aria-label="Assinatura e Planos" title="Assinatura e Planos">
+        <a href="/?screen=plans" class="icon-btn diamond-btn" aria-label="Assinatura e Planos" title="Assinatura e Planos">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 3h12l4 6-10 13L2 9Z"></path>
             <path d="M11 3 8 9l4 13 4-13-3-6"></path>
@@ -1198,7 +1198,7 @@
           <span class="dot show" id="notifDot"></span>
         </a>
 
-        <a href="conta.html" class="icon-btn" id="profileBtn" aria-label="Perfil" title="Perfil">
+        <a href="/?screen=account" class="icon-btn" id="profileBtn" aria-label="Perfil" title="Perfil">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
@@ -1356,7 +1356,7 @@
       </div>
 
       <nav class="footer-links" aria-label="Links do rodapé">
-        <a href="planos.html">Assinatura</a>
+        <a href="/?screen=plans">Assinatura</a>
 
         <a href="https://www.tiktok.com/@nansimulador?_r=1&_t=ZS-9BwlugHqvEF" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="TikTok" title="TikTok">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1447,8 +1447,8 @@
       let selectedMode = 'zip';
 
       const modeRoutes = {
-        zip: 'converter/conversorzip.html',
-        apk: 'converter/conversorapk.html'
+        zip: '/?screen=zip',
+        apk: '/?screen=apk'
       };
 
       function setActiveWedge(wedge) {

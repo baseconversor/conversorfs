@@ -98,3 +98,20 @@ html[data-theme] [class*="bg-lime-"],
 html[data-theme] [class*="bg-emerald-"]{background-color:rgba(255,119,20,.14)!important}
 html[data-theme="light"] #toast{background:#fff!important;color:#202124!important;border-color:#ff7714!important}
 html[data-theme="dark"] #toast{background:#19191c!important;color:#f5f5f5!important;border-color:#ff7714!important}
+
+/* Ajusta utilitários de texto herdados dos temas antigos */
+html[data-theme="light"] [class~="text-white"],
+html[data-theme="light"] [class~="text-slate-50"],
+html[data-theme="light"] [class~="text-gray-50"],
+html[data-theme="light"] [class~="text-gray-100"],
+html[data-theme="light"] [class~="text-gray-200"],
+html[data-theme="light"] [class~="text-zinc-50"],
+html[data-theme="light"] [class~="text-zinc-100"]{color:#202124!important}
+html[data-theme="dark"] [class~="text-black"],
+html[data-theme="dark"] [class~="text-slate-900"],
+html[data-theme="dark"] [class~="text-gray-900"],
+html[data-theme="dark"] [class~="text-gray-800"],
+html[data-theme="dark"] [class~="text-zinc-900"]{color:#f5f5f5!important}
+html[data-theme] :where(button,.button,.btn,.primary,.plan-upgrade,.edit-account-button,.btn-voltar,.back,.cta-button){color:#fff!important}
+html[data-theme="light"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#202124!important}
+html[data-theme="dark"] :where(.card h2,.header h1,.header p,.plan-name,.plan-price,.plan-detail strong){color:#f5f5f5!important}

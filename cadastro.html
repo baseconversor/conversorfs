@@ -185,6 +185,32 @@
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
   <script src="/auth-storage.js"></script>
+<style id="auth-tabs-light-theme-fix">
+
+/* Corrige o seletor Entrar / Criar conta no tema claro */
+html[data-theme="light"] #authCard [role="tablist"]{
+  background:#f1f2f4!important;
+  border-color:#dfe3e8!important;
+}
+html[data-theme="light"] #authCard #tabSlider{
+  background:linear-gradient(90deg,#fff,#f8f9fb)!important;
+  border:1px solid #e9680b!important;
+  box-shadow:0 0 14px rgba(233,104,11,.12)!important;
+}
+html[data-theme="light"] #authCard #tabLogin,
+html[data-theme="light"] #authCard #tabSignup{
+  color:#626873!important;
+}
+html[data-theme="light"] #authCard #tabLogin[aria-selected="true"],
+html[data-theme="light"] #authCard #tabSignup[aria-selected="true"]{
+  color:#c65308!important;
+}
+html[data-theme="light"] #authCard .btn-cta-gradient{
+  background:linear-gradient(110deg,#ff7714,#ffad5b)!important;
+  color:#171717!important;
+}
+
+</style>
 </head>
 <body class="relative min-h-screen bg-[#0B0B0C] text-white font-sans antialiased flex flex-col justify-between overflow-x-hidden">
 

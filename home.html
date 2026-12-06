@@ -127,6 +127,16 @@ html[data-theme="light"] #resetWorkspaceBtn,
 html[data-theme="light"] #modFileInputBtn{background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
 
 </style>
+
+<style id="landing-cta-visibility-fix">
+/* CTA principal sempre saturado e legível nos dois temas */
+.btn-cta-pulse{opacity:1!important;filter:none!important;isolation:isolate;background:linear-gradient(110deg,#f45b00 0%,#ff7714 52%,#ff922e 100%)!important;color:#17110c!important;border:1px solid rgba(255,255,255,.14);text-shadow:none!important}
+.btn-cta-pulse>span[aria-hidden="true"]{opacity:.18!important}
+.btn-cta-pulse>span.relative.z-10{color:#17110c!important;font-weight:900}
+html[data-theme="light"] .btn-cta-pulse{background:linear-gradient(110deg,#e95100 0%,#f56808 52%,#ff851f 100%)!important;box-shadow:0 9px 25px rgba(208,78,0,.32),0 0 0 1px rgba(208,78,0,.14)!important}
+html[data-theme="light"] .btn-cta-pulse:hover{box-shadow:0 12px 32px rgba(208,78,0,.4)!important}
+html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
+</style>
 </head>
 <body class="antialiased selection:bg-[#FF7714] selection:text-black">
 

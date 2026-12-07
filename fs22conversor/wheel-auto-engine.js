@@ -161,8 +161,8 @@
         const external = FS.wheelxml.parse(await workspace.text(ref.path));
         const configId = wheel.configId && external.ids.includes(wheel.configId) ? wheel.configId : "default";
         const data = FS.wheelxml.merged(external, configId);
-        wheel.radius = wheel.radius || data.physics.radius;
-        wheel.width = wheel.width || data.physics.width;
+        wheel.radius = number(wheel.radius) ? wheel.radius : data.physics.radius;
+        wheel.width = number(wheel.width) ? wheel.width : data.physics.width;
         wheel.tireType = data.physics.tireType || data.parts.tire?.tireType || data.parts.tire?.type || null;
         wheel.externalXml = true;
         wheel.externalXmlPath = ref.path;

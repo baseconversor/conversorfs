@@ -458,6 +458,33 @@ button:disabled {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* ACABAMENTO DA CONTA */
+.header h1{font-size:30px;letter-spacing:-.8px}
+.card{border-radius:20px;padding:24px;box-shadow:0 8px 26px rgba(0,0,0,.045)}
+.card h2{font-size:17px;letter-spacing:-.2px;border-bottom:0;padding:0;margin:0 0 17px}
+.account-heading h2{margin:0}
+.account-heading{margin-bottom:18px}
+.account-heading .edit-account-button{display:none}
+.security-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.security-action{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#fafafa;border:1px solid var(--border);padding:15px;border-radius:14px;color:var(--text)}
+.security-action:hover{border-color:#fdba74;background:#fff7ed}
+.security-action strong{display:block;font-size:14px;margin-bottom:4px}
+.security-action small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.security-action .action-arrow{font-size:20px;color:var(--orange);flex:none}
+.plan-card{padding:19px 22px;background:linear-gradient(135deg,#fff,#fff7ed)}
+.plan-card h2{margin-bottom:12px}
+.plan-header{margin:0 0 14px}
+.plan-name{font-size:23px}
+.plan-details{grid-template-columns:1fr 1fr;gap:9px}
+.plan-detail{padding:11px 13px}
+.plan-detail strong{font-size:14px}
+.plan-badge{font-size:10px;letter-spacing:.4px}
+@media(max-width:560px){.security-actions{grid-template-columns:1fr}.card{padding:19px}.header h1{font-size:26px}}
+html[data-theme="dark"] .security-action{background:#202024;color:var(--text);border-color:var(--border)}
+html[data-theme="dark"] .security-action:hover{background:#2a1b12;border-color:#70401e}
+html[data-theme="dark"] .plan-card{background:linear-gradient(135deg,#19191c,#141416)!important}
+
 </style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -505,35 +532,33 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
     <div id="status" class="status"></div>
 
     <!-- INFORMAÇÕES DA CONTA -->
-
     <div class="card">
-
-        <div class="account-heading">
-            <h2>Informações da conta</h2>
-
-            <button
-                class="edit-account-button"
-                type="button"
-                onclick="openEditModal()"
-                disabled
-            >
-                Editar conta
-            </button>
-        </div>
-
+        <h2>Informações da conta</h2>
         <div class="field">
             <label>E-mail da conta</label>
             <div id="userEmail" class="email">Carregando...</div>
         </div>
-
-        <div class="field">
-            <label>Seu perfil</label>
-            <div id="currentUsername" class="username-display">
-                @usuário
-            </div>
+        <div class="field" style="margin-bottom:0">
+            <label>Nome de usuário</label>
+            <div id="currentUsername" class="username-display">@usuário</div>
             <div id="usernameCooldown" class="hint"></div>
         </div>
+    </div>
 
+    <!-- SEGURANÇA DA CONTA -->
+    <div class="card">
+        <h2>Segurança da conta</h2>
+        <p class="hint" style="margin:-8px 0 16px">Mantenha seus dados de acesso atualizados.</p>
+        <div class="security-actions">
+            <button class="security-action" type="button" onclick="openEditModal('username')">
+                <span><strong>Trocar nome de usuário</strong><small>Altere seu @perfil</small></span>
+                <span class="action-arrow">›</span>
+            </button>
+            <button class="security-action" type="button" onclick="openEditModal('password')">
+                <span><strong>Alterar senha</strong><small>Atualize sua senha de acesso</small></span>
+                <span class="action-arrow">›</span>
+            </button>
+        </div>
     </div>
 
     <!-- MEU PLANO -->
@@ -552,35 +577,16 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
                 <div id="planBadge" class="plan-badge">PLANO ATUAL</div>
             </div>
 
-            <div id="planPrice" class="plan-price"></div>
-
             <div class="plan-details">
-
                 <div class="plan-detail">
-                    <span>Status</span>
-                    <strong id="planStatus">-</strong>
-                </div>
-
-                <div class="plan-detail">
-                    <span>Renovação</span>
-                    <strong id="planRenewal">-</strong>
-                </div>
-
-                <div class="plan-detail">
-                    <span>Início</span>
+                    <span>Data de início</span>
                     <strong id="planStart">-</strong>
                 </div>
-
                 <div class="plan-detail">
-                    <span>Vencimento</span>
+                    <span>Data final</span>
                     <strong id="planExpiry">-</strong>
                 </div>
-
             </div>
-
-            <a href="/?screen=plans" class="plan-upgrade">
-                Ver planos e opções de assinatura
-            </a>
 
         </div>
 
@@ -596,7 +602,7 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
     <div class="modal" onclick="event.stopPropagation()">
 
         <div class="modal-header">
-            <h2>Editar conta</h2>
+            <h2>Segurança da conta</h2>
 
             <button
                 class="close-modal"
@@ -755,7 +761,7 @@ function hideModalMessage() {
 
 /* MODAL */
 
-function openEditModal() {
+function openEditModal(section) {
     if (!currentUser) {
         showStatus("Você precisa estar conectado.", "error");
         return;
@@ -767,6 +773,8 @@ function openEditModal() {
         originalUsername || "";
 
     document.getElementById("editModal").classList.add("active");
+    if (section === "password") document.getElementById("newPassword").focus();
+    else document.getElementById("newUsername").focus();
 }
 
 function closeEditModal() {
@@ -842,48 +850,8 @@ async function loadAccountPlan(accessToken) {
             universal: "Universal"
         };
 
-        const planPrices = {
-            free: "Gratuito",
-            zip: "R$ 9,90 <small>/ mês</small>",
-            apk: "R$ 9,90 <small>/ mês</small>",
-            universal: "R$ 14,90 <small>/ mês</small>"
-        };
-
-        document.getElementById("planName").textContent =
+            document.getElementById("planName").textContent =
             planNames[planId] || plan.name || planId.toUpperCase();
-
-        document.getElementById("planPrice").innerHTML =
-            planPrices[planId] || "Consulte os planos disponíveis";
-
-        const statusNames = {
-            active: "Ativa",
-            pending: "Pendente",
-            cancelled: "Cancelada",
-            canceled: "Cancelada",
-            expired: "Expirada",
-            paused: "Pausada"
-        };
-
-        document.getElementById("planStatus").textContent =
-            subscription
-                ? (statusNames[subscription.status] || subscription.status)
-                : "Plano gratuito";
-
-        const renewalNames = {
-            automatic: "Automática",
-            auto: "Automática",
-            manual: "Manual",
-            recurring: "Automática"
-        };
-
-        document.getElementById("planRenewal").textContent =
-            subscription
-                ? (
-                    renewalNames[subscription.renewal_type] ||
-                    subscription.renewal_type ||
-                    "Não informado"
-                  )
-                : "Não se aplica";
 
         document.getElementById("planStart").textContent =
             subscription

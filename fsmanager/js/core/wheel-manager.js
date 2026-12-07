@@ -10,8 +10,8 @@
   }
   /* Na biblioteca: baixa o arquivo escolhido (XML de roda ou I3D) e tudo que ele declara, em cadeia. */
   async function packageFromStorage(path, download, root = 'data/shared/wheels') {
-    const key = p => p.replace(/^data\//, ''), files = new Map(), tried = new Map();
-    const get = p => { if (!tried.has(p)) tried.set(p, download(p).then(b => { files.set(key(p), b); return true; }, e => { if (e.status === 400 || e.status === 404) return false; throw e; })); return tried.get(p); };
+    const key = p => p.replace(/^data\//, ''), files = new Map(), tried = new Map(), missing = [];
+    const get = p => { if (!tried.has(p)) tried.set(p, download(p).then(b => { files.set(key(p), b); return true; }, e => { const status = Number(e.status || e.statusCode || e.code); if (status === 400 || status === 404) return false; throw e; })); return tried.get(p); };
     if (!await get(path)) throw new Error('Arquivo não encontrado na biblioteca (ou sem permissão): ' + path);
     const queue = [path], seen = new Set(queue);
     while (queue.length) {
@@ -30,11 +30,13 @@
         let got = await get(full) ? full : null;
         if (!got && FS.pkg.TEX.test(full)) for (const x of ['ast', 'dds', 'png']) { const alt = full.replace(/\w+$/, x); if (alt !== full && await get(alt)) { got = alt; break; } }
         if (got && !seen.has(got)) { seen.add(got); queue.push(got); }
-        if (files.size > 80) throw new Error('A roda tem dependências demais (mais de 80 arquivos).');
+        else if (!got) missing.push({ from: cur, ref, expected: full });
+        if (files.size > 250) throw new Error('O conjunto da roda excede o limite seguro de 250 arquivos.');
       }
     }
     const pkg = describe(Z().basename(path).replace(/\.(i3d|xml)$/i, ''), files), entry = key(path);
     pkg.entry = entry;
+    pkg.missing = missing;
     for (const list of [pkg.i3ds, pkg.wheelXmls]) if (list.includes(entry)) list.sort((a, b) => (b === entry) - (a === entry));
     if (Z().ext(path) === 'i3d') pkg.wheelXmls = [];
     return pkg;

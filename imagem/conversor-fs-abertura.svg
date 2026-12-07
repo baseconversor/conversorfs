@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 760" role="img" aria-labelledby="title desc">
+<title id="title">Conversor FS — Nan Software</title><desc id="desc">Trator laranja e preto com a marca Conversor FS.</desc>
+<defs>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD17A"/><stop offset=".35" stop-color="#FF8A19"/><stop offset="1" stop-color="#E94B00"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#C9D0D8"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9DD8F4"/><stop offset="1" stop-color="#172B43"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" transform="translate(0 8)">
+ <path d="M170 280 Q450 -25 730 280" fill="none" stroke="url(#orange)" stroke-width="24" stroke-linecap="round"/>
+ <g transform="translate(175 54)">
+  <circle cx="150" cy="260" r="112" fill="#11151B" stroke="#343A43" stroke-width="18"/><circle cx="150" cy="260" r="58" fill="#202833" stroke="url(#orange)" stroke-width="14"/>
+  <circle cx="485" cy="275" r="91" fill="#11151B" stroke="#343A43" stroke-width="18"/><circle cx="485" cy="275" r="47" fill="#202833" stroke="url(#orange)" stroke-width="13"/>
+  <path d="M88 170 L115 65 Q120 45 146 45 H278 Q300 45 308 68 L345 157 L440 164 Q463 168 475 190 L514 242 H92Z" fill="url(#orange)" stroke="#16191F" stroke-width="13" stroke-linejoin="round"/>
+  <path d="M145 55 H265 L292 148 H119Z" fill="url(#glass)" stroke="#151B24" stroke-width="12"/>
+  <path d="M310 155 L355 70 Q365 52 387 56 L454 76 Q470 82 476 100 L491 164Z" fill="url(#orange)" stroke="#16191F" stroke-width="13"/>
+  <path d="M363 72 L440 93 L456 151 H326Z" fill="url(#glass)" stroke="#151B24" stroke-width="10"/>
+  <path d="M465 176 H523 L550 230 H480Z" fill="#171C24" stroke="#080A0D" stroke-width="10"/>
+  <path d="M495 184 L530 184 L540 207 H496Z" fill="#F4F8FF"/>
+  <path d="M70 162 H105 L94 202 H57Z" fill="#171C24"/><path d="M70 166 H96" stroke="#F5F8FF" stroke-width="8"/>
+  <path d="M124 42 V12 H145 V48 M390 52 V20 H410 V63" fill="none" stroke="#171C24" stroke-width="13" stroke-linecap="round"/>
+  <path d="M83 215 H520" stroke="#FFB04A" stroke-width="9" opacity=".85"/>
+ </g>
+</g>
+<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900">
+ <text x="450" y="505" font-size="118" fill="url(#silver)" stroke="#090B0F" stroke-width="17" paint-order="stroke">Conversor</text>
+ <text x="450" y="650" font-size="190" fill="url(#orange)" stroke="#111318" stroke-width="24" paint-order="stroke">FS</text>
+</g>
+</svg>

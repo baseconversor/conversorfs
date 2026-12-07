@@ -32,7 +32,10 @@
     }
     for (const k of ['radius', 'width']) if (req[k] && !(Number(req[k]) > 0 && Number(req[k]) < 10)) errors.push(`${k === 'radius' ? 'Raio' : 'Largura'} deve ser um número entre 0 e 10 (metros).`);
     if (!req.radius || !req.width) warnings.push('Raio/largura não informados serão mantidos. Se a roda nova tiver outro tamanho, o veículo pode flutuar ou afundar.');
-    if ((req.radius || req.width) && !physics.length) errors.push('Não há radius/width junto à referência selecionada; ajuste pelo Editor XML.');
+    if ((req.radius || req.width) && !physics.length &&
+        !req.targets.every(t => t.externalXml === true && Number(t.radius) > 0 && Number(t.width) > 0)) {
+      errors.push('Não há radius/width junto à referência selecionada nem medidas válidas no XML externo da roda.');
+    }
     warnings.push('Cubos, para-lamas, animações e bitola não são ajustados automaticamente. Teste no jogo.');
     return { errors: [...new Set(errors)], warnings: [...new Set(warnings)], physics, analysis };
   }

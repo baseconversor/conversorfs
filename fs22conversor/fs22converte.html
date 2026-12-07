@@ -105,7 +105,8 @@
   <div class="card">
     <div class="row">
       <button id="go" disabled>Converter</button>
-      <button id="dl" disabled style="background:var(--ok)">Baixar ZIP convertido</button>
+      <button id="dl" disabled style="background:var(--ok)">Baixar ZIP convertido com rodas</button>
+      <button id="dl2" disabled style="background:#687789;color:#fff">Baixar ZIP convertido sem rodas</button>
     </div>
     <div id="bar"><i></i></div>
   </div>
@@ -128,6 +129,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth-storage.js"></script>
 <script src="/fs22conversor/wheel-auto-engine.js"></script>
+<script src="/fs22conversor/wheel-stripper.js"></script>
 <script>
 /* ===== js/lib/pathUtils.js ===== */
 /* ======================================================================
@@ -2396,7 +2398,7 @@ const ConversionEngine = (() => {
   /* ---------- lógica original da interface ---------- */
   function setFile(f){
     if (!f) return; fileObj=f; result=null; analysis=null; converting=false; $('fname').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
-    $('go').disabled=false; $('dl').disabled=true; logEl.textContent=''; log('inf','Arquivo carregado. Clique em Converter.');
+    $('go').disabled=false; $('dl').disabled=true; $('dl2').disabled=true; logEl.textContent=''; log('inf','Arquivo carregado. Clique em Converter.');
     resetPanels(); showTab('inv'); runAnalysis(f);
   }
   $('drop').onclick = ()=>$('file').click();
@@ -2407,7 +2409,7 @@ const ConversionEngine = (() => {
 
   $('go').onclick = async ()=>{
     if (!fileObj) return;
-    $('go').disabled=true; $('dl').disabled=true; logEl.textContent=''; $('bar').style.display='block';
+    $('go').disabled=true; $('dl').disabled=true; $('dl2').disabled=true; logEl.textContent=''; $('bar').style.display='block';
     converting = true; result = null;
     try{
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
@@ -2417,7 +2419,7 @@ const ConversionEngine = (() => {
       result.report.forEach(([l,m])=>log(l,m));
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;
       log(e||w?'warn':'ok', `\nConcluído: ${e} erro(s), ${w} aviso(s). Leia os avisos antes de testar no jogo.`);
-      $('dl').disabled=false;
+      $('dl').disabled=false; $('dl2').disabled=false;
       renderConvSummary(result); verifyResult(result);
     }catch(err){ log('err','ERRO: '+err.message); console.error(err); }
     converting = false;
@@ -2426,10 +2428,29 @@ const ConversionEngine = (() => {
 
   $('dl').onclick = async ()=>{
     if (!result) return;
-    const blob = await result.zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
-    const base = fileObj.name.replace(/\.zip$/i,'').replace(/^FS22_?/i,'');
-    const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download = ($('optPrefix').value||'FS19_')+base+'.zip'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    $('dl').disabled = true;
+    try {
+      const blob = await result.zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+      const base = fileObj.name.replace(/\.zip$/i,'').replace(/^FS22_?/i,'');
+      const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download = ($('optPrefix').value||'FS19_')+base+'_com_rodas.zip'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    } catch(err) { log('err','ERRO ao gerar ZIP convertido: '+err.message); }
+    $('dl').disabled = false;
+  };
+
+  $('dl2').onclick = async ()=>{
+    if (!result || !window.FS22WheelStripper) return;
+    $('dl2').disabled = true;
+    try {
+      log('inf','Preparando uma cópia do mod sem rodas. O ZIP convertido original não será alterado…');
+      const stripped = await window.FS22WheelStripper.build(result.zip);
+      stripped.report.forEach(([level,message])=>log(level,message));
+      const blob = await stripped.zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+      const base = fileObj.name.replace(/\.zip$/i,'').replace(/^FS22_?/i,'');
+      const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download = ($('optPrefix').value||'FS19_')+base+'_sem_rodas.zip'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    } catch(err) { log('err','ERRO ao montar o ZIP sem rodas: '+err.message); console.error(err); }
+    $('dl2').disabled = false;
   };
 })();
 

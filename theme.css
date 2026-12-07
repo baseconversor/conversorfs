@@ -665,9 +665,23 @@ html[data-theme="dark"] body :where(
 html[data-theme="dark"] body :where(
   .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
   .modal-content,.modal-box,.settings-card,.notification-card
-) :where([class*="text-orange-"],[class*="text-amber-"],[class*="text-emerald-"],[class*="text-green-"],[class*="text-red-"],[class*="text-yellow-"]) {
-  color: inherit;
-}
+) :where([class*="text-orange-"]) { color:#fb923c !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-amber-"]) { color:#fbbf24 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-emerald-"],[class*="text-green-"]) { color:#34d399 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-red-"]) { color:#f87171 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-yellow-"]) { color:#facc15 !important; }
 html[data-theme="dark"] body :where(.deck-card,.plan-card) :where(.text-slate-500,.text-slate-400,.text-gray-500,.text-gray-400) {
   color: #a1a1aa !important;
 }

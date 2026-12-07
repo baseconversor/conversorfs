@@ -8,6 +8,9 @@
     const errors = [], warnings = [], summary = [], need = new Set([req.xmlPath]), rewrites = new Map();
     const fail = () => ({ ok: false, errors: [...new Set(errors)], warnings: [...new Set(warnings)] });
     const paths = new Set(req.pkg.files.keys());
+    for (const item of req.pkg.missing || []) {
+      errors.push(`Dependência da biblioteca ausente: ${item.expected} (referenciada por ${item.from}: ${item.ref}).`);
+    }
     let w, data;
     try { w = FS.wheelxml.parse(FS.pkg.decodeText(req.pkg.files.get(req.xmlPath))); data = FS.wheelxml.merged(w, req.configId); }
     catch (e) { errors.push('XML de roda: ' + e.message); return fail(); }
@@ -40,6 +43,26 @@
       if (found.status === 'extensao') (req.allowSubstitute ? warnings : errors).push(`Textura com outra extensão: ${r.value} → ${found.path}`);
       need.add(found.path); edit(req.xmlPath, { id: r.id, attr: r.attr, target: found.path, modRoot: true });
       if (FS.zip.ext(found.path) === 'i3d') addI3d(found.path);
+    }
+
+    // Alguns pacotes possuem XMLs intermediários para aros ou subconjuntos.
+    // Reescreve também as referências internas desses XMLs, não apenas o XML principal da roda.
+    for (const [xmlPath, bytes] of req.pkg.files) {
+      if (FS.zip.ext(xmlPath) !== 'xml' || xmlPath === req.xmlPath) continue;
+      let doc;
+      try { doc = FS.xml.parse(FS.pkg.decodeText(bytes)); }
+      catch (e) { errors.push(`${xmlPath}: XML de dependência ilegível: ${e.message}`); continue; }
+      for (const node of doc.nodes) for (const attr of node.attrs) {
+        if (!FS.pkg.REF.test(attr.value.trim())) continue;
+        const found = FS.pkg.resolve(paths, attr.value, ['', FS.zip.dirname(xmlPath)]);
+        if (found.path && paths.has(found.path)) {
+          need.add(found.path);
+          edit(xmlPath, { id: node.id, attr: attr.name, target: found.path, modRoot: true });
+          if (FS.zip.ext(found.path) === 'i3d') addI3d(found.path);
+        } else if (found.status === 'caixa' || found.status === 'faltando') {
+          errors.push(`${xmlPath}: dependência interna não resolvida ${attr.value}.`);
+        }
+      }
     }
 
     for (const t of req.targets) {

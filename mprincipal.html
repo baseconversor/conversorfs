@@ -1174,15 +1174,15 @@
         align-items: flex-start;
       }
     }
-\n
+
     /* Painel de configurações */
-    .settings-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;padding:14px}
+    .settings-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));overflow-y:auto}
     .settings-backdrop.open{display:flex}
-    .settings-panel{width:min(100%,480px);max-height:min(82vh,680px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:0 24px 80px #0008;animation:settingsIn .2s ease-out}
-    @keyframes settingsIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-    .settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .settings-panel{position:relative;width:min(100%,480px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:0 24px 80px #0008;animation:settingsIn .2s ease-out;flex:0 1 auto}
+    @keyframes settingsIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .settings-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
     .settings-head h2{font-size:1.15rem;font-weight:800}
-    .settings-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-hover);color:var(--text);font-size:20px;cursor:pointer}
+    .settings-close{flex:0 0 38px;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface-hover);color:var(--text);font-size:22px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
     .settings-section{padding:15px 0;border-top:1px solid var(--border)}
     .settings-section h3{font-size:.9rem;margin-bottom:5px}
     .settings-section p{font-size:.75rem;line-height:1.5;color:var(--muted);margin-bottom:11px}
@@ -1191,14 +1191,14 @@
     .settings-choice[aria-pressed="true"]{background:var(--lime);color:#171717;border-color:var(--lime)}
     .settings-action{width:100%;justify-content:center}
     .settings-status{font-size:.72rem;color:var(--muted);margin-top:9px;line-height:1.45}
-    @media(min-width:600px){.settings-backdrop{align-items:center}.settings-panel{max-height:80vh}}
-\n  </style>
+    body.settings-open{overflow:hidden}
+  </style>
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
   <script src="/auth-storage.js"></script>
-  <link rel="stylesheet" href="/theme.css">
-  <script src="/theme.js"></script>
+  
+  
   <style id="conversorfs-theme-page-fixes">
 
 html[data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-hover:#f5f6f8;--border:#e1e4e8;--border-lime:rgba(255,119,20,.38);--text:#202124;--muted:#626873}
@@ -1248,9 +1248,11 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         <span style="font-weight:800;font-size:0.9rem;letter-spacing:0.04em;color:#fff;">CONVERSOR <span style="color:#FF7714;">FS</span></span>
       </a>
 
-      <div class="topbar-right">\n        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Configurações" title="Configurações">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.03a1.7 1.7 0 0 0-1.8.2l-.08.06h-3.4l-.03-.1a1.7 1.7 0 0 0-1.2-1.2l-.1-.03-1.7-2.94.06-.06a1.7 1.7 0 0 0 .2-1.8l-.03-.09v-3.4l.1-.03a1.7 1.7 0 0 0 1.2-1.2l.03-.1 2.94-1.7.06.06a1.7 1.7 0 0 0 1.8.2l.09-.03 2.94 1.7-.03.09a1.7 1.7 0 0 0 .2 1.8l.06.08v3.4z" transform="translate(-2 -2)"></path><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Configurações" title="Configurações">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
+            <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"></path>
           </svg>
         </button>
 
@@ -1278,15 +1280,14 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
     </div>
   </header>
 
-
   <div class="settings-backdrop" id="settingsBackdrop" aria-hidden="true">
     <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button class="settings-close" id="settingsClose" aria-label="Fechar">×</button></div>
+      <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button type="button" class="settings-close" id="settingsClose" aria-label="Fechar configurações">×</button></div>
       <div class="settings-section">
         <h3>Aparência</h3><p>Escolha como deseja visualizar o Conversor FS. A preferência fica salva neste dispositivo.</p>
         <div class="settings-actions">
           <button type="button" class="settings-choice" data-fs-theme="light" aria-pressed="false">☀️ Tema claro</button>
-          <button type="button" class="settings-choice" data-fs-theme="dark" aria-pressed="true">🌙 Tema preto</button>
+          <button type="button" class="settings-choice" data-fs-theme="dark" aria-pressed="true">🌙 Tema escuro</button>
         </div>
       </div>
       <div class="settings-section">
@@ -1311,7 +1312,8 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
       </div>
     </section>
   </div>
-\n  <main class="main" id="top">
+
+  <main class="main" id="top">
     <div class="greeting">
       <h1>Olá, <span id="userName">Carregando...</span></h1>
     </div>
@@ -1802,11 +1804,11 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
             return;
           }
           if (action === 'Editor de Arquivos') {
-            window.location.href = 'femanager/manager.html';
+            window.location.href = 'fsmanager/index.html';
             return;
           }
           if (action === 'Editor 3D') {
-            window.location.href = '3dmodelagem/model3d.html';
+            window.location.href = 'garagem3d/3deditor.html';
             return;
           }
           openModal(action, `<p>Preparando <strong>${action}</strong>...</p>`);
@@ -1958,7 +1960,6 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
     })();
   </script>
 
-
 <script>
   // Mantém o Conversor FS instalável e habilita notificações push.
   if ("serviceWorker" in navigator) {
@@ -1978,11 +1979,12 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
     window.open('https://wa.me/5518988234279?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
   });
   const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};
-  const close=()=>{backdrop.classList.remove('open');backdrop.setAttribute('aria-hidden','true');};
-  $('settingsBtn')?.addEventListener('click',()=>{backdrop.classList.add('open');backdrop.setAttribute('aria-hidden','false');refreshTheme();refreshInstall();refreshPush();});
+  const settingsButton=$('settingsBtn');
+  const close=()=>{backdrop.classList.remove('open');backdrop.setAttribute('aria-hidden','true');document.body.classList.remove('settings-open');settingsButton?.focus();};
+  settingsButton?.addEventListener('click',()=>{backdrop.classList.add('open');backdrop.setAttribute('aria-hidden','false');document.body.classList.add('settings-open');$('settingsClose')?.focus();refreshTheme();refreshInstall();refreshPush();});
   $('settingsClose')?.addEventListener('click',close);
   backdrop?.addEventListener('click',e=>{if(e.target===backdrop)close();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&backdrop?.classList.contains('open'))close();});
   document.querySelectorAll('[data-fs-theme]').forEach(b=>b.addEventListener('click',()=>{if(window.ConversorFSTheme?.set)window.ConversorFSTheme.set(b.dataset.fsTheme);else{document.documentElement.setAttribute('data-theme',b.dataset.fsTheme);try{localStorage.setItem('conversorfs-theme',b.dataset.fsTheme)}catch(e){}}refreshTheme();}));
 
   let installPrompt=null;
@@ -2027,5 +2029,6 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
   });
 })();
 </script>
-\n</body>
+
+</body>
 </html>

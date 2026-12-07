@@ -1,12 +1,61 @@
 #!/usr/bin/env python3
-"""Gera dist/fs-mod-manager.html (arquivo único, para abrir direto no celular)."""
-import re, pathlib
-root = pathlib.Path(__file__).parent
-html = (root / 'index.html').read_text()
-html = html.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + (root / 'css/style.css').read_text() + '</style>')
-def inline(m):
-    js = (root / m.group(1)).read_text().replace('</script', '<\\/script')
-    return '<script>\n' + js + '\n</script>'
-html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
-(root / 'dist').mkdir(exist_ok=True)
-(root / 'dist/fs-mod-manager.html').write_text(html)
+"""Gera dist/fs-mod-manager.html como arquivo único, preservando scripts remotos."""
+import pathlib
+import re
+
+root = pathlib.Path(__file__).resolve().parent
+project_root = root.parent
+html = (root / "index.html").read_text(encoding="utf-8")
+
+
+def local_file(src):
+    if src.startswith(("https://", "http://", "//", "data:", "blob:")):
+        return None
+    base = project_root if src.startswith("/") else root
+    path = (base / src.lstrip("/")).resolve()
+    if path != project_root and project_root not in path.parents:
+        raise ValueError(f"Recurso fora do projeto: {src}")
+    if not path.is_file():
+        raise FileNotFoundError(f"Recurso local não encontrado: {src}")
+    return path
+
+
+def inline_css(match):
+    attrs, quote, href, tail = match.groups()
+    path = local_file(href)
+    if path is None:
+        return match.group(0)
+    css = path.read_text(encoding="utf-8")
+    return "<style>\n" + css + "\n</style>"
+
+
+html = re.sub(
+    r"""<link\b([^>]*?)\bhref=(["'])([^"']+)\2([^>]*)>""",
+    inline_css,
+    html,
+    flags=re.IGNORECASE,
+)
+
+
+def inline_script(match):
+    attrs, quote, src, tail = match.groups()
+    path = local_file(src)
+    if path is None:
+        return match.group(0)
+    js = path.read_text(encoding="utf-8").replace("</script", "<\\/script")
+    return "<script" + attrs + tail + ">\n" + js + "\n</script>"
+
+
+html = re.sub(
+    r"""<script\b([^>]*?)\bsrc=(["'])([^"']+)\2([^>]*)>\s*</script\s*>""",
+    inline_script,
+    html,
+    flags=re.IGNORECASE,
+)
+
+html = re.sub(r"""<base\b[^>]*>""", "", html, flags=re.IGNORECASE)
+
+out = root / "dist" / "fs-mod-manager.html"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(html, encoding="utf-8")
+print(f"Gerado: {out} ({len(html):,} caracteres)")

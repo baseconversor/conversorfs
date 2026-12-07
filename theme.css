@@ -204,7 +204,20 @@ html[data-theme="light"] body:has(#fsmm-app) {
 }
 html[data-theme="light"] #fsmm-app :where(.card,.panel,.hero) { background:#fff !important; color:#202820 !important; border-color:#dce5dc !important; }
 html[data-theme="light"] #fsmm-app :where(button, .button) { color:#20301b; }
-@media(prefers-reduced-motion:reduce) { body { transition:none; } }
+/* Acessibilidade: reduz animações contínuas e transições em todo o site.
+   Mantém o estado final dos componentes sem movimentos que possam incomodar. */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  body { transition: none !important; }
+}
 
 
 /* Controles do menu principal no tema claro */
@@ -625,3 +638,70 @@ html[data-theme="light"] body :where(
   color:#b94f08!important;
   border-color:#f3b17f!important;
 }
+
+
+/* =========================================================
+   Contraste global de tipografia — exclui os botões e acentos
+   O FS22 não importa este tema global e mantém sua paleta própria.
+   ========================================================= */
+
+/* Modo escuro: neutraliza textos utilitários escuros que ficam ilegíveis
+   sobre cartões escuros (ex.: planos de assinatura). */
+html[data-theme="dark"] body :where(
+  [class~="text-slate-900"],[class~="text-slate-800"],[class~="text-slate-700"],
+  [class~="text-gray-900"],[class~="text-gray-800"],[class~="text-gray-700"],
+  [class~="text-zinc-900"],[class~="text-zinc-800"],[class~="text-zinc-700"],
+  [class~="text-neutral-900"],[class~="text-neutral-800"],[class~="text-neutral-700"],
+  [class~="text-black"]
+):not(button):not(a):not(.button):not(.btn):not([class*="bg-orange-"]):not([class*="text-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-red-"]):not([class*="text-amber-"]) {
+  color: #f5f5f5 !important;
+}
+
+/* Tons secundários continuam mais suaves, mas legíveis no modo escuro. */
+html[data-theme="dark"] body :where(
+  [class~="text-slate-600"],[class~="text-slate-500"],[class~="text-slate-400"],
+  [class~="text-gray-600"],[class~="text-gray-500"],[class~="text-gray-400"],
+  [class~="text-zinc-600"],[class~="text-zinc-500"],[class~="text-zinc-400"],
+  [class~="text-neutral-600"],[class~="text-neutral-500"],[class~="text-neutral-400"]
+):not(button):not(a):not(.button):not(.btn):not([class*="text-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-red-"]):not([class*="text-amber-"]) {
+  color: #a1a1aa !important;
+}
+
+/* Texto de conteúdo em cards e planos: branco no escuro, preto no claro.
+   As classes de cor de marca/estado e os controles permanecem intactos. */
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where(h1,h2,h3,h4,p,li,span,strong,small,label) {
+  color: #f5f5f5;
+}
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-orange-"]) { color:#fb923c !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-amber-"]) { color:#fbbf24 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-emerald-"],[class*="text-green-"]) { color:#34d399 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-red-"]) { color:#f87171 !important; }
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-yellow-"]) { color:#facc15 !important; }
+html[data-theme="dark"] body :where(.deck-card,.plan-card) :where(.text-slate-500,.text-slate-400,.text-gray-500,.text-gray-400) {
+  color: #a1a1aa !important;
+}
+
+/* Texto claro em componentes laranja continua branco para manter contraste. */
+html[data-theme] body :where(
+  button[class*="bg-orange-"],button[class*="bg-amber-"],
+  a[class*="bg-orange-"],a[class*="bg-amber-"],
+  .btn-primary,.main-btn,.download-main,.plan-upgrade
+) { color: #ffffff !important; }

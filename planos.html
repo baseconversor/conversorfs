@@ -345,13 +345,7 @@ body {
    </p>
   </div>
 
-  <!-- Help CTA Button -->
-  <div class="flex items-center gap-3">
-   <a href="https://wa.me/5518988234279?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20os%20planos%20do%20Conversor%20FS." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-    <i class="fa-brands fa-whatsapp text-sm"></i>
-    <span>Precisa de ajuda?</span>
-   </a>
-  </div>
+
  </div>
 
  <div class="border-t border-slate-200/70 py-4 px-4 bg-[#f1f5f9]">
@@ -360,47 +354,6 @@ body {
   </div>
  </div>
 </footer>
-
-<!-- Help / Support Modal -->
-<div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onclick="closeHelpModal(event)">
- <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl relative" onclick="event.stopPropagation()">
-  <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
-   <div class="flex items-center gap-2.5">
-    <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
-     <i class="fa-solid fa-headset text-lg"></i>
-    </div>
-    <div>
-     <h2 class="font-display text-xl font-bold text-slate-900">Suporte Conversor FS</h2>
-     <p class="text-xs text-slate-500">Tire suas dúvidas sobre planos e pagamentos</p>
-    </div>
-   </div>
-   <button type="button" onclick="closeHelpModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" aria-label="Fechar ajuda">
-    <i class="fa-solid fa-xmark"></i>
-   </button>
-  </div>
-
-  <div class="space-y-3 my-5 text-xs text-slate-600">
-   <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-    <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-bolt text-orange-500 mr-1.5"></i>Ativação do plano</p>
-    <p>Após a aprovação do pagamento no Mercado Pago, seu plano de <strong>15 dias</strong> é liberado automaticamente na sua conta.</p>
-   </div>
-
-   <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-    <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>Conta conectada</p>
-    <p>Certifique-se de estar logado na mesma conta do Conversor FS antes de concluir a assinatura.</p>
-   </div>
-  </div>
-
-  <div class="flex flex-col sm:flex-row gap-2.5">
-   <a href="/?screen=home" class="flex-1 py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs text-center transition">
-    <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i>Ir para o Conversor
-   </a>
-   <button type="button" onclick="closeHelpModal()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-    Fechar
-   </button>
-  </div>
- </div>
-</div>
 
 <!-- Payment Approved Full-Screen Overlay -->
 <div id="paymentSuccessScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-[#f1f5f9] px-6 text-center">
@@ -573,26 +526,6 @@ async function selectPlan(planId) {
    msgEl.textContent = err.message || 'Erro ao iniciar o checkout. Tente novamente.';
   }
  }
-}
-
-/**
- * Abre o modal de ajuda.
- */
-function openHelpModal() {
- const modal = document.getElementById('helpModal');
- if (!modal) return;
- modal.classList.remove('hidden');
- modal.classList.add('flex');
-}
-
-/**
- * Fecha o modal de ajuda.
- */
-function closeHelpModal() {
- const modal = document.getElementById('helpModal');
- if (!modal) return;
- modal.classList.add('hidden');
- modal.classList.remove('flex');
 }
 
 /**

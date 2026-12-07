@@ -1174,7 +1174,25 @@
         align-items: flex-start;
       }
     }
-  </style>
+\n
+    /* Painel de configurações */
+    .settings-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;padding:14px}
+    .settings-backdrop.open{display:flex}
+    .settings-panel{width:min(100%,480px);max-height:min(82vh,680px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:0 24px 80px #0008;animation:settingsIn .2s ease-out}
+    @keyframes settingsIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    .settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .settings-head h2{font-size:1.15rem;font-weight:800}
+    .settings-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-hover);color:var(--text);font-size:20px;cursor:pointer}
+    .settings-section{padding:15px 0;border-top:1px solid var(--border)}
+    .settings-section h3{font-size:.9rem;margin-bottom:5px}
+    .settings-section p{font-size:.75rem;line-height:1.5;color:var(--muted);margin-bottom:11px}
+    .settings-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .settings-choice{flex:1;min-width:110px;padding:11px 13px;border:1px solid var(--border);border-radius:11px;background:var(--surface-hover);color:var(--text);font:700 .8rem inherit;cursor:pointer}
+    .settings-choice[aria-pressed="true"]{background:var(--lime);color:#171717;border-color:var(--lime)}
+    .settings-action{width:100%;justify-content:center}
+    .settings-status{font-size:.72rem;color:var(--muted);margin-top:9px;line-height:1.45}
+    @media(min-width:600px){.settings-backdrop{align-items:center}.settings-panel{max-height:80vh}}
+\n  </style>
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -1230,7 +1248,12 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         <span style="font-weight:800;font-size:0.9rem;letter-spacing:0.04em;color:#fff;">CONVERSOR <span style="color:#FF7714;">FS</span></span>
       </a>
 
-      <div class="topbar-right">
+      <div class="topbar-right">\n        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Configurações" title="Configurações">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.03a1.7 1.7 0 0 0-1.8.2l-.08.06h-3.4l-.03-.1a1.7 1.7 0 0 0-1.2-1.2l-.1-.03-1.7-2.94.06-.06a1.7 1.7 0 0 0 .2-1.8l-.03-.09v-3.4l.1-.03a1.7 1.7 0 0 0 1.2-1.2l.03-.1 2.94-1.7.06.06a1.7 1.7 0 0 0 1.8.2l.09-.03 2.94 1.7-.03.09a1.7 1.7 0 0 0 .2 1.8l.06.08v3.4z" transform="translate(-2 -2)"></path><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+          </svg>
+        </button>
+
         <a href="notificacoes.html" class="icon-btn" id="notifBtn" aria-label="Notificações" title="Notificações">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -1255,7 +1278,30 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
     </div>
   </header>
 
-  <main class="main" id="top">
+
+  <div class="settings-backdrop" id="settingsBackdrop" aria-hidden="true">
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-head"><h2 id="settingsTitle">Configurações</h2><button class="settings-close" id="settingsClose" aria-label="Fechar">×</button></div>
+      <div class="settings-section">
+        <h3>Aparência</h3><p>Escolha como deseja visualizar o Conversor FS. A preferência fica salva neste dispositivo.</p>
+        <div class="settings-actions">
+          <button type="button" class="settings-choice" data-fs-theme="light" aria-pressed="false">☀️ Tema claro</button>
+          <button type="button" class="settings-choice" data-fs-theme="dark" aria-pressed="true">🌙 Tema preto</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Aplicativo</h3><p>Instale o Conversor FS na tela inicial do celular para abrir como aplicativo.</p>
+        <button type="button" class="btn btn-lime settings-action" id="installAppBtn">＋ Instalar aplicativo</button>
+        <div class="settings-status" id="installAppStatus">Disponível em navegadores compatíveis.</div>
+      </div>
+      <div class="settings-section">
+        <h3>Notificações</h3><p>Receba avisos do Conversor FS mesmo quando o site estiver fechado.</p>
+        <button type="button" class="btn btn-lime settings-action" id="settingsPushBtn">Ativar notificações</button>
+        <div class="settings-status" id="settingsPushStatus">Verificando suporte do navegador…</div>
+      </div>
+    </section>
+  </div>
+\n  <main class="main" id="top">
     <div class="greeting">
       <h1>Olá, <span id="userName">Carregando...</span></h1>
     </div>

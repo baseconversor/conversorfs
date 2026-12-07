@@ -2145,8 +2145,8 @@ const ConversionEngine = (() => {
             convert: async (file, opts, onProgress) => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
-              if (opts && opts.autoWheelSwap && window.FS22WheelAuto) {
-                await window.FS22WheelAuto.apply(r, {target: opts.target});
+              if (window.FS22WheelAuto) {
+                await window.FS22WheelAuto.apply(r);
               }
               return r;
             }});

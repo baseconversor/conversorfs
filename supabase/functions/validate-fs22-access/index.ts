@@ -59,14 +59,14 @@ Deno.serve(async (req: Request) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const password = body?.password;
     const accessToken = body?.accessToken;
+    const action = body?.action;
 
-    if (password !== undefined && (typeof password !== "string" || password.length > 256)) {
-      return response({ error: "Senha inválida." }, 400);
+    if (typeof accessToken !== "string" || accessToken.length < 1 || accessToken.length > 4096) {
+      return response({ error: "É necessário entrar em uma conta autorizada." }, 401);
     }
-    if (accessToken !== undefined && (typeof accessToken !== "string" || accessToken.length > 4096)) {
-      return response({ error: "Sessão inválida." }, 400);
+    if (action !== undefined && action !== "check") {
+      return response({ error: "Ação inválida." }, 400);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -82,67 +82,28 @@ Deno.serve(async (req: Request) => {
 
     // A tag "dono" é consultada no banco usando a identidade autenticada.
     // Não confiar em user_metadata nem em dados enviados pelo navegador.
-    if (accessToken) {
-      const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
-      if (!authError && authData?.user?.id) {
-        const { data: ownerTag, error: tagError } = await supabase
-          .from("user_tags")
-          .select("tag")
-          .eq("user_id", authData.user.id)
-          .eq("tag", "dono")
-          .maybeSingle();
-
-        if (tagError) {
-          console.error("Erro ao verificar tag de dono:", tagError.message);
-          return response({ error: "Não foi possível verificar suas permissões." }, 500);
-        }
-        if (ownerTag?.tag === "dono") {
-          return await createProtectedPage(supabase);
-        }
-      }
+    const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
+    if (authError || !authData?.user?.id) {
+      return response({ error: "Sessão inválida. Entre novamente." }, 401);
     }
 
-    // Usuários sem a tag "dono" precisam informar a senha.
-    if (typeof password !== "string" || password.length < 1) {
-      return response({ requiresPassword: true });
+    const { data: ownerTag, error: tagError } = await supabase
+      .from("user_tags")
+      .select("tag")
+      .eq("user_id", authData.user.id)
+      .eq("tag", "dono")
+      .maybeSingle();
+
+    if (tagError) {
+      console.error("Erro ao verificar tag de dono:", tagError.message);
+      return response({ error: "Não foi possível verificar suas permissões." }, 500);
     }
 
-    const expectedPassword = Deno.env.get("FS22_SHARED_PASSWORD");
-    const rateSecret = Deno.env.get("FS22_RATE_LIMIT_SECRET");
-    if (!expectedPassword || !rateSecret) {
-      console.error("Configuração de senha/limite ausente.");
-      return response({ error: "Serviço temporariamente indisponível." }, 500);
+    if (ownerTag?.tag !== "dono") {
+      return response({ allowed: false, error: "Este modo é exclusivo para contas com a tag dono." }, 403);
     }
 
-    const ip =
-      req.headers.get("cf-connecting-ip") ??
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-    const ipHash = await sha256(`${rateSecret}:${ip}`);
-
-    const { data: allowed, error: limitError } = await supabase
-      .schema("fs22_private")
-      .rpc("check_attempt", { p_ip_hash: ipHash });
-
-    if (limitError) {
-      console.error("Erro no controle de tentativas:", limitError.message);
-      return response({ error: "Não foi possível validar o acesso." }, 500);
-    }
-    if (allowed !== true) {
-      return response({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
-    }
-
-    const valid = await safeCompare(password, expectedPassword);
-    const { error: logError } = await supabase
-      .schema("fs22_private")
-      .rpc("log_attempt", { p_ip_hash: ipHash, p_success: valid });
-
-    if (logError) {
-      console.error("Erro ao registrar tentativa:", logError.message);
-      return response({ error: "Não foi possível concluir a validação." }, 500);
-    }
-    if (!valid) return response({ error: "Senha incorreta." }, 401);
-
+    if (action === "check") return response({ allowed: true });
     return await createProtectedPage(supabase);
   } catch (error) {
     console.error("Erro interno:", error);

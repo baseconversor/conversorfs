@@ -49,7 +49,7 @@ html[data-theme="dark"] .pill.active{background:#2a1b12!important;color:#ff9a52!
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){btn.disabled=true;msg.textContent='Este navegador não oferece notificações push. Tente pelo Chrome atualizado no Android.';return;}
   if(Notification.permission==='denied'){btn.disabled=true;btn.textContent='Notificações bloqueadas';msg.textContent='A permissão foi bloqueada no navegador. Altere a permissão do site nas configurações do Chrome.';return;}
   const reg=await navigator.serviceWorker.getRegistration('/');const sub=reg?await reg.pushManager.getSubscription():null;
-  btn.disabled=false;btn.classList.toggle('push-off',Boolean(sub));btn.textContent=sub?'Desativar notificações':'Ativar notificações neste celular';
+  btn.disabled=false;btn.classList.toggle('primary',!sub);btn.classList.toggle('push-off',Boolean(sub));btn.textContent=sub?'Desativar notificações':'Ativar notificações neste celular';
   msg.textContent=sub?'Este dispositivo está ativado para receber avisos do Conversor FS.':'Ative para receber avisos mesmo quando o site estiver fechado.';
  }
  async function togglePush(){

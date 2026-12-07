@@ -625,3 +625,56 @@ html[data-theme="light"] body :where(
   color:#b94f08!important;
   border-color:#f3b17f!important;
 }
+
+
+/* =========================================================
+   Contraste global de tipografia — exclui os botões e acentos
+   O FS22 não importa este tema global e mantém sua paleta própria.
+   ========================================================= */
+
+/* Modo escuro: neutraliza textos utilitários escuros que ficam ilegíveis
+   sobre cartões escuros (ex.: planos de assinatura). */
+html[data-theme="dark"] body :where(
+  [class~="text-slate-900"],[class~="text-slate-800"],[class~="text-slate-700"],
+  [class~="text-gray-900"],[class~="text-gray-800"],[class~="text-gray-700"],
+  [class~="text-zinc-900"],[class~="text-zinc-800"],[class~="text-zinc-700"],
+  [class~="text-neutral-900"],[class~="text-neutral-800"],[class~="text-neutral-700"],
+  [class~="text-black"]
+):not(button):not(a):not(.button):not(.btn):not([class*="bg-orange-"]):not([class*="text-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-red-"]):not([class*="text-amber-"]) {
+  color: #f5f5f5 !important;
+}
+
+/* Tons secundários continuam mais suaves, mas legíveis no modo escuro. */
+html[data-theme="dark"] body :where(
+  [class~="text-slate-600"],[class~="text-slate-500"],[class~="text-slate-400"],
+  [class~="text-gray-600"],[class~="text-gray-500"],[class~="text-gray-400"],
+  [class~="text-zinc-600"],[class~="text-zinc-500"],[class~="text-zinc-400"],
+  [class~="text-neutral-600"],[class~="text-neutral-500"],[class~="text-neutral-400"]
+):not(button):not(a):not(.button):not(.btn):not([class*="text-orange-"]):not([class*="text-emerald-"]):not([class*="text-green-"]):not([class*="text-red-"]):not([class*="text-amber-"]) {
+  color: #a1a1aa !important;
+}
+
+/* Texto de conteúdo em cards e planos: branco no escuro, preto no claro.
+   As classes de cor de marca/estado e os controles permanecem intactos. */
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where(h1,h2,h3,h4,p,li,span,strong,small,label) {
+  color: #f5f5f5;
+}
+html[data-theme="dark"] body :where(
+  .deck-card,.plan-card,.subscription-card,.account-card,.profile-card,
+  .modal-content,.modal-box,.settings-card,.notification-card
+) :where([class*="text-orange-"],[class*="text-amber-"],[class*="text-emerald-"],[class*="text-green-"],[class*="text-red-"],[class*="text-yellow-"]) {
+  color: inherit;
+}
+html[data-theme="dark"] body :where(.deck-card,.plan-card) :where(.text-slate-500,.text-slate-400,.text-gray-500,.text-gray-400) {
+  color: #a1a1aa !important;
+}
+
+/* Texto claro em componentes laranja continua branco para manter contraste. */
+html[data-theme] body :where(
+  button[class*="bg-orange-"],button[class*="bg-amber-"],
+  a[class*="bg-orange-"],a[class*="bg-amber-"],
+  .btn-primary,.main-btn,.download-main,.plan-upgrade
+) { color: #ffffff !important; }

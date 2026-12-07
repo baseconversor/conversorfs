@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conversor FS22 → FS20 / FS19</title>
+<title>Conversor FS22 → FS19</title>
 <style>
   :root{--bg:#10151c;--card:#18202b;--line:#2a3646;--txt:#e8eef5;--mut:#93a1b3;--ok:#4cc38a;--warn:#f0b84a;--err:#ef6b6b;--acc:#4da3ff}
   *{box-sizing:border-box}
@@ -2141,7 +2141,7 @@ const ConversionEngine = (() => {
   const verify = (zip, opts) => analyze(zip, Object.assign({deep: true}, opts || {}));
   const compare = (a, b) => ModComparator.compare(a, b);
 
-  register({id: 'fs22-to-fs20', label: 'FS22 → FS20 / FS19', from: 'FS22', to: 'FS20/FS19',
+  register({id: 'fs22-to-fs20', label: 'FS22 → FS19', from: 'FS22', to: 'FS19',
             convert: async (file, opts, onProgress) => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)

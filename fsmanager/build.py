@@ -4,15 +4,17 @@ import pathlib
 import re
 
 root = pathlib.Path(__file__).resolve().parent
+project_root = root.parent
 html = (root / "index.html").read_text(encoding="utf-8")
 
 
 def local_file(src):
     if src.startswith(("https://", "http://", "//", "data:")):
         return None
-    path = (root / src.lstrip("/")).resolve()
-    if path != root and root not in path.parents:
-        raise ValueError(f"Recurso fora da pasta fsmanager: {src}")
+    base = project_root if src.startswith("/") else root
+    path = (base / src.lstrip("/")).resolve()
+    if path != project_root and project_root not in path.parents:
+        raise ValueError(f"Recurso fora do projeto: {src}")
     if not path.is_file():
         raise FileNotFoundError(f"Recurso local não encontrado: {src}")
     return path

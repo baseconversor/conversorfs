@@ -76,17 +76,15 @@ Deno.serve(async (req: Request) => {
 
   if (action === "catalog") {
     const { data: state } = await admin.from("fs22_wheel_catalog_state").select("*").eq("id", "current").maybeSingle();
-    if (state?.completed_at && body.refresh !== true) {
+    let forceIndex = body.refresh === true;
+    if (state?.completed_at && !forceIndex) {
       const { data, error } = await admin.from("fs22_wheel_catalog").select("path,wheel_group,radius,width,tire_type,tire_filename,i3d_path,scanned_at").order("path");
       if (error) return json({ error: "Não foi possível consultar o catálogo de rodas." }, 500);
       // Um índice concluído sem nenhuma roda válida não pode ficar preso no cache vazio.
       if ((data?.length ?? 0) > 0) {
         return json({ ok: true, cached: true, done: true, total: data.length, items: data });
       }
-      const { error: resetError } = await admin.from("fs22_wheel_catalog_state").update({
-        next_offset: 0, completed_at: null, updated_at: new Date().toISOString()
-      }).eq("id", "current");
-      if (resetError) return json({ error: "Não foi possível reiniciar a indexação vazia." }, 500);
+      forceIndex = true;
     }
 
     // Storage.list é usado em vez de consultar storage.objects diretamente:
@@ -124,7 +122,7 @@ Deno.serve(async (req: Request) => {
         if (!existing) return json({ error: "Não foi possível iniciar a indexação da biblioteca." }, 500);
         current = existing;
       } else current = created;
-    } else if (Number(current.source_total) !== paths.length) {
+    } else if (forceIndex || Number(current.source_total) !== paths.length) {
       const { data: reset, error } = await admin.from("fs22_wheel_catalog_state")
         .update({ next_offset: 0, source_total: paths.length, completed_at: null, updated_at: new Date().toISOString() })
         .eq("id", "current").select("*").single();

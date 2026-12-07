@@ -9,7 +9,7 @@ html = (root / "index.html").read_text(encoding="utf-8")
 
 
 def local_file(src):
-    if src.startswith(("https://", "http://", "//", "data:")):
+    if src.startswith(("https://", "http://", "//", "data:", "blob:")):
         return None
     base = project_root if src.startswith("/") else root
     path = (base / src.lstrip("/")).resolve()
@@ -26,10 +26,10 @@ def inline_css(match):
     if path is None:
         return match.group(0)
     css = path.read_text(encoding="utf-8")
-    return "<style>\n" + css + "\n</style>"
+    return "<style>\\n" + css + "\\n</style>"
 
 
-# Incorpora todas as folhas CSS locais; URLs externas continuam como links.
+# Incorpora folhas CSS locais; links externos permanecem externos.
 html = re.sub(
     r"""<link\b([^>]*?)\bhref=(["'])([^"']+)\2([^>]*)>""",
     inline_css,
@@ -44,22 +44,21 @@ def inline_script(match):
     if path is None:
         return match.group(0)
     js = path.read_text(encoding="utf-8").replace("</script", "<\\/script")
-    remaining_attrs = attrs + tail
-    return "<script" + remaining_attrs + ">\n" + js + "\n</script>"
+    return "<script" + attrs + tail + ">\\n" + js + "\\n</script>"
 
 
-# Incorpora scripts locais mesmo quando possuem atributos como defer/async.
+# Incorpora scripts locais com defer/async/type e preserva os demais atributos.
 html = re.sub(
-    r"""<script\b([^>]*?)\bsrc=(["'])([^"']+)\2([^>]*)>\s*</script>""",
+    r"""<script\b([^>]*?)\bsrc=(["'])([^"']+)\2([^>]*)>\s*</script\s*>""",
     inline_script,
     html,
     flags=re.IGNORECASE,
 )
 
-# A base absoluta do site não deve redirecionar caminhos ao abrir o arquivo local.
+# Remove base absoluta para o arquivo funcionar também aberto localmente.
 html = re.sub(r"""<base\b[^>]*>""", "", html, flags=re.IGNORECASE)
 
 out = root / "dist" / "fs-mod-manager.html"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html, encoding="utf-8")
-print(f"Gerado: {out}")
+print(f"Gerado: {out} ({len(html):,} caracteres)")

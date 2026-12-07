@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   function goBack() {
-    if (window.history.length > 1) window.history.back();
-    else window.location.href = "/mprincipal.html";
+    if (window.history.length > 1) { window.history.back(); return; }
+    try { const previous = document.referrer ? new URL(document.referrer) : null; if (previous && previous.origin === window.location.origin && previous.href !== window.location.href) window.location.assign(previous.href); } catch (error) { /* sem histórico interno, permanece na página */ }
   }
   function findBackControl() {
     return document.querySelector("[data-fs-back], a.back, button.back, [role='button'].back");

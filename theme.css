@@ -204,7 +204,20 @@ html[data-theme="light"] body:has(#fsmm-app) {
 }
 html[data-theme="light"] #fsmm-app :where(.card,.panel,.hero) { background:#fff !important; color:#202820 !important; border-color:#dce5dc !important; }
 html[data-theme="light"] #fsmm-app :where(button, .button) { color:#20301b; }
-@media(prefers-reduced-motion:reduce) { body { transition:none; } }
+/* Acessibilidade: reduz animações contínuas e transições em todo o site.
+   Mantém o estado final dos componentes sem movimentos que possam incomodar. */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  body { transition: none !important; }
+}
 
 
 /* Controles do menu principal no tema claro */

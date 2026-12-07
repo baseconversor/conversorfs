@@ -41,7 +41,31 @@ async function createProtectedPage(supabase: ReturnType<typeof createClient>) {
 
   // Entrega o conteúdo já autorizado como HTML real, evitando que o browser
   // mostre o código-fonte por causa do MIME type salvo no Storage.
-  const html = await file.text();
+  let html = await file.text();
+  const sharedUi = `
+<style id="conversorfs-protected-ui">
+  html[data-theme="light"] button,html[data-theme="light"] .button,html[data-theme="light"] [role="button"]{color:#202124!important}
+  html[data-theme="dark"] button,html[data-theme="dark"] .button,html[data-theme="dark"] [role="button"]{color:#fff!important}
+  #fs22BackButton{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0 0 12px;padding:9px 14px;border:1px solid rgba(255,119,20,.48);border-radius:10px;background:rgba(255,119,20,.12);font:700 13px system-ui,sans-serif;cursor:pointer}
+</style>
+<script>
+(function(){
+  try{var saved=localStorage.getItem("conversorfs-theme");document.documentElement.setAttribute("data-theme",saved==="light"?"light":"dark");}
+  catch(_){document.documentElement.setAttribute("data-theme","dark");}
+  document.addEventListener("DOMContentLoaded",function(){
+    if(document.getElementById("fs22BackButton"))return;
+    var button=document.createElement("button");button.type="button";button.id="fs22BackButton";button.textContent="← Voltar";button.setAttribute("aria-label","Voltar à página anterior");
+    button.addEventListener("click",function(){
+      if(history.length>1){history.back();return;}
+      try{var previous=document.referrer?new URL(document.referrer):null;if(previous&&previous.origin===location.origin&&previous.href!==location.href)location.assign(previous.href);}catch(_){}
+    });
+    var wrap=document.querySelector(".wrap")||document.body;wrap.insertBefore(button,wrap.firstChild);
+  });
+})();
+</script>`;
+  if(!html.includes('id="conversorfs-protected-ui"')){
+    html=html.includes("</head>")?html.replace("</head>",sharedUi+"\\n</head>"):sharedUi+html;
+  }
   return new Response(html, {
     status: 200,
     headers: {

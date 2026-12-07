@@ -38,8 +38,8 @@ function tagAttrs(source: string, tag: string): Record<string, string> | null {
 }
 function parseWheel(path: string, source: string) {
   // Não depende de pasta/nome do arquivo: confirma a raiz XML e lê o bloco default.
-  const clean = source.replace(/^\uFEFF/, "").replace(/<!--[\\s\\S]*?-->/g, "");
-  const root = /<wheel(?:\\s|>)/i.exec(clean);
+  const clean = source.replace(/^\uFEFF/, "").replace(/<!--[\s\S]*?-->/g, "");
+  const root = /<wheel(?:\s|>)/i.exec(clean);
   if (!root) return null;
   const wheelXml = clean.slice(root.index);
   const def = tagBlock(wheelXml, "default");
@@ -50,7 +50,7 @@ function parseWheel(path: string, source: string) {
   const radius = Number(String(physics.radius ?? "").replace(",", "."));
   const width = Number(String(physics.width ?? "").replace(",", "."));
   if (!(radius > 0 && radius < 5 && width > 0 && width < 3)) return null;
-  const group = /\\/crawlers\\//i.test(path) ? "crawler" : "wheel";
+  const group = /\/crawlers\//i.test(path) ? "crawler" : "wheel";
   return {
     path, wheel_group: group, radius, width,
     tire_type: physics.tireType || tire.tireType || tire.type || null,

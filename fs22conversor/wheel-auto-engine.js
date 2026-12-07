@@ -94,6 +94,12 @@
     const xmlPath = pkg.entry;
     const parsed = FS.wheelxml.parse(FS.pkg.decodeText(pkg.files.get(xmlPath)));
     const data = FS.wheelxml.merged(parsed, "default");
+    if (pkg.missing?.length) {
+      const first = pkg.missing[0];
+      throw new Error("O pacote da roda tem " + pkg.missing.length +
+        " dependência(s) ausente(s), por exemplo " + first.expected +
+        " (referência em " + first.from + "). A substituição foi cancelada para não gerar um ZIP incompleto.");
+    }
     const tireRef = data.parts.tire && data.parts.tire.filename;
     if (!tireRef) throw new Error("XML da roda não declara <tire filename>.");
     const found = FS.pkg.resolve(new Set(pkg.files.keys()), tireRef, ["", FS.zip.dirname(xmlPath)]);

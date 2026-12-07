@@ -110,14 +110,8 @@
     el.className = level || "inf";
   }
 
-  async function apply(conversion, options) {
+  async function apply(conversion) {
     const report = conversion.report || (conversion.report = []);
-    const target = options && options.target;
-    if (target !== "fs19") {
-      setStatus("Selecione FS19 como destino para ativar a substituição automática de rodas.", "inf");
-      report.push(["inf", "Substituição automática de rodas: disponível quando o destino selecionado é FS19."]);
-      return { replaced: 0, skipped: 0 };
-    }
     if (!global.FS || !FS.zip || !FS.scanner || !FS.vehicle || !FS.xmlswap) {
       report.push(["warn", "Motor automático de rodas não carregou. O mod foi mantido sem substituição de rodas."]);
       return { replaced: 0, skipped: 0 };

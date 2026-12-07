@@ -907,7 +907,8 @@ async function initializeAccount() {
             emailElement.textContent = "Não conectado";
             usernameElement.textContent = "@não definido";
 
-            document.querySelector(".edit-account-button").disabled = true;
+            const editAccountButton = document.querySelector(".edit-account-button");
+            if (editAccountButton) editAccountButton.disabled = true;
 
             document.getElementById("planLoading").style.display = "none";
 
@@ -936,7 +937,8 @@ async function initializeAccount() {
         emailElement.textContent =
             user.email || "E-mail não disponível";
 
-        document.querySelector(".edit-account-button").disabled = false;
+        const editAccountButton = document.querySelector(".edit-account-button");
+        if (editAccountButton) editAccountButton.disabled = false;
 
         /* CARREGAR PLANO */
 

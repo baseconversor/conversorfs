@@ -63,6 +63,13 @@ async function loadUsers() {
   }).sort((a, b) => (a.display_name || a.username || a.email).localeCompare(b.display_name || b.username || b.email, "pt-BR"));
 }
 
+function isAllowedPushEndpoint(value: string) {
+  try {
+    const url = new URL(value);
+    const hosts = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "web.push.apple.com", "notify.windows.com"];
+    return url.protocol === "https:" && !url.username && !url.password && hosts.some((host) => url.hostname === host || url.hostname.endsWith("." + host));
+  } catch { return false; }
+}
 async function sendPushToUsers(userIds: string[], payload: Record<string, unknown>) {
   const subscriptions: Array<Record<string, any>> = [];
   for (let i = 0; i < userIds.length; i += 500) {
@@ -72,12 +79,20 @@ async function sendPushToUsers(userIds: string[], payload: Record<string, unknow
     subscriptions.push(...(data ?? []));
   }
   if (!subscriptions.length) return { sent: 0, failed: 0, removed: 0, subscribed: 0 };
+  let removed = 0;
+  const invalid = subscriptions.filter((sub) => !isAllowedPushEndpoint(sub.endpoint));
+  for (const sub of invalid) {
+    const { error } = await admin.from("conversor_push_subscriptions").delete().eq("id", sub.id);
+    if (!error) removed++;
+  }
+  const validSubscriptions = subscriptions.filter((sub) => isAllowedPushEndpoint(sub.endpoint));
+  if (!validSubscriptions.length) return { sent: 0, failed: 0, removed, subscribed: subscriptions.length };
   const { data: vapid, error: vapidError } = await admin.rpc("get_conversor_push_vapid");
   if (vapidError || !vapid?.publicKey || !vapid?.privateKey || !vapid?.subject) throw vapidError ?? new Error("Configuração VAPID indisponível.");
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
-  let sent = 0, failed = 0, removed = 0;
-  for (let i = 0; i < subscriptions.length; i += 20) {
-    const batch = subscriptions.slice(i, i + 20);
+  let sent = 0, failed = 0;
+  for (let i = 0; i < validSubscriptions.length; i += 20) {
+    const batch = validSubscriptions.slice(i, i + 20);
     await Promise.all(batch.map(async (sub) => {
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });

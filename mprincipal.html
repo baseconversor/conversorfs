@@ -1512,7 +1512,7 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         </g>
 
         <!-- Fatia Esquerda: FS22 > 19 -->
-        <g class="wheel-wedge gold" data-mode="fs22" data-title="FS22 > 19" data-sub="Acesso protegido">
+        <g id="fs22ModeWedge" class="wheel-wedge gold" data-mode="fs22" data-title="FS22 > 19" data-sub="Somente dono" style="display:none">
           <path d="M 170 230 L 170 330 A 160 160 0 0 1 31.44 90 L 118.04 140 A 60 60 0 0 0 170 230 Z" />
           <g class="wheel-node" transform="translate(76, 224)">
             <polygon points="2,-19 -9,-3 0,-3 -2,9 9,-7 0,-7" fill="rgba(255,163,77,0.2)" stroke="#FFA34D" stroke-width="1.7" stroke-linejoin="round"/>
@@ -1835,6 +1835,36 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         : null;
 
       const OWNER_USER_ID = 'ebec9bc5-346b-4c37-a3d5-3a879ab43538';
+      // O modo FS22 só aparece após confirmação da tag "dono" no servidor.
+      async function atualizarVisibilidadeFS22() {
+        const modoFS22 = document.getElementById('fs22ModeWedge');
+        if (!modoFS22) return;
+        modoFS22.style.display = 'none';
+        if (!supabaseClient) return;
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (!session?.access_token) return;
+          const response = await fetch(`${SUPABASE_URL}/functions/v1/validate-fs22-access`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            },
+            body: JSON.stringify({ action: 'check', accessToken: session.access_token })
+          });
+          if (!response.ok) return;
+          const result = await response.json().catch(() => ({}));
+          modoFS22.style.display = result.allowed === true ? 'inline' : 'none';
+        } catch (error) {
+          console.warn('Não foi possível verificar a permissão do modo FS22:', error);
+        }
+      }
+      atualizarVisibilidadeFS22();
+      supabaseClient?.auth.onAuthStateChange(() => {
+        atualizarVisibilidadeFS22();
+      });
+
 
       async function atualizarAcessoNotificacoes(user) {
         const dot = document.getElementById('notifDot');

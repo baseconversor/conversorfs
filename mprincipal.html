@@ -1960,5 +1960,60 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
     });
   }
 </script>
-</body>
+
+<script id="main-settings-controller">
+(() => {
+  const $ = id => document.getElementById(id);
+  const backdrop=$('settingsBackdrop');
+  const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};
+  const close=()=>{backdrop.classList.remove('open');backdrop.setAttribute('aria-hidden','true');};
+  $('settingsBtn')?.addEventListener('click',()=>{backdrop.classList.add('open');backdrop.setAttribute('aria-hidden','false');refreshTheme();refreshInstall();refreshPush();});
+  $('settingsClose')?.addEventListener('click',close);
+  backdrop?.addEventListener('click',e=>{if(e.target===backdrop)close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  document.querySelectorAll('[data-fs-theme]').forEach(b=>b.addEventListener('click',()=>{if(window.ConversorFSTheme?.set)window.ConversorFSTheme.set(b.dataset.fsTheme);else{document.documentElement.setAttribute('data-theme',b.dataset.fsTheme);try{localStorage.setItem('conversorfs-theme',b.dataset.fsTheme)}catch(e){}}refreshTheme();}));
+
+  let installPrompt=null;
+  const installBtn=$('installAppBtn'),installStatus=$('installAppStatus');
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.disabled=false;installStatus.textContent='Aplicativo pronto para instalar neste navegador.';});
+  window.addEventListener('appinstalled',()=>{installPrompt=null;installBtn.disabled=true;installBtn.textContent='Aplicativo instalado';installStatus.textContent='O Conversor FS foi instalado neste dispositivo.';});
+  function refreshInstall(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone){installBtn.disabled=true;installBtn.textContent='Aplicativo instalado';installStatus.textContent='Você já está usando o Conversor FS como aplicativo.';}else if(!installPrompt){installBtn.disabled=false;installStatus.textContent='Se não aparecer a janela automática, abra o menu ⋮ do Chrome e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.';}}
+  installBtn?.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;installStatus.textContent=choice.outcome==='accepted'?'Instalação confirmada.':'Instalação não concluída.';refreshInstall();}else installStatus.textContent='Abra o menu ⋮ do Chrome e toque em “Instalar aplicativo” ou “Adicionar à tela inicial”.';});
+
+  const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+  const VAPID='BCdM4c3f8LVd20X3eGheICKbbNUj_Os8tac12e4WDNvM-dYKtcjjUG3pRScKR5iqxUaG5sHGbbuvoKkNfAA6EJ0';
+  const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+  const pushBtn=$('settingsPushBtn'),pushStatus=$('settingsPushStatus');
+  const decode=value=>{const raw=atob((value+'='.repeat((4-value.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
+  async function refreshPush(){
+    if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){pushBtn.disabled=true;pushStatus.textContent='Este navegador não oferece notificações push. Use o Chrome atualizado no Android.';return;}
+    if(Notification.permission==='denied'){pushBtn.disabled=true;pushBtn.textContent='Notificações bloqueadas';pushStatus.textContent='Libere a permissão nas configurações do Chrome.';return;}
+    const reg=await navigator.serviceWorker.getRegistration('/'),sub=reg?await reg.pushManager.getSubscription():null;
+    pushBtn.disabled=false;pushBtn.textContent=sub?'Desativar notificações':'Ativar notificações';
+    pushStatus.textContent=sub?'Notificações ativadas neste dispositivo.':'Ative para receber avisos mesmo com o site fechado.';
+  }
+  pushBtn?.addEventListener('click',async()=>{
+    pushBtn.disabled=true;
+    try{
+      if(!client)throw new Error('Serviço de conta indisponível. Recarregue a página.');
+      const {data:{session}}=await client.auth.getSession();
+      if(!session){location.href='/cadastro.html';return;}
+      if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('Este navegador não oferece suporte a notificações push.');
+      let reg=await navigator.serviceWorker.getRegistration('/');if(!reg)reg=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(sub){const {error}=await client.from('conversor_push_subscriptions').delete().eq('user_id',session.user.id).eq('endpoint',sub.endpoint);if(error)throw error;await sub.unsubscribe();pushStatus.textContent='Notificações desativadas neste dispositivo.';}
+      else{
+        let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Permissão não concedida. Libere as notificações nas configurações do navegador.');
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(VAPID)});
+        const keys=sub.toJSON().keys||{};
+        const {error}=await client.from('conversor_push_subscriptions').upsert({user_id:session.user.id,endpoint:sub.endpoint,p256dh:keys.p256dh,auth:keys.auth,expiration_time:sub.expirationTime,updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()},{onConflict:'endpoint'});
+        if(error){await sub.unsubscribe();throw error;}pushStatus.textContent='Pronto! Este dispositivo receberá as próximas notificações.';
+      }
+      await refreshPush();
+    }catch(error){pushStatus.textContent=error.message||'Não foi possível configurar as notificações.';}
+    finally{pushBtn.disabled=false;}
+  });
+})();
+</script>
+\n</body>
 </html>

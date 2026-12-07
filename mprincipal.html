@@ -1299,6 +1299,16 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
         <button type="button" class="btn btn-lime settings-action" id="settingsPushBtn">Ativar notificações</button>
         <div class="settings-status" id="settingsPushStatus">Verificando suporte do navegador…</div>
       </div>
+      <div class="settings-section">
+        <h3>Sobre o Conversor FS</h3>
+        <p>Versão instalada</p>
+        <div class="settings-status" id="converterVersion">Versão 1.0.0</div>
+      </div>
+      <div class="settings-section">
+        <h3>Suporte</h3>
+        <p>Precisa de ajuda? Fale diretamente com a equipe do Conversor FS.</p>
+        <button type="button" class="btn btn-lime settings-action" id="settingsSupportBtn">Falar com suporte</button>
+      </div>
     </section>
   </div>
 \n  <main class="main" id="top">
@@ -1949,8 +1959,6 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
   </script>
 
 
-<script src="/help-widget.js" defer></script>
-
 <script>
   // Mantém o Conversor FS instalável e habilita notificações push.
   if ("serviceWorker" in navigator) {
@@ -1965,6 +1973,10 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
 (() => {
   const $ = id => document.getElementById(id);
   const backdrop=$('settingsBackdrop');
+  $('settingsSupportBtn')?.addEventListener('click',()=>{
+    const message='Olá! Preciso de ajuda com o Conversor FS.\\n\\nPágina: '+window.location.href;
+    window.open('https://wa.me/5518988234279?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+  });
   const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};
   const close=()=>{backdrop.classList.remove('open');backdrop.setAttribute('aria-hidden','true');};
   $('settingsBtn')?.addEventListener('click',()=>{backdrop.classList.add('open');backdrop.setAttribute('aria-hidden','false');refreshTheme();refreshInstall();refreshPush();});

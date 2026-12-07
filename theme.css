@@ -705,3 +705,10 @@ html[data-theme] body :where(
   a[class*="bg-orange-"],a[class*="bg-amber-"],
   .btn-primary,.main-btn,.download-main,.plan-upgrade
 ) { color: #ffffff !important; }
+
+
+/* Contraste global dos textos de botões: preto no tema claro, branco no escuro. */
+html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn){color:#202124!important}
+html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn){color:#fff!important}
+html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#626873!important}
+html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#a1a1aa!important}

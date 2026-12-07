@@ -532,11 +532,8 @@ async function selectPlan(planId) {
  * Retorna para a página anterior ou para index.html.
  */
 function goBack() {
- if (window.history.length > 1) {
-  window.history.back();
- } else {
-  window.location.href = '/?screen=home';
- }
+ if (window.history.length > 1) { window.history.back(); return; }
+ try { const previous=document.referrer?new URL(document.referrer):null; if(previous&&previous.origin===location.origin&&previous.href!==location.href) location.assign(previous.href); } catch (_) {}
 }
 
 /**

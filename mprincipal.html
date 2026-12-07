@@ -1230,52 +1230,59 @@ html[data-theme="light"] [aria-selected="true"].btn{background:#fff3e8!important
 html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!important;border-color:#f3c49f!important}
 
 </style>
+<style id="conversorfs-account-menu">
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar-brand{display:inline-flex;align-items:center;text-decoration:none}
+.topbar-brand span{font-weight:800;font-size:.95rem;letter-spacing:.04em;color:#fff}
+.menu-wrap{position:relative}
+.menu-toggle{width:40px;height:40px;border-radius:12px;background:#18181c;border:1px solid #28282e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.menu-toggle svg{width:21px;height:21px}
+.menu-toggle:hover,.menu-toggle[aria-expanded="true"]{border-color:#ff7714;color:#ff7714}
+.account-menu{position:absolute;right:0;top:calc(100% + 12px);width:min(270px,calc(100vw - 28px));padding:8px;background:var(--surface,#18181c);border:1px solid var(--border,#333);border-radius:16px;box-shadow:0 18px 48px #0005;display:none;z-index:60}
+.account-menu.open{display:grid;gap:4px}
+.account-menu .menu-item{min-height:46px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text,#fff);text-decoration:none;font:700 .88rem 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer}
+.account-menu .menu-item:hover{background:rgba(255,119,20,.12);color:#ff8a33}
+.account-menu .menu-item svg{width:18px;height:18px;flex:none}
+.account-menu .menu-separator{height:1px;background:var(--border,#333);margin:4px 6px}
+.account-menu .admin-menu-item{color:#ff8a33}
+html[data-theme="light"] .menu-toggle{background:#fff;color:#202124;border-color:#dfe3e8}
+html[data-theme="light"] .account-menu{background:#fff;border-color:#e1e4e8;box-shadow:0 18px 48px #0002}
+html[data-theme="light"] .account-menu .menu-item{color:#202124}
+html[data-theme="light"] .account-menu .menu-item:hover{background:#fff3e8;color:#c65308}
+@media(max-width:480px){.topbar-inner{padding:10px 14px}.topbar-brand span{font-size:.88rem}.menu-toggle{width:38px;height:38px}}
+</style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="topbar-left">
-        <a href="/?screen=plans" class="icon-btn diamond-btn" aria-label="Assinatura e Planos" title="Assinatura e Planos">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 3h12l4 6-10 13L2 9Z"></path>
-            <path d="M11 3 8 9l4 13 4-13-3-6"></path>
-            <path d="M2 9h20"></path>
-          </svg>
-        </a>
-      </div>
-
-      <a href="#top" aria-label="Conversor FS" style="display:inline-flex;align-items:center;text-decoration:none;">
-        <span style="font-weight:800;font-size:0.9rem;letter-spacing:0.04em;color:#fff;">CONVERSOR <span style="color:#FF7714;">FS</span></span>
+      <a href="#top" class="topbar-brand" aria-label="Conversor FS">
+        <span>CONVERSOR <strong style="color:#FF7714;">FS</strong></span>
       </a>
-
       <div class="topbar-right">
-        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Configurações" title="Configurações">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
-            <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"></path>
-          </svg>
-        </button>
-
-        <a href="notificacoes.html" class="icon-btn" id="notifBtn" aria-label="Notificações" title="Notificações">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
+        <a href="/notificacoes.html" class="icon-btn" id="notifBtn" aria-label="Notificações" title="Notificações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="dot" id="notifDot"></span>
         </a>
-
-        <a href="/?screen=account" class="icon-btn" id="profileBtn" aria-label="Perfil" title="Perfil">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </a>
-        <a href="/admin-notificacoes.html" class="icon-btn" id="adminNotificationsBtn" aria-label="Central ADM de notificações" title="Central ADM" style="display:none">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
-            <path d="m9 12 2 2 4-4"></path>
-          </svg>
-        </a>
+        <div class="menu-wrap" id="accountMenuWrap">
+          <button type="button" class="menu-toggle" id="accountMenuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="accountMenu" title="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <nav class="account-menu" id="accountMenu" aria-label="Menu da conta">
+            <a href="/?screen=account" class="menu-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Perfil
+            </a>
+            <button type="button" class="menu-item" id="settingsBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V20h-2.4v-.21a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06A1.7 1.7 0 0 0 8.52 15a1.7 1.7 0 0 0-1.55-1H6v-2.4h.97a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1-1.55V5.6h2.4v.21a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06A1.7 1.7 0 0 0 19.4 10a1.7 1.7 0 0 0 1.55 1H22v2.4h-1.05A1.7 1.7 0 0 0 19.4 15z"/></svg>Configurações
+            </button>
+            <a href="/?screen=plans" class="menu-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M2 9h20"/></svg>Assinatura
+            </a>
+            <div class="menu-separator"></div>
+            <a href="/ADM/paineladm/" id="adminNotificationsBtn" class="menu-item admin-menu-item" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>Administração
+            </a>
+          </nav>
+        </div>
       </div>
     </div>
   </header>
@@ -1874,7 +1881,7 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
           if (adminLink) adminLink.style.display = 'none';
           return;
         }
-        if (adminLink) adminLink.style.display = user.id === OWNER_USER_ID ? 'inline-flex' : 'none';
+        if (adminLink) adminLink.style.display = user.id === OWNER_USER_ID ? 'flex' : 'none';
         if (dot && supabaseClient) {
           const { count, error } = await supabaseClient
             .from('conversor_notifications')
@@ -1943,6 +1950,31 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
       }
 
       carregarNomeUsuario();
+
+      // Menu compacto de Perfil, Configurações, Assinatura e Administração.
+      const menuToggle = document.getElementById('accountMenuToggle');
+      const accountMenu = document.getElementById('accountMenu');
+      const accountMenuWrap = document.getElementById('accountMenuWrap');
+      function closeAccountMenu() {
+        if (!menuToggle || !accountMenu) return;
+        accountMenu.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+      }
+      if (menuToggle && accountMenu) {
+        menuToggle.addEventListener('click', () => {
+          const opening = !accountMenu.classList.contains('open');
+          accountMenu.classList.toggle('open', opening);
+          menuToggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        });
+        document.addEventListener('click', event => {
+          if (accountMenuWrap && !accountMenuWrap.contains(event.target)) closeAccountMenu();
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') closeAccountMenu();
+        });
+        accountMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeAccountMenu));
+        document.getElementById('settingsBtn')?.addEventListener('click', closeAccountMenu);
+      }
 
       function openAccount() {
         openModal('Minha Conta', `

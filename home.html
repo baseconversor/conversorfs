@@ -139,8 +139,30 @@ html[data-theme="light"] .btn-cta-pulse{background:linear-gradient(110deg,#e9510
 html[data-theme="light"] .btn-cta-pulse:hover{box-shadow:0 12px 32px rgba(208,78,0,.4)!important}
 html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 </style>
+
+<style id="conversor-fs-splash-style">
+#conversorFsSplash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;padding:28px;background:radial-gradient(ellipse at 50% 42%,#241307 0%,#090909 58%,#050505 100%);opacity:1;transition:opacity .65s ease,visibility .65s ease}
+#conversorFsSplash.is-visible{display:flex}
+#conversorFsSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#conversorFsSplash .splash-logo{width:min(88vw,480px);max-height:58vh;object-fit:contain;filter:drop-shadow(0 18px 35px #000)}
+#conversorFsSplash .splash-by{font:800 clamp(20px,5vw,30px)/1.1 Arial,sans-serif;letter-spacing:.01em;color:#fff;text-align:center}
+#conversorFsSplash .splash-by span{color:#FF7714}
+#conversorFsSplash .splash-tagline{margin-top:7px;color:#d5d5d5;font:600 12px/1.4 Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;text-align:center}
+#conversorFsSplash .splash-track{width:min(78vw,370px);height:12px;border:1px solid #A94A0A;border-radius:99px;background:#171717;padding:2px;overflow:hidden;box-shadow:0 0 22px #FF771455}
+#conversorFsSplash .splash-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FF9B31,#FF5B00);box-shadow:0 0 15px #FF7714;animation:fsSplashLoad 4.2s cubic-bezier(.2,.7,.2,1) forwards}
+#conversorFsSplash .splash-loading{color:#fff;font:600 12px Arial,sans-serif;letter-spacing:.12em}
+@keyframes fsSplashLoad{0%{width:0}20%{width:24%}55%{width:62%}82%{width:86%}100%{width:100%}}
+@media(prefers-reduced-motion:reduce){#conversorFsSplash .splash-fill{animation-duration:1s}}
+</style>
 </head>
 <body class="antialiased selection:bg-[#FF7714] selection:text-black">
+<div id="conversorFsSplash" aria-label="Inicializando Conversor FS" role="status">
+ <img class="splash-logo" src="/assets/conversor-fs-splash.svg" alt="Conversor FS"/>
+ <div><div class="splash-by">Nan <span>Software</span></div><div class="splash-tagline">Sua central de mods</div></div>
+ <div class="splash-track" aria-hidden="true"><div class="splash-fill"></div></div>
+ <div class="splash-loading">CARREGANDO...</div>
+</div>
+
 
   <!-- Container Principal com Iluminação Radial -->
   <div class="min-h-screen hero-ambient-glow bg-arc-lines relative">
@@ -1018,6 +1040,27 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
         .catch((error) => console.error("Falha ao registrar o service worker do Conversor FS:", error));
     });
   }
+</script>
+
+<script id="conversor-fs-splash-script">
+(() => {
+ const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+ if (!standalone) return;
+ try { if (sessionStorage.getItem('cfsSplashShown') === '1') return; sessionStorage.setItem('cfsSplashShown','1'); } catch (_) {}
+ const splash = document.getElementById('conversorFsSplash');
+ if (!splash) return;
+ splash.classList.add('is-visible');
+ const started = Date.now();
+ const hide = () => {
+   const wait = Math.max(0, 5000 - (Date.now() - started));
+   window.setTimeout(() => {
+     splash.classList.add('is-leaving');
+     window.setTimeout(() => splash.remove(), 700);
+   }, wait);
+ };
+ if (document.readyState === 'complete') hide();
+ else window.addEventListener('load', hide, {once:true});
+})();
 </script>
 </body>
 </html>

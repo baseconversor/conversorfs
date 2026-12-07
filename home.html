@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FF7714" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icons/conversor-fs.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/conversor-fs.svg" />
   <title>CONVERSOR FS — Sua Central de Mods</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1005,5 +1009,15 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
 
 <script src="/help-widget.js" defer></script>
+
+<script>
+  // Mantém o Conversor FS instalável e habilita notificações push.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+        .catch((error) => console.error("Falha ao registrar o service worker do Conversor FS:", error));
+    });
+  }
+</script>
 </body>
 </html>

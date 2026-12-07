@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Conversor FS",
+  "short_name": "Conversor FS",
+  "description": "Sua central de mods e ferramentas Farming Simulator.",
+  "lang": "pt-BR",
+  "start_url": "/?screen=home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0B0C",
+  "theme_color": "#FF7714",
+  "icons": [
+    {
+      "src": "/icons/conversor-fs.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/conversor-fs.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

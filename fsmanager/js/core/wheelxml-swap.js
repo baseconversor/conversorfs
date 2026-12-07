@@ -9,7 +9,7 @@
     const fail = () => ({ ok: false, errors: [...new Set(errors)], warnings: [...new Set(warnings)] });
     const paths = new Set(req.pkg.files.keys());
     for (const item of req.pkg.missing || []) {
-      errors.push(\`Dependência da biblioteca ausente: \${item.expected} (referenciada por \${item.from}: \${item.ref}).\`);
+      errors.push(`Dependência da biblioteca ausente: ${item.expected} (referenciada por ${item.from}: ${item.ref}).`);
     }
     let w, data;
     try { w = FS.wheelxml.parse(FS.pkg.decodeText(req.pkg.files.get(req.xmlPath))); data = FS.wheelxml.merged(w, req.configId); }
@@ -51,7 +51,7 @@
       if (FS.zip.ext(xmlPath) !== 'xml' || xmlPath === req.xmlPath) continue;
       let doc;
       try { doc = FS.xml.parse(FS.pkg.decodeText(bytes)); }
-      catch (e) { errors.push(\`\${xmlPath}: XML de dependência ilegível: \${e.message}\`); continue; }
+      catch (e) { errors.push(`${xmlPath}: XML de dependência ilegível: ${e.message}`); continue; }
       for (const node of doc.nodes) for (const attr of node.attrs) {
         if (!FS.pkg.REF.test(attr.value.trim())) continue;
         const found = FS.pkg.resolve(paths, attr.value, ['', FS.zip.dirname(xmlPath)]);
@@ -60,7 +60,7 @@
           edit(xmlPath, { id: node.id, attr: attr.name, target: found.path, modRoot: true });
           if (FS.zip.ext(found.path) === 'i3d') addI3d(found.path);
         } else if (found.status === 'caixa' || found.status === 'faltando') {
-          errors.push(\`\${xmlPath}: dependência interna não resolvida \${attr.value}.\`);
+          errors.push(`${xmlPath}: dependência interna não resolvida ${attr.value}.`);
         }
       }
     }

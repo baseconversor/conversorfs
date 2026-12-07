@@ -1974,7 +1974,7 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
   const $ = id => document.getElementById(id);
   const backdrop=$('settingsBackdrop');
   $('settingsSupportBtn')?.addEventListener('click',()=>{
-    const message='Olá! Preciso de ajuda com o Conversor FS.\\n\\nPágina: '+window.location.href;
+    const message='Olá! Preciso de ajuda com o Conversor FS.\n\nPágina: '+window.location.href;
     window.open('https://wa.me/5518988234279?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
   });
   const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};

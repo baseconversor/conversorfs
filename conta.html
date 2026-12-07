@@ -1177,25 +1177,13 @@ document.getElementById("passwordForm")
     }
 });
 
-/* VOLTAR PARA PÁGINA ANTERIOR */
-
+/* VOLTAR PARA A PÁGINA ANTERIOR, SEM REDIRECIONAR PARA A HOME */
 function goBack() {
-    const anterior = document.referrer;
-
+    if (window.history.length > 1) { window.history.back(); return; }
     try {
-        if (
-            anterior &&
-            new URL(anterior).origin === window.location.origin &&
-            window.history.length > 1
-        ) {
-            window.history.back();
-            return;
-        }
-    } catch (error) {
-        console.warn("Não foi possível identificar a página anterior.");
-    }
-
-    window.location.href = "/?screen=home";
+        const anterior = document.referrer ? new URL(document.referrer) : null;
+        if (anterior && anterior.origin === window.location.origin && anterior.href !== window.location.href) window.location.assign(anterior.href);
+    } catch (_) {}
 }
 
 /* INICIAR */

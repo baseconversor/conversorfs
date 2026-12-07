@@ -64,7 +64,7 @@ async function createProtectedPage(supabase: ReturnType<typeof createClient>) {
 })();
 </script>`;
   if(!html.includes('id="conversorfs-protected-ui"')){
-    html=html.includes("</head>")?html.replace("</head>",sharedUi+"\\n</head>"):sharedUi+html;
+    html=html.includes("</head>")?html.replace("</head>",sharedUi+"\n</head>"):sharedUi+html;
   }
   return new Response(html, {
     status: 200,

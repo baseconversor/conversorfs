@@ -85,7 +85,7 @@
     const radiusDelta = Math.abs(r1 - r0) / r0;
     const widthDelta = Math.abs(w1 - w0) / w0;
     if (radiusDelta > RADIUS_LIMIT || widthDelta > WIDTH_LIMIT) return null;
-    const typePenalty = original.type && candidate.tire_type && original.type !== candidate.tire_type ? 0.025 : 0;
+    const typePenalty = original.tireType && candidate.tire_type && original.tireType !== candidate.tire_type ? 0.025 : 0;
     return radiusDelta * 0.62 + widthDelta * 0.38 + typePenalty;
   }
 
@@ -149,6 +149,29 @@
     }
 
     const detected = FS.vehicle.identify(scan);
+
+    // Em muitos mods FS22, o <wheel> do veículo só aponta para um XML externo.
+    // As medidas reais ficam nesse XML, não no XML principal do veículo.
+    for (const wheel of detected) {
+      if (wheel.type !== "xml" || !wheel.filename) continue;
+      const ref = scan.refs.find(item => item.from === wheel.file &&
+        String(item.ref).trim() === String(wheel.filename).trim() && item.path && workspace.has(item.path));
+      if (!ref) continue;
+      try {
+        const external = FS.wheelxml.parse(await workspace.text(ref.path));
+        const configId = wheel.configId && external.ids.includes(wheel.configId) ? wheel.configId : "default";
+        const data = FS.wheelxml.merged(external, configId);
+        wheel.radius = wheel.radius || data.physics.radius;
+        wheel.width = wheel.width || data.physics.width;
+        wheel.tireType = data.physics.tireType || data.parts.tire?.tireType || data.parts.tire?.type || null;
+        wheel.externalXml = true;
+        wheel.externalXmlPath = ref.path;
+        wheel.externalConfigId = configId;
+      } catch (error) {
+        report.push(["warn", wheel.file + " · " + wheel.xpath +
+          ": não foi possível ler as medidas do XML externo " + ref.path + ". " + error.message]);
+      }
+    }
     const eligible = detected.filter(w => w.type === "xml" && w.filename && number(w.radius) && number(w.width));
     const unsupported = detected.filter(w => !eligible.includes(w));
     let replaced = 0, skipped = unsupported.length;
@@ -184,7 +207,8 @@
             attr: "filename", ref: wheel.filename, xpath: wheel.xpath,
             type: "xml", nodeAttr: null, nodeValue: null,
             isLeft: wheel.isLeft, overrides: wheel.overrides || [],
-            radius: wheel.radius, width: wheel.width, physicsId: wheel.physicsId
+            radius: wheel.radius, width: wheel.width, physicsId: wheel.physicsId,
+            externalXml: wheel.externalXml === true, externalXmlPath: wheel.externalXmlPath || null
           };
           const plan = await FS.xmlswap.plan(workspace, scan, {
             pkg: selected.pkg,

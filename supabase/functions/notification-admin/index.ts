@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -62,6 +63,36 @@ async function loadUsers() {
   }).sort((a, b) => (a.display_name || a.username || a.email).localeCompare(b.display_name || b.username || b.email, "pt-BR"));
 }
 
+async function sendPushToUsers(userIds: string[], payload: Record<string, unknown>) {
+  const subscriptions: Array<Record<string, any>> = [];
+  for (let i = 0; i < userIds.length; i += 500) {
+    const { data, error } = await admin.from("conversor_push_subscriptions")
+      .select("id,user_id,endpoint,p256dh,auth").in("user_id", userIds.slice(i, i + 500));
+    if (error) throw error;
+    subscriptions.push(...(data ?? []));
+  }
+  if (!subscriptions.length) return { sent: 0, failed: 0, removed: 0, subscribed: 0 };
+  const { data: vapid, error: vapidError } = await admin.rpc("get_conversor_push_vapid");
+  if (vapidError || !vapid?.publicKey || !vapid?.privateKey || !vapid?.subject) throw vapidError ?? new Error("Configuração VAPID indisponível.");
+  webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+  let sent = 0, failed = 0, removed = 0;
+  for (let i = 0; i < subscriptions.length; i += 20) {
+    const batch = subscriptions.slice(i, i + 20);
+    await Promise.all(batch.map(async (sub) => {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });
+        sent++;
+      } catch (error) {
+        const statusCode = Number((error as any)?.statusCode ?? 0);
+        if (statusCode === 404 || statusCode === 410) {
+          const { error: deleteError } = await admin.from("conversor_push_subscriptions").delete().eq("id", sub.id);
+          if (deleteError) console.error("push subscription cleanup:", deleteError); else removed++;
+        } else { failed++; console.error("web push delivery failed:", statusCode, (error as Error)?.message ?? error); }
+      }
+    }));
+  }
+  return { sent, failed, removed, subscribed: subscriptions.length };
+}
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
@@ -142,7 +173,11 @@ Deno.serve(async (req: Request) => {
       .update({ recipient_count: inserted }).eq("id", broadcast.id);
     if (countError) throw countError;
 
-    return json({ success: true, broadcast_id: broadcast.id, recipient_count: inserted });
+    let pushStats = { sent: 0, failed: 0, removed: 0, subscribed: 0 };
+    try {
+      pushStats = await sendPushToUsers(recipients.map((user) => user.id), { title, body: summary || details.slice(0, 220), url: actionUrl || "/notificacoes.html", tag: broadcast.id, category });
+    } catch (pushError) { console.error("notification-admin push delivery:", pushError); }
+    return json({ success: true, broadcast_id: broadcast.id, recipient_count: inserted, push: pushStats });
   } catch (error) {
     console.error("notification-admin:", error);
     return json({ error: error instanceof Error ? error.message : "Erro interno ao processar notificações." }, 500);

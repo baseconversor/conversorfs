@@ -164,14 +164,22 @@
         confirm.disabled = true;
         cancel.disabled = true;
         status.textContent = "Validando XML, I3D, SHAPES e texturas da roda escolhida…";
+        let validationTimer;
         try {
-          const packageData = await validate(selected);
+          const timeout = new Promise((_, reject) => {
+            validationTimer = setTimeout(() => reject(new Error(
+              "A validação demorou mais de 90 segundos. Verifique a conexão e tente novamente; a roda não foi aplicada."
+            )), 90000);
+          });
+          const packageData = await Promise.race([validate(selected), timeout]);
           finish({ path: selected.path, selected: packageData, item: selected });
         } catch (error) {
           status.textContent = "Esta roda não passou na validação: " + (error && error.message ? error.message : String(error)) +
             "\nEscolha outro modelo ou cancele.";
           confirm.disabled = false;
           cancel.disabled = false;
+        } finally {
+          clearTimeout(validationTimer);
         }
       });
       updateBrands();

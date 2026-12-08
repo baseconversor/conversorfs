@@ -1537,6 +1537,16 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
           </g>
         </g>
 
+        <!-- Fatia inferior: Conversor FS22 → FS19 (somente tag dono) -->
+        <g class="wheel-wedge" data-mode="fs22" data-title="FS22" data-sub="FS22 → FS19" style="display:none">
+          <path d="M 170 230 L 170 330 A 160 160 0 0 1 31.44 90 L 118.04 140 A 60 60 0 0 0 170 230 Z" />
+          <g class="wheel-node" transform="translate(84, 224)">
+            <circle cx="0" cy="-4" r="13" fill="rgba(255,119,20,0.16)" stroke="#FF7714" stroke-width="1.8"/>
+            <path d="M -7 -4h14M 0 -11v14M -5 5l5 4 5-4" fill="none" stroke="#FF7714" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <text y="21" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">FS22</text>
+          </g>
+        </g>
+
       </svg>
 
       <div class="wheel-center" id="wheelCenter" title="Toque no centro para fechar">
@@ -1571,7 +1581,8 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
 
       const modeRoutes = {
         zip: '/?screen=zip',
-        apk: '/?screen=apk'
+        apk: '/?screen=apk',
+        fs22: '/fs22conversor/fs22converte.html'
       };
 
       function setActiveWedge(wedge) {
@@ -1700,15 +1711,22 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         : null;
 
       const OWNER_USER_ID = 'ebec9bc5-346b-4c37-a3d5-3a879ab43538';
+      const fs22Wedge = document.querySelector('.wheel-wedge[data-mode="fs22"]');
       async function atualizarAcessoNotificacoes(user) {
         const dot = document.getElementById('notifDot');
         const adminLink = document.getElementById('adminNotificationsBtn');
         if (!user) {
           if (dot) dot.classList.remove('show');
           if (adminLink) adminLink.style.display = 'none';
+          if (fs22Wedge) fs22Wedge.style.display = 'none';
           return;
         }
         if (adminLink) adminLink.style.display = user.id === OWNER_USER_ID ? 'flex' : 'none';
+        if (fs22Wedge && supabaseClient) {
+          const { data: ownerTag, error: ownerTagError } = await supabaseClient
+            .from('user_tags').select('tag').eq('user_id', user.id).eq('tag', 'dono').maybeSingle();
+          fs22Wedge.style.display = !ownerTagError && !!ownerTag ? '' : 'none';
+        }
         if (dot && supabaseClient) {
           const { count, error } = await supabaseClient
             .from('conversor_notifications')

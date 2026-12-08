@@ -269,20 +269,27 @@
 
     const detected = FS.vehicle.identify(scan);
     if (!detected.length) {
-      report.push(["warn", "Nenhuma configuração de roda foi identificada nos XMLs do veículo. Nenhuma roda foi alterada."]);
-      setStatus("Nenhuma roda identificada no veículo. Nada foi alterado.", "warn");
+      report.push(["inf", "Nenhuma configuração de roda foi identificada. Nenhuma roda foi alterada."]);
+      setStatus("Nenhuma roda identificada. Nada foi alterado.", "inf");
       return outcome;
     }
-    const wheelCandidates = detected.filter(w => w.type === "xml");
-    const other = detected.filter(w => w.type !== "xml");
-    outcome.preserved = other.length;
-    if (other.length) report.push(["warn", other.length + " configuração(ões) de roda sem XML externo (geometria incorporada no I3D) não podem ser substituídas por este seletor de XML."]);
+
+    // A troca AUTOMÁTICA só pode começar quando existir uma roda XML que puxe
+    // a biblioteca original do jogo ($data/shared/wheels). Rodas personalizadas
+    // com arquivos dentro do próprio ZIP ficam intactas nesta etapa.
+    const allXmlWheels = detected.filter(w => w.type === "xml");
+    const wheelCandidates = allXmlWheels.filter(w => isNativeWheel(w.filename));
+    const embedded = detected.filter(w => w.type !== "xml");
+    outcome.preserved = detected.length - wheelCandidates.length;
     if (!wheelCandidates.length) {
-      report.push(["warn", "Nenhuma configuração de roda XML foi identificada; não é seguro substituir a geometria incorporada automaticamente."]);
-      setStatus("Nenhuma roda XML identificada. Geometria interna não alterada.", "warn");
+      report.push(["inf", "Nenhuma roda XML com referência $data/shared/wheels/ foi encontrada. A troca automática não será iniciada; rodas personalizadas e geometria incorporada foram preservadas."]);
+      setStatus("Nenhuma roda original $data/ encontrada. Rodas do mod preservadas.", "inf");
       return outcome;
     }
-    report.push(["inf", wheelCandidates.length + " configuração(ões) de roda XML encontradas. A seleção manual será aplicada a todas elas."]);
+    if (embedded.length) report.push(["warn", embedded.length + " configuração(ões) com geometria incorporada no I3D foram preservadas; não fazem parte da troca automática por XML."]);
+    const customCount = allXmlWheels.length - wheelCandidates.length;
+    if (customCount) report.push(["inf", customCount + " configuração(ões) de rodas personalizadas do próprio mod foram preservadas durante a troca automática."]);
+    report.push(["inf", wheelCandidates.length + " roda(s) original(is) com referência $data/shared/wheels/ serão analisadas para substituição automática. Se houver escolha manual, ela será aplicada a todas as configurações XML do veículo."]);
 
     let catalogPromise = null;
     const getCatalog = () => catalogPromise || (catalogPromise = loadCatalog(report, m => setStatus(m, "inf")));

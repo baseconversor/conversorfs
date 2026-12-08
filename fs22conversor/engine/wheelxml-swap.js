@@ -22,13 +22,29 @@
             const doc = FS.xml.parse(FS.pkg.decodeText(bytes)), changes = [];
             for (const node of doc.nodes) for (const attr of node.attrs) {
               if (!FS.pkg.REF.test(attr.value.trim())) continue;
-              const found = FS.pkg.resolve(paths, attr.value, ["", FS.zip.dirname(path)]);
+              const raw = attr.value.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+              const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
               if (found.path && paths.has(found.path)) changes.push({ id: node.id, attr: attr.name, target: found.path, modRoot: true });
             }
             if (changes.length) bytes = FS.wheels.rewrite(bytes, path, changes, folder);
           } else if (ext === "i3d") {
-            const analysis = FS.wheels.analyze(req.pkg, path);
-            if (analysis.rewrites.length) bytes = FS.wheels.rewrite(bytes, path, analysis.rewrites, folder);
+            const i3d = FS.i3d.parse(FS.pkg.decodeText(bytes)), changes = [];
+            for (const file of i3d.files) {
+              if (!file.filename) continue;
+              const raw = file.filename.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+              const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
+              if (found.path && paths.has(found.path)) changes.push({ id: file.nodeId, attr: "filename", target: found.path, modRoot: true });
+            }
+            const shapes = i3d.doc.nodes.find(node => node.name === "Shapes");
+            if (shapes) {
+              const ref = FS.xml.attr(shapes, "externalShapesFile");
+              if (ref) {
+                const raw = ref.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+                const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
+                if (found.path && paths.has(found.path)) changes.push({ id: shapes.id, attr: "externalShapesFile", target: found.path, modRoot: true });
+              }
+            }
+            if (changes.length) bytes = FS.wheels.rewrite(bytes, path, changes, folder);
           }
         } catch (_) {
           // A escolha manual não é bloqueada por uma checagem estrutural; o arquivo original segue no pacote.

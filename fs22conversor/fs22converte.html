@@ -69,6 +69,7 @@
       <button class="tab" data-tab="warn">Avisos</button>
       <button class="tab" data-tab="conv">Conversão</button>
       <button class="tab" data-tab="cmp">Comparar</button>
+      <button class="tab" data-tab="download">Download</button>
     </div>
     <div class="panel active" id="p-inv"><p class="inf">Envie o ZIP do mod para ver o inventário.</p></div>
     <div class="panel" id="p-struct"><p class="inf">Envie o ZIP do mod para ver a estrutura.</p></div>
@@ -78,6 +79,11 @@
     <div class="panel" id="p-conv">
       <div id="convSummary"><p class="inf">Converta o mod para ver o resumo e a verificação do ZIP convertido.</p></div>
       <div id="convExtra"></div>
+    </div>
+    <div class="panel" id="p-download">
+      <h4>Mod convertido com as rodas selecionadas</h4>
+      <p class="inf" id="downloadStatus">Conclua a conversão para liberar o ZIP final.</p>
+      <button id="downloadFinalBtn" type="button" disabled style="background:var(--ok)">Baixar mod convertido</button>
     </div>
     <div class="panel" id="p-cmp">
       <div class="cmpPick"><span>ZIP B (ex.: a versão FS20 que já existe):</span><input id="file2" type="file" accept=".zip"></div>
@@ -2442,6 +2448,7 @@ const ConversionEngine = (() => {
     }
   }
   $('file2').onchange = e => runCompare(e.target.files[0]);
+  $('downloadFinalBtn').onclick = () => $('dl').click();
 
   /* ---------- lógica original da interface ---------- */
   function setFile(f){
@@ -2468,8 +2475,16 @@ const ConversionEngine = (() => {
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;
       log(e||w?'warn':'ok', `\nConcluído: ${e} erro(s), ${w} aviso(s). Leia os avisos antes de testar no jogo.`);
       $('dl').disabled=false;
+      $('downloadFinalBtn').disabled=false;
+      $('downloadStatus').textContent = 'Seu mod convertido está pronto. O ZIP inclui as rodas substituídas e os arquivos dependentes encontrados.';
       renderConvSummary(result); verifyResult(result);
-    }catch(err){ log('err','ERRO: '+err.message); console.error(err); }
+      showTab('download');
+    }catch(err){
+      log('err','ERRO: '+err.message);
+      console.error(err);
+      $('downloadFinalBtn').disabled=true;
+      $('downloadStatus').textContent='A conversão não foi concluída. Corrija o erro antes de baixar o ZIP.';
+    }
     converting = false;
     $('go').disabled=false;
   };

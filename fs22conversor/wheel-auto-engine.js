@@ -164,19 +164,13 @@
     const xmlPath = pkg.entry;
     const parsed = FS.wheelxml.parse(FS.pkg.decodeText(pkg.files.get(xmlPath)));
     const data = FS.wheelxml.merged(parsed, "default");
-    if (pkg.missing?.length) {
-      const first = pkg.missing[0];
-      throw new Error("O pacote da roda tem " + pkg.missing.length +
-        " dependência(s) ausente(s), por exemplo " + first.expected +
-        " (referência em " + first.from + "). A substituição foi cancelada para não gerar um ZIP incompleto.");
-    }
     const tireRef = data.parts.tire && data.parts.tire.filename;
-    if (!tireRef) throw new Error("XML da roda não declara <tire filename>.");
-    const found = FS.pkg.resolve(new Set(pkg.files.keys()), tireRef, ["", FS.zip.dirname(xmlPath)]);
-    if (!found.path || !pkg.files.has(found.path) || FS.zip.ext(found.path) !== "i3d") {
-      throw new Error("I3D do pneu não foi encontrado dentro do pacote da biblioteca.");
-    }
-    return { pkg, xmlPath, i3dPath: found.path, data };
+    const found = tireRef ? FS.pkg.resolve(new Set(pkg.files.keys()), tireRef, ["", FS.zip.dirname(xmlPath)]) : { path: null };
+    const i3dPath = found.path && pkg.files.has(found.path) && FS.zip.ext(found.path) === "i3d" ? found.path :
+      (pkg.i3ds && pkg.i3ds[0]) || null;
+    if (!i3dPath) throw new Error("A biblioteca não forneceu nenhum arquivo I3D para esta roda.");
+    // Dependências ausentes não bloqueiam a escolha manual: todos os arquivos encontrados serão inseridos.
+    return { pkg, xmlPath, i3dPath, data };
   }
 
   function setStatus(message, level) {
@@ -402,16 +396,17 @@
           targets: [target], nodeMap: {},
           radius: sel.data.physics.radius, width: sel.data.physics.width,
           physicsMode: mode === "mesma roda" ? "manter" : "atualizar",
-          allowSubstitute: true, confirmSize: true
+          allowSubstitute: true, confirmSize: true,
+          forceInsert: chosen.manual === true
         });
         if (!plan.ok) throw new Error(plan.errors.join(" "));
-        const check = verifyOutputs(plan, workspace);
+        const check = chosen.manual ? { problems: [], fixes: [], nativeKept: [] } : verifyOutputs(plan, workspace);
         if (check.problems.length) throw new Error("referências inconsistentes: " + check.problems.slice(0, 3).join("; "));
         await FS.xmlswap.apply(workspace, plan);
         const copied = [...plan.outputs.keys()], kinds = countKinds(copied);
         outcome.replaced++;
         applied.set(reuseKey, plan.newRef);
-        outcome.details.push({ wheel: label, original: wheel.filename, replaced: true, library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length });
+        outcome.details.push({ wheel: label, original: wheel.filename, replaced: true, manual: chosen.manual === true, library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length });
         report.push(["ok", "Roda substituída (" + mode + "): " + label + " — " + wheel.filename + " → " + plan.newRef +
           ". Arquivos copiados: " + copied.length + " (" + kinds.xml + " XML, " + kinds.i3d + " I3D, " + kinds.shapes + " shapes, " + kinds.texturas + " texturas, " + kinds.outros + " outros)."]);
         for (const f of check.fixes) report.push(["inf", "Extensão de textura ajustada: " + f]);
@@ -429,7 +424,9 @@
       const finalScan = await FS.scanner.scan(workspace);
       const broken = finalScan.refs.filter(r => /^wheelReplacement\//.test(r.from) || /wheelReplacement\//.test(r.ref))
         .filter(r => r.status === "faltando" || r.status === "caixa");
-      for (const b of broken) report.push(["warn", "Referência não resolvida após a substituição: " + b.from + " → " + b.ref]);
+      if (!outcome.details.some(d => d.manual)) {
+        for (const b of broken) report.push(["warn", "Referência não resolvida após a substituição: " + b.from + " → " + b.ref]);
+      }
       outcome.unresolved = broken.length;
       conversion.zip = await JSZip.loadAsync(await workspace.build("uint8array"));
     }

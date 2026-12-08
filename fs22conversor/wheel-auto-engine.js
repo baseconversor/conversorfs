@@ -112,11 +112,24 @@
       e.code = "NO_SESSION";
       throw e;
     }
-    const response = await fetch(LIBRARY_FN, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + token },
-      body: JSON.stringify({ action: "download", path })
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    let response;
+    try {
+      response = await fetch(LIBRARY_FN, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + token },
+        body: JSON.stringify({ action: "download", path }),
+        signal: controller.signal
+      });
+    } catch (fetchError) {
+      if (fetchError && fetchError.name === "AbortError") {
+        throw new Error("Tempo esgotado ao baixar dependência da biblioteca: " + path);
+      }
+      throw new Error("Falha de rede ao baixar dependência da biblioteca (" + path + "): " + (fetchError.message || fetchError));
+    } finally {
+      clearTimeout(timeout);
+    }
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
       const e = new Error(payload.error || "Não foi possível baixar da biblioteca: " + path + " (" + response.status + ")");

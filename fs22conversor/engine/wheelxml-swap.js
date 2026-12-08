@@ -22,7 +22,7 @@
             const doc = FS.xml.parse(FS.pkg.decodeText(bytes)), changes = [];
             for (const node of doc.nodes) for (const attr of node.attrs) {
               if (!FS.pkg.REF.test(attr.value.trim())) continue;
-              const raw = attr.value.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+              const raw = attr.value.trim().replace(/^\$data\/shared\/wheels\//i, "shared/wheels/");
               const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
               if (found.path && paths.has(found.path)) changes.push({ id: node.id, attr: attr.name, target: found.path, modRoot: true });
             }
@@ -31,7 +31,7 @@
             const i3d = FS.i3d.parse(FS.pkg.decodeText(bytes)), changes = [];
             for (const file of i3d.files) {
               if (!file.filename) continue;
-              const raw = file.filename.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+              const raw = file.filename.trim().replace(/^\$data\/shared\/wheels\//i, "shared/wheels/");
               const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
               if (found.path && paths.has(found.path)) changes.push({ id: file.nodeId, attr: "filename", target: found.path, modRoot: true });
             }
@@ -39,7 +39,7 @@
             if (shapes) {
               const ref = FS.xml.attr(shapes, "externalShapesFile");
               if (ref) {
-                const raw = ref.trim().replace(/^\$data\/shared\/wheels\//i, "data/shared/wheels/");
+                const raw = ref.trim().replace(/^\$data\/shared\/wheels\//i, "shared/wheels/");
                 const found = FS.pkg.resolve(paths, raw, ["", FS.zip.dirname(path)]);
                 if (found.path && paths.has(found.path)) changes.push({ id: shapes.id, attr: "externalShapesFile", target: found.path, modRoot: true });
               }

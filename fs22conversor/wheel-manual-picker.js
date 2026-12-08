@@ -60,18 +60,18 @@
       const modelLabelNode = el("label", "", "3. Modelo da roda");
       const model = el("select");
       const details = el("div", "wheel-details", "Selecione uma roda para ver os detalhes.");
-      const warning = el("div", "wheel-warning", "A categoria é uma classificação inicial da biblioteca. Confira as medidas e a compatibilidade antes de confirmar.");
+      const warning = el("div", "wheel-warning", "A categoria serve apenas para localizar a roda na biblioteca. A escolha será inserida no mod mesmo que as medidas sejam diferentes.");
       const ackLabel = el("label", "wheel-ack");
+      ackLabel.style.display = "none";
       const ack = el("input");
       ack.type = "checkbox";
-      const ackText = el("span", "", "Entendi que as medidas são diferentes e quero utilizar esta roda mesmo assim.");
+      const ackText = el("span", "", "");
       ackLabel.append(ack, ackText);
-      ackLabel.style.display = "none";
       const status = el("div", "wheel-error", "");
       const actions = el("div", "wheel-actions");
       const cancel = el("button", "secondary", "Cancelar");
       cancel.type = "button";
-      const confirm = el("button", "primary", "Validar e usar esta roda");
+      const confirm = el("button", "primary", "Inserir esta roda");
       confirm.type = "button";
       actions.append(cancel, confirm);
       dialog.append(title, intro, vehicle, categoryLabel, category, brandLabelNode, brand, modelLabelNode, model, details, warning, ackLabel, status, actions);
@@ -133,49 +133,40 @@
           confirm.disabled = true;
           return;
         }
-        const radiusDelta = Number(wheel.radius) > 0 ? Math.abs(Number(selected.radius) - Number(wheel.radius)) / Number(wheel.radius) : 0;
-        const widthDelta = Number(wheel.width) > 0 ? Math.abs(Number(selected.width) - Number(wheel.width)) / Number(wheel.width) : 0;
-        const largeDifference = radiusDelta > 0.10 || widthDelta > 0.10;
         details.textContent = "Marca: " + brandLabel(selected.brand) +
           "\nFamília: " + (selected.family || "—") +
           "\nModelo: " + (selected.model || "—") +
           "\nRaio: " + formatNumber(selected.radius) + " m" +
           "\nLargura: " + formatNumber(selected.width) + " m" +
           "\nTipo de pneu: " + (selected.tire_type || "não informado") +
-          "\nClassificação: " + confidenceLabel(selected.confidence) +
-          "\nArquivo: " + selected.path +
-          (selected.compatibility_note ? "\nObservação: " + selected.compatibility_note : "");
-        warning.textContent = largeDifference ?
-          "ATENÇÃO: esta roda difere mais de 10% nas medidas em relação à roda original. A escolha pode alterar a altura ou a largura do veículo." :
-          "A categoria é uma classificação inicial da biblioteca. Confira as medidas e a compatibilidade antes de confirmar.";
-        ackLabel.style.display = largeDifference ? "flex" : "none";
-        confirm.disabled = largeDifference && !ack.checked;
+          "\nClassificação da biblioteca: " + confidenceLabel(selected.confidence) +
+          "\nArquivo: " + selected.path;
+        warning.textContent = "A roda escolhida será inserida no ZIP. As medidas não serão usadas para bloquear a escolha.";
+        ackLabel.style.display = "none";
+        confirm.disabled = false;
       }
       category.addEventListener("change", updateBrands);
       brand.addEventListener("change", updateModels);
       model.addEventListener("change", updateDetails);
-      ack.addEventListener("change", () => { confirm.disabled = !!(selected &&
-        ((Number(wheel.radius) > 0 && Math.abs(Number(selected.radius) - Number(wheel.radius)) / Number(wheel.radius) > 0.10) ||
-         (Number(wheel.width) > 0 && Math.abs(Number(selected.width) - Number(wheel.width)) / Number(wheel.width) > 0.10))) && !ack.checked; });
       cancel.addEventListener("click", () => finish(null));
       backdrop.addEventListener("click", event => { if (event.target === backdrop) finish(null); });
       confirm.addEventListener("click", async () => {
         if (!selected || confirm.disabled) return;
         confirm.disabled = true;
         cancel.disabled = true;
-        status.textContent = "Validando XML, I3D, SHAPES e texturas da roda escolhida…";
+        status.textContent = "Carregando os arquivos da roda escolhida para inserir no mod…";
         let validationTimer;
         try {
           const timeout = new Promise((_, reject) => {
             validationTimer = setTimeout(() => reject(new Error(
-              "A validação demorou mais de 90 segundos. Verifique a conexão e tente novamente; a roda não foi aplicada."
+              "O carregamento dos arquivos demorou mais de 90 segundos. Tente novamente."
             )), 90000);
           });
           const packageData = await Promise.race([validate(selected), timeout]);
-          finish({ path: selected.path, selected: packageData, item: selected });
+          finish({ path: selected.path, selected: packageData, item: selected, manual: true });
         } catch (error) {
-          status.textContent = "Esta roda não passou na validação: " + (error && error.message ? error.message : String(error)) +
-            "\nEscolha outro modelo ou cancele.";
+          status.textContent = "Não foi possível carregar os arquivos desta roda: " + (error && error.message ? error.message : String(error)) +
+            "\nVocê pode tentar novamente ou escolher outro arquivo da biblioteca.";
           confirm.disabled = false;
           cancel.disabled = false;
         } finally {

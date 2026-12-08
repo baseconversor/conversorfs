@@ -712,3 +712,10 @@ html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="
 html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn){color:#fff!important}
 html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#626873!important}
 html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#a1a1aa!important}
+
+/* Marca e grafismos: contraste adequado no tema claro */
+html[data-theme="light"] .topbar-brand,
+html[data-theme="light"] .topbar-brand span { color:#202124 !important; }
+html[data-theme="light"] .converter-bg-tool { color:#202124 !important; opacity:.17 !important; }
+html[data-theme="light"] .modhub-bg-fallback,
+html[data-theme="light"] .editor-bg-watermark { color:rgba(32,33,36,.22) !important; }

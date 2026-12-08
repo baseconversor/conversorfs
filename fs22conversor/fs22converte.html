@@ -128,6 +128,27 @@
 <script src="/fs22conversor/engine/wheelxml-swap.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth-storage.js"></script>
+<style id="fs22-access-guard">body{visibility:hidden!important}</style>
+<script id="fs22-owner-access">
+(async function(){
+  try {
+    const client = window.supabase.createClient(
+      "https://piskplionlvgrthmpzai.supabase.co",
+      "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K",
+      {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}}
+    );
+    const {data:{session},error:sessionError}=await client.auth.getSession();
+    if(sessionError || !session){window.location.replace("/cadastro.html");return;}
+    const {data:tag,error:tagError}=await client.from("user_tags").select("tag")
+      .eq("user_id",session.user.id).eq("tag","dono").maybeSingle();
+    if(tagError || !tag){window.location.replace("/mprincipal.html");return;}
+    document.getElementById("fs22-access-guard")?.remove();
+  } catch(error) {
+    console.error("Falha ao validar acesso ao Conversor FS22:",error);
+    window.location.replace("/mprincipal.html");
+  }
+})();
+</script>
 <script src="/fs22conversor/wheel-auto-engine.js"></script>
 <script>
 document.getElementById('wheelIndexBtn').addEventListener('click', async function(){

@@ -29,7 +29,7 @@
   };
   const brandLabel = value => BRAND_LABELS[String(value || "").toLowerCase()] ||
     (value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : "Marca não identificada");
-  const formatNumber = value => Number.isFinite(Number(value)) ? Number(value).toFixed(3).replace(".", ",") : "—";
+  const formatNumber = value => value === null || value === undefined || String(value).trim() === "" ? "—" : (Number.isFinite(Number(value)) ? Number(value).toFixed(3).replace(".", ",") : "—");
   function inferCategory(wheel) {
     const source = [wheel.file, wheel.filename, wheel.xpath].join(" ").toLowerCase();
     if (/truck|lorry|lkw|caminh/.test(source)) return "trucks";
@@ -50,7 +50,7 @@
       const title = el("h2", "", "Escolha manualmente a roda");
       title.id = "fs22-wheel-modal-title";
       const intro = el("p", "", "O conversor não encontrou uma substituição automática segura. Selecione a categoria do veículo, a marca e o modelo da roda.");
-      const vehicle = el("p", "", "Arquivo do veículo: " + (wheel.file || "não identificado") +
+      const vehicle = el("p", "", "Mod enviado: " + (wheel.modName || "Mod enviado") + "\nArquivo do veículo: " + (wheel.file || "não identificado") +
         "\nRoda original: " + (wheel.filename || "não identificada") +
         "\nMedidas atuais — raio: " + formatNumber(wheel.radius) + " m | largura: " + formatNumber(wheel.width) + " m");
       const categoryLabel = el("label", "", "1. Categoria do veículo");

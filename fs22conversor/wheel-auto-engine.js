@@ -81,7 +81,7 @@
     }
     const filename = parts[parts.length - 1] || "";
     return {
-      brand: parts[3] || "unknown", family, model: filename.replace(/\\.xml$/i, ""),
+      brand: parts[3] || "unknown", family, model: filename.replace(/\.xml$/i, ""),
       category, confidence,
       compatibility_note: "Categoria inferida pelo caminho da biblioteca; não confirma sozinha compatibilidade com um veículo."
     };
@@ -330,7 +330,7 @@
             else lastError = new Error("a escolha manual foi cancelada pelo usuário.");
           } else {
             report.push(["warn", label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo."]);
-            const manual = await global.FS22WheelPicker.choose(wheel, catalog, async candidate => {
+            const manual = await global.FS22WheelPicker.choose(Object.assign({ modName: conversion.modName || "Mod enviado" }, wheel), catalog, async candidate => {
               const pkg = await loadPackage(candidate.path);
               if (pkg.error) throw pkg.error;
               return pkg;

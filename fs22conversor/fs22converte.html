@@ -2193,6 +2193,7 @@ const ConversionEngine = (() => {
   register({id: 'fs22-to-fs20', label: 'FS22 → FS19', from: 'FS22', to: 'FS19',
             convert: async (file, opts, onProgress) => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
+              r.modName = file && file.name ? file.name : "Mod enviado";
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
               if (window.FS22WheelAuto) {
                 await window.FS22WheelAuto.apply(r);

@@ -87,9 +87,10 @@
 
   <div class="card" id="wheelAutoCard">
     <strong>🛞 Substituição automática de rodas FS19</strong>
-    <p class="inf" style="margin:6px 0 0">Quando o veículo usa rodas originais do jogo (<code>$data/shared/wheels/…</code>), o conversor busca a mesma roda na biblioteca privada, copia XML, I3D, shapes e texturas para o ZIP e aponta os caminhos para esses arquivos. Rodas personalizadas do próprio mod nunca são substituídas. Sem roda compatível, a original é preservada e o relatório informa. Requer login no Conversor FS.</p>
+    <p class="inf" style="margin:6px 0 0">O conversor tenta primeiro localizar a roda exata e depois uma equivalente por medidas. Se não encontrar uma opção válida, abre um seletor manual por categoria do veículo, marca e modelo da roda. Antes de aceitar a escolha, valida XML, I3D, SHAPES e texturas. Rodas personalizadas do próprio mod continuam preservadas. Requer login no Conversor FS.</p>
     <div class="row" style="margin-top:8px"><button id="wheelIndexBtn" type="button">Indexar biblioteca de rodas</button></div>
     <div id="wheelAutoStatus" class="inf" style="margin-top:8px">Aguardando o mod. A conversão será sempre para FS19.</div>
+    <div id="wheelManualHost" aria-live="polite"></div>
   </div>
 
   <div class="card">
@@ -149,6 +150,25 @@
   }
 })();
 </script>
+<style id="fs22-wheel-manual-style">
+.fs22-wheel-modal-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78)}
+.fs22-wheel-modal{width:min(640px,100%);max-height:92vh;overflow:auto;background:#18202b;color:#e8eef5;border:1px solid #42536a;border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+.fs22-wheel-modal h2{font-size:20px;margin:0 0 6px}
+.fs22-wheel-modal p{color:#aebccd;font-size:13px;margin:4px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fs22-wheel-modal label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+.fs22-wheel-modal select{width:100%;min-height:42px;padding:9px 10px;border-radius:9px;border:1px solid #405168;background:#0e131a;color:#e8eef5;font:inherit}
+.fs22-wheel-modal .wheel-details{background:#0e131a;border:1px solid #2a3646;border-radius:10px;padding:10px;margin-top:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fs22-wheel-modal .wheel-warning{color:#f0b84a;margin-top:8px;font-size:12px}
+.fs22-wheel-modal .wheel-ack{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12px;color:#e8eef5}
+.fs22-wheel-modal .wheel-ack input{margin-top:3px}
+.fs22-wheel-modal .wheel-error{color:#ef9a9a;min-height:20px;font-size:12px;margin-top:10px;white-space:pre-wrap}
+.fs22-wheel-modal .wheel-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.fs22-wheel-modal button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
+.fs22-wheel-modal button.secondary{background:#2b394a;color:#e8eef5}
+.fs22-wheel-modal button.primary{background:#4da3ff;color:#04101f}
+.fs22-wheel-modal button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<script src="/fs22conversor/wheel-manual-picker.js"></script>
 <script src="/fs22conversor/wheel-auto-engine.js"></script>
 <script>
 document.getElementById('wheelIndexBtn').addEventListener('click', async function(){

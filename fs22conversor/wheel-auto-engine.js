@@ -66,9 +66,40 @@
       }
     }
     if (!done) throw new Error("A indexação ainda não terminou; ela continua de onde parou na próxima tentativa.");
+  function fallbackMetadata(path) {
+    const parts = String(path || "").split("/");
+    const family = parts[4] || "";
+    const lower = family.toLowerCase();
+    let category = "unclassified", confidence = "low";
+    if (/^(truck|lorry|lkw)$/.test(lower)) { category = "trucks"; confidence = "high"; }
+    else if (lower === "atv") { category = "utility"; confidence = "high"; }
+    else if (lower === "implement") { category = "implements"; confidence = "high"; }
+    else if (lower === "seedhawk") { category = "seeders"; confidence = "medium"; }
+    else if (/forestry/.test(lower)) { category = "forestry"; confidence = "medium"; }
+    else if (/^(tm[0-9]+|sft|tri2|t404|t510|t421|agribib2?|axiobib2?|cerexbib2?|megaxbib|machxbib|cargoxbib(hf|hd)?|twinradial|aw[0-9]+|th[0-9]+|yieldbib|sk[0-9]+|fl[0-9]+|tr[0-9]+|superalltraction)$/.test(lower)) {
+      category = "agricultural"; confidence = "medium";
+    }
+    const filename = parts[parts.length - 1] || "";
+    return {
+      brand: parts[3] || "unknown", family, model: filename.replace(/\\.xml$/i, ""),
+      category, confidence,
+      compatibility_note: "Categoria inferida pelo caminho da biblioteca; não confirma sozinha compatibilidade com um veículo."
+    };
+  }
+
     const unique = new Map();
     for (const item of items) if (item && item.path && Number(item.radius) > 0 && Number(item.width) > 0) unique.set(item.path, item);
-    return [...unique.values()];
+    const catalog = [...unique.values()];
+    try {
+      const { data, error } = await getClient().from("fs22_wheel_catalog_metadata")
+        .select("path,brand,family,model,category,confidence,compatibility_note");
+      if (error) throw error;
+      const metadata = new Map((data || []).map(item => [item.path, item]));
+      return catalog.map(item => Object.assign({}, item, metadata.get(item.path) || fallbackMetadata(item.path)));
+    } catch (error) {
+      if (report) report.push(["warn", "Não foi possível carregar as categorias detalhadas da biblioteca; será usada a classificação pelo caminho dos arquivos."]);
+      return catalog.map(item => Object.assign({}, item, fallbackMetadata(item.path)));
+    }
   }
 
   async function downloadLibraryFile(path) {
@@ -249,6 +280,7 @@
     };
 
     const applied = new Map();    // biblioteca|configId → newRef (reaproveita a cópia já inserida no ZIP)
+    const manualChoiceCache = new Map(); // evita perguntar novamente para rodas com a mesma origem e medidas
     for (const wheel of natives) {
       const label = wheel.file + " · " + wheel.xpath;
       let chosen = null, mode = null, lastError = null, noSession = false;
@@ -282,6 +314,31 @@
             break;
           }
           if (!chosen) lastError = new Error("a roda original não existe na biblioteca (" + exactPath + ") e nenhuma roda equivalente por raio/largura foi encontrada.");
+        } catch (error) {
+          lastError = error;
+          if (error.code === "NO_SESSION") noSession = true;
+        }
+      }
+
+      if (!chosen && !noSession && global.FS22WheelPicker && typeof global.FS22WheelPicker.choose === "function") {
+        try {
+          const catalog = await getCatalog();
+          const manualKey = [wheel.filename, wheel.radius || "", wheel.width || "", wheel.tireType || ""].join("|");
+          if (manualChoiceCache.has(manualKey)) {
+            const cached = manualChoiceCache.get(manualKey);
+            if (cached) { chosen = cached; mode = "seleção manual"; }
+            else lastError = new Error("a escolha manual foi cancelada pelo usuário.");
+          } else {
+            report.push(["warn", label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo."]);
+            const manual = await global.FS22WheelPicker.choose(wheel, catalog, async candidate => {
+              const pkg = await loadPackage(candidate.path);
+              if (pkg.error) throw pkg.error;
+              return pkg;
+            });
+            manualChoiceCache.set(manualKey, manual || null);
+            if (manual) { chosen = manual; mode = "seleção manual"; }
+            else lastError = new Error("a escolha manual foi cancelada pelo usuário.");
+          }
         } catch (error) {
           lastError = error;
           if (error.code === "NO_SESSION") noSession = true;

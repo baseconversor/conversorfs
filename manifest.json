@@ -12,15 +12,15 @@
   "theme_color": "#FF7714",
   "icons": [
     {
-      "src": "/imagem/conversor-fs.svg",
+      "src": "/imagem/icon.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/imagem/conversor-fs.svg",
+      "src": "/imagem/icon.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]

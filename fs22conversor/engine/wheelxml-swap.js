@@ -4,7 +4,66 @@
   const num = v => v !== undefined && v !== null && String(v).trim() !== '' && Number(v) > 0 ? Number(v) : null;
 
   /* req: {pkg, xmlPath, configId, targets:[entradas de FS.vehicle.identify], physicsMode:'atualizar'|'manter', allowSubstitute, confirmSize, oldRadius:{idAlvo:valor}} */
+  async function forceInsertPlan(ws, req) {
+    const errors = [], warnings = [], summary = [];
+    let wheelDoc;
+    try { wheelDoc = FS.wheelxml.parse(FS.pkg.decodeText(req.pkg.files.get(req.xmlPath))); }
+    catch (e) { return { ok: false, errors: ["Não foi possível abrir o XML principal da roda: " + e.message], warnings }; }
+    const paths = new Set(req.pkg.files.keys());
+    const base = "wheelReplacement/" + FS.wheels.slug(req.pkg.name);
+    let folder = base, n = 1, outputs;
+    const buildOutputs = () => {
+      const out = new Map();
+      for (const [path, original] of req.pkg.files) {
+        let bytes = original;
+        const ext = FS.zip.ext(path);
+        try {
+          if (ext === "xml") {
+            const doc = FS.xml.parse(FS.pkg.decodeText(bytes)), changes = [];
+            for (const node of doc.nodes) for (const attr of node.attrs) {
+              if (!FS.pkg.REF.test(attr.value.trim())) continue;
+              const found = FS.pkg.resolve(paths, attr.value, ["", FS.zip.dirname(path)]);
+              if (found.path && paths.has(found.path)) changes.push({ id: node.id, attr: attr.name, target: found.path, modRoot: true });
+            }
+            if (changes.length) bytes = FS.wheels.rewrite(bytes, path, changes, folder);
+          } else if (ext === "i3d") {
+            const analysis = FS.wheels.analyze(req.pkg, path);
+            if (analysis.rewrites.length) bytes = FS.wheels.rewrite(bytes, path, analysis.rewrites, folder);
+          }
+        } catch (_) {
+          // A escolha manual não é bloqueada por uma checagem estrutural; o arquivo original segue no pacote.
+        }
+        out.set(folder + "/" + path, bytes);
+      }
+      return out;
+    };
+    for (;;) {
+      outputs = buildOutputs();
+      let clash = false;
+      for (const [dest, bytes] of outputs) {
+        if (ws.has(dest) && !FS.wheels.sameBytes(await ws.read(dest), bytes)) { clash = true; break; }
+      }
+      if (!clash) break;
+      folder = base + "_" + (++n);
+    }
+    const newRef = folder + "/" + req.xmlPath, changes = new Map();
+    for (const target of req.targets) {
+      const list = changes.get(target.file) || [];
+      changes.set(target.file, list);
+      const doc = await ws.text(target.file);
+      const parsed = FS.xml.parse(doc), node = parsed.nodes[target.id];
+      if (!node) continue;
+      list.push({ id: target.id, attr: "filename", value: newRef });
+      const oldConfig = FS.xml.attr(node, "configId");
+      if (oldConfig !== null || req.configId !== "default") {
+        list.push({ id: target.id, attr: "configId", value: req.configId || "default" });
+      }
+      summary.push(target.file + ": roda selecionada inserida → " + newRef);
+    }
+    return { ok: true, errors, warnings, summary, folder, newRef, changes, outputs, copies: [...outputs.keys()], manual: true };
+  }
   async function plan(ws, scan, req) {
+    if (req.forceInsert) return forceInsertPlan(ws, req);
     const errors = [], warnings = [], summary = [], need = new Set([req.xmlPath]), rewrites = new Map();
     const fail = () => ({ ok: false, errors: [...new Set(errors)], warnings: [...new Set(warnings)] });
     const paths = new Set(req.pkg.files.keys());

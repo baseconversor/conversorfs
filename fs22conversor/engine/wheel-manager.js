@@ -84,9 +84,8 @@
     const src = FS.pkg.decodeText(bytes), doc = FS.xml.parse(src), changes = [];
     for (const r of list) {
       let value = r.modRoot ? folder + '/' + r.target : FS.pkg.relative(Z().dirname(path), r.target);
-      /* textura substituta aceita: mantém a extensão declarada, como no arquivo original */
-      const declared = doc.nodes[r.id].attrs.find(a => a.name === r.attr).value;
-      if (FS.pkg.TEX.test(declared) && FS.pkg.TEX.test(r.target)) value = value.replace(/\w+$/, declared.match(/\w+$/)[0]);
+      /* Usa a extensão REAL do arquivo encontrado. Se o ZIP só contém .ast,
+         a referência não pode continuar apontando para .png (ou .dds). */
       changes.push({ id: r.id, attr: r.attr, value });
       if (!r.modRoot && FS.xml.attr(doc.nodes[r.id], 'relativePath') !== null) changes.push({ id: r.id, attr: 'relativePath', value: 'true' });
     }

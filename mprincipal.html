@@ -1251,6 +1251,25 @@ html[data-theme="light"] .account-menu .menu-item{color:#202124}
 html[data-theme="light"] .account-menu .menu-item:hover{background:#fff3e8;color:#c65308}
 @media(max-width:480px){.topbar-inner{padding:10px 14px}.topbar-brand span{font-size:.88rem}.menu-toggle{width:38px;height:38px}}
 </style>
+<style id="main-light-contrast-responsive-fixes">
+/* Ajustes responsivos e de contraste da página principal */
+html[data-theme="light"] .topbar-brand span { color:#202124 !important; }
+html[data-theme="dark"] .topbar-brand span { color:#f7f7f8 !important; }
+html[data-theme="light"] .converter-bg-tool { color:#202124 !important; opacity:.17 !important; filter:grayscale(100%) brightness(.9) !important; }
+html[data-theme="light"] .modhub-bg-fallback,
+html[data-theme="light"] .editor-bg-watermark { color:rgba(32,33,36,.22) !important; }
+html[data-theme="light"] .account-menu { color:#202124 !important; }
+html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; min-height:52px; }
+.account-menu { max-height:min(70vh,520px); overflow-y:auto; overscroll-behavior:contain; }
+.converter-head { width:100%; min-width:0; }
+.converter-head h2 { max-width:100%; min-width:0; line-height:1.18; overflow-wrap:normal; }
+@media(max-width:520px) {
+  .converter-card { padding:28px 20px; }
+  .converter-head h2 { font-size:clamp(1.18rem,5.3vw,1.48rem); gap:.24em; }
+  .converter-bg-tool { right:-10px; font-size:clamp(6rem,27vw,8rem); }
+  .account-menu { width:min(300px,calc(100vw - 28px)); }
+}
+</style>
 </head>
 <body>
   <header class="topbar">

@@ -642,7 +642,7 @@ html[data-theme="light"] body :where(
 
 /* =========================================================
    Contraste global de tipografia — exclui os botões e acentos
-   O FS22 não importa este tema global e mantém sua paleta própria.
+   As telas de conversão usam seus próprios estilos.
    ========================================================= */
 
 /* Modo escuro: neutraliza textos utilitários escuros que ficam ilegíveis

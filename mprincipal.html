@@ -1537,14 +1537,6 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
           </g>
         </g>
 
-        <!-- Fatia Esquerda: FS22 > 19 -->
-        <g id="fs22ModeWedge" class="wheel-wedge gold" data-mode="fs22" data-title="FS22 > 19" data-sub="Somente dono" style="display:none">
-          <path d="M 170 230 L 170 330 A 160 160 0 0 1 31.44 90 L 118.04 140 A 60 60 0 0 0 170 230 Z" />
-          <g class="wheel-node" transform="translate(76, 224)">
-            <polygon points="2,-19 -9,-3 0,-3 -2,9 9,-7 0,-7" fill="rgba(255,163,77,0.2)" stroke="#FFA34D" stroke-width="1.7" stroke-linejoin="round"/>
-            <text y="21" text-anchor="middle" fill="#FFA34D" font-size="11.5" font-weight="800" font-family="'Plus Jakarta Sans', sans-serif">FS22 &gt; 19</text>
-          </g>
-        </g>
       </svg>
 
       <div class="wheel-center" id="wheelCenter" title="Toque no centro para fechar">
@@ -1595,29 +1587,15 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         }
       }
 
-      async function navigateToMode(mode) {
-        if (mode === 'fs22') {
-          wheelOverlay.classList.remove('open');
-          await requestFs22Access();
-          return;
-        }
-
+      function navigateToMode(mode) {
         const target = modeRoutes[mode];
-        if (target) {
-          window.location.href = target;
-        }
+        if (target) window.location.href = target;
       }
 
       wedges.forEach((wedge) => {
         wedge.addEventListener('click', (e) => {
           e.stopPropagation();
           const mode = wedge.getAttribute('data-mode');
-          // FS22 > 19 abre a autorização imediatamente no primeiro toque.
-          if (mode === 'fs22') {
-            setActiveWedge(wedge);
-            navigateToMode(mode);
-            return;
-          }
           if (selectedMode === mode) {
             navigateToMode(mode);
           } else {
@@ -1668,145 +1646,6 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         } catch (err) {
           console.warn('Erro ao fechar modal:', err);
         }
-      }
-
-      // Verifica a tag "dono" no servidor antes de pedir senha.
-      // A decisão de acesso não depende de metadados editáveis pelo usuário no navegador.
-      async function requestFs22Access() {
-        try {
-          const sessionResult = supabaseClient
-            ? await supabaseClient.auth.getSession()
-            : null;
-          const accessToken = sessionResult?.data?.session?.access_token || '';
-          const response = await fetch(
-            `${SUPABASE_URL}/functions/v1/validate-fs22-access`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'apikey': SUPABASE_ANON_KEY,
-                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-              },
-              body: JSON.stringify({ accessToken })
-            }
-          );
-          const contentType = response.headers.get('content-type') || '';
-          if (response.ok && contentType.includes('text/html')) {
-            const authorizedHtml = await response.text();
-            document.open();
-            document.write(authorizedHtml);
-            document.close();
-            return;
-          }
-          const data = await response.json().catch(() => ({}));
-          if (data.requiresPassword) {
-            openFs22AccessModal();
-            return;
-          }
-          openFs22AccessModal();
-        } catch (error) {
-          console.error('Erro ao verificar acesso FS22:', error);
-          openFs22AccessModal();
-        }
-      }
-
-      // Acesso protegido ao conversor FS22 > FS19 pelo Supabase Edge Function.
-      function openFs22AccessModal() {
-        openModal('Acesso ao conversor FS22 > 19', `
-          <p>Digite a senha para acessar o conversor.</p>
-          <input
-            type="password"
-            id="fs22AccessPassword"
-            class="input"
-            autocomplete="current-password"
-            placeholder="Digite a senha"
-            aria-label="Senha de acesso"
-          />
-          <button type="button" class="btn btn-lime" id="fs22AccessSubmit">
-            Entrar
-          </button>
-          <p class="error-text" id="fs22AccessMessage" role="alert" aria-live="polite"></p>
-        `);
-
-        const passwordInput = document.getElementById('fs22AccessPassword');
-        const submitButton = document.getElementById('fs22AccessSubmit');
-        const message = document.getElementById('fs22AccessMessage');
-        if (!passwordInput || !submitButton || !message) return;
-
-        async function validateFs22Password() {
-          const password = passwordInput.value;
-          message.textContent = '';
-
-          if (!password) {
-            message.textContent = 'Digite a senha para continuar.';
-            passwordInput.focus();
-            return;
-          }
-
-          submitButton.disabled = true;
-          submitButton.textContent = 'Verificando...';
-          passwordInput.disabled = true;
-
-          try {
-            const response = await fetch(
-              `${SUPABASE_URL}/functions/v1/validate-fs22-access`,
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'apikey': SUPABASE_ANON_KEY,
-                  'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-                },
-                body: JSON.stringify({
-                  password,
-                  accessToken: (await supabaseClient?.auth.getSession())?.data?.session?.access_token || ''
-                })
-              }
-            );
-
-            const contentType = response.headers.get('content-type') || '';
-            if (response.ok && contentType.includes('text/html')) {
-              message.className = 'ok-text';
-              message.textContent = 'Acesso autorizado! Abrindo conversor...';
-              const authorizedHtml = await response.text();
-              document.open();
-              document.write(authorizedHtml);
-              document.close();
-              return;
-            }
-
-            let data = {};
-            try {
-              data = await response.json();
-            } catch (_) {
-              data = {};
-            }
-
-            message.className = 'error-text';
-            if (response.status === 401) {
-              message.textContent = 'Senha incorreta. Tente novamente.';
-            } else if (response.status === 429) {
-              message.textContent = 'Muitas tentativas. Aguarde um pouco e tente novamente.';
-            } else {
-              message.textContent = data.error || data.message || 'Não foi possível validar a senha. Tente novamente.';
-            }
-          } catch (error) {
-            console.error('Erro ao validar acesso FS22:', error);
-            message.className = 'error-text';
-            message.textContent = 'Falha de conexão. Verifique sua internet e tente novamente.';
-          } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = 'Entrar';
-            passwordInput.disabled = false;
-            passwordInput.focus();
-          }
-        }
-
-        submitButton.addEventListener('click', validateFs22Password);
-        passwordInput.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') validateFs22Password();
-        });
-        passwordInput.focus();
       }
 
       if (closeModalBtn) {
@@ -1861,37 +1700,6 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         : null;
 
       const OWNER_USER_ID = 'ebec9bc5-346b-4c37-a3d5-3a879ab43538';
-      // O modo FS22 só aparece após confirmação da tag "dono" no servidor.
-      async function atualizarVisibilidadeFS22() {
-        const modoFS22 = document.getElementById('fs22ModeWedge');
-        if (!modoFS22) return;
-        modoFS22.style.display = 'none';
-        if (!supabaseClient) return;
-        try {
-          const { data: { session } } = await supabaseClient.auth.getSession();
-          if (!session?.access_token) return;
-          const response = await fetch(`${SUPABASE_URL}/functions/v1/validate-fs22-access`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-            },
-            body: JSON.stringify({ action: 'check', accessToken: session.access_token })
-          });
-          if (!response.ok) return;
-          const result = await response.json().catch(() => ({}));
-          modoFS22.style.display = result.allowed === true ? 'inline' : 'none';
-        } catch (error) {
-          console.warn('Não foi possível verificar a permissão do modo FS22:', error);
-        }
-      }
-      atualizarVisibilidadeFS22();
-      supabaseClient?.auth.onAuthStateChange(() => {
-        atualizarVisibilidadeFS22();
-      });
-
-
       async function atualizarAcessoNotificacoes(user) {
         const dot = document.getElementById('notifDot');
         const adminLink = document.getElementById('adminNotificationsBtn');

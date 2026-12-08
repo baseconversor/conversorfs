@@ -296,7 +296,9 @@
 
     const applied = new Map();    // biblioteca|configId → newRef (reaproveita a cópia já inserida no ZIP)
     const manualChoiceCache = new Map(); // evita perguntar novamente para rodas com a mesma origem e medidas
+    let manualAppliedAll = false;
     for (const wheel of natives) {
+      if (manualAppliedAll) continue;
       const label = wheel.file + " · " + wheel.xpath;
       let chosen = null, mode = null, lastError = null, noSession = false;
 
@@ -384,16 +386,20 @@
           report.push(["ok", "Roda substituída (" + mode + "): " + label + " — " + wheel.filename + " → " + newRef + " (arquivos já inseridos por outra roda igual)."]);
           continue;
         }
-        const target = {
-          file: wheel.file, from: wheel.file, id: wheel.id, nodeId: wheel.id,
-          attr: "filename", ref: wheel.filename, xpath: wheel.xpath,
-          type: "xml", nodeAttr: null, nodeValue: null,
-          isLeft: wheel.isLeft, sideAssumed: wheel.sideAssumed, overrides: wheel.overrides || [],
-          radius: wheel.radius, width: wheel.width, physicsId: wheel.physicsId, configId: wheel.configId
-        };
-        const plan = await FS.xmlswap.plan(workspace, scan, {
+        const toTarget = w => ({
+        file: w.file, from: w.file, id: w.id, nodeId: w.id,
+        attr: "filename", ref: w.filename, xpath: w.xpath,
+        type: "xml", nodeAttr: null, nodeValue: null,
+        isLeft: w.isLeft, sideAssumed: w.sideAssumed, overrides: w.overrides || [],
+        radius: w.radius, width: w.width, physicsId: w.physicsId, configId: w.configId
+      });
+      // Se a pessoa precisou escolher manualmente, a escolha dela passa a ser aplicada
+      // em TODAS as rodas declaradas por XML no veículo, inclusive rodas personalizadas.
+      const allXmlWheels = chosen.manual ? detected.filter(w => w.type === "xml") : [wheel];
+      const targets = allXmlWheels.map(toTarget);
+      const plan = await FS.xmlswap.plan(workspace, scan, {
           pkg: sel.pkg, xmlPath: sel.xmlPath, i3dPath: sel.i3dPath, configId,
-          targets: [target], nodeMap: {},
+          targets, nodeMap: {},
           radius: sel.data.physics.radius, width: sel.data.physics.width,
           physicsMode: mode === "mesma roda" ? "manter" : "atualizar",
           allowSubstitute: true, confirmSize: true,
@@ -404,9 +410,19 @@
         if (check.problems.length) throw new Error("referências inconsistentes: " + check.problems.slice(0, 3).join("; "));
         await FS.xmlswap.apply(workspace, plan);
         const copied = [...plan.outputs.keys()], kinds = countKinds(copied);
-        outcome.replaced++;
+        if (chosen.manual) {
+          manualAppliedAll = true;
+          outcome.replaced = allXmlWheels.length;
+          outcome.details = outcome.details.filter(d => !d.replaced).concat(allXmlWheels.map(w => ({
+            wheel: w.file + " · " + w.xpath, original: w.filename, replaced: true, manual: true,
+            library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length
+          })));
+          report.push(["ok", "Escolha manual aplicada a TODAS as " + allXmlWheels.length + " rodas XML do veículo: " + plan.newRef + "."]);
+        } else {
+          outcome.replaced++;
+          outcome.details.push({ wheel: label, original: wheel.filename, replaced: true, library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length });
+        }
         applied.set(reuseKey, plan.newRef);
-        outcome.details.push({ wheel: label, original: wheel.filename, replaced: true, manual: chosen.manual === true, library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length });
         report.push(["ok", "Roda substituída (" + mode + "): " + label + " — " + wheel.filename + " → " + plan.newRef +
           ". Arquivos copiados: " + copied.length + " (" + kinds.xml + " XML, " + kinds.i3d + " I3D, " + kinds.shapes + " shapes, " + kinds.texturas + " texturas, " + kinds.outros + " outros)."]);
         for (const f of check.fixes) report.push(["inf", "Extensão de textura ajustada: " + f]);

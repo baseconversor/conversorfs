@@ -9,6 +9,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/auth-storage.js"></script>
 
 <style>
 :root {
@@ -406,9 +407,19 @@ html[data-theme="light"] .logo span{color:#fff!important}
 
 const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
 const SUPABASE_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+// Usa exatamente o mesmo armazenamento e a mesma chave de sessão do login do site.
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.conversorFsAuthStorage,
+      storageKey: "fs20-conversor-auth"
+    }
+  }
 );
 
 const $ = id => document.getElementById(id);

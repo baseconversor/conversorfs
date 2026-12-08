@@ -103,16 +103,24 @@
   }
 
   async function downloadLibraryFile(path) {
-    let signed;
-    try { signed = await request({ action: "signed-url", path }); }
-    catch (error) {
-      if (error.status === 404 || error.status === 400) { error.status = 404; }
-      throw error;
+    const c = getClient();
+    const { data, error } = await c.auth.getSession();
+    if (error) throw error;
+    const token = data.session && data.session.access_token;
+    if (!token) {
+      const e = new Error("Entre na sua conta do Conversor FS para acessar a biblioteca privada de rodas.");
+      e.code = "NO_SESSION";
+      throw e;
     }
-    const response = await fetch(signed.signedUrl);
+    const response = await fetch(LIBRARY_FN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + token },
+      body: JSON.stringify({ action: "download", path })
+    });
     if (!response.ok) {
-      const e = new Error("Não foi possível baixar da biblioteca: " + path + " (" + response.status + ")");
-      e.status = response.status === 400 ? 404 : response.status;
+      const payload = await response.json().catch(() => ({}));
+      const e = new Error(payload.error || "Não foi possível baixar da biblioteca: " + path + " (" + response.status + ")");
+      e.status = response.status;
       throw e;
     }
     return new Uint8Array(await response.arrayBuffer());

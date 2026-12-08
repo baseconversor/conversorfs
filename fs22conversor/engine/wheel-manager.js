@@ -70,8 +70,15 @@
         if (r.status === 'extensao') substitutes.push(`${d.ref} → existe apenas ${r.path}`);
         if (r.data) { /* $data atendido pelo pacote: o caminho precisa virar relativo na cópia */
           const f = i3d.files.find(f => f.filename === d.ref);
-          if (f) rewrites.push({ id: f.nodeId, attr: 'filename', target: r.path, oldExt: r.status === 'extensao' ? d.ref : null });
-          else missing.push(`${d.ref} (shapes referenciado por $data não é suportado)`);
+          if (f) {
+            rewrites.push({ id: f.nodeId, attr: 'filename', target: r.path, oldExt: r.status === 'extensao' ? d.ref : null });
+          } else if (d.kind === 'shapes') {
+            const shapesNode = i3d.doc.nodes.find(node => node.name === 'Shapes');
+            if (shapesNode) rewrites.push({ id: shapesNode.id, attr: 'externalShapesFile', target: r.path });
+            else missing.push(`${d.ref} (nó <Shapes> não encontrado para reescrever a dependência)`);
+          } else {
+            missing.push(`${d.ref} (dependência $data sem nó de referência editável)`);
+          }
         }
       } else if (r.status === 'game') game.push(d.ref);
       else if (r.status === 'caixa') inexact.push(`${d.ref} → no pacote existe ${r.path}`);

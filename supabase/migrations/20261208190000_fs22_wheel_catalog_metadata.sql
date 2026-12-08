@@ -13,6 +13,7 @@ create table if not exists public.fs22_wheel_catalog_metadata (
   updated_at timestamptz not null default now()
 );
 alter table public.fs22_wheel_catalog_metadata enable row level security;
+revoke all on table public.fs22_wheel_catalog_metadata from anon, public;
 grant select on public.fs22_wheel_catalog_metadata to authenticated;
 drop policy if exists "FS22 wheel metadata readable by owner" on public.fs22_wheel_catalog_metadata;
 create policy "FS22 wheel metadata readable by owner"

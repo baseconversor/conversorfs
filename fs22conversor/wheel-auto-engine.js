@@ -273,18 +273,16 @@
       setStatus("Nenhuma roda identificada no veículo. Nada foi alterado.", "warn");
       return outcome;
     }
-    const natives = detected.filter(w => w.type === "xml" && isNativeWheel(w.filename));
-    const custom = detected.filter(w => w.type === "xml" && !isNativeWheel(w.filename));
+    const wheelCandidates = detected.filter(w => w.type === "xml");
     const other = detected.filter(w => w.type !== "xml");
-    outcome.preserved = custom.length + other.length;
-    for (const w of custom) report.push(["inf", w.file + " · " + w.xpath + ": roda personalizada do próprio mod (" + w.filename + "). Preservada, sem substituição."]);
-    if (other.length) report.push(["inf", other.length + " configuração(ões) de roda sem XML externo (geometria no I3D do veículo) foram preservadas."]);
-    if (!natives.length) {
-      report.push(["inf", "O veículo não usa rodas originais do jogo ($data/shared/wheels). Não houve substituição."]);
-      setStatus("O veículo não usa rodas originais do jogo. Não houve substituição.", "inf");
+    outcome.preserved = other.length;
+    if (other.length) report.push(["warn", other.length + " configuração(ões) de roda sem XML externo (geometria incorporada no I3D) não podem ser substituídas por este seletor de XML."]);
+    if (!wheelCandidates.length) {
+      report.push(["warn", "Nenhuma configuração de roda XML foi identificada; não é seguro substituir a geometria incorporada automaticamente."]);
+      setStatus("Nenhuma roda XML identificada. Geometria interna não alterada.", "warn");
       return outcome;
     }
-    report.push(["inf", natives.length + " configuração(ões) de roda original do jogo encontradas. Consultando a biblioteca…"]);
+    report.push(["inf", wheelCandidates.length + " configuração(ões) de roda XML encontradas. A seleção manual será aplicada a todas elas."]);
 
     let catalogPromise = null;
     const getCatalog = () => catalogPromise || (catalogPromise = loadCatalog(report, m => setStatus(m, "inf")));
@@ -297,27 +295,31 @@
     const applied = new Map();    // biblioteca|configId → newRef (reaproveita a cópia já inserida no ZIP)
     const manualChoiceCache = new Map(); // evita perguntar novamente para rodas com a mesma origem e medidas
     let manualAppliedAll = false;
-    for (const wheel of natives) {
+    for (const wheel of wheelCandidates) {
       if (manualAppliedAll) continue;
       const label = wheel.file + " · " + wheel.xpath;
       let chosen = null, mode = null, lastError = null, noSession = false;
 
       // 1) Mesma roda na biblioteca: data/shared/wheels/... (o $data original, agora com os arquivos reais).
-      const exactPath = nativeLibraryPath(wheel.filename);
-      try {
-        const pkg = await loadPackage(exactPath);
-        if (pkg.error) throw pkg.error;
-        chosen = { path: exactPath, selected: pkg }; mode = "mesma roda";
-      } catch (error) {
-        lastError = error;
-        if (error.code === "NO_SESSION") noSession = true;
+      const exactPath = isNativeWheel(wheel.filename) ? nativeLibraryPath(wheel.filename) : null;
+      if (exactPath) {
+        try {
+          const pkg = await loadPackage(exactPath);
+          if (pkg.error) throw pkg.error;
+          chosen = { path: exactPath, selected: pkg }; mode = "mesma roda";
+        } catch (error) {
+          lastError = error;
+          if (error.code === "NO_SESSION") noSession = true;
+        }
+      } else {
+        lastError = new Error("roda personalizada do mod: escolha manual necessária para padronizar todas as rodas.");
       }
 
       // 2) Roda equivalente por medidas (só se o veículo informar raio e largura).
       if (!chosen && !noSession && !(number(wheel.radius) && number(wheel.width))) {
         lastError = new Error("a roda original não existe na biblioteca (" + exactPath + ") e o veículo não informa raio/largura para buscar equivalente.");
       }
-      if (!chosen && !noSession && number(wheel.radius) && number(wheel.width)) {
+      if (!chosen && !noSession && exactPath && number(wheel.radius) && number(wheel.width)) {
         try {
           const catalog = await getCatalog();
           const track = isTrack(wheel);

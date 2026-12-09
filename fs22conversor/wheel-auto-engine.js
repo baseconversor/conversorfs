@@ -292,8 +292,8 @@
     }
     if (embedded.length) report.push(["warn", embedded.length + " configuração(ões) com geometria incorporada no I3D foram preservadas; a inserção manual atual atua sobre rodas declaradas por XML."]);
     if (manualOnly) {
-      report.push(["inf", "Nenhuma roda $data/shared/wheels/ encontrada. A troca automática foi ignorada; você pode escolher manualmente uma roda para substituir todas as configurações XML."]);
-      setStatus("Sem rodas $data/: abrindo opção de inserir roda manualmente…", "inf");
+      report.push(["inf", "Nenhuma roda nativa $data/shared/wheels/ foi encontrada no veículo. A troca automática foi ignorada; escolha uma roda da biblioteca para ADICIONAR ao caminhão e aplicar a todas as configurações XML identificadas."]);
+      setStatus("Sem roda nativa disponível: escolha uma roda para adicionar ao caminhão…", "inf");
     } else {
       const customCount = allXmlWheels.length - automaticWheels.length;
       if (customCount) report.push(["inf", customCount + " configuração(ões) de rodas personalizadas do próprio mod serão preservadas durante a troca automática."]);
@@ -367,9 +367,9 @@
             else lastError = new Error("a escolha manual foi cancelada pelo usuário.");
           } else {
             report.push(["inf", manualOnly
-              ? "Sem rodas $data/: escolha manualmente uma categoria, marca e modelo para inserir no mod."
-              : label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo."]);
-            const manual = await global.FS22WheelPicker.choose(Object.assign({ modName: conversion.modName || "Mod enviado" }, wheel), catalog, async candidate => {
+              ? "ADICIONAR RODAS: escolha a categoria, marca e modelo. A roda selecionada será instalada no ZIP e vinculada às configurações de rodas do caminhão."
+              : label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo para substituir."]);
+            const manual = await global.FS22WheelPicker.choose(Object.assign({ modName: conversion.modName || "Mod enviado", action: manualOnly ? "add" : "replace" }, wheel), catalog, async candidate => {
               const pkg = await loadPackage(candidate.path);
               if (pkg.error) throw pkg.error;
               return pkg;
@@ -439,7 +439,7 @@
             wheel: w.file + " · " + w.xpath, original: w.filename, replaced: true, manual: true,
             library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length
           })));
-          report.push(["ok", "Escolha manual aplicada a TODAS as " + allXmlWheels.length + " rodas XML do veículo: " + plan.newRef + "."]);
+          report.push(["ok", (manualOnly ? "Roda ADICIONADA" : "Substituição manual aplicada") + " a todas as " + allXmlWheels.length + " entradas de rodas XML do veículo: " + plan.newRef + "."]);
         } else {
           outcome.replaced++;
           outcome.details.push({ wheel: label, original: wheel.filename, replaced: true, library: chosen.path, newRef: plan.newRef, folder: plan.folder, files: copied.length });

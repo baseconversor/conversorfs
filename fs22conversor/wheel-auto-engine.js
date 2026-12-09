@@ -278,18 +278,27 @@
     // a biblioteca original do jogo ($data/shared/wheels). Rodas personalizadas
     // com arquivos dentro do próprio ZIP ficam intactas nesta etapa.
     const allXmlWheels = detected.filter(w => w.type === "xml");
-    const wheelCandidates = allXmlWheels.filter(w => isNativeWheel(w.filename));
+    const automaticWheels = allXmlWheels.filter(w => isNativeWheel(w.filename));
+    const manualOnly = automaticWheels.length === 0;
+    // Sem rodas nativas: não roda o algoritmo automático. Se houver XMLs de rodas
+    // personalizados, oferece a seleção manual usando um deles como ponto de entrada.
+    const wheelCandidates = manualOnly ? allXmlWheels.slice(0, 1) : automaticWheels;
     const embedded = detected.filter(w => w.type !== "xml");
     outcome.preserved = detected.length - wheelCandidates.length;
-    if (!wheelCandidates.length) {
-      report.push(["inf", "Nenhuma roda XML com referência $data/shared/wheels/ foi encontrada. A troca automática não será iniciada; rodas personalizadas e geometria incorporada foram preservadas."]);
-      setStatus("Nenhuma roda original $data/ encontrada. Rodas do mod preservadas.", "inf");
+    if (!allXmlWheels.length) {
+      report.push(["inf", "Nenhuma configuração de roda XML foi identificada. A troca automática e a inserção manual por XML não podem ser iniciadas; geometria incorporada foi preservada."]);
+      setStatus("Nenhuma roda XML identificada. Nada foi alterado.", "inf");
       return outcome;
     }
-    if (embedded.length) report.push(["warn", embedded.length + " configuração(ões) com geometria incorporada no I3D foram preservadas; não fazem parte da troca automática por XML."]);
-    const customCount = allXmlWheels.length - wheelCandidates.length;
-    if (customCount) report.push(["inf", customCount + " configuração(ões) de rodas personalizadas do próprio mod foram preservadas durante a troca automática."]);
-    report.push(["inf", wheelCandidates.length + " roda(s) original(is) com referência $data/shared/wheels/ serão analisadas para substituição automática. Se houver escolha manual, ela será aplicada a todas as configurações XML do veículo."]);
+    if (embedded.length) report.push(["warn", embedded.length + " configuração(ões) com geometria incorporada no I3D foram preservadas; a inserção manual atual atua sobre rodas declaradas por XML."]);
+    if (manualOnly) {
+      report.push(["inf", "Nenhuma roda $data/shared/wheels/ encontrada. A troca automática foi ignorada; você pode escolher manualmente uma roda para substituir todas as configurações XML."]);
+      setStatus("Sem rodas $data/: abrindo opção de inserir roda manualmente…", "inf");
+    } else {
+      const customCount = allXmlWheels.length - automaticWheels.length;
+      if (customCount) report.push(["inf", customCount + " configuração(ões) de rodas personalizadas do próprio mod serão preservadas durante a troca automática."]);
+      report.push(["inf", automaticWheels.length + " roda(s) original(is) com referência $data/shared/wheels/ serão analisadas para substituição automática. Se houver escolha manual, ela será aplicada a todas as configurações XML do veículo."]);
+    }
 
     let catalogPromise = null;
     const getCatalog = () => catalogPromise || (catalogPromise = loadCatalog(report, m => setStatus(m, "inf")));
@@ -308,8 +317,10 @@
       let chosen = null, mode = null, lastError = null, noSession = false;
 
       // 1) Mesma roda na biblioteca: data/shared/wheels/... (o $data original, agora com os arquivos reais).
-      const exactPath = isNativeWheel(wheel.filename) ? nativeLibraryPath(wheel.filename) : null;
-      if (exactPath) {
+      const exactPath = !manualOnly && isNativeWheel(wheel.filename) ? nativeLibraryPath(wheel.filename) : null;
+      if (manualOnly) {
+        lastError = new Error("nenhuma roda original $data/ encontrada; aguardando escolha manual.");
+      } else if (exactPath) {
         try {
           const pkg = await loadPackage(exactPath);
           if (pkg.error) throw pkg.error;
@@ -323,10 +334,10 @@
       }
 
       // 2) Roda equivalente por medidas (só se o veículo informar raio e largura).
-      if (!chosen && !noSession && !(number(wheel.radius) && number(wheel.width))) {
+      if (!manualOnly && !chosen && !noSession && !(number(wheel.radius) && number(wheel.width))) {
         lastError = new Error("a roda original não existe na biblioteca (" + exactPath + ") e o veículo não informa raio/largura para buscar equivalente.");
       }
-      if (!chosen && !noSession && exactPath && number(wheel.radius) && number(wheel.width)) {
+      if (!manualOnly && !chosen && !noSession && exactPath && number(wheel.radius) && number(wheel.width)) {
         try {
           const catalog = await getCatalog();
           const track = isTrack(wheel);
@@ -355,7 +366,9 @@
             if (cached) { chosen = cached; mode = "seleção manual"; }
             else lastError = new Error("a escolha manual foi cancelada pelo usuário.");
           } else {
-            report.push(["warn", label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo."]);
+            report.push(["inf", manualOnly
+              ? "Sem rodas $data/: escolha manualmente uma categoria, marca e modelo para inserir no mod."
+              : label + ": não encontramos uma roda automática válida. Escolha manualmente uma categoria, marca e modelo."]);
             const manual = await global.FS22WheelPicker.choose(Object.assign({ modName: conversion.modName || "Mod enviado" }, wheel), catalog, async candidate => {
               const pkg = await loadPackage(candidate.path);
               if (pkg.error) throw pkg.error;

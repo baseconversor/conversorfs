@@ -47,11 +47,14 @@
       dialog.setAttribute("role", "dialog");
       dialog.setAttribute("aria-modal", "true");
       dialog.setAttribute("aria-labelledby", "fs22-wheel-modal-title");
-      const title = el("h2", "", "Escolha manualmente a roda");
+      const adding = wheel.action === "add";
+      const title = el("h2", "", adding ? "Adicionar rodas ao caminhão" : "Escolha manualmente a roda");
       title.id = "fs22-wheel-modal-title";
-      const intro = el("p", "", "O conversor não encontrou uma substituição automática segura. Selecione a categoria do veículo, a marca e o modelo da roda.");
+      const intro = el("p", "", adding
+        ? "Este mod não tem uma roda nativa pronta para o conversor substituir. Escolha uma roda da biblioteca para adicioná-la ao pacote e vinculá-la às posições de roda declaradas nos XMLs do caminhão."
+        : "O conversor não encontrou uma substituição automática segura. Selecione a categoria do veículo, a marca e o modelo da roda.");
       const vehicle = el("p", "", "Mod enviado: " + (wheel.modName || "Mod enviado") + "\nArquivo do veículo: " + (wheel.file || "não identificado") +
-        "\nRoda original: " + (wheel.filename || "não identificada") +
+        (adding ? "\nAção: adicionar rodas às configurações do caminhão" : "\nRoda original: " + (wheel.filename || "não identificada")) +
         "\nMedidas atuais — raio: " + formatNumber(wheel.radius) + " m | largura: " + formatNumber(wheel.width) + " m");
       const categoryLabel = el("label", "", "1. Categoria do veículo");
       const category = el("select");
@@ -71,7 +74,7 @@
       const actions = el("div", "wheel-actions");
       const cancel = el("button", "secondary", "Cancelar");
       cancel.type = "button";
-      const confirm = el("button", "primary", "Inserir esta roda");
+      const confirm = el("button", "primary", adding ? "Adicionar esta roda" : "Inserir esta roda");
       confirm.type = "button";
       actions.append(cancel, confirm);
       dialog.append(title, intro, vehicle, categoryLabel, category, brandLabelNode, brand, modelLabelNode, model, details, warning, ackLabel, status, actions);

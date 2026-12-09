@@ -181,7 +181,11 @@
       const doc = scan.xmls.get(t.file), el = doc.nodes[t.id];
       set(t.id, 'filename', newRef, FS.xml.attr(el, 'filename'));
       const oldCfg = FS.xml.attr(el, 'configId');
-      if (oldCfg !== null || req.configId !== 'default') set(t.id, 'configId', req.configId, oldCfg);
+      // Respeita a configuração correspondente de cada eixo/roda (truckFront,
+      // dual, dualConnector etc.). Se a roda escolhida não tiver esse ID,
+      // utiliza seu bloco <default>, sem propagar o ID da primeira roda a todas.
+      const targetConfigId = t.configId && w.ids.includes(t.configId) ? t.configId : 'default';
+      if (oldCfg !== null || targetConfigId !== 'default') set(t.id, 'configId', targetConfigId, oldCfg);
       const holders = [el, t.physicsId !== null ? doc.nodes[t.physicsId] : null].filter(Boolean);
       for (const h of holders) for (const a of h.attrs) {
         if (a.name === 'radius' || a.name === 'width') { if (req.physicsMode === 'manter') warnings.push(`O veículo mantém ${a.name}=${a.value}, que prevalece sobre a roda nova.`); else set(h.id, a.name, a.name === 'radius' ? radius : width, a.value); }

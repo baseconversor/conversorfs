@@ -427,13 +427,22 @@ async function encodePNG(rgba,w,h){
   chunk('IHDR',new Uint8Array([...u32(w),...u32(h),8,opaque?2:6,0,0,0])); chunk('IDAT',z); chunk('IEND',new Uint8Array(0));
   let n=8; chunks.forEach(c=>n+=c.length); const out=new Uint8Array(n); out.set([137,80,78,71,13,10,26,10]); let p=8; chunks.forEach(c=>{out.set(c,p);p+=c.length}); return out;
 }
+function resizePixels(src,sw,sh,dw,dh){
+  if(sw===dw&&sh===dh)return src;
+  const dst=new Uint8ClampedArray(dw*dh*4),xs=sw/dw,ys=sh/dh;
+  for(let y=0;y<dh;y++){const y0=y*ys,y1=(y+1)*ys;for(let x=0;x<dw;x++){const x0=x*xs,x1=(x+1)*xs;let r=0,g=0,b=0,a=0,ws=0;
+    for(let yy=Math.floor(y0);yy<Math.min(sh,Math.ceil(y1));yy++){const wy=Math.min(yy+1,y1)-Math.max(yy,y0);for(let xx=Math.floor(x0);xx<Math.min(sw,Math.ceil(x1));xx++){const wx=Math.min(xx+1,x1)-Math.max(xx,x0),wt=wx*wy,i=(yy*sw+xx)*4,al=src[i+3]*wt;r+=src[i]*al;g+=src[i+1]*al;b+=src[i+2]*al;a+=al;ws+=wt;}}
+    const o=(y*dw+x)*4;if(a>0){dst[o]=r/a;dst[o+1]=g/a;dst[o+2]=b/a;}dst[o+3]=ws?a/ws:0;
+  }}
+  return dst;
+}
 async function toPNG(bytes,name,opts){
   let rgba,w,h,note='';
   if(/\.ast$/i.test(name)){const r=astDecode(bytes,opts.flip);rgba=r.rgba;w=r.w;h=r.h;note=(r.layers>1?' [array de '+r.layers+' camadas: só a 1ª]':'')+(r.bad?' ['+r.bad+' bloco(s) inválido(s)]':'');}
   else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=AST.parseDDS(bytes);rgba=AST.ddsDecode(d,0);w=d.width;h=d.height;note=d.arr>1?' [array: só a 1ª camada]':'';}
   else{const im=await AST.decodeImage(bytes);rgba=im.rgba;w=im.w;h=im.h;}
   const scale=Math.max(.05,Math.min(1,Number(opts.scale)||1));
-  if(scale<1){const nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale));rgba=AST.areaResize(rgba,w,h,nw,nh);w=nw;h=nh;}
+  if(scale<1){const nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale));rgba=resizePixels(rgba,w,h,nw,nh);w=nw;h=nh;}
   return {png:await encodePNG(rgba,w,h),note};
 }
 async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){

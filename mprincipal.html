@@ -1474,6 +1474,15 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
           </div>
           <span class="split-badge">Abrir</span>
         </button>
+
+        <button type="button" class="editor-card" data-action="Conversor de Texturas">
+          <span class="editor-bg-watermark" aria-hidden="true">PNG / AST</span>
+          <div class="editor-card-info">
+            <h3>Conversor de Texturas</h3>
+            <p>Converter e reduzir texturas em lote.</p>
+          </div>
+          <span class="split-badge">Abrir</span>
+        </button>
       </div>
     </div>
   </main>
@@ -1685,6 +1694,10 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
           }
           if (action === 'Editor 3D') {
             window.location.href = 'garagem3d/3deditor.html';
+            return;
+          }
+          if (action === 'Conversor de Texturas') {
+            window.location.href = '/?screen=texturas';
             return;
           }
           openModal(action, `<p>Preparando <strong>${action}</strong>...</p>`);

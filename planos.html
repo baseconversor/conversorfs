@@ -511,7 +511,7 @@ async function selectPlan(planId) {
    'Authorization': `Bearer ${accessToken}`
   };
 
-  const response = await fetch('/api/mp-create-payment.js', {
+  const response = await fetch('/api/mp-create-payment', {
    method: 'POST',
    headers,
    body: JSON.stringify({ plan_id: planId })

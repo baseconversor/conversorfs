@@ -121,13 +121,31 @@ html[data-theme="light"] .intro,html[data-theme="light"] .note,html[data-theme="
   function setFormat(next){
     format=next;formats.forEach(b=>b.classList.toggle('active',b.dataset.format===next));
   }
-  formats.forEach(b=>b.addEventListener('click',()=>{if(!busy)setFormat(b.dataset.format)}));
+  document.querySelectorAll('[data-format]').forEach(b=>b.addEventListener('click',()=>{if(!busy)setFormat(b.dataset.format)}));
   const reductionButtons=[...document.querySelectorAll('[data-reduction]')];
-  function updateEstimate(){
-    const bytes=selected.reduce((sum,file)=>sum+file.size,0);
-    if(!bytes){$('sizeEstimate').textContent='Economia estimada: selecione os arquivos.';return;}
-    const ratio=1-Math.pow(1-reduction/100,2);
-    $('sizeEstimate').textContent=reduction===0?'Sem redução de resolução.':'Economia aproximada: '+fmtSize(bytes*ratio)+'. Estimativa baseada na redução de pixels; o tamanho real varia conforme a compressão.';
+  let estimateRun=0;
+  async function updateEstimate(){
+    const run=++estimateRun, files=selected.slice(), selectedReduction=reduction;
+    if(!files.length){$('sizeEstimate').textContent='Economia estimada: selecione os arquivos.';return;}
+    $('sizeEstimate').textContent='Calculando estimativa das texturas…';
+    let bytes=0,count=0;
+    try{
+      for(const file of files){
+        if(/\\.zip$/i.test(file.name)){
+          const archive=await JSZip.loadAsync(file);
+          const entries=[];
+          archive.forEach((path,item)=>{if(!item.dir&&/\\.(png|ast|dds|jpe?g)$/i.test(path))entries.push(item);});
+          for(const entry of entries){const data=await entry.async('uint8array');bytes+=data.byteLength;count++;}
+        }else if(/\\.(png|ast|dds|jpe?g)$/i.test(file.name)){bytes+=file.size;count++;}
+      }
+      if(run!==estimateRun)return;
+      if(!count||!bytes){$('sizeEstimate').textContent='Nenhuma textura compatível para estimar.';return;}
+      if(selectedReduction===0){$('sizeEstimate').textContent=count+' textura(s) identificada(s). Sem redução de resolução.';return;}
+      const ratio=1-Math.pow(1-selectedReduction/100,2);
+      $('sizeEstimate').textContent=count+' textura(s). Economia estimada: '+fmtSize(bytes*ratio)+'. Cálculo aproximado sobre os dados descompactados das texturas; o tamanho final depende do formato e da compressão.';
+    }catch(error){
+      if(run===estimateRun)$('sizeEstimate').textContent='Não foi possível estimar este pacote. A conversão ainda pode ser tentada.';
+    }
   }
   reductionButtons.forEach(b=>b.addEventListener('click',()=>{
     if(busy)return;

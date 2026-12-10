@@ -12,11 +12,10 @@ Editor web de mods do Farming Simulator 20. Sem framework, sem instalação.
 - js/core: zip, xml, i3d, mod-scanner, package, wheelxml, dependency, vehicle, compatibility,
   wheel-manager, wheelxml-swap, backup, export
 - js/services: supabase-service
-- js/ui: dom, view-mods, view-library, view-wheels, view-xmlswap, view-vehicle, view-editors, view-export, app
+- js/ui: dom, view-mods, view-wheels, view-xmlswap, view-vehicle, view-editors, view-export, app
 
 ## Novo na 0.2
 - Troca por XML de roda (`<wheel><default>` + `<configurations><configuration id>`), por lado e configuração.
-- `$data/shared/wheels/...` resolvido na biblioteca; arquivos copiados para o mod com caminhos ajustados.
 - Identificação das rodas do veículo: XML de roda, I3D direto, geometria interna.
 - Árvore de dependências XML → I3D → SHAPES → texturas.
 - Inventário (JSON) da geometria incorporada no I3D principal. Não substitui.

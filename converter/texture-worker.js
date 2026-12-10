@@ -251,6 +251,7 @@ const base=n=>n.slice(n.lastIndexOf('/')+1), astName=n=>n.replace(IMG,'')+'.ast'
 async function convertImage(bytes,name,opts,progress){
   let layers,dds=null,alpha=false;
   if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){ dds=AST.parseDDS(bytes); layers=[]; for(let k=0;k<dds.arr;k++) layers.push({rgba:AST.ddsDecode(dds,k),w:dds.width,h:dds.height}); alpha=true; }
+  else if(/\\.ast$/i.test(name)){ const im=PNGJS.astDecode(bytes,opts.flip); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=false; for(let i=3;i<im.rgba.length;i+=4){if(im.rgba[i]!==255){alpha=true;break;}} }
   else{ const im=await AST.decodeImage(bytes); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=im.alpha; }
   return AST.convert(layers,{name,scale:opts.scale,flip:opts.flip,hasAlpha:alpha,dds},progress);
 }

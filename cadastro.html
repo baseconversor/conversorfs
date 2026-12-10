@@ -14,6 +14,7 @@
 
   <!-- Biblioteca oficial do Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
 
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -593,6 +594,20 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       const successMessage = document.getElementById('successMessage');
       const backToFormBtn = document.getElementById('backToFormBtn');
 
+      function showOAuthCallbackError() {
+        const params = new URLSearchParams(window.location.search);
+        const error = params.get('error_description') || params.get('error');
+        if (!error) return;
+        const message = error.replace(/\\+/g, ' ').replace(/_/g, ' ');
+        setAlert(decodeURIComponentSafe(message));
+        params.delete('error'); params.delete('error_code'); params.delete('error_description');
+        const query = params.toString();
+        history.replaceState({}, document.title, window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+      }
+      function decodeURIComponentSafe(value) {
+        try { return decodeURIComponent(value); } catch (_) { return value; }
+      }
+
       function isRecoveryFlow() {
         const hash = window.location.hash || '';
         const search = window.location.search || '';
@@ -888,7 +903,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
             const { error } = await supabaseClient.auth.signInWithOAuth({
               provider: 'google',
               options: {
-                redirectTo: MAIN_APP_URL,
+                redirectTo: `${window.location.origin}/?screen=login`,
               },
             });
 
@@ -1164,6 +1179,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         }
       }
 
+      showOAuthCallbackError();
       checkExistingSession();
     })();
   </script>

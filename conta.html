@@ -487,6 +487,14 @@ html[data-theme="dark"] .security-action{background:#202024;color:var(--text);bo
 html[data-theme="dark"] .security-action:hover{background:#2a1b12;border-color:#70401e}
 html[data-theme="dark"] .plan-card{background:linear-gradient(135deg,#19191c,#141416)!important}
 
+.account-management-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.account-management-actions button{width:100%;min-height:46px;border-radius:12px;font:700 14px inherit;cursor:pointer;padding:12px 14px}
+.account-logout{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.account-delete{background:#fff0f0;color:#b42318;border:1px solid #f2b8b5}
+.account-management-actions button:disabled{opacity:.55;cursor:wait}
+html[data-theme="dark"] .account-delete{background:#321919;color:#ffaaa5;border-color:#71302d}
+@media(max-width:560px){.account-management-actions{grid-template-columns:1fr}}
+
 </style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -596,6 +604,17 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
     </div>
 
 </div>
+
+
+    <!-- AÇÕES DA CONTA -->
+    <div class="card">
+        <h2>Gerenciar conta</h2>
+        <p class="hint" style="margin:-8px 0 14px">Saia da sua sessão neste dispositivo ou exclua permanentemente sua conta.</p>
+        <div class="account-management-actions">
+            <button id="logoutAccountBtn" class="account-logout" type="button">Sair da conta</button>
+            <button id="deleteAccountBtn" class="account-delete" type="button">Excluir conta</button>
+        </div>
+    </div>
 
 <!-- MODAL EDITAR CONTA -->
 
@@ -1176,6 +1195,75 @@ document.getElementById("passwordForm")
     } finally {
         passwordButton.disabled = false;
         passwordButton.textContent = "Alterar senha";
+    }
+});
+
+
+/* AÇÕES DE SESSÃO E EXCLUSÃO DA CONTA */
+const logoutAccountButton = document.getElementById("logoutAccountBtn");
+const deleteAccountButton = document.getElementById("deleteAccountBtn");
+
+logoutAccountButton?.addEventListener("click", async () => {
+    logoutAccountButton.disabled = true;
+    logoutAccountButton.textContent = "Saindo...";
+    try {
+        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+        if (error) throw error;
+        window.location.replace("/?screen=login");
+    } catch (error) {
+        showStatus(error.message || "Não foi possível sair da conta.", "error");
+        logoutAccountButton.disabled = false;
+        logoutAccountButton.textContent = "Sair da conta";
+    }
+});
+
+deleteAccountButton?.addEventListener("click", async () => {
+    if (!currentUser || !currentUser.email) {
+        showStatus("Entre na sua conta novamente antes de solicitar a exclusão.", "error");
+        return;
+    }
+    const confirmed = window.confirm(
+        "ATENÇÃO: a exclusão é permanente. Seu acesso e sua conta serão removidos. Deseja continuar?"
+    );
+    if (!confirmed) return;
+
+    const confirmationEmail = window.prompt(
+        "Para confirmar, digite o e-mail completo da sua conta: " + currentUser.email
+    );
+    if (confirmationEmail === null) return;
+    if (confirmationEmail.trim().toLowerCase() !== currentUser.email.toLowerCase()) {
+        showStatus("O e-mail digitado não corresponde à conta conectada. Nada foi excluído.", "error");
+        return;
+    }
+
+    deleteAccountButton.disabled = true;
+    deleteAccountButton.textContent = "Excluindo...";
+    try {
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+
+        const response = await fetch(SUPABASE_URL + "/functions/v1/delete-account", {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + session.access_token,
+                "apikey": SUPABASE_ANON_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ confirmationEmail })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Não foi possível excluir a conta.");
+        }
+
+        await supabaseClient.auth.signOut({ scope: "local" });
+        window.alert("Sua conta foi excluída.");
+        window.location.replace("/?screen=login");
+    } catch (error) {
+        showStatus(error.message || "Não foi possível excluir a conta.", "error");
+        deleteAccountButton.disabled = false;
+        deleteAccountButton.textContent = "Excluir conta";
     }
 });
 

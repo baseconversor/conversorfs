@@ -84,6 +84,17 @@
         {
           "type": "query",
           "key": "screen",
+          "value": "texturas"
+        }
+      ],
+      "destination": "/converter/conversortexturas.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
           "value": "fsmanager"
         }
       ],

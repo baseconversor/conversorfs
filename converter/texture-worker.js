@@ -259,7 +259,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   const list=readZip(zipBytes), out=[], converted=new Map(); let ok=0,fail=0,refs=0;
   let keep=new Set(); const md=list.find(e=>/(^|\/)moddesc\.xml$/i.test(e.name));
   if(md){ const t=td.decode(await entryData(zipBytes,md)); for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)) keep.add(m[1].toLowerCase()); }
-  const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
+  const imgs=list.filter(e=>!e.dir&&IMG.test(e.name));
   let done=0;
   for(const e of list){
     const meta={time:e.time,date:e.date};
@@ -522,8 +522,13 @@ async function convertDDSZip(zipBytes){
   const zip=await JSZip.loadAsync(zipBytes);
   const entries=[];
   zip.forEach((path,file)=>{if(!file.dir) entries.push({path,file});});
-  const candidates=entries.filter(x=>imageExt.test(x.path)&&!/\.dds$/i.test(x.path));
-  if(!candidates.length) throw new Error('Não encontrei texturas PNG, AST ou JPG para converter em DDS.');
+  const textures=entries.filter(x=>imageExt.test(x.path));
+  if(!textures.length) throw new Error('Não encontrei texturas PNG, AST ou DDS neste pacote.');
+  const candidates=textures.filter(x=>!/\.dds$/i.test(x.path));
+  if(!candidates.length){
+    const unchanged=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:4}});
+    return {zip:unchanged,converted:0,failed:0};
+  }
   const mapping=new Map(); let converted=0,failed=0,done=0;
   for(const entry of candidates){
     try{
@@ -548,14 +553,20 @@ async function convertDDSZip(zipBytes){
   for(const entry of textEntries){
     let content=await entry.file.async('string');
     let changed=false;
+    const docDir=entry.path.includes('/')?entry.path.slice(0,entry.path.lastIndexOf('/')):'';
     for(const [oldPath,newPath] of mapping){
-      const oldBase=oldPath.split('/').pop(), newBase=newPath.split('/').pop();
-      for(const variant of [oldPath,oldPath.replace(/\//g,'\\'),oldBase]){
-        if(content.includes(variant)){
-          const replacement=variant===oldBase?newBase:(variant.includes('\\')?newPath.replace(/\//g,'\\'):newPath);
-          content=content.split(variant).join(replacement);
-          changed=true;
-        }
+      const oldParts=oldPath.split('/'), newParts=newPath.split('/');
+      let common=0; while(common<oldParts.length-1&&common<newParts.length-1&&oldParts[common]===newParts[common]) common++;
+      const relativeOld=[...Array(Math.max(0,docDir.split('/').filter(Boolean).length-common)).fill('..'),...oldParts.slice(common)].join('/');
+      const relativeNew=[...Array(Math.max(0,docDir.split('/').filter(Boolean).length-common)).fill('..'),...newParts.slice(common)].join('/');
+      const variants=[
+        [oldPath,newPath],
+        [oldPath.replace(/\//g,'\\'),newPath.replace(/\//g,'\\')],
+        [relativeOld,relativeNew],
+        [relativeOld.replace(/\//g,'\\'),relativeNew.replace(/\//g,'\\')]
+      ];
+      for(const [variant,replacement] of variants){
+        if(variant&&content.includes(variant)){content=content.split(variant).join(replacement);changed=true;}
       }
     }
     if(changed) zip.file(entry.path,enc.encode(content));

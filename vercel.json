@@ -84,6 +84,17 @@
         {
           "type": "query",
           "key": "screen",
+          "value": "texturas"
+        }
+      ],
+      "destination": "/converter/conversortexturas.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
           "value": "fsmanager"
         }
       ],
@@ -144,6 +155,11 @@
     {
       "source": "/converter/conversorapk.html",
       "destination": "/?screen=apk",
+      "permanent": false
+    },
+    {
+      "source": "/converter/conversortexturas.html",
+      "destination": "/?screen=texturas",
       "permanent": false
     },
     {

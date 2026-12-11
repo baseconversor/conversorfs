@@ -955,8 +955,12 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           setAlert('Verifique o nome de usuário.');
           return;
         }
-        if (password.length < 8) {
+        if (mode === 'signup' && password.length < 8) {
           setFieldError('password', 'A senha deve ter pelo menos 8 caracteres.');
+          return;
+        }
+        if (mode === 'login' && !password.length) {
+          setFieldError('password', 'Informe sua senha.');
           return;
         }
         const remember = document.getElementById('rememberLogin')?.checked;

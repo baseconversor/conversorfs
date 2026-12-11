@@ -5,14 +5,14 @@
   const fmtSize=n=>{const v=Number(n)||0;return v>=1024?(v/1024).toFixed(1)+' GB':v.toFixed(0)+' MB';};
   const toast=m=>{const el=$('#toast');if(!el)return;el.textContent=m;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),3200);};
   const imageOf=m=>Array.isArray(m.image_urls)?m.image_urls[0]:(typeof m.image_urls==='string'?(()=>{try{return JSON.parse(m.image_urls)[0]}catch{return ''}})():'');
-  const favKey='cfs_modhub_favs_v2', favorites=()=>{try{return JSON.parse(localStorage.getItem(favKey)||'[]')}catch{return []}}, setFavs=a=>localStorage.setItem(favKey,JSON.stringify(a));
+  const favKey='cfs_modhub_favs_v2', localFavorites=()=>{try{return JSON.parse(localStorage.getItem(favKey)||'[]')}catch{return []}}, setFavs=a=>localStorage.setItem(favKey,JSON.stringify(a));\n  let cloudFavorites=new Set();\n  const favorites=()=>session?Array.from(cloudFavorites):localFavorites();\n  async function loadFavorites(){if(!session)return;const r=await client.from('conversor_mod_favorites').select('mod_id').eq('user_id',session.user.id);if(!r.error)cloudFavorites=new Set((r.data||[]).map(x=>String(x.mod_id)));}\n  async function toggleFavorite(id){if(session){if(cloudFavorites.has(String(id))){const r=await client.from('conversor_mod_favorites').delete().eq('mod_id',id).eq('user_id',session.user.id);if(r.error){toast('Não foi possível atualizar os favoritos.');return;}cloudFavorites.delete(String(id));}else{const r=await client.from('conversor_mod_favorites').insert({mod_id:id,user_id:session.user.id});if(r.error){toast('Não foi possível atualizar os favoritos.');return;}cloudFavorites.add(String(id));}}else{const a=localFavorites();setFavs(a.includes(String(id))?a.filter(x=>x!==String(id)):a.concat(String(id)));}renderCatalog();}
   const modUrl=id=>location.origin+'/ModHub/mod.html?id='+encodeURIComponent(id);
   let session=null,publisher=false,isOwner=false,mods=[];
   async function init(){
     if(!client){toast('Não foi possível iniciar a conexão com o catálogo.');return;}
     const s=await client.auth.getSession();session=s.data?.session||null;
     if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));isOwner=(t.data||[]).some(x=>x.tag==='dono');}
-    const pub=$('#publishPanel');if(pub&&publisher)pub.hidden=false;
+    if(session)await loadFavorites();\n    const pub=$('#publishPanel');if(pub&&publisher)pub.hidden=false;
     const account=$('#accountHint');if(account)account.textContent=session?'Conta conectada':'Downloads livres, sem login';
     if(document.body.dataset.page==='detail')await loadDetail();else {await loadCatalog();if(isOwner)await loadModeration();}wire();
   }
@@ -38,7 +38,7 @@
     const sort=$('#sort')?.value||'recent';rows.sort((a,b)=>sort==='popular'?(Number(b.downloads)-Number(a.downloads)):sort==='name'?a.title.localeCompare(b.title,'pt-BR'):new Date(b.created_at)-new Date(a.created_at));
     if(!rows.length){box.innerHTML='<div class="empty">Nenhum mod encontrado com esses filtros.</div>';return;}
     box.innerHTML=rows.map(m=>{const img=imageOf(m),liked=fav.includes(String(m.id));return '<article class="mod-card"><a class="mod-cover" href="'+modUrl(m.id)+'">'+(img?'<img src="'+esc(img)+'" alt="'+esc(m.title)+'" loading="lazy">':'<span class="cover-fallback">CFS</span>')+'</a><div class="mod-body"><div class="mod-tags"><span>'+esc(m.origin)+'</span><span>'+esc(m.category)+'</span></div><a class="mod-title" href="'+modUrl(m.id)+'">'+esc(m.title)+'</a><p class="mod-meta">'+esc(m.brand)+' · '+esc(m.author)+'</p><div class="mod-stats"><span>↓ '+(Number(m.downloads)||0).toLocaleString('pt-BR')+'</span><span>'+fmtSize(m.size)+'</span></div><div class="mod-actions"><a class="btn primary" href="'+modUrl(m.id)+'">Ver mod</a><button class="btn ghost fav-btn '+(liked?'active':'')+'" data-fav="'+m.id+'" aria-label="Favoritar">'+(liked?'♥':'♡')+'</button><button class="btn ghost share-card" data-share="'+m.id+'" aria-label="Compartilhar">↗</button></div></div></article>';}).join('');
-    box.querySelectorAll('[data-fav]').forEach(b=>b.addEventListener('click',()=>{const id=String(b.dataset.fav),a=favorites();setFavs(a.includes(id)?a.filter(x=>x!==id):a.concat(id));renderCatalog();}));
+    box.querySelectorAll('[data-fav]').forEach(b=>b.addEventListener('click',()=>{const id=String(b.dataset.fav);toggleFavorite(id);}));
     box.querySelectorAll('[data-share]').forEach(b=>b.addEventListener('click',()=>{const m=mods.find(x=>String(x.id)===String(b.dataset.share));shareUrl(modUrl(b.dataset.share),m?.title||'Mod');}));
   }
   async function loadDetail(){

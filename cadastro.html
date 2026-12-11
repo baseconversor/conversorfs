@@ -219,6 +219,34 @@ html[data-theme="light"] #authCard .btn-cta-gradient{
 #username:focus{border-color:#cbd5e1!important;outline:0!important;box-shadow:0 0 0 2px rgba(100,116,139,.12)!important;--tw-ring-shadow:0 0 #0000!important}
 html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shadow:0 0 0 2px rgba(161,161,170,.12)!important}
 </style>
+
+<style id="new-account-auth-design">
+  body { background-color:#09090b; }
+  .auth-panel { position:relative; isolation:isolate; }
+  .auth-panel::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; background:linear-gradient(145deg,rgba(255,119,20,.075),transparent 32%,transparent 72%,rgba(255,119,20,.035)); z-index:-1; }
+  #authCard input:not([type="checkbox"]), #resetForm input, #updatePasswordForm input { min-height:50px; border-radius:13px; background:#19191e; border-color:#303037; transition:border-color .18s ease,background .18s ease,box-shadow .18s ease; }
+  #authCard input:not([type="checkbox"]):focus, #resetForm input:focus, #updatePasswordForm input:focus { border-color:#FF8A33!important; outline:0!important; box-shadow:0 0 0 3px rgba(255,119,20,.13)!important; }
+  #authCard label { letter-spacing:.005em; }
+  #submitBtn, #resetSubmitBtn, #updatePasswordBtn { min-height:52px; border-radius:14px; }
+  #forgotPasswordBtn { text-decoration:underline; text-decoration-color:rgba(255,119,20,.35); text-underline-offset:3px; }
+  #switchFooter { border-color:rgba(255,255,255,.09); }
+  #successCard { max-width:440px; margin-left:auto; }
+  @media (max-width:1023px) { main { align-items:flex-start!important; padding-top:clamp(26px,7vh,60px)!important; } .auth-panel { max-width:480px; margin:0 auto; } }
+  @media (max-width:420px) { .auth-panel { padding:22px!important; border-radius:23px!important; } #authTitle { font-size:1.65rem; } }
+  html[data-theme="light"] .auth-panel { background:rgba(255,255,255,.96)!important; border-color:#e5e7eb!important; box-shadow:0 24px 70px rgba(20,25,35,.12)!important; }
+  html[data-theme="light"] #authTitle, html[data-theme="light"] #authCard label { color:#20232a!important; }
+  html[data-theme="light"] #authSubtitle, html[data-theme="light"] #switchFooter { color:#656b75!important; }
+  html[data-theme="light"] #authCard input:not([type="checkbox"]), html[data-theme="light"] #resetForm input { background:#f8f9fb!important; color:#20232a!important; border-color:#d9dde4!important; }
+  html[data-theme="light"] #authCard input::placeholder, html[data-theme="light"] #resetForm input::placeholder { color:#9299a4!important; }
+  html[data-theme="light"] #authCard #usernameHint { color:#747b86!important; }
+  html[data-theme="light"] #switchFooter { border-color:#e7e9ed!important; }
+  html[data-theme="light"] #rememberLoginWrap { color:#656b75!important; }
+  html[data-theme="light"] #authCard #forgotPasswordBtn { color:#c65308!important; }
+  html[data-theme="light"] #successCard { background:#fff!important; border-color:#f3c7a7!important; }
+  html[data-theme="light"] #successTitle { color:#20232a!important; }
+  html[data-theme="light"] #successMessage { color:#656b75!important; }
+</style>
+
 </head>
 <body class="relative min-h-screen bg-[#0B0B0C] text-white font-sans antialiased flex flex-col justify-between overflow-x-hidden">
 
@@ -240,13 +268,48 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
 
   <!-- Conteúdo central -->
   <main class="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-    <div class="w-full max-w-md">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-8 lg:gap-14 items-center">
+
+      <section class="hidden lg:block max-w-xl pr-4" aria-label="Apresentação do novo acesso">
+        <div class="inline-flex items-center gap-2 rounded-full border border-[#FF7714]/30 bg-[#FF7714]/[0.08] px-3 py-1.5 text-xs font-bold tracking-[0.16em] text-[#FFA34D] uppercase mb-7">
+          <span class="h-2 w-2 rounded-full bg-[#FF7714] shadow-[0_0_12px_rgba(255,119,20,.8)]"></span>
+          Novo sistema de contas
+        </div>
+        <div class="flex items-center gap-3 mb-8">
+          <img src="/imagem/icon.png" alt="Conversor FS" class="h-12 w-12 rounded-2xl border border-white/10 shadow-lg object-cover" />
+          <div>
+            <p class="font-display text-lg font-extrabold tracking-tight text-white">CONVERSOR <span class="text-[#FF7714]">FS</span></p>
+            <p class="text-[11px] font-semibold tracking-[0.22em] text-[#85858E] uppercase">Nan Software</p>
+          </div>
+        </div>
+        <h2 class="font-display text-4xl xl:text-5xl font-extrabold leading-[1.12] tracking-tight text-white">
+          Seu acesso ficou <span class="text-[#FF7714]">mais simples.</span>
+        </h2>
+        <p class="mt-5 max-w-md text-base leading-7 text-[#A1A1AA]">
+          Entre com seu nome de usuário e senha. Sem precisar informar e-mail para acessar suas ferramentas.
+        </p>
+        <div class="mt-9 space-y-4">
+          <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">01</span>
+            <div><p class="text-sm font-bold text-white">Acesso pelo usuário</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Use seu identificador exclusivo para entrar na conta.</p></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">02</span>
+            <div><p class="text-sm font-bold text-white">Código de recuperação</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Guarde o código apresentado ao criar a conta. Ele será sua alternativa para recuperar o acesso.</p></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">03</span>
+            <div><p class="text-sm font-bold text-white">Proteção de acesso</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Seu acesso utiliza verificações de segurança e vínculo de dispositivo.</p></div>
+          </div>
+        </div>
+        <div class="mt-10 border-t border-white/10 pt-5 text-xs text-[#777780]">Uma experiência renovada para suas ferramentas Farming Simulator.</div>
+      </section>
 
       <!-- Card principal de autenticação escuro com transparência -->
-      <div id="authCard" class="bg-[#0B0B0C]/75 backdrop-blur-md rounded-3xl border border-white/[0.12] shadow-glow p-6 sm:p-8 transition-all duration-300">
+      <div id="authCard" class="auth-panel bg-[#101013]/90 backdrop-blur-xl rounded-[28px] border border-white/[0.12] shadow-[0_24px_90px_rgba(0,0,0,.48)] p-6 sm:p-8 transition-all duration-300">
 
         <!-- Alternador moderno com pílula deslizante entre Fazer Login e Criar Conta -->
-        <div role="tablist" aria-label="Escolher entre entrar ou criar conta" class="relative grid grid-cols-2 p-1.5 rounded-2xl bg-surface-panelAlt border border-borderSubtle mb-7 overflow-hidden">
+        <div role="tablist" aria-label="Escolher entre entrar ou criar conta" class="relative grid grid-cols-2 p-1.5 rounded-2xl bg-[#1A1A1F] border border-white/[0.08] mb-7 overflow-hidden">
           <div
             id="tabSlider"
             aria-hidden="true"
@@ -275,10 +338,10 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         <!-- Cabeçalho dinâmico do formulário -->
         <div id="authHeaderWrap" class="mb-6">
           <h1 id="authTitle" class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Bem-vindo de <span class="text-[#FF7714]">volta</span>.
+            Acesse sua <span class="text-[#FF7714]">conta</span>.
           </h1>
           <p id="authSubtitle" class="text-sm text-[#A1A1AA] mt-1.5">
-            Digite seu usuário e senha para acessar sua conta.
+            Entre com seu nome de usuário e senha.
           </p>
         </div>
 
@@ -292,7 +355,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         <!-- Formulário unificado de Login e Cadastro -->
         <form id="authForm" novalidate class="space-y-4">
 
-          <!-- Nome de usuário (exibido apenas em Criar conta com expansão suave) -->
+          <!-- Nome de usuário do novo sistema de contas -->
           <div id="nameFieldGroup" class="field-collapsible is-open">
             <div class="field-collapsible-inner">
               <label for="username" class="block text-sm font-semibold text-white mb-1.5">
@@ -302,11 +365,14 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
                 type="text"
                 id="username"
                 name="username"
-                placeholder="seu_usuario"
+                placeholder="Digite seu usuário"
+                autocapitalize="none"
+                spellcheck="false"
                 autocomplete="username"
                 class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
               />
               <p data-error="username" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
+              <p id="usernameHint" class="mt-1.5 text-[11px] text-[#777780]">3 a 20 caracteres · letras, números e underline (_).</p>
             </div>
           </div>
 
@@ -345,7 +411,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
                 type="password"
                 id="password"
                 name="password"
-                placeholder="••••••••"
+                placeholder="Digite sua senha"
                 autocomplete="current-password"
                 class="w-full rounded-xl border border-borderSubtle bg-surface-card pl-4 pr-12 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
               />
@@ -366,7 +432,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
 
           <label id="rememberLoginWrap" for="rememberLogin" class="flex items-center gap-2.5 text-sm text-[#A1A1AA] cursor-pointer select-none">
             <input type="checkbox" id="rememberLogin" name="rememberLogin" class="h-4 w-4 rounded border-[#52525B] accent-[#FF7714] cursor-pointer" />
-            <span>Lembrar meu login neste dispositivo</span>
+            <span>Manter minha sessão neste dispositivo</span>
           </label>
 
           <!-- Botão principal com degradê animado e pulso -->
@@ -380,7 +446,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
 
         </form>
 
-        <!-- Formulário de recuperação de senha via Supabase -->
+        <!-- Recuperação pelo código pessoal da conta -->
         <form id="resetForm" novalidate class="hidden space-y-4">
           <div>
             <label for="resetEmail" class="block text-sm font-semibold text-white mb-1.5">
@@ -468,7 +534,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         </div>
       </div>
 
-      <!-- Card de feedback após confirmação de e-mail, envio de link ou redirecionamento -->
+      <!-- Confirmação de acesso e exibição única do código de recuperação -->
       <div
         id="successCard"
         aria-live="polite"
@@ -892,23 +958,23 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         }
 
         if (isLogin) {
-          authTitle.innerHTML = 'Bem-vindo de <span class="text-[#FF7714]">volta</span>.';
-          authSubtitle.textContent = 'Digite seu e-mail e senha para acessar sua conta.';
+          authTitle.innerHTML = 'Acesse sua <span class="text-[#FF7714]">conta</span>.';
+          authSubtitle.textContent = 'Entre com seu nome de usuário e senha.';
           passwordInput.setAttribute('autocomplete', 'current-password');
           submitBtn.textContent = 'Entrar';
-          switchText.textContent = 'Ainda não tem uma conta?';
-          switchLinkBtn.textContent = 'Começar gratuitamente';
+          switchText.textContent = 'Primeira vez por aqui?';
+          switchLinkBtn.textContent = 'Criar minha conta';
         } else if (isSignup) {
           authTitle.innerHTML = 'Crie sua <span class="text-[#FF7714]">conta</span>.';
-          authSubtitle.textContent = 'Preencha os dados abaixo para começar agora mesmo.';
+          authSubtitle.textContent = 'Escolha um nome de usuário e crie sua senha de acesso.';
           passwordInput.setAttribute('autocomplete', 'new-password');
           submitBtn.textContent = 'Criar minha conta';
-          switchText.textContent = 'Já possui uma conta?';
-          switchLinkBtn.textContent = 'Fazer login';
+          switchText.textContent = 'Já tem cadastro?';
+          switchLinkBtn.textContent = 'Entrar na conta';
           setTimeout(() => usernameInput.focus(), 180);
         } else if (isReset) {
-          authTitle.innerHTML = 'Recuperar <span class="text-[#FF7714]">senha</span>.';
-          authSubtitle.textContent = 'Informe seu usuário, o código de recuperação e a nova senha.';
+          authTitle.innerHTML = 'Recuperar <span class="text-[#FF7714]">acesso</span>.';
+          authSubtitle.textContent = 'Use seu usuário e o código pessoal para criar uma nova senha.';
         } else if (isUpdatePassword) {
           authTitle.innerHTML = 'Definir nova <span class="text-[#FF7714]">senha</span>.';
           authSubtitle.textContent = 'Crie uma nova senha para concluir a recuperação da sua conta.';

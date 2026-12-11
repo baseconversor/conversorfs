@@ -595,7 +595,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         });
       }
 
-      const MAIN_APP_URL = `${window.location.origin}/?screen=app`;
+      const MAIN_APP_URL = `${window.location.origin}/app`;
 
       let mode = 'login';
       let isSubmitting = false;
@@ -1169,7 +1169,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
             console.error('Erro ao verificar sessão:', error);
             return;
           }
-          if (session && !isRecoveryFlow()) {
+          if (session && !isRecoveryFlow() && localStorage.getItem('conversorfs-remember-login') === '1') {
             redirectToMainApp(true);
           }
         } catch (err) {

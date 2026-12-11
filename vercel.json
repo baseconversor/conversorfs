@@ -14,6 +14,10 @@
       "destination": "/cookies.html"
     },
     {
+      "source": "/ajuda",
+      "destination": "/ajuda.html"
+    },
+    {
       "source": "/mod/:id",
       "destination": "/api/mod-share?mod=:id"
     },
@@ -189,6 +193,11 @@
     {
       "source": "/cookies.html",
       "destination": "/cookies",
+      "permanent": true
+    },
+    {
+      "source": "/ajuda.html",
+      "destination": "/ajuda",
       "permanent": true
     },
     {

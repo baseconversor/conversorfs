@@ -46,6 +46,44 @@
   .cmpPick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
   .cmpPick input[type=file]{max-width:100%;color:var(--mut)}
 </style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+<style id="fs22-theme-fixes">
+html[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f3f4f6; --card:#ffffff; --line:#dfe3e8; --txt:#202124; --mut:#626873;
+}
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#10151c; --card:#18202b; --line:#2a3646; --txt:#e8eef5; --mut:#93a1b3;
+}
+html[data-theme="light"] body { background:var(--bg) !important; color:var(--txt) !important; }
+html[data-theme="light"] .card,html[data-theme="light"] #analysisCard,
+html[data-theme="light"] .panel,html[data-theme="light"] .comp,
+html[data-theme="light"] .chip,html[data-theme="light"] .tabs,
+html[data-theme="light"] .tab:not(.active) {
+  background:#ffffff !important; color:#202124 !important; border-color:var(--line) !important;
+}
+html[data-theme="light"] #drop {
+  background:#fff !important; color:#626873 !important; border-color:#b9c2ce !important;
+}
+html[data-theme="light"] input[type="number"],html[data-theme="light"] input[type="text"],
+html[data-theme="light"] input[type="file"],html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background:#fff !important; color:#202124 !important; border-color:#cfd5dc !important;
+}
+html[data-theme="light"] #log {
+  background:#f8f9fb !important; color:#202124 !important; border-color:var(--line) !important;
+}
+html[data-theme="light"] .tab { color:#343a40 !important; background:#fff !important; border-color:var(--line) !important; }
+html[data-theme="light"] .tab.active { background:var(--acc) !important; color:#04101f !important; border-color:var(--acc) !important; }
+html[data-theme="light"] .sum,html[data-theme="light"] label.opt,
+html[data-theme="light"] .chip b { color:#202124 !important; }
+html[data-theme="light"] .inf,html[data-theme="light"] .cmpPick input[type="file"] { color:#626873 !important; }
+html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .comp { color:var(--txt); }
+</style>
+
 </head>
 <body>
 <div class="wrap">

@@ -1069,9 +1069,15 @@ async function runProfileAction(action) {
 /* PRAZO PARA ALTERAR USERNAME */
 
 function updateUsernameCooldown(changedAt) {
-    if (!changedAt) {
+    if (!originalUsername) {
         cooldownElement.textContent =
             "Você ainda não definiu seu @usuário.";
+        return;
+    }
+
+    if (!changedAt) {
+        cooldownElement.textContent =
+            "Seu @usuário está definido. Você ainda não fez alterações nele.";
         return;
     }
 

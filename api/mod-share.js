@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     const images = Array.isArray(mod.image_urls) ? mod.image_urls : [];
     const image = images.find((item) => typeof item === "string" && /^https:\/\//i.test(item)) ||
       "https://placehold.co/1200x630/18181C/FF7714?text=Conversor+FS";
-    const host = req.headers["x-forwarded-host"] || req.headers.host || "conversorfs.vercel.app";
+    const host = req.headers["x-forwarded-host"] || req.headers.host || "conversorfs.com.br";
     const protocol = req.headers["x-forwarded-proto"] || "https";
     const origin = protocol + "://" + String(host).split(",")[0].trim();
     const destination = origin + "/modhub?mod=" + encodeURIComponent(id);

@@ -1739,7 +1739,7 @@ async function openManageMods(){
  if(!session||!owner)return toast('Apenas a conta proprietária pode editar publicações.');
  const modal=createManageModsModal(),list=modal.querySelector('#manage-mods-list'),form=modal.querySelector('#manage-mod-edit-form');
  form.classList.add('hidden');list.innerHTML='<p class="text-zinc-400 text-sm">Carregando publicações...</p>';
- const result=await db.from('conversor_mods').select('id,title,category,brand,size,link,link_zip,link_apk,description,status,user_id').eq('user_id',session.user.id).eq('status','approved').order('created_at',{ascending:false}).limit(500);
+ const result=await db.from('conversor_mods').select('id,title,category,brand,size,link,link_zip,link_apk,description,status,user_id').eq('status','approved').order('created_at',{ascending:false}).limit(500);
  if(result.error){list.innerHTML='<p class="text-red-400 text-sm">Não foi possível carregar os mods publicados.</p>';console.error(result.error);return;}
  if(!result.data?.length){list.innerHTML='<p class="text-zinc-400 text-sm py-4">Você ainda não tem mods aprovados para editar.</p>';return;}
  list.innerHTML=result.data.map(m=>'<article class="flex items-center gap-3 rounded-xl bg-fs-bg border border-zinc-800 p-3"><div class="min-w-0 flex-1"><p class="text-sm font-semibold text-white truncate">'+esc(m.title||'Mod sem título')+'</p><p class="text-[11px] text-zinc-400">#'+Number(m.id)+' · '+esc(m.category||'Sem categoria')+'</p></div><button type="button" data-edit-mod="'+Number(m.id)+'" class="shrink-0 rounded-lg bg-fs-orange px-3 py-2 text-xs font-bold text-white">Editar</button></article>').join('');
@@ -1780,7 +1780,7 @@ async function saveManagedMod(e){
  const btn=modal.querySelector('#manage-edit-save');btn.disabled=true;btn.textContent='Salvando...';if(feedback)feedback.textContent='Salvando alterações...';
  try{
   const update={title,category,brand,size:sizeValue,link:zip||apk,link_zip:zip,link_apk:apk,description};
-  const result=await db.from('conversor_mods').update(update).eq('id',id).eq('user_id',session.user.id).eq('status','approved').select('id').maybeSingle();
+  const result=await db.from('conversor_mods').update(update).eq('id',id).eq('status','approved').select('id').maybeSingle();
   if(result.error)throw result.error;
   if(!result.data)throw new Error('O banco não confirmou a alteração. Confira se esta publicação pertence à sua conta e se ela continua aprovada.');
   const current=allMods.find(m=>String(m.id)===String(id));

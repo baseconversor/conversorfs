@@ -544,10 +544,11 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
     <!-- INFORMAÇÕES DA CONTA -->
     <div class="card">
         <h2>Informações da conta</h2>
-        <div class="field">
-            <label>E-mail da conta</label>
-            <div id="userEmail" class="email">Carregando...</div>
+        <div class="field" style="display:none">
+            <label>Conta</label>
+            <div id="userEmail" class="email"></div>
         </div>
+
         <div class="field" style="margin-bottom:0">
             <label>Nome de usuário</label>
             <div id="currentUsername" class="username-display">@usuário</div>
@@ -559,14 +560,19 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
     <div class="card">
         <h2>Segurança da conta</h2>
         <p class="hint" style="margin:-8px 0 16px">Mantenha seus dados de acesso atualizados.</p>
+
         <div class="security-actions">
-            <button class="security-action" type="button" onclick="openEditModal('username')">
-                <span><strong>Trocar nome de usuário</strong><small>Altere seu @perfil</small></span>
-                <span class="action-arrow">›</span>
+            <button class="security-action" type="button" onclick="runProfileAction('password')">
+                <span><strong>Alteração de senha</strong><small>Atualize sua senha ou use o código de recuperação</small></span><span class="action-arrow">›</span>
             </button>
-            <button class="security-action" type="button" onclick="openEditModal('password')">
-                <span><strong>Alterar senha</strong><small>Atualize sua senha de acesso</small></span>
-                <span class="action-arrow">›</span>
+            <button class="security-action" type="button" onclick="runProfileAction('username')">
+                <span><strong>Alteração de usuário</strong><small>Altere seu nome de usuário</small></span><span class="action-arrow">›</span>
+            </button>
+            <button class="security-action" type="button" onclick="runProfileAction('delete')">
+                <span><strong>Excluir conta</strong><small>Exclusão permanente da conta</small></span><span class="action-arrow">›</span>
+            </button>
+            <button class="security-action" type="button" onclick="runProfileAction('logout')">
+                <span><strong>Sair da conta</strong><small>Encerrar sessão neste dispositivo</small></span><span class="action-arrow">›</span>
             </button>
         </div>
     </div>
@@ -605,16 +611,6 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
 
 </div>
 
-
-    <!-- AÇÕES DA CONTA -->
-    <div class="card">
-        <h2>Gerenciar conta</h2>
-        <p class="hint" style="margin:-8px 0 14px">Saia da sua sessão neste dispositivo ou exclua permanentemente sua conta.</p>
-        <div class="account-management-actions">
-            <button id="logoutAccountBtn" class="account-logout" type="button">Sair da conta</button>
-            <button id="deleteAccountBtn" class="account-delete" type="button">Excluir conta</button>
-        </div>
-    </div>
 
 <!-- MODAL EDITAR CONTA -->
 
@@ -967,28 +963,15 @@ async function initializeAccount() {
 
         /* CARREGAR PERFIL */
 
-        const {
-            data: profile,
-            error: profileError
-        } = await supabaseClient
-            .from("profiles")
-            .select("username, username_changed_at")
-            .eq("id", user.id)
-            .maybeSingle();
-
-        if (profileError) {
-            throw new Error(
-                "Erro ao carregar perfil: " + profileError.message
-            );
-        }
-
-        if (!profile) {
-            showStatus(
-                "Seu perfil ainda não foi encontrado. Entre em contato com o administrador.",
-                "error"
-            );
-            return;
-        }
+        const profileResponse = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
+            method: "POST",
+            headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "get_profile" })
+        });
+        const profileResult = await profileResponse.json();
+        if (!profileResponse.ok || !profileResult.success) throw new Error(profileResult.error || "Erro ao carregar perfil.");
+        const profile = profileResult.profile;
+        const profileError = null;
 
         originalUsername = profile.username || "";
 
@@ -1011,6 +994,68 @@ async function initializeAccount() {
             error.message || "Não foi possível carregar sua conta.",
             "error"
         );
+    }
+}
+
+
+async function runProfileAction(action) {
+    if (!currentUser) { showStatus("Você precisa estar conectado.", "error"); return; }
+    if (action === "logout") {
+        if (!confirm("Deseja sair da sua conta neste dispositivo?")) return;
+        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+        if (error) { showStatus(error.message, "error"); return; }
+        window.location.replace("/?screen=login");
+        return;
+    }
+    const credential = prompt("Digite sua senha atual OU seu código de recuperação (CFS-...).");
+    if (credential === null) return;
+    const authProof = /^CFS-/i.test(credential.trim())
+        ? { recovery_code: credential.trim().toUpperCase() }
+        : { current_password: credential };
+
+    async function invoke(payload) {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
+            method: "POST",
+            headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível concluir a operação.");
+        return result;
+    }
+
+    try {
+        if (action === "username") {
+            const nextUsername = prompt("Digite o novo nome de usuário (3 a 20 caracteres, letras, números e _).", originalUsername || "");
+            if (nextUsername === null) return;
+            const result = await invoke({ action: "change_username", new_username: nextUsername.trim().toLowerCase(), ...authProof });
+            originalUsername = result.username;
+            usernameElement.textContent = "@" + result.username;
+            document.getElementById("newUsername").value = result.username;
+            updateUsernameCooldown(result.username_changed_at || new Date().toISOString());
+            showStatus("Nome de usuário atualizado com sucesso.", "success");
+            if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o. O código anterior foi invalidado.");
+        } else if (action === "password") {
+            const nextPassword = prompt("Digite a nova senha (mínimo 8 caracteres).");
+            if (nextPassword === null) return;
+            const confirmPassword = prompt("Confirme a nova senha.");
+            if (confirmPassword === null) return;
+            if (nextPassword !== confirmPassword || nextPassword.length < 8) throw new Error("As senhas devem coincidir e ter pelo menos 8 caracteres.");
+            const result = await invoke({ action: "change_password", new_password: nextPassword, ...authProof });
+            showStatus("Senha alterada com sucesso.", "success");
+            if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o. O código anterior foi invalidado.");
+        } else if (action === "delete") {
+            if (!confirm("A exclusão da conta é permanente. Deseja continuar?")) return;
+            if (!confirm("Confirma definitivamente a exclusão da sua conta e dos dados de acesso?")) return;
+            await invoke({ action: "delete_account", ...authProof });
+            await supabaseClient.auth.signOut({ scope: "local" });
+            alert("Sua conta foi excluída.");
+            window.location.replace("/?screen=login");
+        }
+    } catch (error) {
+        showStatus(error.message || "Não foi possível concluir a operação.", "error");
     }
 }
 

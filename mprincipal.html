@@ -1661,7 +1661,93 @@ html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="
 html[data-theme="light"] .btn-lime,html[data-theme="light"] .btn-dark{color:#202124!important}
 html[data-theme="light"] :where(.word-de,.word-mods,.greeting h1 span,.plan-pill){color:#d85e0b!important}
 
-  </style>
+  
+/* Correções explícitas de contraste para o menu flutuante e tokens da home */
+html[data-theme="light"] {
+  --text: #202124;
+  --muted: #626873;
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-hover: #f7f8fa;
+  --border: #e1e4e8;
+}
+html[data-theme="dark"] {
+  --text: #f5f5f5;
+  --muted: #a1a1aa;
+}
+html[data-theme="light"] .tools-menu-overlay {
+  background: rgba(243,244,246,.88) !important;
+}
+html[data-theme="light"] .tools-menu-box {
+  background: linear-gradient(165deg,#ffffff 0%,#f7f8fa 100%) !important;
+  border-color: #e1e4e8 !important;
+  box-shadow: 0 28px 70px rgba(20,25,35,.20) !important;
+  color: #202124 !important;
+}
+html[data-theme="light"] .tools-menu-head-info h3,
+html[data-theme="light"] .tool-option-info h4 {
+  color: #202124 !important;
+}
+html[data-theme="light"] .tools-menu-head-info p,
+html[data-theme="light"] .tool-option-info p {
+  color: #626873 !important;
+}
+html[data-theme="light"] .tool-option-card {
+  background: linear-gradient(145deg,#ffffff 0%,#f7f8fa 100%) !important;
+  border-color: #dfe3e8 !important;
+  color: #202124 !important;
+  box-shadow: 0 8px 22px rgba(20,25,35,.08) !important;
+}
+html[data-theme="light"] .tool-option-card:hover,
+html[data-theme="light"] .tool-option-card:focus-visible {
+  background: #fff7f0 !important;
+  border-color: #ff7714 !important;
+}
+html[data-theme="light"] .tool-option-card .split-badge {
+  background: #ffffff !important;
+  color: #202124 !important;
+  border-color: #dfe3e8 !important;
+}
+html[data-theme="light"] .tool-option-card:hover .split-badge {
+  background: #fff1e6 !important;
+  color: #b94f08 !important;
+  border-color: #f3b17f !important;
+}
+html[data-theme="light"] .close-btn {
+  background: #f3f4f6 !important;
+  color: #202124 !important;
+  border-color: #dfe3e8 !important;
+}
+html[data-theme="dark"] .tools-menu-box {
+  background: linear-gradient(165deg,#17171b 0%,#111114 100%) !important;
+  color: #f5f5f5 !important;
+}
+html[data-theme="dark"] .tools-menu-head-info h3,
+html[data-theme="dark"] .tool-option-info h4 {
+  color: #f5f5f5 !important;
+}
+html[data-theme="dark"] .tools-menu-head-info p,
+html[data-theme="dark"] .tool-option-info p {
+  color: #a1a1aa !important;
+}
+html[data-theme="dark"] .tool-option-card {
+  background: linear-gradient(145deg,#1c1c22 0%,#141418 100%) !important;
+  color: #f5f5f5 !important;
+}
+html[data-theme="dark"] .tool-option-card .split-badge {
+  background: #ffffff !important;
+  color: #202124 !important;
+  border-color: #dfe3e8 !important;
+}
+html[data-theme="dark"] .close-btn {
+  color: #f5f5f5 !important;
+}
+.latest-mod-empty {
+  color: var(--muted) !important;
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
 <style id="site-control-contrast-fixes">
 
 /* Botões de alternância, seleção e estado ativo no tema claro */
@@ -2429,6 +2515,8 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
           grid.innerHTML = '<div class="latest-mod-empty">Não foi possível carregar os mods agora. Tente novamente mais tarde.</div>';
         }
       }
+      // Inicializa a seção; sem esta chamada o estado de carregamento fica permanente.
+      carregarUltimosMods();
 
 
     })();

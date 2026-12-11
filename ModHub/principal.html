@@ -587,6 +587,7 @@
                     <div id="pub-images-thumbs" class="grid grid-cols-4 gap-2 mt-2">
                         <!-- Miniaturas reduzidas via JS -->
                     </div>
+                    <p class="text-[11px] text-zinc-500 mt-2">Você pode recortar cada foto separadamente antes de publicar.</p>
                 </div>
 
                 <div>
@@ -603,6 +604,26 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="image-crop-modal" class="hidden fixed inset-0 z-[120] bg-black/90 items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-2xl bg-fs-card border border-zinc-700 rounded-2xl p-4 sm:p-5 shadow-2xl">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <div><h3 class="text-white font-bold text-base">Recortar imagem</h3><p class="text-xs text-zinc-400">Arraste a foto para ajustar o enquadramento.</p></div>
+                <button type="button" onclick="closeImageCropper()" class="w-9 h-9 rounded-xl bg-zinc-800 text-white">✕</button>
+            </div>
+            <div class="bg-black rounded-xl overflow-hidden border border-zinc-700">
+                <canvas id="image-crop-canvas" width="800" height="450" class="block w-full h-auto touch-none cursor-grab"></canvas>
+            </div>
+            <div class="mt-4">
+                <div class="flex items-center justify-between text-xs text-zinc-300 mb-2"><label for="image-crop-zoom">Zoom</label><span id="image-crop-zoom-value">1,0×</span></div>
+                <input id="image-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" class="w-full accent-orange-500">
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button type="button" onclick="closeImageCropper()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold py-3 rounded-xl">Cancelar</button>
+                <button type="button" onclick="saveImageCrop()" class="flex-1 bg-fs-orange hover:bg-fs-orangeHover text-white text-xs font-bold py-3 rounded-xl">Aplicar recorte</button>
+            </div>
         </div>
     </div>
 
@@ -1395,61 +1416,39 @@
             });
         }
 
+        let cropImageIndex = -1, cropImageSource = null, cropCenterX = 0, cropCenterY = 0, cropZoom = 1, cropPointer = null;
         function renderUploadedThumbs() {
-            const thumbsEl = document.getElementById("pub-images-thumbs");
-            if (!thumbsEl) return;
-
-            thumbsEl.innerHTML = uploadedCompressedImages.map((src, idx) => `
-                <div class="relative aspect-video rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
-                    <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
-                    <button 
-                        type="button" 
-                        onclick="removeUploadedImage(${idx})"
-                        class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
-                        aria-label="Remover foto ${idx + 1}"
-                    >
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
-                </div>
-            `).join("");
-            lucide.createIcons();
+            const el = document.getElementById("pub-images-thumbs"); if (!el) return;
+            el.innerHTML = uploadedCompressedImages.map((src, idx) => '<div class="relative aspect-video rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800"><img src="'+src+'" alt="Foto '+(idx+1)+'" class="w-full h-full object-cover"><span class="absolute top-1 left-1 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded">Foto '+(idx+1)+'</span><div class="absolute inset-x-1 bottom-1 flex justify-end gap-1"><button type="button" onclick="openImageCropper('+idx+')" class="bg-fs-orange text-white text-[10px] font-bold px-2 py-1 rounded-md shadow">Recortar</button><button type="button" onclick="removeUploadedImage('+idx+')" class="bg-black/80 text-white text-[10px] font-bold px-2 py-1 rounded-md">✕</button></div></div>').join("");
+            if (window.lucide) lucide.createIcons();
         }
-
-        function removeUploadedImage(index) {
-            uploadedCompressedImages.splice(index, 1);
-            renderUploadedThumbs();
-            updateCardPreview();
-        }
-
+        function removeUploadedImage(index) { uploadedCompressedImages.splice(index,1); renderUploadedThumbs(); updateCardPreview(); }
         async function handleImagesInputChange(e) {
-            const files = Array.from(e.target.files || []);
-            if (files.length === 0) return;
-
-            const remainingSlots = 4 - uploadedCompressedImages.length;
-            if (remainingSlots <= 0) {
-                showToast("Você já adicionou o limite de 4 imagens!");
-                e.target.value = "";
-                return;
-            }
-
-            const selectedFiles = files.slice(0, remainingSlots);
-            if (files.length > remainingSlots) {
-                showToast(`Apenas ${remainingSlots} imagem(ns) adicionada(s) (limite de 4).`);
-            }
-
-            try {
-                const compressedList = await Promise.all(
-                    selectedFiles.map(file => compressImageFile(file, 800, 450, 0.72))
-                );
-                uploadedCompressedImages = uploadedCompressedImages.concat(compressedList);
-                renderUploadedThumbs();
-                updateCardPreview();
-            } catch (err) {
-                showToast("Não foi possível reduzir uma das imagens.");
-            } finally {
-                e.target.value = "";
-            }
+            const files=Array.from(e.target.files||[]); if(!files.length)return;
+            const slots=4-uploadedCompressedImages.length; if(slots<=0){showToast("Você já adicionou o limite de 4 imagens!");e.target.value="";return;}
+            if(files.length>slots)showToast("Apenas "+slots+" imagem(ns) adicionada(s) (limite de 4).");
+            try { const list=await Promise.all(files.slice(0,slots).map(file=>{if(!file.type.startsWith("image/"))throw new Error("Imagem inválida.");return compressImageFile(file,2400,2400,0.92);})); uploadedCompressedImages=uploadedCompressedImages.concat(list);renderUploadedThumbs();updateCardPreview(); }
+            catch(err){console.error(err);showToast("Não foi possível carregar uma das imagens.");} finally{e.target.value="";}
         }
+        function openImageCropper(index) {
+            const src=uploadedCompressedImages[index];if(!src)return;cropImageIndex=index;cropImageSource=new Image();
+            cropImageSource.onload=()=>{cropCenterX=cropImageSource.naturalWidth/2;cropCenterY=cropImageSource.naturalHeight/2;cropZoom=1;const z=document.getElementById("image-crop-zoom");z.value="1";document.getElementById("image-crop-zoom-value").textContent="1,0×";const m=document.getElementById("image-crop-modal");m.classList.remove("hidden");m.classList.add("flex");drawImageCrop();};
+            cropImageSource.src=src;
+        }
+        function getCropRect() {
+            const iw=cropImageSource.naturalWidth,ih=cropImageSource.naturalHeight,aspect=16/9;let w=Math.min(iw,ih*aspect),h=w/aspect;w/=cropZoom;h/=cropZoom;
+            cropCenterX=Math.max(w/2,Math.min(iw-w/2,cropCenterX));cropCenterY=Math.max(h/2,Math.min(ih-h/2,cropCenterY));return{x:cropCenterX-w/2,y:cropCenterY-h/2,width:w,height:h};
+        }
+        function drawImageCrop() {if(!cropImageSource)return;const c=document.getElementById("image-crop-canvas"),ctx=c.getContext("2d"),r=getCropRect();ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(cropImageSource,r.x,r.y,r.width,r.height,0,0,c.width,c.height);}
+        function closeImageCropper(){const m=document.getElementById("image-crop-modal");m.classList.add("hidden");m.classList.remove("flex");cropImageSource=null;cropImageIndex=-1;}
+        function saveImageCrop(){if(!cropImageSource||cropImageIndex<0)return;const r=getCropRect(),c=document.createElement("canvas");c.width=1200;c.height=675;c.getContext("2d").drawImage(cropImageSource,r.x,r.y,r.width,r.height,0,0,c.width,c.height);uploadedCompressedImages[cropImageIndex]=c.toDataURL("image/jpeg",0.84);closeImageCropper();renderUploadedThumbs();updateCardPreview();showToast("Recorte aplicado à imagem!");}
+        document.addEventListener("DOMContentLoaded",()=>{
+            const c=document.getElementById("image-crop-canvas"),z=document.getElementById("image-crop-zoom");
+            if(z)z.addEventListener("input",()=>{cropZoom=Number(z.value);document.getElementById("image-crop-zoom-value").textContent=cropZoom.toFixed(1).replace(".",",")+"×";drawImageCrop();});
+            if(c){c.addEventListener("pointerdown",e=>{if(!cropImageSource)return;cropPointer={x:e.clientX,y:e.clientY,cx:cropCenterX,cy:cropCenterY};c.setPointerCapture(e.pointerId);});
+            c.addEventListener("pointermove",e=>{if(!cropPointer||!cropImageSource)return;const box=c.getBoundingClientRect(),r=getCropRect(),scale=r.width/box.width;cropCenterX=cropPointer.cx-(e.clientX-cropPointer.x)*scale;cropCenterY=cropPointer.cy-(e.clientY-cropPointer.y)*scale;drawImageCrop();});
+            const stop=()=>{cropPointer=null;};c.addEventListener("pointerup",stop);c.addEventListener("pointercancel",stop);}
+        });
 
         function updateCardPreview() {
             const titleVal = document.getElementById("pub-title").value.trim() || "Nome do Mod";

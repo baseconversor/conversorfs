@@ -568,7 +568,7 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
             <button class="security-action" type="button" onclick="runProfileAction('username')">
                 <span><strong>Alteração de usuário</strong><small>Altere seu nome de usuário</small></span><span class="action-arrow">›</span>
             </button>
-            <button class="security-action" type="button" onclick="runProfileAction('delete')">
+            <button id="deleteProfileAction" class="security-action" type="button" onclick="runProfileAction('delete')">
                 <span><strong>Excluir conta</strong><small>Exclusão permanente da conta</small></span><span class="action-arrow">›</span>
             </button>
             <button class="security-action" type="button" onclick="runProfileAction('logout')">
@@ -950,6 +950,13 @@ async function initializeAccount() {
         }
 
         currentUser = user;
+        const deleteAction = document.getElementById("deleteProfileAction");
+        if (user.id === "ebec9bc5-346b-4c37-a3d5-3a879ab43538" && deleteAction) {
+            deleteAction.disabled = true;
+            deleteAction.querySelector("small").textContent = "Conta do proprietário protegida";
+            deleteAction.style.opacity = "0.65";
+            deleteAction.style.cursor = "not-allowed";
+        }
 
         emailElement.textContent =
             user.email || "E-mail não disponível";

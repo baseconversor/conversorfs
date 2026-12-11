@@ -602,15 +602,326 @@
     /* Secondary Cards */
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
       gap: 16px;
+    }
+
+    /* Botão Redondo Flutuante "Ferramentas" no canto direito ao meio */
+    .tools-fab {
+      position: fixed;
+      right: 0;
+      top: 50%;
+      transform: translate(50%, -50%);
+      z-index: 45;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #24242C 0%, #131316 100%);
+      border: 1.5px solid rgba(255, 119, 20, 0.75);
+      color: #FF7714;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 4px rgba(11, 11, 12, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tools-fab:hover,
+    .tools-fab:focus-visible {
+      transform: translate(-12px, -50%) scale(1.06);
+      border-color: #FF7714;
+      box-shadow: 0 16px 36px rgba(255, 119, 20, 0.32), 0 0 0 4px rgba(255, 119, 20, 0.16);
+    }
+
+    .tools-fab:active {
+      transform: translate(-12px, -50%) scale(0.96);
+    }
+
+    .tools-fab svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .tools-fab:hover svg {
+      transform: rotate(-12deg) scale(1.05);
+    }
+
+    /* Menu flutuante com os 3 cards de ferramentas */
+    .tools-menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(11, 11, 12, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .tools-menu-overlay.open {
+      display: flex;
+      animation: wheelBackdropIn 0.2s ease-out forwards;
+    }
+
+    .tools-menu-box {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(165deg, #17171B 0%, #111114 100%);
+      border: 1px solid rgba(255, 119, 20, 0.35);
+      border-radius: 26px;
+      padding: 26px 24px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      animation: settingsIn 0.22s ease-out;
+    }
+
+    .tools-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tools-menu-head-info h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .tools-menu-head-info p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .tools-cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tool-option-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 92px;
+      background: linear-gradient(145deg, #1C1C22 0%, #141418 100%);
+      border: 1px solid #2A2A32;
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tool-option-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0% 50%, rgba(255, 119, 20, 0.14), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .tool-option-card:hover,
+    .tool-option-card:focus-visible {
+      background: linear-gradient(145deg, #22222A 0%, #17171D 100%);
+      border-color: #FF7714;
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 30px rgba(255, 119, 20, 0.16), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .tool-option-card:hover::before,
+    .tool-option-card:focus-visible::before {
+      opacity: 1;
+    }
+
+    .tool-option-card:active {
+      transform: scale(0.99);
+    }
+
+    .tool-option-card:hover .split-badge {
+      background: rgba(255, 119, 20, 0.16);
+      border-color: #FF7714;
+      color: #FF7714;
+    }
+
+    .tool-option-main {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .tool-option-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(255, 119, 20, 0.2), rgba(255, 119, 20, 0.08));
+      border: 1px solid rgba(255, 119, 20, 0.36);
+      color: #FF7714;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(255, 119, 20, 0.12);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .tool-option-card:hover .tool-option-icon {
+      transform: scale(1.06);
+      background: linear-gradient(145deg, rgba(255, 119, 20, 0.28), rgba(255, 119, 20, 0.12));
+    }
+
+    .tool-option-info {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+
+    .tool-option-info h4 {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .tool-option-info p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    @media (max-width: 520px) {
+      .tools-fab {
+        right: 0;
+        width: 58px;
+        height: 58px;
+      }
+      .tools-fab svg {
+        width: 24px;
+        height: 24px;
+      }
+      .tools-menu-box {
+        padding: 20px 16px;
+        border-radius: 22px;
+      }
+      .tool-option-card {
+        min-height: 84px;
+        padding: 16px 16px;
+        border-radius: 17px;
+      }
+      .tool-option-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+      }
+      .tool-option-info h4 {
+        font-size: 0.98rem;
+      }
+      .tool-option-info p {
+        font-size: 0.78rem;
+      }
     }
 
     .editors-pair {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
       gap: 14px;
-      min-height: 215px;
+      min-height: 235px;
+    }
+
+    .tools-card {
+      background: linear-gradient(155deg, #18181C 0%, #131316 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    }
+
+    .tools-card .card-top h3 {
+      font-size: clamp(1.25rem, 2.8vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .tools-list {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tool-row-btn {
+      width: 100%;
+      background: #18181C;
+      border: 1px solid #28282E;
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .tool-row-btn:hover {
+      background: #1E1E23;
+      border-color: #FF7714;
+      transform: translateY(-1px);
+    }
+
+    .tool-row-btn:hover .split-badge {
+      border-color: #FF7714;
+      color: #FF7714;
+    }
+
+    .tool-row-info {
+      min-width: 0;
+    }
+
+    .tool-row-info h4 {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .tool-row-info p {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.35;
     }
 
     .editor-card {
@@ -778,49 +1089,196 @@
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .modhub-card {
-      background: linear-gradient(155deg, #18181C 0%, #131316 100%);
-      border-color: #27272B;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-      min-height: 235px;
-      padding: 24px 22px 22px;
+    /* Seção integrada do Mod Hub na página inicial */
+    .modhub-integrated {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 24px;
+      gap: 14px;
       animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
     }
 
-    .modhub-glow {
-      display: none;
+    .modhub-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px 2px;
     }
 
-    .modhub-bg-fallback {
-      position: absolute;
-      right: 14px;
-      top: 12px;
-      font-size: clamp(2.15rem, 6vw, 3.25rem);
+    .modhub-section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modhub-section-title h2 {
+      font-size: clamp(1.22rem, 2.5vw, 1.45rem);
       font-weight: 800;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.13);
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-select: none;
-      z-index: 0;
-      transform: none;
-      text-align: right;
-      line-height: 1.02;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--text);
     }
 
-    @keyframes modhubLogoFloat {
-      0%, 100% {
-        transform: translateY(0) rotate(-6deg) scale(1);
-        opacity: 0.13;
+    .modhub-live-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 119, 20, 0.14);
+      border: 1px solid rgba(255, 119, 20, 0.35);
+      color: var(--lime);
+    }
+
+    .open-hub-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--lime);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .open-hub-link:hover {
+      background: rgba(255, 119, 20, 0.1);
+      border-color: #FF7714;
+      color: #FF8A33;
+      transform: translateY(-1px);
+    }
+
+    .latest-mod-empty { grid-column: 1 / -1; padding: 22px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; font-size: 0.82rem; }
+    .latest-mods-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .latest-mod-card {
+      background: linear-gradient(155deg, #18181C 0%, #131316 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: inherit;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .latest-mod-card:hover {
+      transform: translateY(-3px);
+      border-color: #FF7714;
+      box-shadow: 0 14px 30px rgba(255, 119, 20, 0.14);
+    }
+
+    .latest-mod-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 75% 20%, rgba(255, 119, 20, 0.24), rgba(24, 24, 28, 0.96) 65%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .latest-mod-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .latest-mod-thumb-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .latest-mod-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(11, 11, 12, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 119, 20, 0.45);
+      color: #FFA34D;
+    }
+
+    .latest-mod-body {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .latest-mod-body h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .latest-mod-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .latest-mod-author {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .latest-mod-action {
+      color: var(--lime);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 780px) {
+      .latest-mods-grid {
+        grid-template-columns: repeat(2, 1fr);
       }
-      50% {
-        transform: translateY(-5px) rotate(-2deg) scale(1.04);
-        opacity: 0.19;
+    }
+
+    @media (max-width: 520px) {
+      .latest-mods-grid {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -1201,10 +1659,11 @@
   
   
   <style id="conversorfs-theme-page-fixes">
-
-html[data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-hover:#f5f6f8;--border:#e1e4e8;--border-lime:rgba(255,119,20,.38);--text:#202124;--muted:#626873}
-html[data-theme="light"] body{background:var(--bg)!important;color:var(--text)!important;background-image:radial-gradient(circle at 50% -15%,rgba(255,119,20,.08),transparent 55%)}
-html[data-theme="light"] :where(.topbar,.icon-btn,.icon-btn.diamond-btn,.converter-card,.btn-lime,.btn-dark,.wheel-wedge path,.wheel-center,.modal,.modal-content,.card,.tile,.converter-tile,.feature-card){background-color:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="light"] :where(.topbar,.icon-btn,.icon-btn.diamond-btn,.converter-card,.btn-lime,.btn-dark,.wheel-wedge path,.wheel-center,.modal,.modal-content,.card,.tile,.converter-tile,.feature-card,.tools-card,.tool-row-btn,.tools-fab,.tools-menu-box,.tool-option-card,.open-hub-link,.latest-mod-card){background-color:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="light"] .latest-mod-thumb{background:radial-gradient(circle at 75% 20%,rgba(255,119,20,.14),#f1f3f6 70%)!important}
+html[data-theme="light"] .latest-mod-thumb-placeholder{color:#626873!important}
+html[data-theme="light"] .tools-fab{border-color:rgba(255,119,20,.55)!important;box-shadow:0 12px 28px rgba(0,0,0,.14),0 0 0 4px rgba(255,255,255,.8)!important}
+html[data-theme="light"] .tools-menu-overlay{background:rgba(243,244,246,.88)!important}
 html[data-theme="light"] .topbar{background:rgba(255,255,255,.9)!important}
 html[data-theme="light"] .converter-card{background:linear-gradient(145deg,#fff,#f7f8fa)!important}
 html[data-theme="light"] .converter-bg-tool{color:#202124!important;opacity:.08}
@@ -1236,13 +1695,31 @@ html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!i
 .topbar-brand{display:inline-flex;align-items:center;text-decoration:none}
 .topbar-brand span{font-weight:800;font-size:.95rem;letter-spacing:.04em;color:#fff}
 .menu-wrap{position:relative}
-.menu-toggle{width:40px;height:40px;border-radius:12px;background:#18181c;border:1px solid #28282e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.menu-toggle{width:40px;height:40px;border-radius:12px;background:#18181c;border:1px solid #28282e;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s ease,color .2s ease,background .2s ease,transform .15s ease}
 .menu-toggle svg{width:21px;height:21px}
+.menu-toggle svg path{transform-origin:center;transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.menu-toggle[aria-expanded="true"] svg .bar-top{transform:translateY(6px) rotate(45deg)}
+.menu-toggle[aria-expanded="true"] svg .bar-mid{opacity:0;transform:scaleX(.2)}
+.menu-toggle[aria-expanded="true"] svg .bar-bot{transform:translateY(-6px) rotate(-45deg)}
 .menu-toggle:hover,.menu-toggle[aria-expanded="true"]{border-color:#ff7714;color:#ff7714}
-.account-menu{position:absolute;right:0;top:calc(100% + 12px);width:min(270px,calc(100vw - 28px));padding:8px;background:var(--surface,#18181c);border:1px solid var(--border,#333);border-radius:16px;box-shadow:0 18px 48px #0005;display:none;z-index:60}
-.account-menu.open{display:grid;gap:4px}
-.account-menu .menu-item{min-height:46px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text,#fff);text-decoration:none;font:700 .88rem 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer}
-.account-menu .menu-item:hover{background:rgba(255,119,20,.12);color:#ff8a33}
+.menu-toggle:active{transform:scale(.94)}
+@keyframes accountMenuEnter{
+  from{opacity:0;transform:translateY(-10px) scale(.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes accountMenuItemIn{
+  from{opacity:0;transform:translateX(8px)}
+  to{opacity:1;transform:translateX(0)}
+}
+.account-menu{position:absolute;right:0;top:calc(100% + 12px);width:min(270px,calc(100vw - 28px));padding:8px;background:var(--surface,#18181c);border:1px solid var(--border,#333);border-radius:16px;box-shadow:0 18px 48px #0005;display:none;transform-origin:top right;z-index:60}
+.account-menu.open{display:grid;gap:4px;animation:accountMenuEnter .24s cubic-bezier(.16,1,.3,1) forwards}
+.account-menu.open .menu-item{animation:accountMenuItemIn .26s cubic-bezier(.22,1,.36,1) both}
+.account-menu.open .menu-item:nth-child(1){animation-delay:.03s}
+.account-menu.open .menu-item:nth-child(2){animation-delay:.07s}
+.account-menu.open .menu-item:nth-child(3){animation-delay:.11s}
+.account-menu.open .menu-item:nth-child(5){animation-delay:.15s}
+.account-menu .menu-item{min-height:46px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text,#fff);text-decoration:none;font:700 .88rem 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease}
+.account-menu .menu-item:hover{background:rgba(255,119,20,.12);color:#ff8a33;transform:translateX(3px)}
 .account-menu .menu-item svg{width:18px;height:18px;flex:none}
 .account-menu .menu-separator{height:1px;background:var(--border,#333);margin:4px 6px}
 .account-menu .admin-menu-item{color:#ff8a33}
@@ -1285,7 +1762,11 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         </a>
         <div class="menu-wrap" id="accountMenuWrap">
           <button type="button" class="menu-toggle" id="accountMenuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="accountMenu" title="Menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path class="bar-top" d="M4 6h16"/>
+              <path class="bar-mid" d="M4 12h16"/>
+              <path class="bar-bot" d="M4 18h16"/>
+            </svg>
           </button>
           <nav class="account-menu" id="accountMenu" aria-label="Menu da conta">
             <a href="/conta" class="menu-item">
@@ -1357,136 +1838,100 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
       </button>
     </section>
 
-    <div class="grid-2">
-      <section class="card modhub-card">
-        <div class="modhub-bg-fallback" id="modhubBgLogoFallback" aria-hidden="true">
-          FARMING<br />SIMULATOR
+    <section class="modhub-integrated" aria-labelledby="latestModsHeading">
+      <div class="modhub-section-header">
+        <div class="modhub-section-title">
+          <h2 id="latestModsHeading">Novidades</h2>
         </div>
 
-        <div class="card-top">
-          <h3>
-            <span class="mh-letter">M</span><span class="mh-letter">O</span><span class="mh-letter">D</span><span class="mh-letter">H</span><span class="mh-letter">U</span><span class="mh-letter">B</span>
-          </h3>
+        <button type="button" class="open-hub-link" data-action="Mod Hub">
+          Ver todos
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="latest-mods-grid" id="latestModsGrid" aria-live="polite">
+        <div class="latest-mod-empty">Carregando novidades da Central de Mods...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Card redondo flutuante no canto direito ao meio -->
+  <button type="button" class="tools-fab" id="openToolsMenuBtn" aria-label="Abrir Ferramentas" title="Ferramentas" aria-haspopup="dialog" aria-controls="toolsMenuOverlay">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+    </svg>
+  </button>
+
+  <!-- Menu com os 3 cards de ferramentas -->
+  <div class="tools-menu-overlay" id="toolsMenuOverlay" role="dialog" aria-modal="true" aria-labelledby="toolsMenuTitle">
+    <div class="tools-menu-box">
+      <div class="tools-menu-head">
+        <div class="tools-menu-head-info">
+          <h3 id="toolsMenuTitle">Ferramentas</h3>
+          <p>Selecione uma ferramenta para abrir</p>
         </div>
+        <button type="button" class="close-btn" id="closeToolsMenuBtn" aria-label="Fechar ferramentas">✕</button>
+      </div>
 
-        <button type="button" class="btn btn-dark modhub-cta" data-action="Mod Hub">Abrir Mod Hub</button>
-      </section>
-
-      <div class="editors-pair" aria-label="Editores">
-        <button type="button" class="editor-card" data-action="Editor de Arquivos">
-          <span class="editor-bg-watermark" id="editorBgWatermark" aria-hidden="true">XML</span>
-          <div class="editor-card-info">
-            <h3>Editor de Arquivos</h3>
-            <p>Editar XML, i3d e arquivos do mod.</p>
+      <div class="tools-cards-stack">
+        <button type="button" class="tool-option-card" data-action="Editor de Arquivos">
+          <div class="tool-option-main">
+            <div class="tool-option-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <polyline points="10 13 8 15 10 17"/>
+                <polyline points="14 13 16 15 14 17"/>
+              </svg>
+            </div>
+            <div class="tool-option-info">
+              <h4>Editor de Arquivos</h4>
+              <p>Editar XML, i3d e arquivos do mod.</p>
+            </div>
           </div>
           <span class="split-badge">Abrir</span>
         </button>
 
-        <button type="button" class="editor-card" data-action="Editor 3D">
-          <div class="voxel-car-bg" aria-hidden="true">
-            <svg class="voxel-car-svg" viewBox="0 0 136 86">
-              <!-- Chassi longo do caminhão Scania -->
-              <g class="car-part part-chassis">
-                <rect
-                  x="16"
-                  y="48"
-                  width="102"
-                  height="6"
-                  rx="2"
-                  fill="rgba(255, 255, 255, 0.24)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.5"
-                />
-                <rect
-                  x="22"
-                  y="42"
-                  width="54"
-                  height="6"
-                  rx="1.5"
-                  fill="rgba(255, 255, 255, 0.14)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.2"
-                />
-              </g>
-
-              <!-- Cabine frontal alta e reta característica da Scania -->
-              <g class="car-part part-cabin">
-                <path
-                  d="M 78 48 L 78 15 L 108 15 Q 114 15 115 21 L 116 48 Z"
-                  fill="rgba(255, 255, 255, 0.24)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.6"
-                  stroke-linejoin="round"
-                />
-                <!-- Para-brisa e janela lateral da cabine -->
-                <path
-                  d="M 83 31 L 83 19.5 L 108 19.5 Q 110.5 19.5 111 22 L 111.5 31 Z"
-                  fill="rgba(255, 255, 255, 0.14)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.25"
-                  stroke-linejoin="round"
-                />
-              </g>
-
-              <!-- Grade frontal Scania e defletor/visor -->
-              <g class="car-part part-hood">
-                <path
-                  d="M 80 15 L 111 15 L 114 11.5 L 82 11.5 Z"
-                  fill="rgba(255, 255, 255, 0.30)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.2"
-                  stroke-linejoin="round"
-                />
-                <line x1="85" y1="36" x2="112" y2="36" stroke="#FFFFFF" stroke-width="1.2" />
-                <line x1="85" y1="40" x2="112" y2="40" stroke="#FFFFFF" stroke-width="1.2" />
-                <line x1="85" y1="44" x2="112" y2="44" stroke="#FFFFFF" stroke-width="1.2" />
-              </g>
-
-              <!-- Para-choque dianteiro reforçado da Scania -->
-              <g class="car-part part-bumper">
-                <rect
-                  x="114"
-                  y="46"
-                  width="7"
-                  height="10"
-                  rx="2"
-                  fill="rgba(255, 255, 255, 0.24)"
-                  stroke="#FFFFFF"
-                  stroke-width="1.35"
-                />
-              </g>
-
-              <!-- Roda traseira -->
-              <g class="car-part part-wheel-rear">
-                <circle cx="38" cy="56" r="10.5" fill="#131316" stroke="#FFFFFF" stroke-width="1.8" />
-                <circle cx="38" cy="56" r="5" fill="rgba(255, 255, 255, 0.32)" stroke="#FFFFFF" stroke-width="1.2" />
-              </g>
-
-              <!-- Roda dianteira -->
-              <g class="car-part part-wheel-front">
-                <circle cx="98" cy="56" r="10.5" fill="#131316" stroke="#FFFFFF" stroke-width="1.8" />
-                <circle cx="98" cy="56" r="5" fill="rgba(255, 255, 255, 0.32)" stroke="#FFFFFF" stroke-width="1.2" />
-              </g>
-            </svg>
-          </div>
-          <div class="editor-card-info">
-            <h3>Editor 3D</h3>
-            <p>Visualizar e ajustar malhas 3D.</p>
+        <button type="button" class="tool-option-card" data-action="Editor 3D">
+          <div class="tool-option-main">
+            <div class="tool-option-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div class="tool-option-info">
+              <h4>Editor 3D</h4>
+              <p>Visualizar e ajustar malhas 3D.</p>
+            </div>
           </div>
           <span class="split-badge">Abrir</span>
         </button>
 
-        <button type="button" class="editor-card" data-action="Conversor de Texturas">
-          <span class="editor-bg-watermark" aria-hidden="true">PNG / AST</span>
-          <div class="editor-card-info">
-            <h3>Conversor de Texturas</h3>
-            <p>Converter e reduzir texturas em lote.</p>
+        <button type="button" class="tool-option-card" data-action="Conversor de Texturas">
+          <div class="tool-option-main">
+            <div class="tool-option-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <div class="tool-option-info">
+              <h4>Conversor de Texturas</h4>
+              <p>Converter e reduzir texturas em lote.</p>
+            </div>
           </div>
           <span class="split-badge">Abrir</span>
         </button>
       </div>
     </div>
-  </main>
+  </div>
 
   <footer class="site-footer">
     <div class="footer-inner">
@@ -1681,10 +2126,40 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         });
       }
 
+      // Menu flutuante de Ferramentas
+      const openToolsMenuBtn = document.getElementById('openToolsMenuBtn');
+      const toolsMenuOverlay = document.getElementById('toolsMenuOverlay');
+      const closeToolsMenuBtn = document.getElementById('closeToolsMenuBtn');
+
+      function closeToolsMenu() {
+        if (toolsMenuOverlay) toolsMenuOverlay.classList.remove('open');
+      }
+
+      if (openToolsMenuBtn && toolsMenuOverlay) {
+        openToolsMenuBtn.addEventListener('click', () => {
+          toolsMenuOverlay.classList.add('open');
+        });
+      }
+
+      if (closeToolsMenuBtn) {
+        closeToolsMenuBtn.addEventListener('click', closeToolsMenu);
+      }
+
+      if (toolsMenuOverlay) {
+        toolsMenuOverlay.addEventListener('click', (e) => {
+          if (e.target === toolsMenuOverlay) closeToolsMenu();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeToolsMenu();
+      });
+
       // Mod Hub & Editores
       document.querySelectorAll('[data-action]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const action = btn.getAttribute('data-action');
+          closeToolsMenu();
           if (action === 'Mod Hub') {
             window.location.href = '/modhub';
             return;
@@ -1848,36 +2323,80 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
       const cardAccountBtn = document.getElementById('cardAccountBtn');
       if (cardAccountBtn) cardAccountBtn.addEventListener('click', openAccount);
 
-      const planBtn = document.getElementById('planBtn');
-      if (planBtn) {
-        planBtn.addEventListener('click', () => {
-          openModal('Assinatura', `<p>Seu <strong>Plano Pro</strong> está ativo.</p>`);
-        });
+      // Exibe somente os cinco mods aprovados mais recentes. Os cards levam à Central geral.
+      function escaparHtml(valor) {
+        return String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[caractere]);
       }
 
-      const modhubBgLogoFallback = document.getElementById('modhubBgLogoFallback');
-
-      if (modhubBgLogoFallback) {
-        modhubBgLogoFallback.style.display = 'block';
+      function imagemSegura(valor) {
+        const url = String(valor || '').trim();
+        if (!url) return '';
+        try {
+          const parsed = new URL(url, window.location.origin);
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+        } catch (_) {
+          return '';
+        }
       }
 
-      // Alterna XML, I3D, DESC, ZIP e APK fixos a cada 4 segundos no Editor de Arquivos
-      const editorBgWatermark = document.getElementById('editorBgWatermark');
-      if (editorBgWatermark) {
-        const labels = ['XML', 'I3D', 'DESC', 'ZIP', 'APK'];
-        let labelIndex = 0;
-        editorBgWatermark.textContent = labels[labelIndex];
+      async function carregarUltimosMods() {
+        const grid = document.getElementById('latestModsGrid');
+        if (!grid) return;
+        if (!supabaseClient) {
+          grid.innerHTML = '<div class="latest-mod-empty">Não foi possível conectar à Central de Mods agora.</div>';
+          return;
+        }
 
-        setInterval(() => {
-          editorBgWatermark.classList.add('is-swapping');
+        try {
+          const { data, error } = await supabaseClient
+            .from('conversor_mods')
+            .select('id, title, category, brand, author, image_urls')
+            .eq('status', 'approved')
+            .order('created_at', { ascending: false })
+            .limit(5);
 
-          setTimeout(() => {
-            labelIndex = (labelIndex + 1) % labels.length;
-            editorBgWatermark.textContent = labels[labelIndex];
-            editorBgWatermark.classList.remove('is-swapping');
-          }, 220);
-        }, 4000);
+          if (error) throw error;
+
+          if (!Array.isArray(data) || data.length === 0) {
+            grid.innerHTML = '<div class="latest-mod-empty">Ainda não há mods publicados na Central.</div>';
+            return;
+          }
+
+          grid.innerHTML = data.map(mod => {
+            const titulo = escaparHtml(mod.title || 'Mod FS');
+            const categoria = escaparHtml(mod.category || 'FS20');
+            const autor = escaparHtml(mod.author || mod.brand || 'Comunidade');
+            const primeiraImagem = Array.isArray(mod.image_urls) ? mod.image_urls[0] : '';
+            const thumb = imagemSegura(primeiraImagem);
+            const visual = thumb
+              ? `<img src="${escaparHtml(thumb)}" alt="${titulo}" loading="lazy" onerror="this.remove()" />`
+              : '<div class="latest-mod-thumb-placeholder"><span>MOD HUB</span></div>';
+
+            return `
+              <button type="button" class="latest-mod-card" onclick="window.location.href='/modhub'" aria-label="Abrir a Central de Mods">
+                <div class="latest-mod-thumb">
+                  <span class="latest-mod-tag">${categoria}</span>
+                  ${visual}
+                </div>
+                <div class="latest-mod-body">
+                  <h3>${titulo}</h3>
+                  <div class="latest-mod-meta">
+                    <span class="latest-mod-author">por ${autor}</span>
+                    <span class="latest-mod-action">Abrir Central →</span>
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('');
+        } catch (err) {
+          console.error('Erro ao carregar as novidades da Central de Mods:', err);
+          grid.innerHTML = '<div class="latest-mod-empty">Não foi possível carregar os mods agora. Tente novamente mais tarde.</div>';
+        }
       }
+
+      carregarUltimosMods();
     })();
   </script>
 

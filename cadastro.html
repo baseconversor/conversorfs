@@ -278,7 +278,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
             Bem-vindo de <span class="text-[#FF7714]">volta</span>.
           </h1>
           <p id="authSubtitle" class="text-sm text-[#A1A1AA] mt-1.5">
-            Digite seu e-mail e senha para acessar sua conta.
+            Digite seu usuário e senha para acessar sua conta.
           </p>
         </div>
 
@@ -293,7 +293,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         <form id="authForm" novalidate class="space-y-4">
 
           <!-- Nome de usuário (exibido apenas em Criar conta com expansão suave) -->
-          <div id="nameFieldGroup" class="field-collapsible">
+          <div id="nameFieldGroup" class="field-collapsible is-open">
             <div class="field-collapsible-inner">
               <label for="username" class="block text-sm font-semibold text-white mb-1.5">
                 Nome de usuário
@@ -310,8 +310,8 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
             </div>
           </div>
 
-          <!-- E-mail -->
-          <div>
+          <!-- E-mail interno não é solicitado ao usuário -->
+          <div id="emailFieldGroup" style="display:none">
             <label for="email" class="block text-sm font-semibold text-white mb-1.5">
               E-mail
             </label>
@@ -565,6 +565,75 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       const recoveryConfirmPasswordInput = document.getElementById('recoveryConfirmPassword');
       const togglePasswordBtn = document.getElementById('togglePassword');
       const eyeIcon = document.getElementById('eyeIcon');
+      if (emailInput) emailInput.closest('#emailFieldGroup').style.display = 'none';
+      usernameInput.required = true;
+      usernameInput.placeholder = 'seu_usuario';
+      usernameInput.autocapitalize = 'none';
+      nameFieldGroup.classList.add('is-open');
+      const recoveryFields = resetForm.querySelector('div');
+      recoveryFields.innerHTML =
+        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetUsername">Nome de usuário</label>' +
+        '<input id="resetUsername" type="text" autocomplete="username" placeholder="seu_usuario" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
+        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetRecoveryCode">Código de recuperação</label>' +
+        '<input id="resetRecoveryCode" type="text" autocomplete="off" placeholder="CFS-..." class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
+        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetNewPassword">Nova senha</label>' +
+        '<input id="resetNewPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
+        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetConfirmPassword">Confirmar nova senha</label>' +
+        '<input id="resetConfirmPassword" type="password" autocomplete="new-password" placeholder="Repita a nova senha" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white" />';
+
+      function getDeviceToken() {
+        let token = localStorage.getItem('cfs_device_token_v1');
+        if (!token) {
+          token = (crypto.randomUUID ? crypto.randomUUID() : 'cfs-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+          localStorage.setItem('cfs_device_token_v1', token);
+        }
+        return token;
+      }
+      async function callUsernameAuth(payload, sessionToken) {
+        const headers = { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY };
+        if (sessionToken) headers.Authorization = 'Bearer ' + sessionToken;
+        const response = await fetch(SUPABASE_URL + '/functions/v1/username-auth', {
+          method: 'POST', headers,
+          body: JSON.stringify({
+            ...payload, device_token: getDeviceToken(),
+            device_label: (navigator.userAgent || 'Dispositivo').slice(0, 80)
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.error || 'Não foi possível concluir a operação.');
+        return result;
+      }
+      async function applyAuthSession(session) {
+        const { error } = await supabaseClient.auth.setSession({
+          access_token: session.access_token, refresh_token: session.refresh_token
+        });
+        if (error) throw error;
+      }
+      function showRecoveryCode(code, message) {
+        if (!code) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'recovery-code-once mt-4 rounded-xl border border-[#FF7714]/40 bg-[#241912] p-4 text-left';
+        const title = document.createElement('strong');
+        title.className = 'block text-sm text-white mb-2';
+        title.textContent = 'Guarde seu código de recuperação';
+        const value = document.createElement('code');
+        value.className = 'block break-all text-sm text-[#FFA34D] select-all';
+        value.textContent = code;
+        const note = document.createElement('p');
+        note.className = 'mt-2 text-xs text-[#D4D4D8]';
+        note.textContent = message || 'Este código será exibido somente agora. Guarde-o em local seguro.';
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'mt-3 rounded-lg bg-[#FF7714] px-3 py-2 text-xs font-bold text-black';
+        copy.textContent = 'Copiar código';
+        copy.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(code);
+          copy.textContent = 'Copiado';
+        });
+        wrap.append(title, value, note, copy);
+        successMessage.parentElement.appendChild(wrap);
+      }
+
 
       const authCard = document.getElementById('authCard');
       const successCard = document.getElementById('successCard');
@@ -744,7 +813,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           }
         } else if (!submitting) {
           submitBtn.textContent = mode === 'signup' ? 'Criar minha conta' : 'Entrar';
-          resetSubmitBtn.textContent = 'Enviar link de recuperação';
+          resetSubmitBtn.textContent = 'Redefinir senha';
           updatePasswordBtn.textContent = 'Salvar nova senha';
         }
       }
@@ -763,7 +832,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           return 'Este e-mail já está cadastrado. Tente fazer login.';
         }
         if (msg.includes('password should be at least')) {
-          return 'A senha deve ter pelo menos 6 caracteres.';
+          return 'A senha deve ter pelo menos 8 caracteres.';
         }
         if (msg.includes('rate limit') || msg.includes('too many requests')) {
           return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
@@ -813,7 +882,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         updatePasswordForm.classList.toggle('hidden', !isUpdatePassword);
         switchFooter.classList.toggle('hidden', isReset || isUpdatePassword);
 
-        nameFieldGroup.classList.toggle('is-open', isSignup);
+        nameFieldGroup.classList.add('is-open');
         forgotPasswordBtn.classList.toggle('hidden', !isLogin);
 
         if (prevMode !== nextMode && authHeaderWrap) {
@@ -839,8 +908,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           setTimeout(() => usernameInput.focus(), 180);
         } else if (isReset) {
           authTitle.innerHTML = 'Recuperar <span class="text-[#FF7714]">senha</span>.';
-          authSubtitle.textContent = 'Enviaremos um link de recuperação para o seu e-mail.';
-          resetEmailInput.value = emailInput.value.trim();
+          authSubtitle.textContent = 'Informe seu usuário, o código de recuperação e a nova senha.';
         } else if (isUpdatePassword) {
           authTitle.innerHTML = 'Definir nova <span class="text-[#FF7714]">senha</span>.';
           authSubtitle.textContent = 'Crie uma nova senha para concluir a recuperação da sua conta.';
@@ -852,6 +920,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         authCard.classList.add('hidden');
         successTitle.textContent = title;
         successMessage.textContent = message;
+        successMessage.parentElement.querySelectorAll('.recovery-code-once').forEach(el => el.remove());
         backToFormBtn.classList.toggle('hidden', showBackButton === false);
         successCard.classList.remove('hidden');
       }
@@ -860,7 +929,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       tabSignup.addEventListener('click', () => setMode('signup'));
       switchLinkBtn.addEventListener('click', () => setMode(mode === 'login' ? 'signup' : 'login'));
       forgotPasswordBtn.addEventListener('click', () => setMode('reset'));
-      cancelResetBtn.addEventListener('click', () => setMode('login'));
+      resetForm.querySelector('#cancelResetBtn').addEventListener('click', () => setMode('login'));
 
       togglePasswordBtn.addEventListener('click', () => {
         const isHidden = passwordInput.type === 'password';
@@ -870,115 +939,49 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           : '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
       });
 
+
       authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isSubmitting) return;
         clearAllErrors();
-
-        let isValid = true;
-        const username = usernameInput.value.trim();
-        const email = emailInput.value.trim().toLowerCase();
+        const username = usernameInput.value.trim().toLowerCase();
         const password = passwordInput.value;
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        const usernameRegex = /^[a-zA-Z0-9._-]{3,24}$/;
-
-        if (mode === 'signup') {
-          if (!usernameRegex.test(username)) {
-            setFieldError('username', 'Use de 3 a 24 caracteres (letras, números, ponto ou _).');
-            isValid = false;
-          }
-        }
-
-        if (!emailRegex.test(email)) {
-          setFieldError('email', 'Digite um endereço de e-mail válido.');
-          isValid = false;
-        }
-
-        if (password.length < 6) {
-          setFieldError('password', 'A senha deve ter pelo menos 6 caracteres.');
-          isValid = false;
-        }
-
-        if (!isValid) {
-          setAlert('Verifique os campos destacados antes de continuar.');
+        if (/^CFS-/i.test(username)) {
+          setAlert('Você não pode usar o código de recuperação como usuário ou senha.');
           return;
         }
-
-        if (mode === 'signup') {
-          setSubmittingState(true, 'Criando conta...');
-          try {
-            const { data, error } = await supabaseClient.auth.signUp({
-              email: email,
-              password: password,
-              options: {
-                emailRedirectTo: MAIN_APP_URL,
-                data: {
-                  username: username,
-                },
-              },
-            });
-
-            if (error) {
-              setAlert(formatSupabaseError(error, 'Não foi possível concluir o cadastro.'));
-              return;
-            }
-
-            if (data && data.session) {
-              showSuccess(
-                'Conta criada com sucesso!',
-                'Sua sessão foi iniciada. Redirecionando para a área principal...',
-                false
-              );
-              scheduleMainRedirect(1200);
-            } else {
-              showSuccess(
-                'Verifique seu e-mail!',
-                'Enviamos um link de confirmação para a sua caixa de entrada. Confirme seu e-mail para ativar a conta.',
-                true
-              );
-            }
-          } catch (err) {
-            console.error('Erro inesperado no cadastro:', err);
-            setAlert('Erro de conexão ao tentar criar a conta. Tente novamente.');
-          } finally {
-            setSubmittingState(false);
-          }
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+          setFieldError('username', 'Use de 3 a 20 caracteres: letras minúsculas, números ou underline.');
+          setAlert('Verifique o nome de usuário.');
           return;
         }
-
-        if (document.getElementById('rememberLogin')?.checked) {
-          localStorage.setItem('conversorfs-remember-login', '1');
-        } else {
+        if (password.length < 8) {
+          setFieldError('password', 'A senha deve ter pelo menos 8 caracteres.');
+          return;
+        }
+        const remember = document.getElementById('rememberLogin')?.checked;
+        if (remember) localStorage.setItem('conversorfs-remember-login', '1');
+        else {
           localStorage.removeItem('conversorfs-remember-login');
           localStorage.removeItem('fs20-conversor-auth');
           sessionStorage.removeItem('fs20-conversor-auth');
         }
-
-        setSubmittingState(true, 'Entrando...');
+        setSubmittingState(true, mode === 'signup' ? 'Criando conta...' : 'Entrando...');
         try {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password,
-          });
-
-          if (error) {
-            setAlert(formatSupabaseError(error, 'E-mail ou senha incorretos.'));
-            return;
-          }
-
-          if (data && data.session) {
-            showSuccess(
-              'Login realizado!',
-              'Autenticação concluída. Redirecionando para a área principal...',
-              false
-            );
-            scheduleMainRedirect(900);
+          const result = await callUsernameAuth({ action: mode === 'signup' ? 'signup' : 'login', username, password });
+          await applyAuthSession(result.session);
+          if (result.recovery_code) {
+            showSuccess('Conta criada com sucesso!', 'A autenticação foi concluída. Antes de continuar, guarde o código abaixo.', true);
+            showRecoveryCode(result.recovery_code);
+            backToFormBtn.classList.remove('hidden');
+            backToFormBtn.textContent = 'Continuar para o Conversor FS';
+            backToFormBtn.onclick = () => redirectToMainApp(false);
           } else {
-            setAlert('Não foi possível iniciar a sessão. Verifique seu e-mail e tente novamente.');
+            showSuccess('Login realizado!', 'Autenticação concluída. Redirecionando para a área principal...', false);
+            scheduleMainRedirect(800);
           }
         } catch (err) {
-          console.error('Erro inesperado no login:', err);
-          setAlert('Erro de conexão ao realizar o login. Tente novamente.');
+          setAlert(err.message || 'Não foi possível entrar. Confira seus dados e tente novamente.');
         } finally {
           setSubmittingState(false);
         }
@@ -987,39 +990,21 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       resetForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isSubmitting) return;
-        clearAllErrors();
-
-        const resetEmail = resetEmailInput.value.trim().toLowerCase();
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!emailRegex.test(resetEmail)) {
-          setFieldError('resetEmail', 'Digite um e-mail válido.');
-          setAlert('Informe um endereço de e-mail válido para receber o link de recuperação.');
+        const username = document.getElementById('resetUsername').value.trim().toLowerCase();
+        const recoveryCode = document.getElementById('resetRecoveryCode').value.trim().toUpperCase();
+        const nextPassword = document.getElementById('resetNewPassword').value;
+        const confirmPassword = document.getElementById('resetConfirmPassword').value;
+        if (nextPassword.length < 8 || nextPassword !== confirmPassword) {
+          setAlert(nextPassword.length < 8 ? 'A nova senha deve ter pelo menos 8 caracteres.' : 'As senhas não coincidem.');
           return;
         }
-
-        setSubmittingState(true, 'Enviando link...');
+        setSubmittingState(true, 'Redefinindo senha...');
         try {
-          const { error } = await supabaseClient.auth.resetPasswordForEmail(
-            resetEmail,
-            {
-              redirectTo: `${window.location.origin}/?screen=login`,
-            }
-          );
-
-          if (error) {
-            setAlert(formatSupabaseError(error, 'Não foi possível enviar o e-mail de recuperação.'));
-            return;
-          }
-
-          showSuccess(
-            'Verifique seu e-mail!',
-            `Se houver uma conta associada a ${resetEmail}, enviamos um link de recuperação de senha para a sua caixa de entrada.`,
-            true
-          );
+          const result = await callUsernameAuth({ action: 'recover_password', username, recovery_code: recoveryCode, new_password: nextPassword });
+          showSuccess('Senha redefinida!', result.message || 'Sua senha foi atualizada.', true);
+          showRecoveryCode(result.recovery_code);
         } catch (err) {
-          console.error('Erro ao solicitar recuperação de senha:', err);
-          setAlert('Erro de conexão ao solicitar recuperação de senha. Tente novamente.');
+          setAlert(err.message || 'Não foi possível recuperar sua conta.');
         } finally {
           setSubmittingState(false);
         }

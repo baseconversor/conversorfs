@@ -7,14 +7,14 @@
   const imageOf=m=>Array.isArray(m.image_urls)?m.image_urls[0]:(typeof m.image_urls==='string'?(()=>{try{return JSON.parse(m.image_urls)[0]}catch{return ''}})():'');
   const favKey='cfs_modhub_favs_v2', favorites=()=>{try{return JSON.parse(localStorage.getItem(favKey)||'[]')}catch{return []}}, setFavs=a=>localStorage.setItem(favKey,JSON.stringify(a));
   const modUrl=id=>location.origin+'/ModHub/mod.html?id='+encodeURIComponent(id);
-  let session=null,publisher=false,mods=[];
+  let session=null,publisher=false,isOwner=false,mods=[];
   async function init(){
     if(!client){toast('Não foi possível iniciar a conexão com o catálogo.');return;}
     const s=await client.auth.getSession();session=s.data?.session||null;
-    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));}
+    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));isOwner=(t.data||[]).some(x=>x.tag==='dono');}
     const pub=$('#publishPanel');if(pub&&publisher)pub.hidden=false;
     const account=$('#accountHint');if(account)account.textContent=session?'Conta conectada':'Downloads livres, sem login';
-    if(document.body.dataset.page==='detail')await loadDetail();else await loadCatalog();wire();
+    if(document.body.dataset.page==='detail')await loadDetail();else {await loadCatalog();if(isOwner)await loadModeration();}wire();
   }
   function wire(){
     ['search','category','origin','sort'].forEach(id=>$('#'+id)?.addEventListener(id==='search'?'input':'change',renderCatalog));
@@ -22,6 +22,7 @@
     $('#publishForm')?.addEventListener('submit',publish);$('#commentForm')?.addEventListener('submit',addComment);
     $('#shareBtn')?.addEventListener('click',shareCurrent);$('#downloadZip')?.addEventListener('click',()=>download('zip'));$('#downloadApk')?.addEventListener('click',()=>download('apk'));
     $('#rateStars')?.addEventListener('click',e=>{const b=e.target.closest('[data-rating]');if(b)rate(Number(b.dataset.rating));});
+    $('#moderationList')?.addEventListener('click',moderateClick);
   }
   async function loadCatalog(){
     const box=$('#modsGrid');if(box)box.innerHTML='<div class="empty">Carregando mods publicados...</div>';
@@ -47,7 +48,7 @@
     window.currentMod=m;document.title=m.title+' — Mod Hub | Conversor FS';
     const img=imageOf(m),zip=m.link_zip||m.link,apk=m.link_apk;
     main.innerHTML='<div class="detail-layout"><div><div class="detail-cover">'+(img?'<img src="'+esc(img)+'" alt="'+esc(m.title)+'">':'<span class="cover-fallback">CFS</span>')+'</div>'+(Array.isArray(m.image_urls)&&m.image_urls.length>1?'<div class="thumbs">'+m.image_urls.map(u=>'<img src="'+esc(u)+'" alt="Imagem do mod">').join('')+'</div>':'')+'</div><section class="detail-info"><div class="mod-tags"><span>'+esc(m.origin)+'</span><span>'+esc(m.category)+'</span></div><h1>'+esc(m.title)+'</h1><p class="detail-sub">'+esc(m.brand)+' · '+esc(m.author)+'</p><p class="description">'+esc(m.description||'Sem descrição informada.')+'</p><div class="spec-grid"><div><small>Potência</small><b>'+(m.power?esc(m.power)+' cv':'—')+'</b></div><div><small>Tamanho</small><b>'+fmtSize(m.size)+'</b></div><div><small>Downloads</small><b id="detailDownloads">'+(Number(m.downloads)||0)+'</b></div><div><small>Publicado</small><b>'+new Date(m.created_at).toLocaleDateString('pt-BR')+'</b></div></div><div class="download-actions">'+(zip?'<button id="downloadZip" class="btn primary big">↓ Baixar mod (ZIP)</button>':'')+(apk?'<button id="downloadApk" class="btn secondary big">↓ Baixar APK</button>':'')+'<button id="shareBtn" class="btn ghost big">↗ Compartilhar mod</button></div><p class="free-note">Download gratuito e sem necessidade de entrar ou criar uma conta.</p></section></div><section class="community"><div class="section-head"><div><span class="eyebrow">COMUNIDADE</span><h2>Avaliações e comentários</h2></div><div class="rating-summary" id="ratingSummary">Carregando avaliações...</div></div><div class="rating-input"><strong>O que achou deste mod?</strong><div id="rateStars" class="stars">'+[1,2,3,4,5].map(n=>'<button data-rating="'+n+'" aria-label="'+n+' estrelas">☆</button>').join('')+'</div><small id="ratingHint">Entre na sua conta para avaliar.</small></div><div id="commentsList" class="comments-list">Carregando comentários...</div><form id="commentForm" class="comment-form"><textarea name="body" maxlength="1200" placeholder="Escreva um comentário..." required></textarea><button class="btn primary" type="submit">Publicar comentário</button></form></section>';
-    wire();await Promise.all([loadRatings(m.id),loadComments(m.id)]);
+    await Promise.all([loadRatings(m.id),loadComments(m.id)]);
   }
   async function loadRatings(id){
     const r=await client.from('conversor_mod_ratings').select('rating').eq('mod_id',id);if(r.error)return;
@@ -61,6 +62,20 @@
   async function download(kind){const m=window.currentMod;if(!m)return;const url=kind==='apk'?m.link_apk:(m.link_zip||m.link);if(!url){toast('Este formato não está disponível.');return;}const r=await client.rpc('register_mod_download',{p_mod_id:m.id});if(r.error)toast('Download liberado, mas não foi possível atualizar o contador.');else{m.downloads=(Number(m.downloads)||0)+1;if($('#detailDownloads'))$('#detailDownloads').textContent=m.downloads;}location.assign(url);}
   async function shareCurrent(){if(window.currentMod)await shareUrl(modUrl(window.currentMod.id),window.currentMod.title);}
   async function shareUrl(url,title){try{if(navigator.share)await navigator.share({title:title+' — Conversor FS',text:'Confira este mod no Mod Hub:',url});else{await navigator.clipboard.writeText(url);toast('Link copiado!');}}catch(e){if(e.name!=='AbortError'){try{const t=document.createElement('textarea');t.value=url;document.body.append(t);t.select();document.execCommand('copy');t.remove();toast('Link copiado!');}catch{toast(url);}}}}
+
+  async function loadModeration(){
+    const panel=$('#moderationPanel'),box=$('#moderationList');if(!panel||!box||!isOwner)return;panel.hidden=false;
+    const r=await client.from('conversor_mods').select('id,title,brand,author,category,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+    if(r.error){box.innerHTML='<p class="empty">Não foi possível carregar a fila de análise.</p>';return;}
+    box.innerHTML=r.data?.length?r.data.map(m=>'<article class="moderation-item"><div><b>'+esc(m.title)+'</b><small>'+esc(m.brand)+' · '+esc(m.author)+' · '+esc(m.category)+' · '+new Date(m.created_at).toLocaleDateString('pt-BR')+'</small></div><div class="moderation-actions"><button class="btn primary" data-moderate="approved" data-id="'+m.id+'">Aprovar</button><button class="btn" data-moderate="rejected" data-id="'+m.id+'">Rejeitar</button></div></article>').join(''):'<p class="empty">Nenhum mod aguardando aprovação.</p>';
+  }
+  async function moderateClick(e){
+    const b=e.target.closest('[data-moderate]');if(!b||!isOwner)return;
+    b.disabled=true;const id=b.dataset.id,status=b.dataset.moderate;
+    const r=await client.from('conversor_mods').update({status}).eq('id',id);
+    if(r.error){toast('Não foi possível atualizar a publicação.');b.disabled=false;return;}
+    toast(status==='approved'?'Mod aprovado e publicado!':'Mod rejeitado.');await Promise.all([loadModeration(),loadCatalog()]);
+  }
   async function publish(e){
     e.preventDefault();if(!session||!publisher){toast('Sua conta não tem permissão para publicar mods.');return;}
     const form=e.currentTarget,fd=new FormData(form),zip=fd.get('archive'),image=fd.get('image');if(!(zip instanceof File)||!zip.size){toast('Selecione o arquivo ZIP ou APK.');return;}if(zip.size>1500*1024*1024){toast('O arquivo deve ter no máximo 1,5 GB.');return;}

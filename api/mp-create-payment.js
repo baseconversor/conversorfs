@@ -121,7 +121,7 @@ export default async function handler(req, res) {
     }
 
     // 4. Criar preferência no Mercado Pago
-    const siteUrl = 'https://conversorfs.vercel.app';
+    const siteUrl = 'https://conversorfs.com.br';
 
     const preferenceResponse = await fetch(
       'https://api.mercadopago.com/checkout/preferences',

@@ -5,6 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#FF7714" />
   <link rel="manifest" href="/manifest.json" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
+  <script id="conversorfs-remembered-session-redirect">
+  (() => {
+    try {
+      if (localStorage.getItem('conversorfs-remember-login') !== '1') return;
+      document.documentElement.style.visibility = 'hidden';
+      const reveal = () => { document.documentElement.style.visibility = ''; };
+      const client = window.supabase.createClient(
+        'https://piskplionlvgrthmpzai.supabase.co',
+        'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',
+        { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.conversorFsAuthStorage, storageKey: 'fs20-conversor-auth' } }
+      );
+      client.auth.getSession().then(({data,error}) => {
+        if (!error && data && data.session) {
+          window.location.replace('/app');
+          return;
+        }
+        reveal();
+      }).catch(reveal);
+    } catch (error) {
+      console.warn('Não foi possível verificar a sessão salva:', error);
+      document.documentElement.style.visibility = '';
+    }
+  })();
+  </script>
+
   <link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
   <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
   <title>CONVERSOR FS — Sua Central de Mods</title>

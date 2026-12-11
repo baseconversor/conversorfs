@@ -2,6 +2,54 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/inicio",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/cadastro.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/mprincipal.html"
+    },
+    {
+      "source": "/conta",
+      "destination": "/conta.html"
+    },
+    {
+      "source": "/planos",
+      "destination": "/planos.html"
+    },
+    {
+      "source": "/conversor/zip",
+      "destination": "/converter/conversorzip.html"
+    },
+    {
+      "source": "/conversor/apk",
+      "destination": "/converter/conversorapk.html"
+    },
+    {
+      "source": "/conversor/texturas",
+      "destination": "/converter/conversortexturas.html"
+    },
+    {
+      "source": "/fsmanager",
+      "destination": "/fsmanager/index.html"
+    },
+    {
+      "source": "/modhub",
+      "destination": "/ModHub/principal.html"
+    },
+    {
+      "source": "/garagem3d",
+      "destination": "/garagem3d/3deditor.html"
+    },
+    {
+      "source": "/notificacoes",
+      "destination": "/notificacoes.html"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -114,53 +162,73 @@
   "redirects": [
     {
       "source": "/home.html",
-      "destination": "/?screen=home",
-      "permanent": false
+      "destination": "/inicio",
+      "permanent": true
     },
     {
       "source": "/Index.html",
-      "destination": "/?screen=home",
-      "permanent": false
+      "destination": "/inicio",
+      "permanent": true
     },
     {
       "source": "/index.html",
-      "destination": "/?screen=home",
-      "permanent": false
+      "destination": "/inicio",
+      "permanent": true
     },
     {
       "source": "/cadastro.html",
-      "destination": "/?screen=login",
-      "permanent": false
+      "destination": "/login",
+      "permanent": true
     },
     {
       "source": "/mprincipal.html",
-      "destination": "/?screen=app",
-      "permanent": false
+      "destination": "/app",
+      "permanent": true
     },
     {
       "source": "/conta.html",
-      "destination": "/?screen=account",
-      "permanent": false
+      "destination": "/conta",
+      "permanent": true
     },
     {
       "source": "/planos.html",
-      "destination": "/?screen=plans",
-      "permanent": false
+      "destination": "/planos",
+      "permanent": true
     },
     {
       "source": "/converter/conversorzip.html",
-      "destination": "/?screen=zip",
-      "permanent": false
+      "destination": "/conversor/zip",
+      "permanent": true
     },
     {
       "source": "/converter/conversorapk.html",
-      "destination": "/?screen=apk",
-      "permanent": false
+      "destination": "/conversor/apk",
+      "permanent": true
+    },
+    {
+      "source": "/converter/conversortexturas.html",
+      "destination": "/conversor/texturas",
+      "permanent": true
     },
     {
       "source": "/fsmanager/index.html",
-      "destination": "/?screen=fsmanager",
-      "permanent": false
+      "destination": "/fsmanager",
+      "permanent": true
+    },
+    {
+      "source": "/ModHub/principal.html",
+      "destination": "/modhub",
+      "permanent": true
+    },
+    {
+      "source": "/garagem3d/3deditor.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
+    {
+      "source": "/notificacoes.html",
+      "destination": "/notificacoes",
+      "permanent": true
     }
   ]
 }

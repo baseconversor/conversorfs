@@ -1156,130 +1156,117 @@
       transform: translateY(-1px);
     }
 
-    .latest-mod-empty { grid-column: 1 / -1; padding: 22px 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; font-size: 0.82rem; }
-    .latest-mods-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-
-    .latest-mod-card {
-      background: linear-gradient(155deg, #18181C 0%, #131316 100%);
+    .latest-mod-empty {
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      cursor: pointer;
-      text-align: left;
-      color: var(--text);
-      font-family: inherit;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      border-radius: 16px;
+      font-size: 0.9rem;
     }
 
-    .latest-mod-card:hover {
-      transform: translateY(-3px);
-      border-color: #FF7714;
-      box-shadow: 0 14px 30px rgba(255, 119, 20, 0.14);
+    .modhub-integrated {
+      width: 100%;
     }
 
-    .latest-mod-thumb {
+    .latest-mods-grid {
+      display: block;
+      width: 100%;
+      position: relative;
+    }
+
+    .latest-mod-carousel {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
-      background: radial-gradient(circle at 75% 20%, rgba(255, 119, 20, 0.24), rgba(24, 24, 28, 0.96) 65%);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+      isolation: isolate;
     }
 
-    .latest-mod-thumb img {
+    .latest-mod-slide {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 520px;
+      min-height: 210px;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      background: #171719;
+      cursor: pointer;
+    }
+
+    .latest-mod-slide img {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
+      transition: transform 0.45s ease;
     }
 
-    .latest-mod-thumb-placeholder {
+    .latest-mod-slide:hover img {
+      transform: scale(1.025);
+    }
+
+    .latest-mod-carousel-control {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.42);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(18,18,20,.58);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      font-size: 25px;
+      line-height: 1;
+    }
+
+    .latest-mod-carousel-control.prev { left: 12px; }
+    .latest-mod-carousel-control.next { right: 12px; }
+
+    .latest-mod-carousel-dots {
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      color: rgba(255, 255, 255, 0.55);
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-
-    .latest-mod-tag {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      font-size: 0.66rem;
-      font-weight: 800;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(11, 11, 12, 0.82);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 119, 20, 0.45);
-      color: #FFA34D;
-    }
-
-    .latest-mod-body {
-      padding: 14px 15px 15px;
-      display: flex;
-      flex-direction: column;
       gap: 8px;
-      flex: 1;
-      justify-content: space-between;
+      padding: 12px 8px 2px;
     }
 
-    .latest-mod-body h3 {
-      font-size: 0.94rem;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .latest-mod-carousel-dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border: 0;
+      border-radius: 50px;
+      background: var(--muted);
+      opacity: .4;
+      cursor: pointer;
+      transition: width .2s ease, opacity .2s ease, background .2s ease;
     }
 
-    .latest-mod-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.74rem;
-      color: var(--muted);
-    }
-
-    .latest-mod-author {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .latest-mod-action {
-      color: var(--lime);
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    @media (max-width: 780px) {
-      .latest-mods-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+    .latest-mod-carousel-dot.active {
+      width: 24px;
+      background: var(--lime);
+      opacity: 1;
     }
 
     @media (max-width: 520px) {
-      .latest-mods-grid {
-        grid-template-columns: 1fr;
-      }
+      .latest-mod-carousel { border-radius: 18px; }
+      .latest-mod-slide { aspect-ratio: 4 / 3; min-height: 220px; }
+      .latest-mod-carousel-control { width: 36px; height: 36px; }
+      .latest-mod-carousel-control.prev { left: 9px; }
+      .latest-mod-carousel-control.next { right: 9px; }
     }
 
     @keyframes modhubPulse {
@@ -2323,7 +2310,7 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
       const cardAccountBtn = document.getElementById('cardAccountBtn');
       if (cardAccountBtn) cardAccountBtn.addEventListener('click', openAccount);
 
-      // Exibe somente os cinco mods aprovados mais recentes. Os cards levam à Central geral.
+      // Carrossel com os cinco mods aprovados mais recentes.
       function escaparHtml(valor) {
         return String(valor ?? '').replace(/[&<>"']/g, caractere => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -2359,44 +2346,91 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
 
           if (error) throw error;
 
-          if (!Array.isArray(data) || data.length === 0) {
-            grid.innerHTML = '<div class="latest-mod-empty">Ainda não há mods publicados na Central.</div>';
+          const mods = (Array.isArray(data) ? data : []).filter(mod => {
+            const images = Array.isArray(mod.image_urls) ? mod.image_urls : [];
+            return images.some(url => imagemSegura(url));
+          });
+
+          if (!mods.length) {
+            grid.innerHTML = '<div class="latest-mod-empty">Ainda não há fotos de mods publicados na Central.</div>';
             return;
           }
 
-          grid.innerHTML = data.map(mod => {
-            const titulo = escaparHtml(mod.title || 'Mod FS');
-            const categoria = escaparHtml(mod.category || 'FS20');
-            const autor = escaparHtml(mod.author || mod.brand || 'Comunidade');
-            const primeiraImagem = Array.isArray(mod.image_urls) ? mod.image_urls[0] : '';
-            const thumb = imagemSegura(primeiraImagem);
-            const visual = thumb
-              ? `<img src="${escaparHtml(thumb)}" alt="${titulo}" loading="lazy" onerror="this.remove()" />`
-              : '<div class="latest-mod-thumb-placeholder"><span>MOD HUB</span></div>';
+          let activeIndex = 0;
+          let timer = null;
+          let touchStartX = 0;
 
-            return `
-              <button type="button" class="latest-mod-card" onclick="window.location.href='/modhub'" aria-label="Abrir a Central de Mods">
-                <div class="latest-mod-thumb">
-                  <span class="latest-mod-tag">${categoria}</span>
-                  ${visual}
+          const render = () => {
+            const mod = mods[activeIndex];
+            const images = Array.isArray(mod.image_urls) ? mod.image_urls : [];
+            const cover = imagemSegura(images.find(url => imagemSegura(url)));
+            const title = escaparHtml(mod.title || 'Mod da comunidade');
+
+            grid.innerHTML = `
+              <div class="latest-mod-carousel" aria-label="Carrossel de novidades da Central de Mods">
+                <button type="button" class="latest-mod-slide" data-open-mod="${escaparHtml(mod.id)}" aria-label="Abrir ${title} na Central de Mods">
+                  <img src="${escaparHtml(cover)}" alt="${title}" loading="lazy" />
+                </button>
+                ${mods.length > 1 ? `
+                  <button type="button" class="latest-mod-carousel-control prev" data-carousel-prev aria-label="Mod anterior">‹</button>
+                  <button type="button" class="latest-mod-carousel-control next" data-carousel-next aria-label="Próximo mod">›</button>
+                ` : ''}
+              </div>
+              ${mods.length > 1 ? `
+                <div class="latest-mod-carousel-dots" aria-label="Selecionar mod">
+                  ${mods.map((item, i) => `<button type="button" class="latest-mod-carousel-dot ${i === activeIndex ? 'active' : ''}" data-carousel-index="${i}" aria-label="Mostrar mod ${i + 1}" aria-current="${i === activeIndex ? 'true' : 'false'}"></button>`).join('')}
                 </div>
-                <div class="latest-mod-body">
-                  <h3>${titulo}</h3>
-                  <div class="latest-mod-meta">
-                    <span class="latest-mod-author">por ${autor}</span>
-                    <span class="latest-mod-action">Abrir Central →</span>
-                  </div>
-                </div>
-              </button>
+              ` : ''}
             `;
-          }).join('');
+
+            const carousel = grid.querySelector('.latest-mod-carousel');
+            carousel?.addEventListener('touchstart', event => { touchStartX = event.changedTouches[0].clientX; }, { passive: true });
+            carousel?.addEventListener('touchend', event => {
+              const delta = event.changedTouches[0].clientX - touchStartX;
+              if (Math.abs(delta) > 45) changeSlide(activeIndex + (delta < 0 ? 1 : -1));
+            }, { passive: true });
+
+            grid.querySelector('[data-open-mod]')?.addEventListener('click', () => {
+              window.location.href = '/modhub?mod=' + encodeURIComponent(mod.id);
+            });
+            grid.querySelector('[data-carousel-prev]')?.addEventListener('click', () => changeSlide(activeIndex - 1));
+            grid.querySelector('[data-carousel-next]')?.addEventListener('click', () => changeSlide(activeIndex + 1));
+            grid.querySelectorAll('[data-carousel-index]').forEach(dot => {
+              dot.addEventListener('click', () => changeSlide(Number(dot.dataset.carouselIndex)));
+            });
+          };
+
+          const stopTimer = () => {
+            if (timer) window.clearInterval(timer);
+            timer = null;
+          };
+
+          const startTimer = () => {
+            stopTimer();
+            if (mods.length > 1) timer = window.setInterval(() => changeSlide(activeIndex + 1), 5000);
+          };
+
+          function changeSlide(nextIndex) {
+            activeIndex = (nextIndex + mods.length) % mods.length;
+            render();
+            startTimer();
+          }
+
+          render();
+          startTimer();
+          grid.addEventListener('mouseenter', stopTimer);
+          grid.addEventListener('mouseleave', startTimer);
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopTimer();
+            else startTimer();
+          });
         } catch (err) {
           console.error('Erro ao carregar as novidades da Central de Mods:', err);
           grid.innerHTML = '<div class="latest-mod-empty">Não foi possível carregar os mods agora. Tente novamente mais tarde.</div>';
         }
       }
 
-      carregarUltimosMods();
+
     })();
   </script>
 

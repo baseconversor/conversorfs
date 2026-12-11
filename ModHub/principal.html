@@ -131,6 +131,33 @@ html[data-theme="dark"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400
 }
 </style>
 
+
+<style id="modhub-category-theme-fix">
+#visual-category-catalog .category-group-title { color:#626873; }
+#visual-category-catalog .category-card {
+  min-height:114px;
+  isolation:isolate;
+  border:1px solid rgba(255,255,255,.12);
+  background-color:#26262b;
+}
+#visual-category-catalog .category-card-fallback { background-image:linear-gradient(145deg,rgba(255,119,20,.24),rgba(24,24,28,.96)); }
+#visual-category-catalog .category-card.has-category-image { background-repeat:no-repeat; }
+#visual-category-catalog .category-card-icon {
+  color:#ff861f;
+  background:rgba(0,0,0,.62);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+#visual-category-catalog .category-card-label {
+  color:#fff !important;
+  text-shadow:0 1px 4px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.75);
+}
+html[data-theme="light"] #visual-category-catalog .category-group-title { color:#626873 !important; }
+html[data-theme="dark"] #visual-category-catalog .category-group-title { color:#a1a1aa !important; }
+html[data-theme="light"] #visual-category-catalog .category-card,
+html[data-theme="dark"] #visual-category-catalog .category-card { color:#fff !important; }
+</style>
+
 </head>
 <body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">
 
@@ -942,37 +969,54 @@ html[data-theme="dark"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400
             const container = document.getElementById("visual-category-catalog");
             if (!container) return;
 
+            const safeImageUrl = value => {
+                try {
+                    const url = new URL(String(value || ""), window.location.href);
+                    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+                } catch (_) { return ""; }
+            };
+
             container.innerHTML = CATEGORY_GROUPS.map(groupObj => `
-                <div class="space-y-2">
-                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+                <section class="category-group space-y-2">
+                    <h3 class="category-group-title text-[11px] font-bold uppercase tracking-wider px-0.5">
                         ${groupObj.group}
                     </h3>
                     <div class="grid grid-cols-2 gap-2">
                         ${groupObj.items.map(cat => {
                             const isActive = state.category === cat.name;
+                            const categoryMod = allMods.find(mod =>
+                                mod.category === cat.name &&
+                                Array.isArray(mod.images) &&
+                                mod.images.some(src => safeImageUrl(src))
+                            );
+                            const imageUrl = categoryMod
+                                ? safeImageUrl(categoryMod.images.find(src => safeImageUrl(src)))
+                                : "";
+                            const background = imageUrl
+                                ? `background-image:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.78) 100%),url("${imageUrl.replace(/["\\\\]/g, "")}");background-size:cover;background-position:center;`
+                                : "";
                             return `
-                                <button 
-                                    onclick="selectCategory('${cat.name}')"
-                                    class="group relative overflow-hidden rounded-xl p-2.5 text-left transition-all cursor-pointer bg-gradient-to-br ${cat.gradient} ${
-                                        isActive 
-                                            ? 'ring-2 ring-fs-orange shadow-md shadow-fs-orange/20' 
-                                            : 'hover:brightness-110'
-                                    }"
+                                <button
+                                    type="button"
+                                    onclick="selectCategory('${cat.name.replace(/'/g, "\\'")}')"
+                                    aria-label="Ver categoria ${cat.name}"
+                                    class="category-card group relative flex min-h-[114px] flex-col justify-between overflow-hidden rounded-xl p-2.5 text-left transition-all cursor-pointer ${imageUrl ? "has-category-image" : "category-card-fallback " + cat.gradient} ${isActive ? "ring-2 ring-fs-orange shadow-md shadow-fs-orange/30" : "hover:brightness-110"}"
+                                    style="${background}"
                                 >
-                                    <div class="w-7 h-7 rounded-lg ${isActive ? 'bg-fs-orange text-white' : 'bg-black/40 text-fs-orange group-hover:bg-fs-orange group-hover:text-white'} flex items-center justify-center mb-2 transition-colors">
-                                        <i data-lucide="${cat.icon}" class="w-3.5 h-3.5"></i>
-                                    </div>
-                                    <span class="block font-display font-bold text-xs text-white leading-tight">
+                                    <span class="category-card-icon w-9 h-9 rounded-xl flex items-center justify-center transition-colors">
+                                        <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+                                    </span>
+                                    <span class="category-card-label relative z-10 block font-display font-bold text-sm leading-tight drop-shadow-md">
                                         ${cat.name}
                                     </span>
                                 </button>
                             `;
                         }).join("")}
                     </div>
-                </div>
+                </section>
             `).join("");
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function selectCategory(catName) {

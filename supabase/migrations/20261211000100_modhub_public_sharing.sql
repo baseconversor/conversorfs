@@ -29,6 +29,21 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) v
 drop policy if exists modhub_public_read on storage.objects;
 create policy modhub_public_read on storage.objects for select to anon,authenticated using(bucket_id='modhub-public');
 drop policy if exists modhub_publisher_upload on storage.objects;
-create policy modhub_publisher_upload on storage.objects for insert to authenticated with check(bucket_id='modhub-public' and (storage.foldername(name))[1]=auth.uid()::text and exists(select 1 from public.user_tags t where t.user_id=auth.uid() and t.tag='publicador'));
+create policy modhub_owner_upload on storage.objects for insert to authenticated with check(bucket_id='modhub-public' and (storage.foldername(name))[1]=(select auth.uid())::text and (select private.is_owner()));
 drop policy if exists modhub_owner_manage on storage.objects;
 create policy modhub_owner_manage on storage.objects for all to authenticated using(bucket_id='modhub-public' and (select private.is_owner())) with check(bucket_id='modhub-public' and (select private.is_owner()));
+
+
+-- A publicação do Mod Hub é privada: somente a conta proprietária pode enviar e editar mods.
+drop policy if exists conversor_mods_insert_publisher_or_owner on public.conversor_mods;
+drop policy if exists conversor_mods_insert_owner_only on public.conversor_mods;
+create policy conversor_mods_insert_owner_only on public.conversor_mods
+for insert to authenticated
+with check ((select private.is_owner()) and user_id=(select auth.uid()) and status='pending');
+
+drop policy if exists conversor_mods_update_publisher_or_owner on public.conversor_mods;
+drop policy if exists conversor_mods_update_owner_only on public.conversor_mods;
+create policy conversor_mods_update_owner_only on public.conversor_mods
+for update to authenticated
+using ((select private.is_owner()) and user_id=(select auth.uid()))
+with check ((select private.is_owner()) and user_id=(select auth.uid()));

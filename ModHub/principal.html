@@ -60,6 +60,46 @@
             overflow: hidden;
         }
     </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+
+<style id="modhub-global-theme-fixes">
+html[data-theme="light"] body { background:#f3f4f6 !important; color:#202124 !important; }
+html[data-theme="light"] body.bg-fs-bg { background:#f3f4f6 !important; }
+html[data-theme="light"] header,html[data-theme="light"] nav,
+html[data-theme="light"] .bg-fs-bg,html[data-theme="light"] .bg-fs-card,
+html[data-theme="light"] .bg-fs-card\/95 {
+  background-color:#ffffff !important;
+  color:#202124 !important;
+  border-color:#e1e4e8 !important;
+}
+html[data-theme="light"] body :where(h1,h2,h3,h4,h5,h6,p,span,label,li,strong,small) {
+  color:inherit;
+}
+html[data-theme="light"] body :where(.text-white,.text-zinc-100,.text-zinc-200,.text-zinc-300,.text-gray-100,.text-gray-200,.text-gray-300) {
+  color:#202124 !important;
+}
+html[data-theme="light"] body :where(.bg-fs-card,.bg-fs-cardHover,.bg-zinc-900,.bg-zinc-800,.bg-zinc-950) {
+  background-color:#ffffff !important;
+  border-color:#e1e4e8 !important;
+}
+html[data-theme="light"] body :where(input,select,textarea) {
+  background:#ffffff !important;
+  color:#202124 !important;
+  border-color:#d5d8de !important;
+}
+html[data-theme="light"] body :where(.border-zinc-700,.border-zinc-800,.border-white\/10,.border-white\/5) {
+  border-color:#e1e4e8 !important;
+}
+html[data-theme="light"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400,.text-gray-500) {
+  color:#626873 !important;
+}
+html[data-theme="dark"] body { background:#0b0b0c !important; color:#f4f4f5 !important; }
+html[data-theme="dark"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400,.text-gray-500) {
+  color:#a1a1aa !important;
+}
+</style>
+
 </head>
 <body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">
 

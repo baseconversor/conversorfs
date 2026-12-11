@@ -1,18 +1,1650 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0c"><meta name="description" content="Explore e baixe mods para Farming Simulator no Mod Hub do Conversor FS."><link rel="icon" href="/imagem/icon.png"><link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script><title>Mod Hub — Conversor FS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/auth-storage.js"></script>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--fs-bg);color:var(--fs-text);font-family:Inter,sans-serif}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{border-bottom:1px solid var(--fs-border);background:color-mix(in srgb,var(--fs-bg) 92%,transparent);position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}.topin{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{font:800 19px 'Plus Jakarta Sans';text-decoration:none;color:var(--fs-text)}.brand span,.eyebrow{color:var(--fs-orange)}.top-actions{display:flex;align-items:center;gap:10px}.back,.btn{border:1px solid var(--fs-border);background:var(--fs-surface);color:var(--fs-text);border-radius:12px;padding:11px 15px;text-decoration:none;font-size:13px;font-weight:700;cursor:pointer}.hero{padding:42px 0 28px}.eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800}.hero h1{font:800 clamp(30px,5vw,48px)/1.1 'Plus Jakarta Sans';letter-spacing:-1.5px;margin:12px 0}.hero p{color:var(--fs-muted);line-height:1.7;max-width:680px;margin:0}.stats{display:flex;gap:24px;flex-wrap:wrap;margin-top:22px;color:var(--fs-muted);font-size:12px}.stats b{color:var(--fs-text);font-size:15px;margin-right:5px}.filters{display:grid;grid-template-columns:minmax(180px,2fr) repeat(3,minmax(120px,1fr)) auto;gap:10px;margin:14px 0 20px}.field,input,select,textarea{width:100%;background:var(--fs-surface);color:var(--fs-text);border:1px solid var(--fs-border);border-radius:11px;padding:12px;font:13px Inter;min-width:0}.btn.primary{background:var(--fs-orange);color:#17110c;border-color:var(--fs-orange)}.btn.active{border-color:var(--fs-orange);color:var(--fs-orange)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:36px}.mod-card{border:1px solid var(--fs-border);background:var(--fs-card);border-radius:18px;overflow:hidden;min-width:0}.mod-cover{display:grid;place-items:center;height:180px;background:var(--fs-surface);text-decoration:none;overflow:hidden}.mod-cover img{width:100%;height:100%;object-fit:cover}.cover-fallback{font:800 38px 'Plus Jakarta Sans';color:var(--fs-orange);opacity:.7}.mod-body{padding:15px}.mod-tags{display:flex;gap:7px;flex-wrap:wrap}.mod-tags span{font-size:10px;color:var(--fs-orange);background:color-mix(in srgb,var(--fs-orange) 12%,var(--fs-surface));border-radius:99px;padding:5px 8px;font-weight:700}.mod-title{display:block;margin:11px 0 5px;color:var(--fs-text);font:800 16px 'Plus Jakarta Sans';text-decoration:none}.mod-meta,.mod-stats{font-size:11px;color:var(--fs-muted)}.mod-stats{display:flex;justify-content:space-between;margin:13px 0}.mod-actions{display:flex;gap:8px}.mod-actions .btn{padding:9px 12px}.mod-actions .primary{flex:1;text-align:center}.fav-btn.active{color:#ff647c;border-color:#ff647c}.empty{padding:30px;text-align:center;color:var(--fs-muted);border:1px dashed var(--fs-border);border-radius:15px;grid-column:1/-1}.publish{margin:16px 0 50px;padding:22px;border:1px solid var(--fs-border);border-radius:18px;background:var(--fs-card)}.publish h2{font:800 20px 'Plus Jakarta Sans';margin:0 0 8px}.publish p{color:var(--fs-muted);font-size:12px;line-height:1.6}.publish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.publish textarea{min-height:95px;resize:vertical}.full{grid-column:1/-1}.publish small{color:var(--fs-muted);font-size:11px}.moderation{margin:16px 0 28px;padding:20px;border:1px solid var(--fs-border);border-radius:18px;background:var(--fs-card)}.moderation h2{font:800 20px 'Plus Jakarta Sans';margin:0 0 12px}.moderation-list{display:grid;gap:9px}.moderation-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--fs-border);border-radius:12px}.moderation-item small{display:block;color:var(--fs-muted);font-size:10px;margin-top:5px}.moderation-actions{display:flex;gap:7px;flex-shrink:0}.moderation-actions .btn{padding:8px 10px;font-size:11px}.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--fs-card);border:1px solid var(--fs-border);padding:12px 17px;border-radius:12px;z-index:20;font-size:12px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}footer{border-top:1px solid var(--fs-border);padding:22px 0;color:var(--fs-muted);font-size:11px;text-align:center}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters input{grid-column:1/-1}}@media(max-width:520px){.moderation-item{align-items:flex-start;flex-direction:column}.wrap{width:calc(100% - 24px)}.topin{height:60px}.brand{font-size:16px}.back{padding:9px 10px}.hero{padding-top:30px}.grid{grid-template-columns:1fr;gap:12px}.mod-cover{height:205px}.publish-grid{grid-template-columns:1fr}.full{grid-column:auto}.filters{gap:8px}.stats{gap:14px}}
-</style></head><body data-page="catalog">
-<header class="top"><div class="wrap topin"><a class="brand" href="/mprincipal.html">CONVERSOR <span>FS</span></a><div class="top-actions"><span id="accountHint" class="eyebrow">Downloads livres, sem login</span><a class="back" href="/mprincipal.html">← Início</a></div></div></header>
-<main class="wrap"><section class="hero"><span class="eyebrow">MOD HUB · COMUNIDADE</span><h1>Descubra novos mods.</h1><p>Explore conteúdos para Farming Simulator, veja os detalhes e baixe diretamente. Não é necessário entrar ou criar uma conta para baixar.</p><div class="stats"><span><b id="modsCount">—</b> mods publicados</span><span><b id="downloadsCount">—</b> downloads</span></div></section>
-<section class="filters"><input id="search" type="search" placeholder="Buscar por nome, marca, autor..."><select id="category"><option value="">Todas as categorias</option><option>Tratores</option><option>Caminhões</option><option>Colheitadeiras</option><option>Implementos</option><option>Carros</option><option>Mapas</option><option>Outros</option></select><select id="origin"><option value="">Todos os jogos</option><option value="FS20">FS20</option><option value="FS19->FS20">Convertido FS19 → FS20</option></select><select id="sort"><option value="recent">Mais recentes</option><option value="popular">Mais baixados</option><option value="name">Nome A–Z</option></select><button id="onlyFav" class="btn">♡ Favoritos</button></section>
-<section id="modsGrid" class="grid"><div class="empty">Carregando catálogo...</div></section>
-<section id="moderationPanel" class="moderation" hidden><h2>Moderação de publicações</h2><div id="moderationList" class="moderation-list"><p class="empty">Carregando fila...</p></div></section>
-<section id="publishPanel" class="publish" hidden><h2>Publicar um mod</h2><p>Envie os dados e arquivos. A publicação passará por análise antes de aparecer para todos.</p><form id="publishForm"><div class="publish-grid">
-<input class="field" name="title" placeholder="Nome do mod" required maxlength="100"><input class="field" name="brand" placeholder="Marca" required maxlength="60">
-<select class="field" name="origin" required><option value="FS20">FS20</option><option value="FS19->FS20">Convertido FS19 → FS20</option></select><select class="field" name="category" required><option value="">Categoria</option><option>Tratores</option><option>Caminhões</option><option>Colheitadeiras</option><option>Implementos</option><option>Carros</option><option>Mapas</option><option>Outros</option></select>
-<input class="field" name="author" placeholder="Seu nome de autor" maxlength="60"><input class="field" name="original_author" placeholder="Autor original (opcional)" maxlength="100">
-<input class="field" name="power" type="number" min="0" max="100000" placeholder="Potência em CV (opcional)"><label class="field">Arquivo ZIP ou APK<input name="archive" type="file" accept=".zip,.apk,application/zip,application/vnd.android.package-archive" required></label>
-<label class="field full">Imagem de capa (JPG, PNG ou WEBP)<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label><textarea class="field full" name="description" placeholder="Descrição do mod..." maxlength="5000"></textarea><div class="full"><small>Arquivos até 1,5 GB. Downloads serão públicos após a aprovação.</small></div><button class="btn primary full" type="submit">Enviar para análise</button>
-</div></form></section></main><footer><div class="wrap">© 2026 Conversor FS · Mod Hub</div></footer><div id="toast" class="toast"></div><script src="/help-widget.js" defer></script><script src="/ModHub/modhub.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central de Mods • FS20</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        fs: {
+                            bg: '#0B0B0C',
+                            card: '#18181C',
+                            cardHover: '#222228',
+                            orange: '#FF7714',
+                            orangeHover: '#E66509',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/auth-storage.js"></script>
+
+    <style>
+        body {
+            background-color: #0B0B0C;
+            color: #F4F4F5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">
+
+    <!-- ========================================== -->
+    <!-- CABEÇALHO                                  -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 bg-fs-bg/95 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                
+                <!-- Barra Superior: Botão Voltar, Título Centralizado e Menu -->
+                <div class="relative flex items-center justify-between w-full md:w-auto md:gap-4">
+                    <!-- Botão Voltar -->
+                    <button 
+                        onclick="handleBackButton()" 
+                        class="bg-fs-card hover:bg-fs-cardHover text-zinc-200 p-2.5 rounded-xl flex items-center justify-center transition-colors cursor-pointer z-10"
+                        aria-label="Voltar"
+                        title="Voltar"
+                    >
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-fs-orange"></i>
+                    </button>
+
+                    <!-- Título Principal Centralizado no Mobile -->
+                    <a href="#" onclick="resetAllFilters(); return false;" class="absolute inset-x-0 flex justify-center md:static md:justify-start pointer-events-none">
+                        <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white hover:text-fs-orange transition-colors pointer-events-auto">
+                            Central de Mods
+                        </h1>
+                    </a>
+
+                    <!-- Botão Menu 3 Barrinhas -->
+                    <div class="relative z-10">
+                        <button 
+                            id="top-menu-btn"
+                            onclick="toggleTopMenu(event)" 
+                            class="bg-fs-card hover:bg-fs-cardHover text-zinc-200 p-2.5 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
+                            aria-label="Abrir Menu"
+                        >
+                            <i data-lucide="menu" class="w-5 h-5 text-fs-orange"></i>
+                        </button>
+
+                        <!-- Dropdown com Ferramentas e Categorias -->
+                        <div id="top-menu-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-fs-card rounded-2xl shadow-2xl p-1.5 z-50 border border-zinc-800/80">
+                            <div>
+                                <button 
+                                    onclick="toggleFerramentasSubmenu(event)" 
+                                    class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-zinc-200 hover:bg-fs-bg hover:text-fs-orange flex items-center justify-between transition-colors cursor-pointer"
+                                >
+                                    <span class="flex items-center gap-2.5">
+                                        <i data-lucide="wrench" class="w-4 h-4 text-fs-orange"></i>
+                                        <span>Ferramentas</span>
+                                    </span>
+                                    <i id="ferramentas-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-400 transition-transform duration-200"></i>
+                                </button>
+
+                                <!-- Sub-opções de Ferramentas -->
+                                <div id="ferramentas-submenu" class="hidden pl-3 pr-1 py-1 space-y-1">
+                                    <button 
+                                        onclick="handleTopMenuAction('publicar')" 
+                                        class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-zinc-300 hover:bg-fs-bg hover:text-fs-orange flex items-center gap-2 transition-colors cursor-pointer"
+                                    >
+                                        <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-fs-orange"></i>
+                                        <span>Publicar Mods</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button 
+                                onclick="handleTopMenuAction('categorias')" 
+                                class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-zinc-200 hover:bg-fs-bg hover:text-fs-orange flex items-center gap-2.5 transition-colors cursor-pointer mt-0.5 lg:hidden"
+                            >
+                                <i data-lucide="layout-grid" class="w-4 h-4 text-fs-orange"></i>
+                                <span>Categorias</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de Busca em Tempo Real -->
+                <div class="relative w-full md:max-w-md">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Buscar por nome, marca (John Deere, Valtra) ou autor..." 
+                        class="w-full bg-fs-card text-zinc-100 text-xs sm:text-sm rounded-xl pl-10 pr-9 py-2.5 focus:outline-none focus:ring-1 focus:ring-fs-orange transition-colors placeholder-zinc-500"
+                    >
+                    <button 
+                        id="clear-search-btn" 
+                        onclick="clearSearch()" 
+                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Filtros de Formato abaixo da busca -->
+            <div class="flex items-center gap-2 mt-3">
+                <div id="format-filters" class="flex items-center gap-2">
+                    <!-- Preenchido via JS -->
+                </div>
+                <button 
+                    onclick="openFormatInfoModal()" 
+                    class="w-7 h-7 rounded-lg bg-fs-card hover:bg-fs-cardHover text-fs-orange flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Informações sobre formatos ZIP e APK"
+                    title="Como instalar ZIP e APK"
+                >
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- CONTEÚDO PRINCIPAL + ABA LATERAL DIREITA   -->
+    <!-- ========================================== -->
+    <div class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 w-full flex flex-col lg:flex-row gap-6">
+
+        <!-- Área Principal (Esquerda/Centro) -->
+        <main class="flex-grow min-w-0 space-y-5">
+
+            <!-- Indicador de Categoria Ativa -->
+            <div id="active-category-bar" class="hidden items-center justify-between bg-fs-card px-4 py-2.5 rounded-2xl">
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-zinc-400">Categoria:</span>
+                    <span id="active-category-label" class="font-bold text-fs-orange">Todas</span>
+                </div>
+                <button onclick="selectCategory('Todas')" class="text-[11px] text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i> Limpar
+                </button>
+            </div>
+
+            <!-- Catálogo de Mods -->
+            <section>
+                <div id="mods-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                    <!-- Cards renderizados via JS -->
+                </div>
+
+                <!-- Estado Vazio -->
+                <div id="empty-state" class="hidden text-center py-14 px-4 bg-fs-card rounded-2xl">
+                    <div class="w-12 h-12 rounded-2xl bg-zinc-800/80 flex items-center justify-center mx-auto mb-3 text-zinc-400">
+                        <i data-lucide="search-x" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-display text-base font-bold text-white mb-1">Nenhum mod encontrado</h3>
+                    <p class="text-xs text-zinc-400 max-w-sm mx-auto mb-4">Tente limpar os filtros ou publique um novo mod usando o menu Ferramentas.</p>
+                    <button 
+                        onclick="openUploadModal()" 
+                        class="bg-fs-orange hover:bg-fs-orangeHover text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors cursor-pointer"
+                    >
+                        Publicar Mods
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Backdrop Mobile para Aba Lateral Direita -->
+        <div id="right-sidebar-backdrop" onclick="toggleRightSidebar(false)" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+        <!-- ========================================== -->
+        <!-- ABA LATERAL DIREITA (CATÁLOGO VISUAL)      -->
+        <!-- ========================================== -->
+        <aside id="right-sidebar" class="fixed top-0 right-0 bottom-0 w-80 sm:w-96 lg:w-80 xl:w-96 bg-fs-bg lg:bg-transparent z-50 lg:z-auto transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out overflow-y-auto no-scrollbar p-4 lg:p-0 shrink-0">
+            <div class="bg-fs-card rounded-2xl p-4 space-y-5">
+                
+                <!-- Topo Mobile da Aba Lateral -->
+                <div class="flex items-center justify-between lg:hidden">
+                    <span class="font-display font-bold text-sm text-white">Categorias</span>
+                    <button onclick="toggleRightSidebar(false)" class="w-8 h-8 rounded-xl bg-fs-bg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Cabeçalho do Catálogo Visual de Categoria -->
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-sm text-white">Catálogo Visual de Categoria</h2>
+                        <button onclick="selectCategory('Todas')" class="text-[11px] text-fs-orange hover:underline cursor-pointer">Ver todos</button>
+                    </div>
+                    <p class="text-[11px] text-zinc-400">Categorias — Mods BR</p>
+                </div>
+
+                <!-- Grade de Category Cards (Renderizada via JS) -->
+                <div id="visual-category-catalog" class="space-y-4">
+                    <!-- Preenchido via JS -->
+                </div>
+
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- RODAPÉ                                     -->
+    <!-- ========================================== -->
+    <footer class="bg-fs-bg mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center">
+            <p class="text-xs text-zinc-400">Central de Mods &amp; Conversor FS</p>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL DE DETALHES DO MOD                   -->
+    <!-- ========================================== -->
+    <div id="mod-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-fs-card rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl no-scrollbar">
+            
+            <!-- Imagem do Mod no Topo -->
+            <div class="relative h-52 sm:h-64 w-full bg-zinc-900">
+                <img id="modal-img" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod'">
+                <div class="absolute inset-0 bg-gradient-to-t from-fs-card via-fs-card/40 to-transparent"></div>
+                
+                <button onclick="closeModModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/70 hover:bg-fs-orange text-white flex items-center justify-center transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+                <div class="absolute bottom-3 left-4 right-4">
+                    <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <span id="modal-category" class="bg-fs-orange text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md uppercase">Tratores</span>
+                        <span id="modal-format" class="bg-zinc-900/90 text-zinc-200 text-[11px] font-bold px-2.5 py-0.5 rounded-md">Formato ZIP</span>
+                        <span id="modal-brand" class="bg-black/60 text-zinc-300 text-[11px] font-medium px-2.5 py-0.5 rounded-md">Valtra</span>
+                    </div>
+                    <h2 id="modal-title" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">Título do Mod</h2>
+                    <p id="modal-author" class="text-xs text-zinc-300 mt-0.5">Por Autor</p>
+                </div>
+            </div>
+
+            <!-- Conteúdo do Modal -->
+            <div class="p-4 sm:p-6 space-y-5">
+                
+                <!-- Métricas -->
+                <div class="grid grid-cols-3 gap-2.5 bg-fs-bg p-3 rounded-xl text-center">
+                    <div>
+                        <p class="text-[11px] text-zinc-500">Tamanho</p>
+                        <p id="modal-size" class="text-xs sm:text-sm font-bold text-white mt-0.5">45 MB</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-zinc-500">Downloads</p>
+                        <p id="modal-downloads" class="text-xs sm:text-sm font-bold text-white mt-0.5">0</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-zinc-500">Avaliação</p>
+                        <p id="modal-rating" class="text-xs sm:text-sm font-bold text-fs-orange mt-0.5 flex items-center justify-center gap-1">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-fs-orange"></i> 5.0
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <h3 class="font-display text-sm font-bold text-white mb-1.5">Sobre este Mod</h3>
+                    <p id="modal-desc" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="space-y-2.5 pt-1">
+                    <h3 class="font-display text-sm font-bold text-white">Download</h3>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div id="modal-download-actions" class="flex-grow grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button id="modal-download-btn" onclick="triggerModDownload('ZIP')" class="w-full bg-fs-orange hover:bg-fs-orangeHover text-white font-display font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-fs-orange/20 transition-all cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span id="modal-download-text">Versão ZIP</span>
+                            </button>
+                            <button id="modal-download-apk-btn" onclick="triggerModDownload('APK')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-display font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-sky-600/20 transition-all cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span id="modal-download-apk-text">Versão APK</span>
+                            </button>
+                        </div>
+                        <button id="modal-fav-btn" onclick="toggleFavoriteFromModal()" class="bg-fs-bg hover:bg-zinc-800 text-zinc-200 font-semibold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0">
+                            <i data-lucide="heart" class="w-4 h-4"></i>
+                            <span>Favoritar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de Progresso Simulada -->
+                <div id="download-progress-box" class="hidden bg-fs-bg p-3.5 rounded-xl space-y-2">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-zinc-300 font-medium flex items-center gap-1.5">
+                            <i data-lucide="loader-2" class="w-3.5 h-3.5 text-fs-orange animate-spin"></i> Preparando arquivo FS20...
+                        </span>
+                        <span id="download-percent" class="text-fs-orange font-bold">0%</span>
+                    </div>
+                    <div class="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
+                        <div id="download-bar" class="bg-fs-orange h-full w-0 transition-all duration-150"></div>
+                    </div>
+                </div>
+
+                <!-- Comentários e Avaliações -->
+                <div class="pt-4 space-y-4">
+                    <h3 class="font-display text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="message-square" class="w-4 h-4 text-fs-orange"></i>
+                        Comentários da Comunidade (<span id="modal-comments-count">0</span>)
+                    </h3>
+
+                    <!-- Formulário de Novo Comentário -->
+                    <form onsubmit="submitComment(event)" class="bg-fs-bg p-3.5 rounded-xl space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input 
+                                type="text" 
+                                id="comment-user" 
+                                required 
+                                placeholder="Seu apelido (ex: FazendeiroBR)" 
+                                class="bg-fs-card text-xs text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-fs-orange"
+                            >
+                            <select id="comment-stars" class="bg-fs-card text-xs text-white rounded-lg px-3 py-2 focus:outline-none">
+                                <option value="5">★★★★★ (5.0 - Excelente)</option>
+                                <option value="4">★★★★☆ (4.0 - Muito Bom)</option>
+                                <option value="3">★★★☆☆ (3.0 - Bom)</option>
+                                <option value="2">★★☆☆☆ (2.0 - Regular)</option>
+                                <option value="1">★☆☆☆☆ (1.0 - Com Bugs)</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input 
+                                type="text" 
+                                id="comment-text" 
+                                required 
+                                placeholder="Comente como o mod rodou no seu celular..." 
+                                class="flex-grow bg-fs-card text-xs text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-fs-orange"
+                            >
+                            <button type="submit" class="bg-fs-orange hover:bg-fs-orangeHover text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors shrink-0 cursor-pointer">
+                                Enviar
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Lista de Comentários -->
+                    <div id="modal-comments-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL PUBLICAR MOD                         -->
+    <!-- ========================================== -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-fs-card rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl no-scrollbar">
+            <div class="flex items-center justify-between pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-fs-orange/15 text-fs-orange flex items-center justify-center">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-base text-white">Publicar Mod FS20</h2>
+                        <p class="text-[11px] text-zinc-400">Edite diretamente no card real ou preencha os campos</p>
+                    </div>
+                </div>
+                <button onclick="closeUploadModal()" class="w-8 h-8 rounded-lg bg-fs-bg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Prévia Interativa do Card Real -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-zinc-300">Prévia do Card (clique nos textos para editar direto)</span>
+                    <span class="text-[11px] text-fs-orange font-medium">Card Real</span>
+                </div>
+                <div id="preview-card-container" class="max-w-sm mx-auto">
+                    <article class="group bg-fs-cardHover rounded-2xl overflow-hidden flex flex-col shadow-xl border border-zinc-800/80">
+                        <div class="relative aspect-video w-full bg-zinc-900 overflow-hidden">
+                            <img 
+                                id="preview-card-img"
+                                src="https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod" 
+                                alt="Prévia do Mod" 
+                                onerror="this.src='https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod'"
+                                class="w-full h-full object-cover"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-fs-cardHover via-transparent to-transparent opacity-80"></div>
+                            <button 
+                                type="button"
+                                class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center pointer-events-none"
+                                aria-label="Favoritar mod"
+                            >
+                                <i data-lucide="heart" class="w-4 h-4 text-zinc-300"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-4 flex-grow flex flex-col justify-between space-y-3">
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1 gap-2">
+                                    <span 
+                                        id="preview-card-brand" 
+                                        contenteditable="true" 
+                                        oninput="syncFromPreview('brand', this.textContent)"
+                                        class="font-semibold text-zinc-300 outline-none focus:text-fs-orange focus:underline cursor-text"
+                                    >Marca</span>
+                                    <span 
+                                        id="preview-card-size" 
+                                        contenteditable="true" 
+                                        oninput="syncFromPreview('size', this.textContent)"
+                                        class="outline-none focus:text-fs-orange focus:underline cursor-text"
+                                    >0 MB</span>
+                                </div>
+                                <h3 
+                                    id="preview-card-title" 
+                                    contenteditable="true" 
+                                    oninput="syncFromPreview('title', this.textContent)"
+                                    class="font-display font-bold text-sm sm:text-base text-white line-clamp-2 leading-snug outline-none focus:text-fs-orange cursor-text"
+                                >Nome do Mod</h3>
+                                <p class="text-[11px] text-zinc-500 mt-1">
+                                    Por <span 
+                                        id="preview-card-author" 
+                                        contenteditable="true" 
+                                        oninput="syncFromPreview('author', this.textContent)"
+                                        class="outline-none text-zinc-400 focus:text-fs-orange focus:underline cursor-text"
+                                    >Autor</span>
+                                </p>
+                            </div>
+
+                            <div class="pt-2.5 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3 text-xs text-zinc-400">
+                                    <span class="flex items-center gap-1 text-amber-400 font-semibold">
+                                        <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> 5.0
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> 1
+                                    </span>
+                                </div>
+
+                                <span class="bg-fs-orange text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <form onsubmit="handlePublishMod(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome do Mod *</label>
+                    <input type="text" id="pub-title" required placeholder="Ex: Trator Valtra BH 194 G4" class="w-full bg-fs-bg rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Categoria *</label>
+                        <select id="pub-category" required class="w-full bg-fs-bg rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                            <optgroup label="Veículos">
+                                <option value="Caminhões">Caminhões</option>
+                                <option value="Carros">Carros</option>
+                            </optgroup>
+                            <optgroup label="Máquinas agrícolas">
+                                <option value="Tratores">Tratores</option>
+                                <option value="Colheitadeiras">Colheitadeiras</option>
+                                <option value="Plantadeiras">Plantadeiras</option>
+                                <option value="Pulverizadores">Pulverizadores</option>
+                                <option value="Enfardadeiras">Enfardadeiras</option>
+                                <option value="Implementos">Implementos</option>
+                            </optgroup>
+                            <optgroup label="Transporte e reboque">
+                                <option value="Reboques">Reboques</option>
+                                <option value="Pranchas">Pranchas</option>
+                                <option value="Boiadeiras">Boiadeiras</option>
+                            </optgroup>
+                            <optgroup label="Construção">
+                                <option value="Casas">Casas</option>
+                                <option value="Galpões">Galpões</option>
+                                <option value="Pontos de venda">Pontos de venda</option>
+                            </optgroup>
+                            <optgroup label="Outros mods">
+                                <option value="Packs">Packs</option>
+                                <option value="Peças">Peças</option>
+                                <option value="Pesos">Pesos</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Marca *</label>
+                        <input type="text" id="pub-brand" required placeholder="Ex: Valtra, John Deere, Scania" class="w-full bg-fs-bg rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Formato *</label>
+                        <select id="pub-format" required class="w-full bg-fs-bg rounded-xl px-2.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                            <option value="ZIP">ZIP</option>
+                            <option value="APK">APK</option>
+                            <option value="ZIP / APK">ZIP e APK</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Tamanho *</label>
+                        <input type="text" id="pub-size" required placeholder="Ex: 38 MB" class="w-full bg-fs-bg rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Autor *</label>
+                        <input type="text" id="pub-author" required placeholder="Seu nome" class="w-full bg-fs-bg rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Link versão ZIP</label>
+                        <input type="url" id="pub-link-zip" placeholder="https://exemplo.com/mod.zip" class="w-full bg-fs-bg rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-1">Link versão APK</label>
+                        <input type="url" id="pub-link-apk" placeholder="https://exemplo.com/mod.apk" class="w-full bg-fs-bg rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-zinc-300">Imagens do Mod (até 4 fotos)</label>
+                    </div>
+                    <input 
+                        type="file" 
+                        id="pub-images" 
+                        accept="image/*" 
+                        multiple 
+                        class="w-full bg-fs-bg rounded-xl px-3 py-2 text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-fs-orange file:text-white hover:file:bg-fs-orangeHover cursor-pointer"
+                    >
+                    <div id="pub-images-thumbs" class="grid grid-cols-4 gap-2 mt-2">
+                        <!-- Miniaturas reduzidas via JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1">Descrição e Opcionais na Loja *</label>
+                    <textarea id="pub-desc" rows="3" required placeholder="Informe potência (CV), opcionais de pneus, peso frontal, engate e compatibilidade..." class="w-full bg-fs-bg rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-fs-orange"></textarea>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeUploadModal()" class="w-1/3 bg-fs-bg hover:bg-zinc-800 text-zinc-300 font-semibold text-xs py-3 rounded-xl transition-colors cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="w-2/3 bg-fs-orange hover:bg-fs-orangeHover text-white font-display font-bold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-fs-orange/20 transition-all cursor-pointer">
+                        Publicar no Catálogo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL INFORMAÇÕES FORMATOS (ZIP E APK)     -->
+    <!-- ========================================== -->
+    <div id="format-info-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-fs-card rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-fs-orange/15 text-fs-orange flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="font-display font-bold text-base text-white">Informação dos Formatos</h2>
+                </div>
+                <button onclick="closeFormatInfoModal()" class="w-8 h-8 rounded-lg bg-fs-bg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                <div class="bg-fs-bg p-3.5 rounded-xl space-y-1">
+                    <span class="inline-block bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2 py-0.5 rounded-md">ZIP</span>
+                    <p class="text-zinc-300 pt-1">
+                        <strong>ZIP</strong> - um mod em versão zip instalado na pasta <code class="text-fs-orange font-mono">download/mods</code> na memória interna do seu aparelho
+                    </p>
+                </div>
+
+                <div class="bg-fs-bg p-3.5 rounded-xl space-y-1">
+                    <span class="inline-block bg-sky-500/20 text-sky-300 text-[11px] font-bold px-2 py-0.5 rounded-md">APK</span>
+                    <p class="text-zinc-300 pt-1">
+                        <strong>APK</strong> - um mod baixado em .ZIP tem que ser extraído e adicionado à pasta dentro do apk em <code class="text-fs-orange font-mono">data/ConversorFS/seu mod</code>
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="closeFormatInfoModal()" class="w-full bg-fs-orange hover:bg-fs-orangeHover text-white font-display font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer">
+                Entendi
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- NOTIFICAÇÃO TOAST                          -->
+    <!-- ========================================== -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-fs-card text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+            <div id="toast-icon" class="w-6 h-6 rounded-lg bg-fs-orange/20 text-fs-orange flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            </div>
+            <span id="toast-msg">Ação concluída!</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LÓGICA JAVASCRIPT                          -->
+    <!-- ========================================== -->
+    <script>
+        // Chaves de persistência no localStorage
+        const STORAGE_KEY_MODS = "fs20_central_mods_data_v3";
+        const STORAGE_KEY_FAVS = "fs20_central_mods_favs_v3";
+
+        // Catálogo inicial com 1 mod de exemplo publicado
+        const DEFAULT_MODS = [
+            {
+                id: 1700000000001,
+                title: "Trator Valtra BH 194 G4 - Edição Brasileira",
+                category: "Tratores",
+                brand: "Valtra",
+                format: "ZIP",
+                formats: ["ZIP"],
+                size: "42 MB",
+                author: "AgroMods BR",
+                downloads: 128,
+                rating: "4.9",
+                image: "https://placehold.co/800x450/18181C/FF7714?text=Valtra+BH+194+G4+%E2%80%A2+FS20",
+                description: "Trator nacional Valtra BH 194 G4 com 195 CV de potência. Possui opcionais de pneus duplos, filipados, arrozeiros, pesos frontais configuráveis, engate traseiro funcional e som realista do motor AGCO Power.",
+                comments: [
+                    {
+                        user: "FazendeiroSP",
+                        stars: 5,
+                        text: "Rodou muito liso no meu celular, excelente detalhamento e peso perfeito!",
+                        date: "Há 2 dias"
+                    }
+                ]
+            }
+        ];
+
+        // Catálogo Visual de Categoria (Sem numeração)
+        const CATEGORY_GROUPS = [
+            {
+                group: "Veículos",
+                items: [
+                    { name: "Caminhões", icon: "truck", gradient: "from-orange-950/90 to-zinc-900" },
+                    { name: "Carros", icon: "car", gradient: "from-amber-950/80 to-zinc-900" }
+                ]
+            },
+            {
+                group: "Máquinas agrícolas",
+                items: [
+                    { name: "Tratores", icon: "tractor", gradient: "from-emerald-950/90 to-zinc-900" },
+                    { name: "Colheitadeiras", icon: "wheat", gradient: "from-yellow-950/80 to-zinc-900" },
+                    { name: "Plantadeiras", icon: "sprout", gradient: "from-green-950/80 to-zinc-900" },
+                    { name: "Pulverizadores", icon: "droplets", gradient: "from-cyan-950/80 to-zinc-900" },
+                    { name: "Enfardadeiras", icon: "package", gradient: "from-lime-950/80 to-zinc-900" },
+                    { name: "Implementos", icon: "wrench", gradient: "from-zinc-800 to-zinc-900" }
+                ]
+            },
+            {
+                group: "Transporte e reboque",
+                items: [
+                    { name: "Reboques", icon: "container", gradient: "from-blue-950/80 to-zinc-900" },
+                    { name: "Pranchas", icon: "layers", gradient: "from-indigo-950/80 to-zinc-900" },
+                    { name: "Boiadeiras", icon: "fence", gradient: "from-stone-800 to-zinc-900" }
+                ]
+            },
+            {
+                group: "Construção",
+                items: [
+                    { name: "Casas", icon: "home", gradient: "from-rose-950/80 to-zinc-900" },
+                    { name: "Galpões", icon: "warehouse", gradient: "from-slate-800 to-zinc-900" },
+                    { name: "Pontos de venda", icon: "store", gradient: "from-purple-950/80 to-zinc-900" }
+                ]
+            },
+            {
+                group: "Outros mods",
+                items: [
+                    { name: "Packs", icon: "boxes", gradient: "from-orange-900/70 to-zinc-900" },
+                    { name: "Peças", icon: "cog", gradient: "from-neutral-800 to-zinc-900" },
+                    { name: "Pesos", icon: "anvil", gradient: "from-zinc-800 to-zinc-950" }
+                ]
+            }
+        ];
+
+        const FORMATS = ["Todos", "ZIP", "APK"];
+
+        // Estado Global
+        let allMods = [];
+        let favorites = [];
+        let state = {
+            category: "Todas",
+            format: "Todos",
+            search: "",
+            sort: "random",
+            activeModId: null,
+            downloadTimer: null
+        };
+
+        // ==========================================
+        // INICIALIZAÇÃO & LOCALSTORAGE
+        // ==========================================
+        document.addEventListener("DOMContentLoaded", () => {
+            loadFromStorage();
+            renderVisualCategoryCatalog();
+            renderFormatFilters();
+            renderModsGrid();
+            lucide.createIcons();
+
+            const searchInput = document.getElementById("search-input");
+            searchInput.addEventListener("input", (e) => {
+                state.search = e.target.value.trim();
+                document.getElementById("clear-search-btn").classList.toggle("hidden", state.search.length === 0);
+                renderModsGrid();
+            });
+        });
+
+        function loadFromStorage() {
+            try {
+                const savedMods = localStorage.getItem(STORAGE_KEY_MODS);
+                const savedFavs = localStorage.getItem(STORAGE_KEY_FAVS);
+                allMods = savedMods ? JSON.parse(savedMods) : [...DEFAULT_MODS];
+                favorites = savedFavs ? JSON.parse(savedFavs) : [];
+            } catch (err) {
+                allMods = [...DEFAULT_MODS];
+                favorites = [];
+            }
+        }
+
+        function saveModsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_MODS, JSON.stringify(allMods));
+            } catch (e) {}
+        }
+
+        function saveFavsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify(favorites));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // MENU TOPO & ABA LATERAL DIREITA
+        // ==========================================
+        function toggleTopMenu(event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById("top-menu-dropdown");
+            dropdown.classList.toggle("hidden");
+        }
+
+        function toggleFerramentasSubmenu(event) {
+            if (event) event.stopPropagation();
+            const submenu = document.getElementById("ferramentas-submenu");
+            const chevron = document.getElementById("ferramentas-chevron");
+            submenu.classList.toggle("hidden");
+            if (chevron) {
+                chevron.classList.toggle("rotate-180");
+            }
+        }
+
+        function handleTopMenuAction(action) {
+            const dropdown = document.getElementById("top-menu-dropdown");
+            const submenu = document.getElementById("ferramentas-submenu");
+            const chevron = document.getElementById("ferramentas-chevron");
+            
+            dropdown.classList.add("hidden");
+            if (submenu) submenu.classList.add("hidden");
+            if (chevron) chevron.classList.remove("rotate-180");
+
+            if (action === "categorias") {
+                toggleRightSidebar(true);
+            } else if (action === "publicar") {
+                openUploadModal();
+            }
+        }
+
+        document.addEventListener("click", (e) => {
+            const dropdown = document.getElementById("top-menu-dropdown");
+            const btn = document.getElementById("top-menu-btn");
+            if (dropdown && !dropdown.classList.contains("hidden")) {
+                if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                    dropdown.classList.add("hidden");
+                }
+            }
+        });
+
+        function toggleRightSidebar(open) {
+            const sidebar = document.getElementById("right-sidebar");
+            const backdrop = document.getElementById("right-sidebar-backdrop");
+            if (open) {
+                sidebar.classList.remove("translate-x-full");
+                backdrop.classList.remove("hidden");
+            } else {
+                sidebar.classList.add("translate-x-full");
+                backdrop.classList.add("hidden");
+            }
+        }
+
+        function renderVisualCategoryCatalog() {
+            const container = document.getElementById("visual-category-catalog");
+            if (!container) return;
+
+            container.innerHTML = CATEGORY_GROUPS.map(groupObj => `
+                <div class="space-y-2">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+                        ${groupObj.group}
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        ${groupObj.items.map(cat => {
+                            const isActive = state.category === cat.name;
+                            return `
+                                <button 
+                                    onclick="selectCategory('${cat.name}')"
+                                    class="group relative overflow-hidden rounded-xl p-2.5 text-left transition-all cursor-pointer bg-gradient-to-br ${cat.gradient} ${
+                                        isActive 
+                                            ? 'ring-2 ring-fs-orange shadow-md shadow-fs-orange/20' 
+                                            : 'hover:brightness-110'
+                                    }"
+                                >
+                                    <div class="w-7 h-7 rounded-lg ${isActive ? 'bg-fs-orange text-white' : 'bg-black/40 text-fs-orange group-hover:bg-fs-orange group-hover:text-white'} flex items-center justify-center mb-2 transition-colors">
+                                        <i data-lucide="${cat.icon}" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <span class="block font-display font-bold text-xs text-white leading-tight">
+                                        ${cat.name}
+                                    </span>
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+            `).join("");
+
+            lucide.createIcons();
+        }
+
+        function selectCategory(catName) {
+            state.category = catName;
+            const activeBar = document.getElementById("active-category-bar");
+            const activeLabel = document.getElementById("active-category-label");
+
+            if (catName === "Todas") {
+                activeBar.classList.add("hidden");
+                activeBar.classList.remove("flex");
+            } else {
+                activeLabel.textContent = catName;
+                activeBar.classList.remove("hidden");
+                activeBar.classList.add("flex");
+            }
+
+            renderVisualCategoryCatalog();
+            renderModsGrid();
+            toggleRightSidebar(false);
+        }
+
+        // ==========================================
+        // FILTROS DE FORMATO
+        // ==========================================
+        function renderFormatFilters() {
+            const container = document.getElementById("format-filters");
+            container.innerHTML = FORMATS.map(fmt => {
+                const isActive = state.format === fmt;
+                return `
+                    <button 
+                        onclick="selectFormat('${fmt}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            isActive 
+                                ? 'bg-fs-orange text-white' 
+                                : 'bg-fs-card text-zinc-400 hover:text-zinc-200'
+                        }"
+                    >
+                        ${fmt}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectFormat(fmt) {
+            state.format = fmt;
+            renderFormatFilters();
+            renderModsGrid();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById("search-input");
+            input.value = "";
+            state.search = "";
+            document.getElementById("clear-search-btn").classList.add("hidden");
+            renderModsGrid();
+        }
+
+        function handleBackButton() {
+            const hasActiveFilters = state.category !== "Todas" || state.format !== "Todos" || state.search.length > 0;
+            if (hasActiveFilters) {
+                resetAllFilters();
+                showToast("Voltando para o catálogo inicial");
+            } else if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                resetAllFilters();
+            }
+        }
+
+        function resetAllFilters() {
+            state.category = "Todas";
+            state.format = "Todos";
+            state.search = "";
+            state.sort = "random";
+
+            document.getElementById("search-input").value = "";
+            document.getElementById("clear-search-btn").classList.add("hidden");
+
+            const activeBar = document.getElementById("active-category-bar");
+            if (activeBar) {
+                activeBar.classList.add("hidden");
+                activeBar.classList.remove("flex");
+            }
+
+            renderVisualCategoryCatalog();
+            renderFormatFilters();
+            renderModsGrid();
+        }
+
+        // Embaralha intercalando categorias diferentes para garantir variedade na página inicial
+        function getVariedRandomMods(list) {
+            const shuffled = [...list];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            const byCategory = {};
+            shuffled.forEach(mod => {
+                if (!byCategory[mod.category]) byCategory[mod.category] = [];
+                byCategory[mod.category].push(mod);
+            });
+
+            const categories = Object.keys(byCategory);
+            for (let i = categories.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [categories[i], categories[j]] = [categories[j], categories[i]];
+            }
+
+            const result = [];
+            let added = true;
+            while (added) {
+                added = false;
+                for (const cat of categories) {
+                    if (byCategory[cat].length > 0) {
+                        result.push(byCategory[cat].shift());
+                        added = true;
+                    }
+                }
+            }
+            return result;
+        }
+
+        // ==========================================
+        // FILTRAGEM & RENDERIZAÇÃO DO CATÁLOGO
+        // ==========================================
+        function getFilteredMods() {
+            const filtered = allMods.filter(mod => {
+                if (state.category !== "Todas" && mod.category !== state.category) return false;
+                if (state.format !== "Todos") {
+                    const formats = Array.isArray(mod.formats)
+                        ? mod.formats
+                        : (mod.format === "ZIP / APK" ? ["ZIP", "APK"] : [mod.format]);
+                    if (!formats.includes(state.format) && mod.format !== state.format) return false;
+                }
+                if (state.search.length > 0) {
+                    const q = state.search.toLowerCase();
+                    const matchTitle = mod.title.toLowerCase().includes(q);
+                    const matchBrand = mod.brand.toLowerCase().includes(q);
+                    const matchAuthor = mod.author.toLowerCase().includes(q);
+                    const matchCat = mod.category.toLowerCase().includes(q);
+                    if (!matchTitle && !matchBrand && !matchAuthor && !matchCat) return false;
+                }
+                return true;
+            });
+
+            if (state.sort === "random") {
+                return getVariedRandomMods(filtered);
+            }
+
+            return filtered.sort((a, b) => {
+                if (state.sort === "downloads") return b.downloads - a.downloads;
+                if (state.sort === "rating") return parseFloat(b.rating) - parseFloat(a.rating);
+                return b.id - a.id;
+            });
+        }
+
+        function formatDownloads(num) {
+            if (num >= 1000) {
+                return (num / 1000).toFixed(1).replace('.0', '') + 'k';
+            }
+            return num.toString();
+        }
+
+        function renderModsGrid() {
+            const mods = getFilteredMods();
+            const grid = document.getElementById("mods-grid");
+            const emptyState = document.getElementById("empty-state");
+
+            if (mods.length === 0) {
+                grid.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            grid.innerHTML = mods.map(mod => {
+                const isFav = favorites.includes(mod.id);
+                return `
+                    <article class="group bg-fs-card hover:bg-fs-cardHover rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50">
+                        
+                        <!-- Imagem 16:9 sem badges superiores -->
+                        <div class="relative aspect-video w-full bg-zinc-900 overflow-hidden cursor-pointer" onclick="openModModal(${mod.id})">
+                            <img 
+                                src="${mod.image}" 
+                                alt="${mod.title}" 
+                                loading="lazy"
+                                onerror="this.src='https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod'"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-t from-fs-card via-transparent to-transparent opacity-80"></div>
+
+                            <!-- Botão Favorito -->
+                            <button 
+                                onclick="event.stopPropagation(); toggleFavorite(${mod.id})" 
+                                class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer"
+                                aria-label="Favoritar mod"
+                            >
+                                <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-zinc-300'}"></i>
+                            </button>
+                        </div>
+
+                        <!-- Corpo do Card -->
+                        <div class="p-4 flex-grow flex flex-col justify-between space-y-3">
+                            <div class="cursor-pointer" onclick="openModModal(${mod.id})">
+                                <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                                    <span class="font-semibold text-zinc-300">${mod.brand}</span>
+                                    <span>${mod.size}</span>
+                                </div>
+                                <h3 class="font-display font-bold text-sm sm:text-base text-white group-hover:text-fs-orange transition-colors line-clamp-2 leading-snug">
+                                    ${mod.title}
+                                </h3>
+                                <p class="text-[11px] text-zinc-500 mt-1">Por ${mod.author}</p>
+                            </div>
+
+                            <!-- Rodapé do Card -->
+                            <div class="pt-2.5 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3 text-xs text-zinc-400">
+                                    <span class="flex items-center gap-1 text-amber-400 font-semibold">
+                                        <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${mod.rating}
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> ${formatDownloads(mod.downloads)}
+                                    </span>
+                                </div>
+
+                                <button 
+                                    onclick="openModModal(${mod.id})" 
+                                    class="bg-fs-orange hover:bg-fs-orangeHover text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                                >
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // FAVORITOS
+        // ==========================================
+        function toggleFavorite(modId) {
+            const idx = favorites.indexOf(modId);
+            if (idx === -1) {
+                favorites.push(modId);
+                showToast("Adicionado aos seus favoritos!");
+            } else {
+                favorites.splice(idx, 1);
+                showToast("Removido dos favoritos.");
+            }
+            saveFavsToStorage();
+            renderModsGrid();
+            if (state.activeModId === modId) {
+                updateModalFavButton(modId);
+            }
+        }
+
+        function toggleFavoriteFromModal() {
+            if (state.activeModId) {
+                toggleFavorite(state.activeModId);
+            }
+        }
+
+        function updateModalFavButton(modId) {
+            const btn = document.getElementById("modal-fav-btn");
+            const isFav = favorites.includes(modId);
+            if (isFav) {
+                btn.innerHTML = `<i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i><span class="text-rose-400">Favoritado</span>`;
+            } else {
+                btn.innerHTML = `<i data-lucide="heart" class="w-4 h-4"></i><span>Favoritar</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // MODAL DE DETALHES & DOWNLOAD
+        // ==========================================
+        function openModModal(modId) {
+            const mod = allMods.find(m => m.id === modId);
+            if (!mod) return;
+
+            state.activeModId = modId;
+            document.getElementById("download-progress-box").classList.add("hidden");
+
+            document.getElementById("modal-img").src = mod.image;
+            document.getElementById("modal-category").textContent = mod.category;
+
+            const formats = Array.isArray(mod.formats)
+                ? mod.formats
+                : (mod.format === "ZIP / APK" ? ["ZIP", "APK"] : [mod.format]);
+            const hasZip = formats.includes("ZIP");
+            const hasApk = formats.includes("APK");
+
+            const formatLabel = hasZip && hasApk ? "Formato ZIP APK" : `Formato ${formats[0]}`;
+            document.getElementById("modal-format").textContent = formatLabel;
+
+            document.getElementById("modal-brand").textContent = mod.brand;
+            document.getElementById("modal-title").textContent = mod.title;
+            document.getElementById("modal-author").textContent = `Criado / Convertido por ${mod.author}`;
+            document.getElementById("modal-size").textContent = mod.size;
+            document.getElementById("modal-downloads").textContent = formatDownloads(mod.downloads);
+            document.getElementById("modal-rating").innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-fs-orange"></i> ${mod.rating}`;
+            document.getElementById("modal-desc").textContent = mod.description;
+
+            const primaryBtn = document.getElementById("modal-download-btn");
+            const apkBtn = document.getElementById("modal-download-apk-btn");
+            const actionsGrid = document.getElementById("modal-download-actions");
+
+            if (hasZip && hasApk) {
+                actionsGrid.className = "flex-grow grid grid-cols-2 gap-2.5";
+                primaryBtn.classList.remove("hidden");
+                primaryBtn.setAttribute("onclick", "triggerModDownload('ZIP')");
+                document.getElementById("modal-download-text").textContent = "Versão ZIP";
+                apkBtn.classList.remove("hidden");
+                document.getElementById("modal-download-apk-text").textContent = "Versão APK";
+            } else if (hasZip) {
+                actionsGrid.className = "flex-grow grid grid-cols-1";
+                primaryBtn.classList.remove("hidden");
+                primaryBtn.setAttribute("onclick", "triggerModDownload('ZIP')");
+                document.getElementById("modal-download-text").textContent = "Versão ZIP";
+                apkBtn.classList.add("hidden");
+            } else {
+                actionsGrid.className = "flex-grow grid grid-cols-1";
+                primaryBtn.classList.add("hidden");
+                apkBtn.classList.remove("hidden");
+                apkBtn.setAttribute("onclick", "triggerModDownload('APK')");
+                document.getElementById("modal-download-apk-text").textContent = "Versão APK";
+            }
+
+            updateModalFavButton(modId);
+            renderModalComments(mod);
+
+            const modal = document.getElementById("mod-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.body.style.overflow = "hidden";
+            lucide.createIcons();
+        }
+
+        function closeModModal() {
+            const modal = document.getElementById("mod-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            document.body.style.overflow = "";
+            clearInterval(state.downloadTimer);
+            state.activeModId = null;
+        }
+
+        function triggerModDownload(selectedFormat) {
+            const mod = allMods.find(m => m.id === state.activeModId);
+            if (!mod) return;
+
+            const fmtToDownload = selectedFormat || mod.format;
+            const box = document.getElementById("download-progress-box");
+            const bar = document.getElementById("download-bar");
+            const percentText = document.getElementById("download-percent");
+            const btn = document.getElementById("modal-download-btn");
+            const apkBtn = document.getElementById("modal-download-apk-btn");
+
+            box.classList.remove("hidden");
+            btn.disabled = true;
+            btn.classList.add("opacity-60", "cursor-not-allowed");
+            if (apkBtn) {
+                apkBtn.disabled = true;
+                apkBtn.classList.add("opacity-60", "cursor-not-allowed");
+            }
+
+            let progress = 0;
+            clearInterval(state.downloadTimer);
+
+            state.downloadTimer = setInterval(() => {
+                progress += Math.floor(Math.random() * 18) + 12;
+                if (progress >= 100) {
+                    progress = 100;
+                    bar.style.width = "100%";
+                    percentText.textContent = "100%";
+                    clearInterval(state.downloadTimer);
+
+                    mod.downloads += 1;
+                    saveModsToStorage();
+                    document.getElementById("modal-downloads").textContent = formatDownloads(mod.downloads);
+                    renderModsGrid();
+
+                    setTimeout(() => {
+                        box.classList.add("hidden");
+                        btn.disabled = false;
+                        btn.classList.remove("opacity-60", "cursor-not-allowed");
+                        if (apkBtn) {
+                            apkBtn.disabled = false;
+                            apkBtn.classList.remove("opacity-60", "cursor-not-allowed");
+                        }
+                        showToast(`Download de "${mod.title}" (${fmtToDownload}) concluído!`);
+                    }, 400);
+                } else {
+                    bar.style.width = `${progress}%`;
+                    percentText.textContent = `${progress}%`;
+                }
+            }, 140);
+        }
+
+        // ==========================================
+        // COMENTÁRIOS
+        // ==========================================
+        function renderModalComments(mod) {
+            const list = document.getElementById("modal-comments-list");
+            const countEl = document.getElementById("modal-comments-count");
+            countEl.textContent = mod.comments.length;
+
+            if (mod.comments.length === 0) {
+                list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Nenhum comentário ainda. Seja o primeiro a avaliar!</p>`;
+                return;
+            }
+
+            list.innerHTML = mod.comments.map(c => {
+                const starsStr = "★".repeat(c.stars) + "☆".repeat(5 - c.stars);
+                return `
+                    <div class="bg-fs-bg p-3 rounded-xl space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white">${c.user}</span>
+                            <span class="text-[11px] text-amber-400 tracking-tighter">${starsStr}</span>
+                        </div>
+                        <p class="text-xs text-zinc-300">${c.text}</p>
+                        <p class="text-[10px] text-zinc-500">${c.date}</p>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function submitComment(e) {
+            e.preventDefault();
+            const mod = allMods.find(m => m.id === state.activeModId);
+            if (!mod) return;
+
+            const userInput = document.getElementById("comment-user");
+            const starsInput = document.getElementById("comment-stars");
+            const textInput = document.getElementById("comment-text");
+
+            const newComment = {
+                user: userInput.value.trim(),
+                stars: parseInt(starsInput.value, 10),
+                text: textInput.value.trim(),
+                date: "Agora mesmo"
+            };
+
+            mod.comments.unshift(newComment);
+
+            const sum = mod.comments.reduce((acc, item) => acc + item.stars, 0);
+            mod.rating = (sum / mod.comments.length).toFixed(1);
+
+            saveModsToStorage();
+            document.getElementById("modal-rating").innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-fs-orange"></i> ${mod.rating}`;
+            renderModalComments(mod);
+            renderModsGrid();
+
+            textInput.value = "";
+            showToast("Sua avaliação foi publicada!");
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // MODAL PUBLICAR NOVO MOD
+        // ==========================================
+        let uploadedCompressedImages = [];
+
+        function getSelectedCompatibility() {
+            const formatEl = document.getElementById("pub-format");
+            const selected = formatEl ? formatEl.value : "ZIP";
+            if (selected === "ZIP / APK") {
+                return { formats: ["ZIP", "APK"], format: "ZIP / APK", label: "ZIP APK" };
+            }
+            if (selected === "APK") {
+                return { formats: ["APK"], format: "APK", label: "APK" };
+            }
+            return { formats: ["ZIP"], format: "ZIP", label: "ZIP" };
+        }
+
+        function compressImageFile(file, maxWidth = 800, maxHeight = 450, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("Erro ao ler imagem"));
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error("Erro ao carregar imagem"));
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+
+                        const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+                        width = Math.round(width * ratio);
+                        height = Math.round(height * ratio);
+
+                        const canvas = document.createElement("canvas");
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderUploadedThumbs() {
+            const thumbsEl = document.getElementById("pub-images-thumbs");
+            if (!thumbsEl) return;
+
+            thumbsEl.innerHTML = uploadedCompressedImages.map((src, idx) => `
+                <div class="relative aspect-video rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800">
+                    <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+                    <button 
+                        type="button" 
+                        onclick="removeUploadedImage(${idx})"
+                        class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                        aria-label="Remover foto ${idx + 1}"
+                    >
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join("");
+            lucide.createIcons();
+        }
+
+        function removeUploadedImage(index) {
+            uploadedCompressedImages.splice(index, 1);
+            renderUploadedThumbs();
+            updateCardPreview();
+        }
+
+        async function handleImagesInputChange(e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            const remainingSlots = 4 - uploadedCompressedImages.length;
+            if (remainingSlots <= 0) {
+                showToast("Você já adicionou o limite de 4 imagens!");
+                e.target.value = "";
+                return;
+            }
+
+            const selectedFiles = files.slice(0, remainingSlots);
+            if (files.length > remainingSlots) {
+                showToast(`Apenas ${remainingSlots} imagem(ns) adicionada(s) (limite de 4).`);
+            }
+
+            try {
+                const compressedList = await Promise.all(
+                    selectedFiles.map(file => compressImageFile(file, 800, 450, 0.72))
+                );
+                uploadedCompressedImages = uploadedCompressedImages.concat(compressedList);
+                renderUploadedThumbs();
+                updateCardPreview();
+            } catch (err) {
+                showToast("Não foi possível reduzir uma das imagens.");
+            } finally {
+                e.target.value = "";
+            }
+        }
+
+        function updateCardPreview() {
+            const titleVal = document.getElementById("pub-title").value.trim() || "Nome do Mod";
+            const brandVal = document.getElementById("pub-brand").value.trim() || "Marca";
+            const sizeVal = document.getElementById("pub-size").value.trim() || "0 MB";
+            const authorVal = document.getElementById("pub-author").value.trim() || "Autor";
+            const fallbackImg = `https://placehold.co/800x450/18181C/FF7714?text=${encodeURIComponent((document.getElementById("pub-brand").value.trim() || "FS20") + " • FS20")}`;
+
+            const titleEl = document.getElementById("preview-card-title");
+            const brandEl = document.getElementById("preview-card-brand");
+            const sizeEl = document.getElementById("preview-card-size");
+            const authorEl = document.getElementById("preview-card-author");
+            const imgEl = document.getElementById("preview-card-img");
+
+            if (titleEl && document.activeElement !== titleEl) titleEl.textContent = titleVal;
+            if (brandEl && document.activeElement !== brandEl) brandEl.textContent = brandVal;
+            if (sizeEl && document.activeElement !== sizeEl) sizeEl.textContent = sizeVal;
+            if (authorEl && document.activeElement !== authorEl) authorEl.textContent = authorVal;
+            if (imgEl) imgEl.src = uploadedCompressedImages[0] || fallbackImg;
+        }
+
+        function syncFromPreview(field, rawText) {
+            const clean = (rawText || "").trim();
+            if (field === "title") document.getElementById("pub-title").value = clean;
+            if (field === "brand") {
+                document.getElementById("pub-brand").value = clean;
+                if (uploadedCompressedImages.length === 0) {
+                    document.getElementById("preview-card-img").src = `https://placehold.co/800x450/18181C/FF7714?text=${encodeURIComponent((clean || "FS20") + " • FS20")}`;
+                }
+            }
+            if (field === "size") document.getElementById("pub-size").value = clean;
+            if (field === "author") document.getElementById("pub-author").value = clean;
+        }
+
+        function attachPublishFormListeners() {
+            ["pub-title", "pub-brand", "pub-size", "pub-author", "pub-format"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.dataset.previewBound) {
+                    const evtName = el.tagName === "SELECT" ? "change" : "input";
+                    el.addEventListener(evtName, updateCardPreview);
+                    el.dataset.previewBound = "true";
+                }
+            });
+
+            const fileInput = document.getElementById("pub-images");
+            if (fileInput && !fileInput.dataset.fileBound) {
+                fileInput.addEventListener("change", handleImagesInputChange);
+                fileInput.dataset.fileBound = "true";
+            }
+        }
+
+        function openUploadModal() {
+            const modal = document.getElementById("upload-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.body.style.overflow = "hidden";
+            attachPublishFormListeners();
+            renderUploadedThumbs();
+            updateCardPreview();
+            lucide.createIcons();
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById("upload-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            document.body.style.overflow = "";
+        }
+
+        function openFormatInfoModal() {
+            const modal = document.getElementById("format-info-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            lucide.createIcons();
+        }
+
+        function closeFormatInfoModal() {
+            const modal = document.getElementById("format-info-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function handlePublishMod(e) {
+            e.preventDefault();
+
+            const title = document.getElementById("pub-title").value.trim();
+            const category = document.getElementById("pub-category").value;
+            const brand = document.getElementById("pub-brand").value.trim();
+            const linkZip = document.getElementById("pub-link-zip").value.trim();
+            const linkApk = document.getElementById("pub-link-apk").value.trim();
+
+            const compat = getSelectedCompatibility();
+            const formats = compat.formats;
+            const format = compat.format;
+            const size = document.getElementById("pub-size").value.trim();
+            const author = document.getElementById("pub-author").value.trim();
+            const desc = document.getElementById("pub-desc").value.trim();
+
+            const fallbackImg = `https://placehold.co/800x450/18181C/FF7714?text=${encodeURIComponent(brand + " • FS20")}`;
+            const images = uploadedCompressedImages.length > 0 ? [...uploadedCompressedImages] : [fallbackImg];
+
+            const newMod = {
+                id: Date.now(),
+                title,
+                category,
+                brand,
+                format,
+                formats,
+                images,
+                links: {
+                    ZIP: linkZip || "",
+                    APK: linkApk || ""
+                },
+                size,
+                author,
+                downloads: 1,
+                rating: "5.0",
+                image: images[0],
+                description: desc,
+                comments: []
+            };
+
+            allMods.unshift(newMod);
+            saveModsToStorage();
+
+            uploadedCompressedImages = [];
+            renderUploadedThumbs();
+            e.target.reset();
+            updateCardPreview();
+            closeUploadModal();
+
+            state.category = "Todas";
+            state.format = "Todos";
+            const activeBar = document.getElementById("active-category-bar");
+            activeBar.classList.add("hidden");
+            activeBar.classList.remove("flex");
+
+            renderVisualCategoryCatalog();
+            renderFormatFilters();
+            renderModsGrid();
+
+            showToast(`Mod "${title}" publicado com sucesso!`);
+        }
+
+        // ==========================================
+        // TOAST DE NOTIFICAÇÃO
+        // ==========================================
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-msg").textContent = message;
+
+            toast.classList.remove("translate-y-24", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("translate-y-24", "opacity-0");
+                toast.classList.remove("translate-y-0", "opacity-100");
+            }, 3000);
+        }
+
+        // Fechar modais ao clicar fora
+        document.getElementById("mod-modal").addEventListener("click", (e) => {
+            if (e.target.id === "mod-modal") closeModModal();
+        });
+        document.getElementById("upload-modal").addEventListener("click", (e) => {
+            if (e.target.id === "upload-modal") closeUploadModal();
+        });
+        document.getElementById("format-info-modal").addEventListener("click", (e) => {
+            if (e.target.id === "format-info-modal") closeFormatInfoModal();
+        });
+    </script>
+<script>
+(() => {
+const db=window.supabase.createClient('https://piskplionlvgrthmpzai.supabase.co','sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+let session=null,rows=[],cloudFavs=new Set(),publisher=false,owner=false;
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const favs=()=>session?[...cloudFavs]:favorites, toast=m=>showToast(m);
+const link=id=>location.origin+'/ModHub/principal.html?mod='+encodeURIComponent(id);
+const size=n=>Number(n)>=1024?(Number(n)/1024).toFixed(1)+' GB':Number(n||0).toFixed(0)+' MB';
+const parseSize=s=>{let n=Number(String(s).replace(',','.').match(/[\d.]+/)?.[0]||0);return /gb/i.test(s)?n*1024:n;};
+function model(r){let images=Array.isArray(r.image_urls)?r.image_urls:[],formats=[r.link_zip?'ZIP':null,r.link_apk?'APK':null].filter(Boolean);return{id:Number(r.id),title:r.title,category:r.category,brand:r.brand,format:formats.length===2?'ZIP / APK':formats[0]||'ZIP',formats,size:size(r.size),author:r.author,downloads:Number(r.downloads||0),rating:'—',image:images[0]||'https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod',links:{ZIP:r.link_zip||'',APK:r.link_apk||''},description:r.description||'',comments:[]};}
+window.loadFromStorage=()=>{allMods=[];favorites=[];};window.saveModsToStorage=()=>{};window.saveFavsToStorage=()=>{try{localStorage.setItem('fs20_central_mods_favs_v3',JSON.stringify(favorites));}catch{}};
+window.renderModsGrid=function(){let list=getFilteredMods(),grid=$('mods-grid'),empty=$('empty-state');if(!grid||!empty)return;if(!list.length){grid.innerHTML='';empty.classList.remove('hidden');return;}empty.classList.add('hidden');grid.innerHTML=list.map(m=>'<article class="group bg-fs-card hover:bg-fs-cardHover rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50"><div class="relative aspect-video w-full bg-zinc-900 overflow-hidden cursor-pointer" onclick="openModModal('+m.id+')"><img src="'+esc(m.image)+'" alt="'+esc(m.title)+'" loading="lazy" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-fs-card via-transparent to-transparent opacity-80"></div><button onclick="event.stopPropagation();toggleFavorite('+m.id+')" class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 text-white"><i data-lucide="heart" class="w-4 h-4 '+(favs().includes(m.id)?'fill-rose-500 text-rose-500':'text-zinc-300')+'"></i></button></div><div class="p-4 flex-grow flex flex-col justify-between space-y-3"><div class="cursor-pointer" onclick="openModModal('+m.id+')"><div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1"><span>'+esc(m.category)+'</span><span>'+esc(m.format)+'</span></div><h3 class="font-display font-bold text-sm sm:text-base text-white line-clamp-2">'+esc(m.title)+'</h3><p class="text-[11px] text-zinc-400 mt-1">'+esc(m.brand)+' · '+esc(m.author)+'</p></div><div class="flex items-center justify-between text-[11px] text-zinc-400"><span>↓ '+formatDownloads(m.downloads)+' downloads</span><span>'+esc(m.size)+'</span></div><div class="flex gap-2"><button onclick="openModModal('+m.id+')" class="flex-1 bg-fs-orange hover:bg-fs-orangeHover text-white rounded-xl py-2.5 text-xs font-bold">Ver detalhes</button><button onclick="shareMod('+m.id+')" class="w-10 rounded-xl bg-zinc-800 text-white"><i data-lucide="share-2" class="w-4 h-4 mx-auto"></i></button></div></div></article>').join('');lucide.createIcons();};
+window.toggleFavorite=async id=>{id=Number(id);if(session){let r;if(cloudFavs.has(id)){r=await db.from('conversor_mod_favorites').delete().eq('mod_id',id).eq('user_id',session.user.id);if(!r.error)cloudFavs.delete(id);}else{r=await db.from('conversor_mod_favorites').insert({mod_id:id,user_id:session.user.id});if(!r.error)cloudFavs.add(id);}if(r.error)return toast('Não foi possível atualizar favoritos.');}else{let i=favorites.indexOf(id);if(i<0)favorites.push(id);else favorites.splice(i,1);saveFavsToStorage();}renderModsGrid();if(state.activeModId===id)updateModalFavButton(id);};
+window.updateModalFavButton=id=>{let b=$('modal-fav-btn');if(!b)return;b.innerHTML=favs().includes(Number(id))?'<i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i><span class="text-rose-400">Favoritado</span>':'<i data-lucide="heart" class="w-4 h-4"></i><span>Favoritar</span>';lucide.createIcons();};
+window.shareMod=async id=>{let m=allMods.find(x=>x.id===Number(id)),url=link(id);if(!m)return;try{if(navigator.share)await navigator.share({title:m.title+' — Central de Mods',text:'Confira este mod no Conversor FS:',url});else{await navigator.clipboard.writeText(url);toast('Link do mod copiado!');}}catch(e){if(e.name!=='AbortError'){let t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link do mod copiado!');}}};
+window.openModModal=id=>{let m=allMods.find(x=>x.id===Number(id));if(!m)return;state.activeModId=m.id;$('download-progress-box').classList.add('hidden');$('modal-img').src=m.image;$('modal-category').textContent=m.category;$('modal-format').textContent='Formato '+m.format;$('modal-brand').textContent=m.brand;$('modal-title').textContent=m.title;$('modal-author').textContent='Criado / Convertido por '+m.author;$('modal-size').textContent=m.size;$('modal-downloads').textContent=formatDownloads(m.downloads);$('modal-rating').textContent=m.rating;$('modal-desc').textContent=m.description;let z=$('modal-download-btn'),a=$('modal-download-apk-btn'),g=$('modal-download-actions');g.className=m.formats.length>1?'flex-grow grid grid-cols-2 gap-2.5':'flex-grow grid grid-cols-1';z.classList.toggle('hidden',!m.links.ZIP);a.classList.toggle('hidden',!m.links.APK);z.disabled=a.disabled=false;z.setAttribute('onclick',"triggerModDownload('ZIP')");a.setAttribute('onclick',"triggerModDownload('APK')");$('modal-download-text').textContent='Baixar ZIP';$('modal-download-apk-text').textContent='Baixar APK';if(!$('modal-share-btn')){let b=document.createElement('button');b.id='modal-share-btn';b.className='w-full mt-2 border border-zinc-700 hover:border-fs-orange text-zinc-200 rounded-xl py-2.5 text-xs font-bold';b.textContent='↗ Compartilhar link deste mod';b.onclick=()=>shareMod(m.id);g.parentNode.insertBefore(b,g.nextSibling);}updateModalFavButton(m.id);renderModalComments(m);$('mod-modal').classList.remove('hidden');$('mod-modal').classList.add('flex');document.body.style.overflow='hidden';lucide.createIcons();};
+window.triggerModDownload=async kind=>{let m=allMods.find(x=>x.id===Number(state.activeModId));if(!m)return;let url=m.links[kind];if(!url)return toast('Este mod não possui arquivo '+kind+'.');let b=kind==='APK'?$ ('modal-download-apk-btn'):$('modal-download-btn');b.disabled=true;let r=await db.rpc('register_mod_download',{p_mod_id:m.id});if(!r.error&&r.data!=null)m.downloads=Number(r.data);$('modal-downloads').textContent=formatDownloads(m.downloads);renderModsGrid();let a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();b.disabled=false;toast('Download de '+m.title+' iniciado.');};
+window.submitComment=async e=>{e.preventDefault();if(!session)return toast('Entre na sua conta para comentar e avaliar.');let m=allMods.find(x=>x.id===Number(state.activeModId)),body=$('comment-text').value.trim(),author=$('comment-user').value.trim()||'Usuário',rating=Number($('comment-stars').value||5);if(!m||!body)return;let c=await db.from('conversor_mod_comments').insert({mod_id:m.id,user_id:session.user.id,author,body});if(c.error)return toast('Não foi possível publicar comentário.');await db.from('conversor_mod_ratings').upsert({mod_id:m.id,user_id:session.user.id,rating},{onConflict:'mod_id,user_id'});$('comment-text').value='';await refreshComments(m);toast('Comentário publicado!');};
+async function refreshComments(m){let [c,r]=await Promise.all([db.from('conversor_mod_comments').select('author,body,created_at').eq('mod_id',m.id).order('created_at',{ascending:false}),db.from('conversor_mod_ratings').select('rating').eq('mod_id',m.id)]);m.comments=(c.data||[]).map(x=>({user:x.author,text:x.body,stars:0,date:new Date(x.created_at).toLocaleDateString('pt-BR')}));if(r.data?.length)m.rating=(r.data.reduce((s,x)=>s+Number(x.rating),0)/r.data.length).toFixed(1);$('modal-rating').textContent=m.rating;renderModalComments(m);}
+window.handlePublishMod=async e=>{e.preventDefault();if(!session||!publisher)return toast('Sua conta não tem permissão para publicar mods.');let title=$('pub-title').value.trim(),category=$('pub-category').value,brand=$('pub-brand').value.trim(),zip=$('pub-link-zip').value.trim(),apk=$('pub-link-apk').value.trim(),mb=parseSize($('pub-size').value),author=$('pub-author').value.trim(),description=$('pub-desc').value.trim();if(!title||!category||!brand||!mb||!author||!description||(!zip&&!apk))return toast('Preencha os campos e informe ao menos um link.');let btn=e.target.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Enviando...';}try{let images=[];for(let f of Array.from($('pub-images').files||[]).slice(0,4)){if(!f.type.startsWith('image/'))throw Error('Imagem inválida.');let ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,''),path=session.user.id+'/'+crypto.randomUUID()+'.'+ext,u=await db.storage.from('modhub-public').upload(path,f,{upsert:false,contentType:f.type});if(u.error)throw u.error;images.push(db.storage.from('modhub-public').getPublicUrl(path).data.publicUrl);}let r=await db.from('conversor_mods').insert({user_id:session.user.id,title,origin:'FS20',category,brand,power:null,size:mb,author,original_author:'Não informado',link:zip||apk,link_zip:zip||null,link_apk:apk||null,description,downloads:0,status:'pending',image_urls:images});if(r.error)throw r.error;e.target.reset();uploadedCompressedImages=[];renderUploadedThumbs();updateCardPreview();closeUploadModal();toast('Mod enviado para análise. Ele aparecerá após aprovação.');}catch(err){console.error(err);toast('Erro ao publicar: '+(err.message||'tente novamente.'));}finally{if(btn){btn.disabled=false;btn.textContent='Publicar Mod';}}};
+document.addEventListener('DOMContentLoaded',async()=>{try{let s=await db.auth.getSession();session=s.data?.session||null;if(session){let t=await db.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));owner=(t.data||[]).some(x=>x.tag==='dono');let f=await db.from('conversor_mod_favorites').select('mod_id').eq('user_id',session.user.id);cloudFavs=new Set((f.data||[]).map(x=>Number(x.mod_id)));}else{try{favorites=JSON.parse(localStorage.getItem('fs20_central_mods_favs_v3')||'[]').map(Number);}catch{favorites=[];}}let q=await db.from('conversor_mods').select('*').eq('status','approved').order('created_at',{ascending:false}).limit(500);if(q.error)throw q.error;rows=q.data||[];allMods=rows.map(model);renderVisualCategoryCatalog();renderFormatFilters();renderModsGrid();let id=new URLSearchParams(location.search).get('mod');if(id){let m=allMods.find(x=>String(x.id)===id);if(m)openModModal(m.id);else toast('Este mod não existe ou ainda não foi publicado.');}if(owner){let host=$('top-menu-dropdown');if(host&&!$('modhub-approve')){let b=document.createElement('button');b.id='modhub-approve';b.className='w-full text-left px-4 py-3 text-xs text-zinc-200 hover:bg-zinc-800 rounded-lg';b.textContent='Aprovar publicações pendentes';b.onclick=async()=>{let p=await db.from('conversor_mods').select('id,title,author').eq('status','pending').order('created_at');if(p.error)return toast('Falha ao carregar pendências.');if(!p.data?.length)return toast('Nenhuma publicação pendente.');let id=prompt(p.data.map(x=>x.id+' — '+x.title+' ('+x.author+')').join('\\n')+'\\nDigite o ID para aprovar:');if(!id)return;let u=await db.from('conversor_mods').update({status:'approved'}).eq('id',id).eq('status','pending');if(u.error)toast('Não foi possível aprovar.');else{toast('Mod aprovado!');location.reload();}};host.appendChild(b);}}}catch(err){console.error(err);toast('Não foi possível carregar a Central de Mods.');}});
+})();
+</script>
+</body>
+</html>

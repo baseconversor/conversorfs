@@ -1762,6 +1762,31 @@ html[data-theme="light"] [aria-pressed="true"].btn,
 html[data-theme="light"] [aria-selected="true"].btn{background:#fff3e8!important;color:#c65308!important;border-color:#ff7714!important}
 html[data-theme="light"] .plan-pill{background:#fff3e8!important;color:#c65308!important;border-color:#f3c49f!important}
 
+
+/* Botão de ferramentas arrastável e com aparência legível nos dois temas */
+.tools-fab {
+  left: calc(100% - 76px);
+  right: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.tools-fab:active { cursor: grabbing; }
+.tools-fab:hover, .tools-fab:focus-visible { transform: translateY(-50%) scale(1.04); }
+html[data-theme="light"] .tools-fab {
+  background: radial-gradient(circle at 30% 30%,#ffffff 0%,#f1f2f4 100%) !important;
+  color: #c65308 !important;
+  border-color: rgba(255,119,20,.8) !important;
+  box-shadow: 0 10px 26px rgba(20,25,35,.18),0 0 0 4px rgba(255,255,255,.9) !important;
+}
+html[data-theme="dark"] .tools-fab {
+  background: radial-gradient(circle at 30% 30%,#24242c 0%,#131316 100%) !important;
+  color: #ff7714 !important;
+}
 </style>
 <style id="conversorfs-account-menu">
 .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -2209,8 +2234,84 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
       }
 
       if (openToolsMenuBtn && toolsMenuOverlay) {
-        openToolsMenuBtn.addEventListener('click', () => {
+        const FAB_POSITION_KEY = 'conversorfs-tools-fab-position-v1';
+        let fabPointerStart = null;
+        let fabWasDragged = false;
+
+        const clampFabPosition = (left, top) => {
+          const margin = 8;
+          const maxLeft = Math.max(margin, window.innerWidth - openToolsMenuBtn.offsetWidth - margin);
+          const maxTop = Math.max(margin, window.innerHeight - openToolsMenuBtn.offsetHeight - margin);
+          return {
+            left: Math.min(Math.max(margin, left), maxLeft),
+            top: Math.min(Math.max(margin, top), maxTop)
+          };
+        };
+
+        const setFabPosition = (left, top) => {
+          const point = clampFabPosition(left, top);
+          openToolsMenuBtn.style.left = point.left + 'px';
+          openToolsMenuBtn.style.top = point.top + 'px';
+          openToolsMenuBtn.style.right = 'auto';
+          openToolsMenuBtn.style.transform = 'none';
+        };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem(FAB_POSITION_KEY) || 'null');
+          if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+            setFabPosition(saved.left, saved.top);
+          }
+        } catch (_) {}
+
+        openToolsMenuBtn.addEventListener('pointerdown', event => {
+          if (event.button !== undefined && event.button !== 0) return;
+          const rect = openToolsMenuBtn.getBoundingClientRect();
+          fabPointerStart = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            left: rect.left,
+            top: rect.top
+          };
+          fabWasDragged = false;
+          openToolsMenuBtn.setPointerCapture?.(event.pointerId);
+        });
+
+        openToolsMenuBtn.addEventListener('pointermove', event => {
+          if (!fabPointerStart || event.pointerId !== fabPointerStart.pointerId) return;
+          const dx = event.clientX - fabPointerStart.startX;
+          const dy = event.clientY - fabPointerStart.startY;
+          if (!fabWasDragged && Math.hypot(dx, dy) < 7) return;
+          fabWasDragged = true;
+          setFabPosition(fabPointerStart.left + dx, fabPointerStart.top + dy);
+        });
+
+        const finishFabDrag = event => {
+          if (!fabPointerStart || event.pointerId !== fabPointerStart.pointerId) return;
+          if (fabWasDragged) {
+            const rect = openToolsMenuBtn.getBoundingClientRect();
+            try {
+              localStorage.setItem(FAB_POSITION_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+            } catch (_) {}
+          }
+          fabPointerStart = null;
+        };
+        openToolsMenuBtn.addEventListener('pointerup', finishFabDrag);
+        openToolsMenuBtn.addEventListener('pointercancel', finishFabDrag);
+
+        openToolsMenuBtn.addEventListener('click', event => {
+          if (fabWasDragged) {
+            fabWasDragged = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
           toolsMenuOverlay.classList.add('open');
+        });
+
+        window.addEventListener('resize', () => {
+          const rect = openToolsMenuBtn.getBoundingClientRect();
+          if (openToolsMenuBtn.style.left) setFabPosition(rect.left, rect.top);
         });
       }
 

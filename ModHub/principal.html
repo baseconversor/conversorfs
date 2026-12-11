@@ -135,22 +135,26 @@ html[data-theme="dark"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400
 <style id="modhub-category-theme-fix">
 #visual-category-catalog .category-group-title { color:#626873; }
 #visual-category-catalog .category-card {
-  min-height:114px;
-  isolation:isolate;
-  border:1px solid rgba(255,255,255,.12);
-  background-color:#26262b;
+  min-height:114px; isolation:isolate; border:1px solid rgba(255,255,255,.14);
+  background-color:#28282d; color:#fff !important;
 }
-#visual-category-catalog .category-card-fallback { background-image:linear-gradient(145deg,rgba(255,119,20,.24),rgba(24,24,28,.96)); }
-#visual-category-catalog .category-card.has-category-image { background-repeat:no-repeat; }
+#visual-category-catalog .category-card-fallback {
+  background-image:linear-gradient(145deg,rgba(255,119,20,.30),rgba(24,24,28,.98));
+}
+#visual-category-catalog .category-card-photo {
+  position:absolute; inset:0; z-index:0; display:block; width:100%; height:100%;
+  object-fit:cover; object-position:center;
+}
+#visual-category-catalog .category-card-shade {
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.16) 0%,rgba(0,0,0,.20) 38%,rgba(0,0,0,.82) 100%);
+}
 #visual-category-catalog .category-card-icon {
-  color:#ff861f;
-  background:rgba(0,0,0,.62);
-  border:1px solid rgba(255,255,255,.14);
-  box-shadow:0 2px 8px rgba(0,0,0,.22);
+  color:#ff861f; background:rgba(0,0,0,.68);
+  border:1px solid rgba(255,255,255,.16); box-shadow:0 2px 8px rgba(0,0,0,.24);
 }
 #visual-category-catalog .category-card-label {
-  color:#fff !important;
-  text-shadow:0 1px 4px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.75);
+  color:#fff !important; text-shadow:0 1px 4px rgba(0,0,0,.98),0 2px 10px rgba(0,0,0,.85);
 }
 html[data-theme="light"] #visual-category-catalog .category-group-title { color:#626873 !important; }
 html[data-theme="dark"] #visual-category-catalog .category-group-title { color:#a1a1aa !important; }
@@ -975,39 +979,47 @@ html[data-theme="dark"] #visual-category-catalog .category-card { color:#fff !im
                     return ["https:", "http:"].includes(url.protocol) ? url.href : "";
                 } catch (_) { return ""; }
             };
+            const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+            }[char]));
+
+            // A capa é sempre escolhida do mod mais antigo da categoria que tenha foto.
+            // Assim, publicar novos mods não troca a imagem que identifica a categoria.
+            const modsOldestFirst = [...allMods].sort((a, b) => Number(a.id) - Number(b.id));
 
             container.innerHTML = CATEGORY_GROUPS.map(groupObj => `
                 <section class="category-group space-y-2">
                     <h3 class="category-group-title text-[11px] font-bold uppercase tracking-wider px-0.5">
-                        ${groupObj.group}
+                        ${escapeHtml(groupObj.group)}
                     </h3>
                     <div class="grid grid-cols-2 gap-2">
                         ${groupObj.items.map(cat => {
                             const isActive = state.category === cat.name;
-                            const categoryMod = allMods.find(mod =>
-                                mod.category === cat.name &&
+                            const categoryMod = modsOldestFirst.find(mod =>
+                                String(mod.category || "").trim().toLocaleLowerCase("pt-BR") === cat.name.toLocaleLowerCase("pt-BR") &&
                                 Array.isArray(mod.images) &&
                                 mod.images.some(src => safeImageUrl(src))
                             );
                             const imageUrl = categoryMod
                                 ? safeImageUrl(categoryMod.images.find(src => safeImageUrl(src)))
                                 : "";
-                            const background = imageUrl
-                                ? `background-image:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.78) 100%),url("${imageUrl.replace(/["\\\\]/g, "")}");background-size:cover;background-position:center;`
+                            const imageLayer = imageUrl
+                                ? `<img class="category-card-photo" src="${escapeHtml(imageUrl)}" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.remove();this.parentElement.classList.add('category-card-fallback');">`
                                 : "";
                             return `
                                 <button
                                     type="button"
                                     onclick="selectCategory('${cat.name.replace(/'/g, "\\'")}')"
-                                    aria-label="Ver categoria ${cat.name}"
+                                    aria-label="Ver categoria ${escapeHtml(cat.name)}"
                                     class="category-card group relative flex min-h-[114px] flex-col justify-between overflow-hidden rounded-xl p-2.5 text-left transition-all cursor-pointer ${imageUrl ? "has-category-image" : "category-card-fallback " + cat.gradient} ${isActive ? "ring-2 ring-fs-orange shadow-md shadow-fs-orange/30" : "hover:brightness-110"}"
-                                    style="${background}"
                                 >
-                                    <span class="category-card-icon w-9 h-9 rounded-xl flex items-center justify-center transition-colors">
+                                    ${imageLayer}
+                                    <span class="category-card-shade" aria-hidden="true"></span>
+                                    <span class="category-card-icon relative z-10 w-9 h-9 rounded-xl flex items-center justify-center transition-colors">
                                         <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
                                     </span>
-                                    <span class="category-card-label relative z-10 block font-display font-bold text-sm leading-tight drop-shadow-md">
-                                        ${cat.name}
+                                    <span class="category-card-label relative z-10 block font-display font-bold text-sm leading-tight">
+                                        ${escapeHtml(cat.name)}
                                     </span>
                                 </button>
                             `;

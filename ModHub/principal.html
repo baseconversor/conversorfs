@@ -1726,13 +1726,13 @@ function createManageModsModal(){
  if(manageModsModal)return manageModsModal;
  const el=document.createElement('div');el.id='manage-published-mods-modal';
  el.className='fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm';
- el.innerHTML='<section class="bg-fs-card border border-zinc-700/70 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl"><header class="flex items-center justify-between gap-3 mb-4"><div><h2 class="text-white text-lg font-bold">Gerenciar mods publicados</h2><p class="text-zinc-400 text-xs mt-1">Edite informações sem retirar o mod do ar.</p></div><button type="button" data-manage-close class="w-9 h-9 rounded-xl bg-fs-bg text-zinc-300">✕</button></header><div id="manage-mods-list" class="space-y-2"><p class="text-zinc-400 text-sm">Carregando publicações...</p></div><form id="manage-mod-edit-form" novalidate class="hidden mt-5 pt-5 border-t border-zinc-700/70 space-y-3"><div class="flex items-center justify-between"><h3 class="font-bold text-white">Editar publicação</h3><span id="manage-edit-id" class="text-xs text-zinc-500"></span></div><input type="hidden" id="manage-edit-mod-id"><label class="block text-xs text-zinc-300">Título<input id="manage-edit-title" required maxlength="120" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs text-zinc-300">Categoria<input id="manage-edit-category" required maxlength="60" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Marca<input id="manage-edit-brand" required maxlength="80" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label></div><label class="block text-xs text-zinc-300">Tamanho (MB)<input id="manage-edit-size" required type="number" min="0.1" step="0.1" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Link de download ZIP<input id="manage-edit-zip" type="url" placeholder="https://..." class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Link de download APK<input id="manage-edit-apk" type="url" placeholder="https://..." class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Descrição<textarea id="manage-edit-description" required rows="4" maxlength="2000" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></textarea></label><div class="flex gap-2 pt-1"><button type="button" data-manage-cancel class="flex-1 rounded-xl border border-zinc-600 py-3 text-sm font-semibold text-zinc-200">Cancelar</button><button type="submit" id="manage-edit-save" class="flex-1 rounded-xl bg-fs-orange py-3 text-sm font-bold text-white">Salvar alterações</button></div><p id="manage-edit-feedback" role="status" aria-live="polite" class="text-xs text-zinc-400 min-h-5"></p><p class="text-[11px] text-zinc-500">O status, as imagens, downloads, avaliações, comentários e favoritos serão preservados.</p></form></section>';
+ el.innerHTML='<section class="bg-fs-card border border-zinc-700/70 rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl"><header class="flex items-center justify-between gap-3 mb-4"><div><h2 class="text-white text-lg font-bold">Gerenciar mods publicados</h2><p class="text-zinc-400 text-xs mt-1">Edite informações sem retirar o mod do ar.</p></div><button type="button" data-manage-close class="w-9 h-9 rounded-xl bg-fs-bg text-zinc-300">✕</button></header><div id="manage-mods-list" class="space-y-2"><p class="text-zinc-400 text-sm">Carregando publicações...</p></div><form id="manage-mod-edit-form" novalidate class="hidden mt-5 pt-5 border-t border-zinc-700/70 space-y-3"><div class="flex items-center justify-between"><h3 class="font-bold text-white">Editar publicação</h3><span id="manage-edit-id" class="text-xs text-zinc-500"></span></div><input type="hidden" id="manage-edit-mod-id"><label class="block text-xs text-zinc-300">Título<input id="manage-edit-title" required maxlength="120" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-xs text-zinc-300">Categoria<input id="manage-edit-category" required maxlength="60" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Marca<input id="manage-edit-brand" required maxlength="80" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label></div><label class="block text-xs text-zinc-300">Tamanho (MB)<input id="manage-edit-size" required type="number" min="0.1" step="0.1" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Link de download ZIP<input id="manage-edit-zip" type="url" placeholder="https://..." class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Link de download APK<input id="manage-edit-apk" type="url" placeholder="https://..." class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></label><label class="block text-xs text-zinc-300">Descrição<textarea id="manage-edit-description" required rows="4" maxlength="2000" class="mt-1 w-full bg-fs-bg rounded-xl px-3 py-3 text-sm text-white border border-zinc-700"></textarea></label><div class="flex gap-2 pt-1"><button type="button" data-manage-cancel class="flex-1 rounded-xl border border-zinc-600 py-3 text-sm font-semibold text-zinc-200">Cancelar</button><button type="button" id="manage-edit-save" class="flex-1 rounded-xl bg-fs-orange py-3 text-sm font-bold text-white">Salvar alterações</button></div><p id="manage-edit-feedback" role="status" aria-live="polite" class="text-xs text-zinc-400 min-h-5"></p><p class="text-[11px] text-zinc-500">O status, as imagens, downloads, avaliações, comentários e favoritos serão preservados.</p></form></section>';
  document.body.appendChild(el);manageModsModal=el;document.body.style.overflow='hidden';
  el.querySelector('[data-manage-close]').onclick=closeManageMods;
  el.querySelector('[data-manage-cancel]').onclick=()=>{el.querySelector('#manage-mod-edit-form').classList.add('hidden');};
  el.addEventListener('click',e=>{if(e.target===el)closeManageMods();});
  el.querySelector('#manage-mods-list').addEventListener('click',e=>{const b=e.target.closest('[data-edit-mod]');if(b)fillManageModForm(b.dataset.editMod);});
- el.querySelector('#manage-mod-edit-form').addEventListener('submit',saveManagedMod);
+ el.querySelector('#manage-edit-save').addEventListener('click',()=>saveManagedMod());
  return el;
 }
 async function openManageMods(){
@@ -1764,33 +1764,50 @@ function validDownloadUrl(value,label){
  try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error();return u.href;}
  catch{return label+' precisa ser um endereço http ou https válido.';}
 }
-async function saveManagedMod(e){
- if(e)e.preventDefault();
+async function saveManagedMod(){
  const modal=manageModsModal;if(!modal)return;
  const feedback=modal.querySelector('#manage-edit-feedback');
+ const btn=modal.querySelector('#manage-edit-save');
  const showError=msg=>{if(feedback)feedback.textContent=msg;toast(msg);};
  if(!session||!owner)return showError('Apenas a conta proprietária pode editar publicações.');
  const id=modal.querySelector('#manage-edit-mod-id').value;
- const title=modal.querySelector('#manage-edit-title').value.trim(),category=modal.querySelector('#manage-edit-category').value.trim(),brand=modal.querySelector('#manage-edit-brand').value.trim(),sizeValue=Number(modal.querySelector('#manage-edit-size').value),description=modal.querySelector('#manage-edit-description').value.trim();
- const rawZip=modal.querySelector('#manage-edit-zip').value.trim(),rawApk=modal.querySelector('#manage-edit-apk').value.trim();
+ const title=modal.querySelector('#manage-edit-title').value.trim();
+ const category=modal.querySelector('#manage-edit-category').value.trim();
+ const brand=modal.querySelector('#manage-edit-brand').value.trim();
+ const sizeValue=Number(modal.querySelector('#manage-edit-size').value);
+ const description=modal.querySelector('#manage-edit-description').value.trim();
+ const rawZip=modal.querySelector('#manage-edit-zip').value.trim();
+ const rawApk=modal.querySelector('#manage-edit-apk').value.trim();
  const zipError=validDownloadUrl(rawZip,'Link ZIP'),apkError=validDownloadUrl(rawApk,'Link APK');
  if(zipError||apkError)return showError(zipError||apkError);
  const zip=rawZip?new URL(rawZip).href:null,apk=rawApk?new URL(rawApk).href:null;
  if(!id||!title||!category||!brand||!description||!Number.isFinite(sizeValue)||sizeValue<=0||(!zip&&!apk))return showError('Confira os campos obrigatórios e informe ao menos um link de download válido.');
- const btn=modal.querySelector('#manage-edit-save');btn.disabled=true;btn.textContent='Salvando...';if(feedback)feedback.textContent='Salvando alterações...';
+ btn.disabled=true;btn.textContent='Salvando...';if(feedback)feedback.textContent='Gravando no banco de dados...';
  try{
   const update={title,category,brand,size:sizeValue,link:zip||apk,link_zip:zip,link_apk:apk,description};
-  const result=await db.from('conversor_mods').update(update).eq('id',id).eq('status','approved').select('id').maybeSingle();
-  if(result.error)throw result.error;
-  if(!result.data)throw new Error('O banco não confirmou a alteração. Confira se esta publicação pertence à sua conta e se ela continua aprovada.');
+  const write=await db.from('conversor_mods').update(update).eq('id',id).eq('status','approved');
+  if(write.error)throw write.error;
+  if(feedback)feedback.textContent='Gravação enviada. Conferindo os dados no banco...';
+  const check=await db.from('conversor_mods').select('id,title,category,brand,size,link,link_zip,link_apk,description,status').eq('id',id).maybeSingle();
+  if(check.error)throw check.error;
+  const saved=check.data;
+  if(!saved)throw new Error('O banco não retornou esta publicação para conferência.');
+  const same=(saved.title===title&&saved.category===category&&saved.brand===brand&&Number(saved.size)===sizeValue&&saved.link===(zip||apk)&&saved.link_zip===zip&&saved.link_apk===apk&&saved.description===description);
+  if(!same)throw new Error('O banco não confirmou todos os campos. Nenhum sucesso foi informado; atualize a página e tente novamente.');
+  const cached=(window._manageModRows||[]).find(x=>String(x.id)===String(id));
+  if(cached)Object.assign(cached,update);
   const current=allMods.find(m=>String(m.id)===String(id));
   if(current){current.title=title;current.category=category;current.brand=brand;current.size=size(sizeValue);current.description=description;current.links={ZIP:zip||'',APK:apk||''};current.format=zip&&apk?'ZIP / APK':zip?'ZIP':'APK';current.formats=[zip?'ZIP':null,apk?'APK':null].filter(Boolean);}
-  if(feedback)feedback.textContent='Alterações salvas com sucesso!';
-  toast('Publicação atualizada com sucesso!');
-  await openManageMods();renderModsGrid();
+  if(feedback)feedback.textContent='✓ Alterações gravadas e conferidas no Supabase.';
+  toast('Publicação atualizada e conferida com sucesso!');
+  renderModsGrid();
   if(state.activeModId===Number(id))openModModal(Number(id));
- }catch(err){console.error('Erro ao editar publicação:',err);showError('Falha ao salvar: '+(err.message||'verifique os dados e tente novamente.'));}
- finally{btn.disabled=false;btn.textContent='Salvar alterações';}
+ }catch(err){
+  console.error('Erro ao editar publicação:',err);
+  showError('Falha ao salvar: '+(err.message||'verifique os dados e tente novamente.'));
+ }finally{
+  btn.disabled=false;btn.textContent='Salvar alterações';
+ }
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{try{let s=await db.auth.getSession();session=s.data?.session||null;await loadAccountIdentity();db.auth.onAuthStateChange((_event,nextSession)=>{session=nextSession;loadAccountIdentity();if(session){db.from('conversor_mod_favorites').select('mod_id').eq('user_id',session.user.id).then(f=>{if(!f.error)cloudFavs=new Set((f.data||[]).map(x=>Number(x.mod_id)));});}});if(session){let t=await db.from('user_tags').select('tag').eq('user_id',session.user.id);owner=(t.data||[]).some(x=>x.tag==='dono');publisher=owner;setPublishAccess(owner);let f=await db.from('conversor_mod_favorites').select('mod_id').eq('user_id',session.user.id);cloudFavs=new Set((f.data||[]).map(x=>Number(x.mod_id)));}else{try{favorites=JSON.parse(localStorage.getItem('fs20_central_mods_favs_v3')||'[]').map(Number);}catch{favorites=[];}}let loadTimer;let q=await Promise.race([db.from('conversor_mods').select('*').eq('status','approved').order('created_at',{ascending:false}).limit(500),new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(new Error('Tempo limite ao carregar os mods.')),15000);})]).finally(()=>clearTimeout(loadTimer));if(q.error)throw q.error;rows=q.data||[];allMods=rows.map(model);modHubDataLoading=false;renderVisualCategoryCatalog();renderFormatFilters();renderModsGrid();let id=new URLSearchParams(location.search).get('mod');if(id){let m=allMods.find(x=>String(x.id)===id);if(m)openModModal(m.id);else toast('Este mod não existe ou ainda não foi publicado.');}if(owner){let host=$('top-menu-dropdown');if(host&&!$('modhub-approve')){let b=document.createElement('button');b.id='modhub-approve';b.className='w-full text-left px-4 py-3 text-xs text-zinc-200 hover:bg-zinc-800 rounded-lg';b.textContent='Aprovar publicações pendentes';b.onclick=async()=>{let p=await db.from('conversor_mods').select('id,title,author').eq('status','pending').order('created_at');if(p.error)return toast('Falha ao carregar pendências.');if(!p.data?.length)return toast('Nenhuma publicação pendente.');let id=prompt(p.data.map(x=>x.id+' — '+x.title+' ('+x.author+')').join('\\n')+'\\nDigite o ID para aprovar:');if(!id)return;let u=await db.from('conversor_mods').update({status:'approved'}).eq('id',id).eq('status','pending');if(u.error)toast('Não foi possível aprovar.');else{toast('Mod aprovado!');location.reload();}};host.appendChild(b);}if(host&&!$('modhub-manage-published')){let edit=document.createElement('button');edit.id='modhub-manage-published';edit.className='w-full text-left px-4 py-3 text-xs text-zinc-200 hover:bg-zinc-800 rounded-lg';edit.textContent='Gerenciar mods publicados';edit.onclick=()=>{host.classList.add('hidden');openManageMods();};host.appendChild(edit);}}}catch(err){console.error(err);modHubDataLoading=false;let grid=$('mods-grid'),empty=$('empty-state');if(grid)grid.innerHTML='<div class="col-span-full rounded-2xl border border-red-500/20 bg-red-500/5 px-4 py-8 text-center text-sm text-red-400">Não foi possível carregar os mods. Verifique sua conexão e atualize a página.</div>';if(empty)empty.classList.add('hidden');toast('Não foi possível carregar a Central de Mods.');}});

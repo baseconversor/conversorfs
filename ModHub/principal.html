@@ -70,6 +70,26 @@
             border:1px solid #303036 !important;
         }
         html[data-theme="dark"] body #modhub-back-button:hover { background:#222228 !important; }
+        /* O cabeçalho sobre a foto do mod precisa manter contraste nos dois temas. */
+        .mod-hero-gradient {
+            background: linear-gradient(to top, rgba(10,10,12,.94) 0%, rgba(10,10,12,.48) 48%, rgba(10,10,12,0) 100%);
+            pointer-events: none;
+        }
+        #mod-modal #modal-title,
+        #mod-modal #modal-author,
+        #mod-modal #modal-format,
+        #mod-modal #modal-brand {
+            color: #ffffff !important;
+        }
+        #mod-modal #modal-format {
+            background: rgba(24,24,27,.92) !important;
+        }
+        #mod-modal #modal-brand {
+            background: rgba(0,0,0,.68) !important;
+        }
+        #mod-modal #modal-category {
+            color: #ffffff !important;
+        }
     </style>
     <link rel="stylesheet" href="/theme.css">
     <script src="/theme.js"></script>
@@ -325,7 +345,7 @@ html[data-theme="dark"] body :where(.text-zinc-400,.text-zinc-500,.text-gray-400
             <!-- Imagem do Mod no Topo -->
             <div class="relative h-52 sm:h-64 w-full bg-zinc-900">
                 <img id="modal-img" src="" alt="" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod'">
-                <div class="absolute inset-0 bg-gradient-to-t from-fs-card via-fs-card/40 to-transparent"></div>
+                <div class="absolute inset-0 mod-hero-gradient"></div>
                 
                 <button onclick="closeModModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/70 hover:bg-fs-orange text-white flex items-center justify-center transition-colors cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>

@@ -719,3 +719,42 @@ html[data-theme="light"] .topbar-brand span { color:#202124 !important; }
 html[data-theme="light"] .converter-bg-tool { color:#202124 !important; opacity:.17 !important; }
 html[data-theme="light"] .modhub-bg-fallback,
 html[data-theme="light"] .editor-bg-watermark { color:rgba(32,33,36,.22) !important; }
+
+
+/* Correções adicionais de contraste: controles escuros em tema claro */
+html[data-theme="light"] button.bg-fs-card,
+html[data-theme="light"] a.bg-fs-card,
+html[data-theme="light"] button[class~="bg-fs-card"],
+html[data-theme="light"] .bg-fs-card {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #202124 !important;
+  border-color: #e1e4e8 !important;
+}
+html[data-theme="light"] button.bg-fs-card:hover,
+html[data-theme="light"] button[class~="bg-fs-card"]:hover {
+  background: #fff4eb !important;
+  color: #202124 !important;
+}
+html[data-theme="light"] .tools-fab {
+  background: radial-gradient(circle at 30% 30%, #ffffff 0%, #f1f2f4 100%) !important;
+  background-color: #ffffff !important;
+  color: #c65308 !important;
+  border-color: rgba(255,119,20,.8) !important;
+  box-shadow: 0 10px 26px rgba(20,25,35,.18), 0 0 0 4px rgba(255,255,255,.9) !important;
+}
+html[data-theme="dark"] .tools-fab {
+  background: radial-gradient(circle at 30% 30%, #24242c 0%, #131316 100%) !important;
+  color: #ff7714 !important;
+}
+html[data-theme="light"] button[aria-label="Voltar"],
+html[data-theme="light"] button[title="Voltar"] {
+  background: #ffffff !important;
+  color: #202124 !important;
+  border: 1px solid #e1e4e8 !important;
+  box-shadow: 0 3px 12px rgba(20,25,35,.07);
+}
+html[data-theme="light"] button[aria-label="Voltar"] i,
+html[data-theme="light"] button[title="Voltar"] i {
+  color: #c65308 !important;
+}

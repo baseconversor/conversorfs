@@ -165,6 +165,17 @@
   ],
   "redirects": [
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "conversorfs.vercel.app"
+        }
+      ],
+      "destination": "https://conversorfs.com.br/$1",
+      "permanent": true
+    },
+    {
       "source": "/home.html",
       "destination": "/inicio",
       "permanent": true

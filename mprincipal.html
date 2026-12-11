@@ -2423,12 +2423,23 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
         }
 
         try {
-          const { data, error } = await supabaseClient
+          let timeoutId;
+          const query = supabaseClient
             .from('conversor_mods')
             .select('id, title, category, brand, author, image_urls')
             .eq('status', 'approved')
             .order('created_at', { ascending: false })
             .limit(5);
+
+          const { data, error } = await Promise.race([
+            Promise.resolve(query),
+            new Promise((_, reject) => {
+              timeoutId = window.setTimeout(
+                () => reject(new Error('A Central de Mods demorou para responder.')),
+                12000
+              );
+            })
+          ]).finally(() => window.clearTimeout(timeoutId));
 
           if (error) throw error;
 

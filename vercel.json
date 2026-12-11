@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/mod/:id",
+      "destination": "/api/mod-share?mod=:id"
+    },
+    {
       "source": "/inicio",
       "destination": "/home.html"
     },

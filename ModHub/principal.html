@@ -204,6 +204,14 @@ html[data-theme="light"] #mod-modal #mod-gallery-counter {
 }
 </style>
 
+<style id="modhub-dark-overlay-contrast-fix">
+/* Elementos com fundo preto continuam usando texto claro no tema claro.
+   Evita ícones e rótulos pretos sobre botões/etiquetas de sobreposição escuros. */
+html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+}
+</style>
 </head>
 <body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">
 

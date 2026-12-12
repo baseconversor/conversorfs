@@ -98,7 +98,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh;min-height:100d
  busy=true;submit.disabled=true;submit.textContent=mode==='login'?'Entrando...':'Cadastrando...';message('','');
  try{if(remember.checked)localStorage.setItem('conversorfs-remember-login','1');else localStorage.removeItem('conversorfs-remember-login');
  if(mode==='signup'){const {data,error}=await client.auth.signUp({email,password,options:{data:{username:name,display_name:name},emailRedirectTo:location.origin+'/login'}});if(error)throw error;if(!data.user?.id)throw new Error('Não foi possível iniciar o cadastro.');try{await edge('register_email_profile',{user_id:data.user.id,username:name,email});}catch(err){throw new Error('O cadastro de autenticação foi iniciado, mas o perfil não foi criado: '+err.message);}message('Conta criada! Confirme o link enviado para '+email+' e depois entre.','success');form.reset();setMode('login');}
- else{const result=await edge('login_email',{email,password});await setSession(result.session);message('Login realizado! Redirecionando...','success');setTimeout(()=>location.replace('/app'),650);}
+ else{const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Não foi possível iniciar sua sessão.');await edge('oauth_profile',{},data.session.access_token);message('Login realizado! Redirecionando...','success');setTimeout(()=>location.replace('/app'),650);}
  }catch(err){message(errorText(err),'error');}finally{busy=false;submit.disabled=false;submit.textContent=mode==='login'?'Entrar':'Cadastrar';}
  });
  const backdrop=$('recoveryBackdrop');

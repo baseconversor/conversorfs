@@ -489,20 +489,23 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
 
-                <div class="absolute bottom-3 left-4 right-4">
-                    <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                        <span id="modal-category" class="bg-fs-orange text-white text-[11px] font-bold px-2.5 py-0.5 rounded-md uppercase">Tratores</span>
-                        <span id="modal-format" class="bg-zinc-900/90 text-zinc-200 text-[11px] font-bold px-2.5 py-0.5 rounded-md">Formato ZIP</span>
-                        <span id="modal-brand" class="bg-black/60 text-zinc-300 text-[11px] font-medium px-2.5 py-0.5 rounded-md">Valtra</span>
-                    </div>
-                    <h2 id="modal-title" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">Título do Mod</h2>
-                    <p id="modal-author" class="text-xs text-zinc-300 mt-0.5">Por Autor</p>
-                </div>
+                <!-- A identificação do mod fica na área branca, abaixo da foto. -->
             </div>
 
             <!-- Conteúdo do Modal -->
             <div class="p-4 sm:p-6 space-y-5">
                 
+                <!-- Informações do mod -->
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="modal-category" class="bg-fs-orange text-white text-[11px] font-bold px-2.5 py-1 rounded-md uppercase">Tratores</span>
+                        <span id="modal-format" class="bg-zinc-900/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-md">Formato ZIP</span>
+                        <span id="modal-brand" class="bg-black/70 text-white text-[11px] font-medium px-2.5 py-1 rounded-md">Valtra</span>
+                    </div>
+                    <h2 id="modal-title" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">Título do Mod</h2>
+                    <p id="modal-author" class="text-xs text-zinc-400 mt-0.5">Por Autor</p>
+                </div>
+
                 <!-- Métricas -->
                 <div class="grid grid-cols-3 gap-2.5 bg-fs-bg p-3 rounded-xl text-center">
                     <div>
@@ -1999,24 +2002,35 @@ document.addEventListener('DOMContentLoaded',async()=>{try{let s=await db.auth.g
 })();
 </script>
 <script>
-/* Galeria dos mods: avanço automático a cada 4 segundos, setas, pontos e gesto no celular. */
+/* Galeria automática: sem setas, pontos, contador ou gestos manuais. */
 (()=>{
- let timer=null, images=[], index=0, startX=0;
- const img=()=>document.getElementById('modal-img');
+ let timer=null, images=[], index=0;
+ const image=()=>document.getElementById('modal-img');
  const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
- function show(i){if(!img()||!images.length)return;index=(i+images.length)%images.length;img().src=images[index];img().alt='Imagem '+(index+1)+' de '+images.length;const n=document.getElementById('mod-gallery-counter');if(n)n.textContent=(index+1)+' / '+images.length;document.querySelectorAll('#mod-gallery-dots button').forEach((b,j)=>{b.classList.toggle('bg-fs-orange',j===index);b.classList.toggle('bg-white/50',j!==index);});}
- function restart(){stop();if(images.length>1)timer=setInterval(()=>show(index+1),4000);}
- function controls(){const image=img(),wrap=image&&image.parentElement;if(!wrap||document.getElementById('mod-gallery-prev'))return;
-  const add=(id,label,side,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.setAttribute('aria-label',id.includes('prev')?'Imagem anterior':'Próxima imagem');b.className='absolute z-20 top-1/2 -translate-y-1/2 '+side+' w-9 h-9 rounded-full bg-black/70 hover:bg-fs-orange text-white text-2xl flex items-center justify-center';b.onclick=e=>{e.stopPropagation();fn();restart();};wrap.appendChild(b);};
-  add('mod-gallery-prev','‹','left-3',()=>show(index-1));add('mod-gallery-next','›','right-3',()=>show(index+1));
-  const counter=document.createElement('span');counter.id='mod-gallery-counter';counter.className='absolute z-20 top-3 left-3 rounded-lg bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1';wrap.appendChild(counter);
-  const dots=document.createElement('div');dots.id='mod-gallery-dots';dots.className='absolute z-20 top-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5';wrap.appendChild(dots);
-  wrap.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;},{passive:true});wrap.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45&&images.length>1){show(index+(dx<0?1:-1));restart();}},{passive:true});
+ function show(i){
+  const el=image();if(!el||!images.length)return;
+  index=(i+images.length)%images.length;
+  el.src=images[index];el.alt='Imagem '+(index+1)+' de '+images.length;
  }
- function setup(mod){stop();images=Array.isArray(mod.images)&&mod.images.length?mod.images:[mod.image].filter(Boolean);index=0;controls();const multi=images.length>1;['mod-gallery-prev','mod-gallery-next','mod-gallery-counter','mod-gallery-dots'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!multi);});const dots=document.getElementById('mod-gallery-dots');if(dots){dots.innerHTML=images.map((_,i)=>'<button type="button" aria-label="Ver imagem '+(i+1)+'" class="w-2 h-2 rounded-full" data-index="'+i+'"></button>').join('');dots.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();show(Number(b.dataset.index));restart();});}show(0);restart();}
- const open=window.openModModal;if(typeof open==='function')window.openModModal=function(id){open(id);const m=typeof allMods!=='undefined'&&allMods.find(x=>Number(x.id)===Number(id));if(m)setup(m);};
- const close=window.closeModModal;if(typeof close==='function')window.closeModModal=function(){stop();close();};
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(document.getElementById('mod-modal')&&!document.getElementById('mod-modal').classList.contains('hidden'))restart();});
+ function setup(mod){
+  stop();
+  images=Array.isArray(mod.images)&&mod.images.length?mod.images:[mod.image].filter(Boolean);
+  index=0;show(0);
+  if(images.length>1)timer=setInterval(()=>show(index+1),4000);
+ }
+ const open=window.openModModal;
+ if(typeof open==='function')window.openModModal=function(id){
+  open(id);
+  const m=typeof allMods!=='undefined'&&allMods.find(x=>Number(x.id)===Number(id));
+  if(m)setup(m);
+ };
+ const close=window.closeModModal;
+ if(typeof close==='function')window.closeModModal=function(){stop();close();};
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)stop();
+  else if(document.getElementById('mod-modal')&&!document.getElementById('mod-modal').classList.contains('hidden')&&images.length>1)
+   timer=setInterval(()=>show(index+1),4000);
+ });
 })();
 </script>
 </body>

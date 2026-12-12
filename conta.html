@@ -581,7 +581,7 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
 
         <div class="security-actions">
             <button class="security-action" type="button" onclick="runProfileAction('password')">
-                <span><strong>Alteração de senha</strong><small>Atualize sua senha ou use o código de recuperação</small></span><span class="action-arrow">›</span>
+                <span><strong>Alteração de senha</strong><small>Receba um link de alteração no Gmail</small></span><span class="action-arrow">›</span>
             </button>
             <button class="security-action" type="button" onclick="runProfileAction('username')">
                 <span><strong>Alteração de usuário</strong><small>Altere seu nome de usuário</small></span><span class="action-arrow">›</span>
@@ -688,21 +688,11 @@ html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm
 
         <div class="modal-section">
             <h3>Alterar senha</h3>
-
+            <p class="hint">A confirmação será enviada para o Gmail confirmado na sua conta. Abra o link recebido para escolher uma nova senha.</p>
             <form id="passwordForm">
-
-                <div class="field">
-                    <label for="newPassword">Nova senha</label>
-
-                    <input
-                        id="newPassword"
-                        type="password"
-                        minlength="6"
-                        autocomplete="new-password"
-                        placeholder="Digite a nova senha"
-                        required
-                    >
-                </div>
+                <button id="passwordButton" class="primary" type="submit">Enviar link para alterar senha</button>
+            </form>
+        </div>
 
                 <div class="field">
                     <label for="confirmPassword">Confirmar nova senha</label>
@@ -1272,65 +1262,28 @@ document.getElementById("usernameForm")
     }
 });
 
-/* ALTERAR SENHA */
-
-document.getElementById("passwordForm")
-.addEventListener("submit", async function(event) {
+/* ALTERAR SENHA COM CONFIRMAÇÃO POR GMAIL */
+document.getElementById("passwordForm").addEventListener("submit", async function(event) {
     event.preventDefault();
-
-    if (!currentUser) {
-        showModalMessage("Você precisa estar conectado.");
+    if (!currentUser) { showModalMessage("Você precisa estar conectado."); return; }
+    const email = String(currentUser.email || "").toLowerCase();
+    if (!email || email.endsWith("@accounts.conversorfs.app")) {
+        showModalMessage("Antes de alterar a senha, adicione e confirme seu Gmail na seção de e-mail da conta.");
         return;
     }
-
-    hideModalMessage();
-
-    const newPassword =
-        document.getElementById("newPassword").value;
-
-    const confirmPassword =
-        document.getElementById("confirmPassword").value;
-
-    if (newPassword.length < 6) {
-        showModalMessage(
-            "A senha deve ter pelo menos 6 caracteres."
-        );
-        return;
-    }
-
-    if (newPassword !== confirmPassword) {
-        showModalMessage(
-            "As senhas não são iguais."
-        );
-        return;
-    }
-
     passwordButton.disabled = true;
-    passwordButton.textContent = "Alterando...";
-
+    passwordButton.textContent = "Enviando link...";
     try {
-        const { error } = await supabaseClient.auth.updateUser({
-            password: newPassword
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + "/cadastro.html"
         });
-
-        if (error) {
-            throw error;
-        }
-
-        document.getElementById("passwordForm").reset();
-
-        showModalMessage(
-            "Senha alterada com sucesso!",
-            "success"
-        );
-
+        if (error) throw error;
+        showModalMessage("Enviamos um link de alteração para " + email + ". Verifique também a pasta de spam.", "success");
     } catch (error) {
-        showModalMessage(
-            error.message || "Não foi possível alterar sua senha."
-        );
+        showModalMessage(error.message || "Não foi possível enviar o link para seu Gmail.");
     } finally {
         passwordButton.disabled = false;
-        passwordButton.textContent = "Alterar senha";
+        passwordButton.textContent = "Enviar link para alterar senha";
     }
 });
 

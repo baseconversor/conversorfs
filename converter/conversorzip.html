@@ -1185,8 +1185,8 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   logLine('• Imagens organizadas na pasta textures/: '+moved.size+' caminho(s) atualizado(s)');
  }
  if(md){
-  for(const match of md.matchAll(/<newcategory\\b([^>]*)\\/?>(?:[\\s\\S]*?<\\/newcategory>)?/gi)){
-   const img=match[1].match(/\\bimg\\s*=\\s*(["'])(.*?)\\1/i);
+  for(const match of md.matchAll(/<newcategory\b([^>]*)\/?>(?:[\s\S]*?<\/newcategory>)?/gi)){
+   const img=match[1].match(/\bimg\s*=\s*(["'])(.*?)\1/i);
    if(img&&img[2].trim()){
     const oldPath=resolveModImageRef(img[2].trim(),modDescPath,modRoot);
     obsoleteCategoryImages.add(moved.get(oldPath)||oldPath);
@@ -1208,11 +1208,11 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
    if(!candidate||candidate===modRoot+'conversorfs.png'||!files.has(candidate))continue;
    let referenced=false;
    for(const [sourcePath,data] of files){
-    if(sourcePath===candidate||! /\\.(?:xml|i3d|lua|txt|json|material)$/i.test(sourcePath))continue;
+    if(sourcePath===candidate||! /\.(?:xml|i3d|lua|txt|json|material)$/i.test(sourcePath))continue;
     const source=dec.decode(data);
     const refs=[];
-    for(const m of source.matchAll(/\\b(?:filename|file|image|iconFilename|img)\\s*=\\s*(["'])(.*?)\\1/gi))refs.push(m[2]);
-    for(const m of source.matchAll(/<(?:filename|image)\\b[^>]*>\\s*([^<]+?)\\s*<\\/(?:filename|image)>/gi))refs.push(m[1]);
+    for(const m of source.matchAll(/\b(?:filename|file|image|iconFilename|img)\s*=\s*(["'])(.*?)\1/gi))refs.push(m[2]);
+    for(const m of source.matchAll(/<(?:filename|image)\b[^>]*>\s*([^<]+?)\s*<\/(?:filename|image)>/gi))refs.push(m[1]);
     if(refs.some(ref=>resolveModImageRef(ref.trim(),sourcePath,modRoot)===candidate)){referenced=true;break;}
    }
    if(!referenced){files.delete(candidate);logLine('• Imagem antiga de categoria removida (sem outras referências): '+candidate);}

@@ -295,7 +295,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           </div>
           <div class="flex items-start gap-3">
             <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">02</span>
-            <div><p class="text-sm font-bold text-white">Código de recuperação</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Guarde o código apresentado ao criar a conta. Ele será sua alternativa para recuperar o acesso.</p></div>
+            <div><p class="text-sm font-bold text-white">Confirmação por Gmail</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Confirme seu endereço pelo link enviado à sua caixa de entrada.</p></div>
           </div>
           <div class="flex items-start gap-3">
             <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">03</span>
@@ -461,7 +461,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
               type="password"
               id="recoveryNewPassword"
               name="recoveryNewPassword"
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               autocomplete="new-password"
               class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
             />
@@ -573,32 +573,6 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         });
         if (error) throw error;
       }
-      function showRecoveryCode(code, message) {
-        if (!code) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'recovery-code-once mt-4 rounded-xl border border-[#FF7714]/40 bg-[#241912] p-4 text-left';
-        const title = document.createElement('strong');
-        title.className = 'block text-sm text-white mb-2';
-        title.textContent = 'Guarde seu código de recuperação';
-        const value = document.createElement('code');
-        value.className = 'block break-all text-sm text-[#FFA34D] select-all';
-        value.textContent = code;
-        const note = document.createElement('p');
-        note.className = 'mt-2 text-xs text-[#D4D4D8]';
-        note.textContent = message || 'Este código será exibido somente agora. Guarde-o em local seguro.';
-        const copy = document.createElement('button');
-        copy.type = 'button';
-        copy.className = 'mt-3 rounded-lg bg-[#FF7714] px-3 py-2 text-xs font-bold text-black';
-        copy.textContent = 'Copiar código';
-        copy.addEventListener('click', async () => {
-          await navigator.clipboard.writeText(code);
-          copy.textContent = 'Copiado';
-        });
-        wrap.append(title, value, note, copy);
-        successMessage.parentElement.appendChild(wrap);
-      }
-
-
       const authCard = document.getElementById('authCard');
       const successCard = document.getElementById('successCard');
       const successTitle = document.getElementById('successTitle');
@@ -886,7 +860,6 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         authCard.classList.add('hidden');
         successTitle.textContent = title;
         successMessage.textContent = message;
-        successMessage.parentElement.querySelectorAll('.recovery-code-once').forEach(el => el.remove());
         backToFormBtn.classList.toggle('hidden', showBackButton === false);
         successCard.classList.remove('hidden');
       }
@@ -918,8 +891,8 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         const nextConfirm = recoveryConfirmPasswordInput.value;
         let isValid = true;
 
-        if (nextPassword.length < 6) {
-          setFieldError('recoveryNewPassword', 'A nova senha deve ter pelo menos 6 caracteres.');
+        if (nextPassword.length < 8) {
+          setFieldError('recoveryNewPassword', 'A nova senha deve ter pelo menos 8 caracteres.');
           isValid = false;
         }
 
@@ -976,6 +949,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       let oauthProfileCheck=false;
       supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){successCard.classList.add('hidden');authCard.classList.remove('hidden');setMode('update_password');return;}if(session&&!isRecoveryFlow()&&!isSubmitting&&!oauthProfileCheck&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){oauthProfileCheck=true;setTimeout(async()=>{try{await callUsernameAuth({action:'oauth_profile'},session.access_token);showSuccess('Acesso confirmado!','Redirecionando para o Conversor FS...',false);scheduleMainRedirect(600);}catch(err){await supabaseClient.auth.signOut();setAlert(err.message||'Não foi possível validar o dispositivo.');}finally{oauthProfileCheck=false;}},0);}});
       async function checkExistingSession(){if((window.location.hash||'').includes('type=recovery')||(window.location.search||'').includes('type=recovery')){setMode('update_password');return;}try{const {data:{session},error}=await supabaseClient.auth.getSession();if(error)return;if(session&&localStorage.getItem('conversorfs-remember-login')==='1'){await callUsernameAuth({action:'oauth_profile'},session.access_token);redirectToMainApp(true);}}catch(err){console.error('Erro ao validar sessão:',err);}}
+      setMode('login');
       showOAuthCallbackError();
       checkExistingSession();
     })();

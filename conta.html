@@ -1,1371 +1,539 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
-<link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
+<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png">
+<link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208">
 <title>Minha Conta | CONVERSOR FS</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-:root {
-    --bg: #f5f5f5;
-    --card: #ffffff;
-    --border: #e5e5e5;
-    --text: #171717;
-    --muted: #737373;
-    --orange: #f97316;
-    --orange-dark: #ea580c;
-    --green: #16a34a;
-    --red: #dc2626;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 20px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: Arial, sans-serif;
-}
-
-.container {
-    max-width: 650px;
-    margin: 30px auto;
-}
-
-.header {
-    margin-bottom: 25px;
-}
-
-.header h1 {
-    margin: 0 0 8px;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-}
-
-.header p {
-    color: var(--muted);
-    margin: 0;
-    font-size: 14px;
-}
-
-.card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 22px;
-    margin-bottom: 18px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.035);
-}
-
-.card h2 {
-    font-size: 19px;
-    font-weight: 800;
-    margin: 0 0 20px;
-    padding-bottom: 13px;
-    border-bottom: 1px solid #eeeeee;
-}
-
-.account-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
-
-.account-heading h2 {
-    margin: 0 0 20px;
-}
-
-.edit-account-button {
-    background: #fff7ed;
-    color: var(--orange-dark);
-    border: 1px solid #fed7aa;
-    border-radius: 9px;
-    padding: 9px 12px;
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-    margin-bottom: 20px;
-}
-
-.edit-account-button:hover {
-    background: #ffedd5;
-}
-
-.field {
-    margin-bottom: 18px;
-}
-
-label {
-    display: block;
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 8px;
-    color: #404040;
-}
-
-input {
-    width: 100%;
-    padding: 14px;
-    background: #fafafa;
-    border: 1px solid #dedede;
-    border-radius: 11px;
-    color: #171717;
-    font-size: 15px;
-    outline: none;
-}
-
-input:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
-    background: #fff;
-}
-
-.hint {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 7px;
-    line-height: 1.5;
-}
-
-.email {
-    color: #525252;
-    font-size: 14px;
-    word-break: break-word;
-    background: #f8f8f8;
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid #eeeeee;
-}
-
-.username-display {
-    display: inline-block;
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--orange-dark);
-    margin-bottom: 8px;
-    background: #fff7ed;
-    padding: 8px 13px;
-    border-radius: 10px;
-}
-
-button {
-    border: 0;
-    border-radius: 11px;
-    padding: 14px 18px;
-    font-size: 15px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.primary {
-    background: var(--orange);
-    color: white;
-    width: 100%;
-}
-
-.primary:hover {
-    background: var(--orange-dark);
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.status {
-    display: none;
-    padding: 13px;
-    border-radius: 11px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.5;
-    font-weight: 600;
-}
-
-.status.success {
-    display: block;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #166534;
-}
-
-.status.error {
-    display: block;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
-}
-
-.status.info {
-    display: block;
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    color: #9a3412;
-}
-
-/* BOTÃO VOLTAR PADRÃO DO SITE */
-
-.btn-voltar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 105px;
-    height: 42px;
-    background: #ffffff;
-    color: #f97316;
-    border: 1px solid #fed7aa;
-    border-radius: 10px;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-    margin-bottom: 20px;
-    padding: 0;
-    transition: 0.2s;
-}
-
-.btn-voltar:hover {
-    background: #fff7ed;
-    border-color: #f97316;
-}
-
-.btn-voltar:active {
-    transform: scale(0.97);
-}
-
-/* PLANO */
-
-.plan-card {
-    border: 1px solid #fed7aa;
-    background: linear-gradient(145deg, #ffffff, #fff7ed);
-}
-
-.plan-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-}
-
-.plan-name {
-    font-size: 25px;
-    font-weight: 900;
-    color: var(--orange-dark);
-}
-
-.plan-badge {
-    background: #ffedd5;
-    color: #c2410c;
-    border: 1px solid #fed7aa;
-    border-radius: 30px;
-    padding: 7px 12px;
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.plan-price {
-    font-size: 17px;
-    font-weight: 800;
-    margin-bottom: 18px;
-}
-
-.plan-price small {
-    font-size: 12px;
-    font-weight: normal;
-    color: var(--muted);
-}
-
-.plan-details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.plan-detail {
-    background: #ffffff;
-    border: 1px solid #eeeeee;
-    border-radius: 11px;
-    padding: 12px;
-    min-width: 0;
-}
-
-.plan-detail span {
-    display: block;
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 6px;
-}
-
-.plan-detail strong {
-    display: block;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
-.plan-upgrade {
-    display: block;
-    text-align: center;
-    text-decoration: none;
-    background: var(--orange);
-    color: white;
-    padding: 14px;
-    border-radius: 11px;
-    font-size: 14px;
-    font-weight: 800;
-    margin-top: 17px;
-}
-
-.plan-upgrade:hover {
-    background: var(--orange-dark);
-}
-
-.plan-loading {
-    color: var(--muted);
-    font-size: 14px;
-}
-
-.plan-error {
-    color: var(--red);
-    font-size: 13px;
-}
-
-/* MODAL EDITAR CONTA */
-
-.modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.55);
-    z-index: 999;
-    padding: 18px;
-    align-items: center;
-    justify-content: center;
-    overflow-y: auto;
-}
-
-.modal-overlay.active {
-    display: flex;
-}
-
-.modal {
-    background: white;
-    width: 100%;
-    max-width: 440px;
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: 0 15px 50px rgba(0,0,0,.2);
-    max-height: 90vh;
-    overflow-y: auto;
-}
-
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.modal-header h2 {
-    font-size: 21px;
-    margin: 0;
-}
-
-.close-modal {
-    background: #f1f1f1;
-    color: #444;
-    width: 35px;
-    height: 35px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 20px;
-}
-
-.modal-section {
-    border: 1px solid #eeeeee;
-    border-radius: 13px;
-    padding: 16px;
-    margin-bottom: 15px;
-}
-
-.modal-section h3 {
-    font-size: 16px;
-    margin: 0 0 15px;
-}
-
-.modal-section .field:last-child {
-    margin-bottom: 0;
-}
-
-.modal-message {
-    display: none;
-    padding: 11px;
-    border-radius: 9px;
-    font-size: 13px;
-    margin-bottom: 14px;
-    line-height: 1.5;
-}
-
-.modal-message.success {
-    display: block;
-    background: #f0fdf4;
-    color: #166534;
-}
-
-.modal-message.error {
-    display: block;
-    background: #fef2f2;
-    color: #991b1b;
-}
-
-@media (max-width: 480px) {
-    body {
-        padding: 14px;
-    }
-
-    .container {
-        margin: 15px auto;
-    }
-
-    .header h1 {
-        font-size: 25px;
-    }
-
-    .card {
-        padding: 17px;
-        border-radius: 15px;
-    }
-
-    .account-heading {
-        align-items: flex-start;
-    }
-
-    .account-heading h2 {
-        font-size: 17px;
-    }
-
-    .plan-details {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
-/* ACABAMENTO DA CONTA */
-.header h1{font-size:30px;letter-spacing:-.8px}
-.card{border-radius:20px;padding:24px;box-shadow:0 8px 26px rgba(0,0,0,.045)}
-.card h2{font-size:17px;letter-spacing:-.2px;border-bottom:0;padding:0;margin:0 0 17px}
-.account-heading h2{margin:0}
-.account-heading{margin-bottom:18px}
-.account-heading .edit-account-button{display:none}
-.security-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.security-action{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#fafafa;border:1px solid var(--border);padding:15px;border-radius:14px;color:var(--text)}
-.security-action:hover{border-color:#fdba74;background:#fff7ed}
-.security-action strong{display:block;font-size:14px;margin-bottom:4px}
-.security-action small{display:block;color:var(--muted);font-size:12px;font-weight:500}
-.security-action .action-arrow{font-size:20px;color:var(--orange);flex:none}
-.plan-card{padding:19px 22px;background:linear-gradient(135deg,#fff,#fff7ed)}
-.plan-card h2{margin-bottom:12px}
-.plan-header{margin:0 0 14px}
-.plan-name{font-size:23px}
-.plan-details{grid-template-columns:1fr 1fr;gap:9px}
-.plan-detail{padding:11px 13px}
-.plan-detail strong{font-size:14px}
-.plan-badge{font-size:10px;letter-spacing:.4px}
-@media(max-width:560px){.security-actions{grid-template-columns:1fr}.card{padding:19px}.header h1{font-size:26px}}
-html[data-theme="dark"] .security-action{background:#202024;color:var(--text);border-color:var(--border)}
-html[data-theme="dark"] .security-action:hover{background:#2a1b12;border-color:#70401e}
-html[data-theme="dark"] .plan-card{background:linear-gradient(135deg,#19191c,#141416)!important}
-
-.account-management-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.account-management-actions button{width:100%;min-height:46px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:12px 14px}
-.account-logout{background:var(--surface);color:var(--text);border:1px solid var(--border)}
-.account-delete{background:#fff0f0;color:#b42318;border:1px solid #f2b8b5}
-.account-management-actions button:disabled{opacity:.55;cursor:wait}
-html[data-theme="dark"] .account-delete{background:#321919;color:#ffaaa5;border-color:#71302d}
-@media(max-width:560px){.account-management-actions{grid-template-columns:1fr}}
-
-</style>
-
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
-  <script src="/auth-storage.js"></script>
-  <style id="conversorfs-theme-page-fixes">
-
+<script src="/auth-storage.js"></script>
+<style>
+:root{--bg:#f5f5f5;--card:#fff;--border:#e5e5e5;--text:#171717;--muted:#737373;--orange:#f97316;--orange-dark:#ea580c;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.container{max-width:650px;margin:30px auto}
+.header{margin-bottom:25px;text-align:center}
+.header h1{margin:0 0 8px;font-size:30px;font-weight:800;letter-spacing:-.8px}
+.header p{color:var(--muted);margin:0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;margin-bottom:18px;box-shadow:0 8px 26px rgba(0,0,0,.045)}
+.card h2{font-size:17px;font-weight:800;letter-spacing:-.2px;margin:0 0 17px;padding:0;border:0}
+.btn-voltar{display:inline-flex;align-items:center;justify-content:center;width:105px;height:42px;background:#fff;color:#171717;border:1px solid #171717;border-radius:10px;font:800 14px Arial,sans-serif;cursor:pointer;margin-bottom:20px;padding:0;transition:.2s}
+.btn-voltar:hover{background:#171717;color:#fff}
+.btn-voltar:active{transform:scale(.97)}
+.status{display:none;padding:13px;border-radius:11px;margin-bottom:16px;font-size:14px;line-height:1.5;font-weight:600}
+.status.success{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.status.error{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.status.info{display:block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+.card-section+.card-section{margin-top:24px;padding-top:24px;border-top:1px solid var(--border)}
+.profile-identity{display:flex;align-items:center;gap:15px}
+.profile-avatar{width:62px;height:62px;border-radius:50%;background:#fff;border:2px solid #171717;color:#171717;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.profile-avatar svg{width:30px;height:30px}
+.profile-meta{min-width:0;flex:1}
+.username-display{display:block;font-size:21px;font-weight:800;color:var(--text);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-gmail{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.5}
+.security-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.security-action{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#fafafa;border:1px solid var(--border);padding:15px;border-radius:14px;color:var(--text);transition:transform .12s ease,background-color .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;width:100%;font:inherit;cursor:pointer}
+@media(hover:hover){.security-action:hover{border-color:#fdba74;background:#fff7ed}}
+.security-action:active{border-color:#fb923c;background:#ffedd5;transform:scale(.985)}
+.security-action:focus,.security-action:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.security-action strong{display:block;font-size:14px;margin-bottom:4px}
+.security-action small{display:block;color:var(--muted);font-size:12px;font-weight:500;line-height:1.4}
+.security-action .action-arrow{font-size:20px;color:var(--orange);flex:none}
+.unified-plan-box{background:#fafafa;border:1px solid #171717;border-radius:16px;padding:18px}
+.plan-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.plan-name{font-size:23px;font-weight:900;color:#171717}
+.plan-badge{background:#171717;color:#fff;border:1px solid #171717;border-radius:30px;padding:7px 12px;font-size:10px;font-weight:800;letter-spacing:.4px}
+.plan-details{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.plan-detail{background:#fff;border:1px solid #eee;border-radius:11px;padding:11px 13px;min-width:0}
+.plan-detail span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.plan-detail strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.plan-loading{color:var(--muted);font-size:14px}
+.plan-error{color:var(--red);font-size:13px;line-height:1.5}
+.action-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;padding:18px;align-items:center;justify-content:center;overflow-y:auto}
+.action-modal-overlay.active{display:flex}
+.action-modal{background:var(--card);color:var(--text);width:100%;max-width:420px;border-radius:18px;padding:22px;border:1px solid var(--border);box-shadow:0 18px 48px rgba(0,0,0,.22);max-height:90vh;overflow-y:auto}
+.action-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.action-modal-header h3{margin:0;font-size:18px;font-weight:800}
+.action-modal-close{background:#f1f1f1;color:#444;width:34px;height:34px;padding:0;border-radius:50%;font-size:20px;display:inline-flex;align-items:center;justify-content:center}
+.action-modal-desc{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5}
+.action-modal-field{margin-bottom:14px}
+.action-modal-field:last-child{margin-bottom:0}
+.action-modal-field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:var(--text)}
+.action-modal-field input{width:100%;padding:13px;background:#fafafa;border:1px solid #dedede;border-radius:11px;color:#171717;font-size:15px;outline:none}
+.action-modal-field input:focus{border-color:#cbd5e1;box-shadow:0 0 0 2px rgba(100,116,139,.12)}
+.action-modal-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.action-modal-buttons button{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:800;cursor:pointer}
+.action-modal-cancel{background:#f3f4f6;color:var(--text);border:1px solid var(--border)!important}
+.primary{background:var(--orange);color:#fff}
+.primary:hover{background:var(--orange-dark)}
+.action-modal-danger{background:#dc2626;color:#fff}
+.action-modal-danger:hover{background:#b91c1c}
+.action-modal-msg{display:none;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:14px;line-height:1.45}
+.action-modal-msg.error{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.action-modal-msg.success{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){body{padding:14px}.container{margin:15px auto}.header h1{font-size:26px}.card{padding:19px}.security-actions{grid-template-columns:1fr}.card-section+.card-section{margin-top:20px;padding-top:20px}}
 html[data-theme="dark"]{color-scheme:dark;--bg:#0b0b0c;--card:#141416;--border:#2b2b30;--text:#f7f7f8;--muted:#a1a1aa;--orange:#ff7714;--orange-dark:#ff8a33}
 html[data-theme="dark"] body{background:var(--bg)!important;color:var(--text)!important}
-html[data-theme="dark"] .card,html[data-theme="dark"] .plan-detail,html[data-theme="dark"] .modal{background:#19191c!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-theme="dark"] .card h2{border-color:var(--border)!important}
-html[data-theme="dark"] label{color:var(--muted)!important}
-html[data-theme="dark"] input{background:#101012!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-theme="dark"] .email,html[data-theme="dark"] .username-display{background:#202024!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-theme="dark"] .modal-section{border-color:var(--border)!important}
-html[data-theme="dark"] .close-modal{background:#29292e!important;color:var(--text)!important}
-html[data-theme="dark"] .plan-card{background:linear-gradient(145deg,#19191c,#141416)!important;border-color:#70401e!important}
-html[data-theme="dark"] .plan-detail{background:#202024!important;border-color:var(--border)!important}
-html[data-theme="dark"] .btn-voltar{background:#202024!important;color:var(--orange)!important;border-color:#70401e!important}
-html[data-theme="dark"] .edit-account-button{background:#2a1b12!important;color:#ff9b54!important;border-color:#70401e!important}
-
-  </style>
-<style id="username-focus-cleanup">
-/* Campo de nome de usuário: foco discreto, sem borda/anel laranja defeituoso */
-#newUsername:focus,#usernameForm input:focus{border-color:#cbd5e1!important;outline:0!important;box-shadow:0 0 0 2px rgba(100,116,139,.12)!important}
-html[data-theme="dark"] #newUsername:focus,html[data-theme="dark"] #usernameForm input:focus{border-color:#52525b!important;box-shadow:0 0 0 2px rgba(161,161,170,.12)!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .action-modal{background:#19191c!important;color:var(--text)!important;border-color:var(--border)!important}
+html[data-theme="dark"] .profile-avatar{background:#101012!important;border-color:#fff!important;color:#fff!important}
+html[data-theme="dark"] .security-action{background:#202024;color:var(--text);border-color:var(--border)}
+@media(hover:hover){html[data-theme="dark"] .security-action:hover{background:#2a1b12;border-color:#70401e}}
+html[data-theme="dark"] .security-action:active{background:#342014;border-color:#9a5525}
+html[data-theme="dark"] .unified-plan-box{background:#101012;border-color:#fff}
+html[data-theme="dark"] .plan-name{color:#fff}
+html[data-theme="dark"] .plan-badge{background:#fff;color:#101012;border-color:#fff}
+html[data-theme="dark"] .plan-detail{background:#202024;border-color:var(--border)}
+html[data-theme="dark"] .btn-voltar{background:#101012;color:#fff;border-color:#fff}
+html[data-theme="dark"] .btn-voltar:hover{background:#fff;color:#101012}
+html[data-theme="dark"] .action-modal-close{background:#29292e;color:var(--text)}
+html[data-theme="dark"] .action-modal-cancel{background:#232328;color:var(--text);border-color:var(--border)}
+html[data-theme="dark"] .action-modal-field input{background:#101012;color:var(--text);border-color:var(--border)}
 </style>
 </head>
-
 <body>
-
 <div class="container">
+  <div class="header">
+    <h1>Minha Conta</h1>
+    <p>Gerenciamento dos seus dados, segurança e assinatura</p>
+  </div>
+  <button class="btn-voltar" type="button" onclick="goBack()">Voltar</button>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
 
-    <!-- VOLTAR NO TOPO -->
-
-    <button class="btn-voltar" type="button" onclick="goBack()">
-        Voltar
-    </button>
-
-    <div class="header">
-        <h1>Minha Conta</h1>
-        <p>Gerencie suas informações no CONVERSOR FS.</p>
+  <div class="card unified-card">
+    <div class="card-section">
+      <div class="profile-identity">
+        <div class="profile-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div class="profile-meta">
+          <div id="currentUsername" class="username-display" aria-live="polite">Carregando...</div>
+          <div id="userEmail" class="user-gmail">Carregando...</div>
+          <div id="profileHint" class="hint"></div>
+        </div>
+      </div>
     </div>
 
-    <div id="status" class="status"></div>
-
-    <!-- INFORMAÇÕES DA CONTA -->
-    <div class="card">
-        <h2>Informações da conta</h2>
-        <div class="field" style="display:none">
-            <label>Conta</label>
-            <div id="userEmail" class="email"></div>
-        </div>
-
-        <div class="field" style="margin-bottom:0">
-            <label>Nome de usuário</label>
-            <div id="currentUsername" class="username-display">@usuário</div>
-            <div id="usernameCooldown" class="hint"></div>
-        </div>
-    </div>
-
-    <!-- VINCULAR E-MAIL REAL À CONTA -->
-    <div class="card" id="accountEmailCard">
-        <h2>E-mail de acesso</h2>
-        <p class="hint" style="margin:-8px 0 14px">
-            Adicione e confirme seu Gmail para passar a entrar com e-mail e senha.
-            Sua conta, seus mods, favoritos e permissões serão mantidos.
-        </p>
-        <div class="field">
-            <label for="accountEmailInput">Gmail ou outro e-mail pessoal</label>
-            <input id="accountEmailInput" type="email" autocomplete="email"
-                   placeholder="seuemail@gmail.com" maxlength="254" />
-        </div>
-        <div id="accountEmailStatus" class="hint" aria-live="polite"></div>
-        <button id="linkAccountEmailBtn" class="primary" type="button" onclick="linkAccountEmail()">
-            Adicionar e confirmar e-mail
+    <div class="card-section">
+      <h2>Segurança da conta</h2>
+      <p class="hint" style="margin:-8px 0 16px">Mantenha seus dados de acesso atualizados.</p>
+      <div class="security-actions">
+        <button class="security-action" type="button" onclick="runProfileAction('email')">
+          <span><strong>Alteração de Gmail</strong><small>Atualize seu e-mail de acesso</small></span><span class="action-arrow">›</span>
         </button>
+        <button class="security-action" type="button" onclick="runProfileAction('password')">
+          <span><strong>Alteração de senha</strong><small>Altere sua senha com segurança</small></span><span class="action-arrow">›</span>
+        </button>
+        <button class="security-action" type="button" onclick="runProfileAction('username')">
+          <span><strong>Alteração de usuário</strong><small>Altere seu nome de usuário</small></span><span class="action-arrow">›</span>
+        </button>
+        <button id="deleteProfileAction" class="security-action" type="button" onclick="runProfileAction('delete')">
+          <span><strong>Excluir conta</strong><small>Exclusão permanente da conta</small></span><span class="action-arrow">›</span>
+        </button>
+        <button class="security-action" type="button" onclick="runProfileAction('logout')">
+          <span><strong>Sair da conta</strong><small>Encerrar sessão neste dispositivo</small></span><span class="action-arrow">›</span>
+        </button>
+      </div>
     </div>
 
-    <!-- SEGURANÇA DA CONTA -->
-    <div class="card">
-        <h2>Segurança da conta</h2>
-        <p class="hint" style="margin:-8px 0 16px">Mantenha seus dados de acesso atualizados.</p>
-
-        <div class="security-actions">
-            <button class="security-action" type="button" onclick="runProfileAction('password')">
-                <span><strong>Alteração de senha</strong><small>Receba um link de alteração no Gmail</small></span><span class="action-arrow">›</span>
-            </button>
-            <button class="security-action" type="button" onclick="runProfileAction('username')">
-                <span><strong>Alteração de usuário</strong><small>Altere seu nome de usuário</small></span><span class="action-arrow">›</span>
-            </button>
-            <button id="deleteProfileAction" class="security-action" type="button" onclick="runProfileAction('delete')">
-                <span><strong>Excluir conta</strong><small>Exclusão permanente da conta</small></span><span class="action-arrow">›</span>
-            </button>
-            <button class="security-action" type="button" onclick="runProfileAction('logout')">
-                <span><strong>Sair da conta</strong><small>Encerrar sessão neste dispositivo</small></span><span class="action-arrow">›</span>
-            </button>
+    <div class="card-section">
+      <h2>Meu Plano</h2>
+      <div class="unified-plan-box">
+        <div id="planLoading" class="plan-loading">Consultando sua assinatura...</div>
+        <div id="planContent" style="display:none">
+          <div class="plan-header">
+            <div id="planName" class="plan-name">-</div>
+            <div id="planBadge" class="plan-badge">PLANO ATUAL</div>
+          </div>
+          <div class="plan-details">
+            <div class="plan-detail"><span>Data de início</span><strong id="planStart">-</strong></div>
+            <div class="plan-detail"><span>Data final</span><strong id="planExpiry">-</strong></div>
+          </div>
         </div>
+        <div id="planError" class="plan-error" style="display:none"></div>
+      </div>
     </div>
-
-    <!-- MEU PLANO -->
-
-    <div class="card plan-card">
-        <h2>Meu Plano</h2>
-
-        <div id="planLoading" class="plan-loading">
-            Consultando sua assinatura...
-        </div>
-
-        <div id="planContent" style="display:none;">
-
-            <div class="plan-header">
-                <div id="planName" class="plan-name">Free</div>
-                <div id="planBadge" class="plan-badge">PLANO ATUAL</div>
-            </div>
-
-            <div class="plan-details">
-                <div class="plan-detail">
-                    <span>Data de início</span>
-                    <strong id="planStart">-</strong>
-                </div>
-                <div class="plan-detail">
-                    <span>Data final</span>
-                    <strong id="planExpiry">-</strong>
-                </div>
-            </div>
-
-        </div>
-
-        <div id="planError" class="plan-error" style="display:none;"></div>
-    </div>
-
+  </div>
 </div>
 
-
-<!-- MODAL EDITAR CONTA -->
-
-<div id="editModal" class="modal-overlay" onclick="closeModalOutside(event)">
-
-    <div class="modal" onclick="event.stopPropagation()">
-
-        <div class="modal-header">
-            <h2>Segurança da conta</h2>
-
-            <button
-                class="close-modal"
-                type="button"
-                onclick="closeEditModal()"
-            >×</button>
-        </div>
-
-        <div id="modalMessage" class="modal-message"></div>
-
-        <!-- ALTERAR USERNAME -->
-
-        <div class="modal-section">
-            <h3>Alterar nome de usuário</h3>
-
-            <form id="usernameForm">
-
-                <div class="field">
-                    <label for="newUsername">@Nome de usuário</label>
-
-                    <input
-                        id="newUsername"
-                        type="text"
-                        maxlength="20"
-                        minlength="3"
-                        pattern="[a-z0-9_]{3,20}"
-                        placeholder="seu_usuario"
-                        autocomplete="off"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')"
-                    >
-
-                    <div class="hint">
-                        De 3 a 20 caracteres. Use letras, números e underline.
-                        O @usuário só poderá ser alterado novamente após 5 dias.
-                    </div>
-                </div>
-
-                <button id="usernameButton" class="primary" type="submit">
-                    Salvar nome de usuário
-                </button>
-
-            </form>
-        </div>
-
-        <!-- ALTERAR SENHA -->
-
-        <div class="modal-section">
-            <h3>Alterar senha</h3>
-            <p class="hint">A confirmação será enviada para o Gmail confirmado na sua conta. Abra o link recebido para escolher uma nova senha.</p>
-            <form id="passwordForm">
-                <button id="passwordButton" class="primary" type="submit">Enviar link para alterar senha</button>
-            </form>
-        </div>
-
-                <div class="field">
-                    <label for="confirmPassword">Confirmar nova senha</label>
-
-                    <input
-                        id="confirmPassword"
-                        type="password"
-                        minlength="6"
-                        autocomplete="new-password"
-                        placeholder="Digite novamente a senha"
-                        required
-                    >
-                </div>
-
-                <button id="passwordButton" class="primary" type="submit">
-                    Alterar senha
-                </button>
-
-            </form>
-        </div>
-
+<div id="securityActionModal" class="action-modal-overlay" onclick="closeSecurityModal(event)" aria-hidden="true">
+  <div class="action-modal" role="dialog" aria-modal="true" aria-labelledby="securityModalTitle" onclick="event.stopPropagation()">
+    <div class="action-modal-header">
+      <h3 id="securityModalTitle">Segurança da conta</h3>
+      <button type="button" class="action-modal-close" onclick="closeSecurityModal()" aria-label="Fechar">×</button>
     </div>
-
+    <p id="securityModalDesc" class="action-modal-desc"></p>
+    <div id="securityModalMsg" class="action-modal-msg" role="status" aria-live="polite"></div>
+    <form id="securityModalForm" onsubmit="submitSecurityModal(event)">
+      <div id="securityModalFields"></div>
+      <div class="action-modal-buttons">
+        <button type="button" class="action-modal-cancel" onclick="closeSecurityModal()">Cancelar</button>
+        <button id="securityModalSubmit" type="submit" class="primary">Confirmar</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
-/* =====================================================
-   CONFIGURAÇÃO SUPABASE
-===================================================== */
-
 const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
-
 const SUPABASE_ANON_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
-
-/*
-   IMPORTANTE:
-   O storageKey precisa ser exatamente igual ao utilizado
-   no Index.html para compartilhar a mesma sessão.
-*/
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
-    {
-        auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true,
-            storage: window.conversorFsAuthStorage,
-            storageKey: 'fs20-conversor-auth'
-        }
-    }
-);
+const OWNER_ID = "ebec9bc5-346b-4c37-a3d5-3a879ab43538";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.conversorFsAuthStorage,
+    storageKey: "fs20-conversor-auth"
+  }
+});
 
 let currentUser = null;
-let originalUsername = null;
+let originalUsername = "";
+let activeSecurityAction = null;
 
-/* ELEMENTOS */
-
-const statusBox = document.getElementById("status");
-const emailElement = document.getElementById("userEmail");
-const usernameElement = document.getElementById("currentUsername");
-const cooldownElement = document.getElementById("usernameCooldown");
-
-const saveUsernameButton = document.getElementById("usernameButton");
-const passwordButton = document.getElementById("passwordButton");
-
-/* MENSAGENS */
-
+const $ = id => document.getElementById(id);
 function showStatus(message, type = "info") {
-    statusBox.textContent = message;
-    statusBox.className = "status " + type;
+  const box = $("status");
+  box.textContent = message;
+  box.className = "status " + type;
 }
-
 function hideStatus() {
-    statusBox.textContent = "";
-    statusBox.className = "status";
+  $("status").textContent = "";
+  $("status").className = "status";
 }
-
-function showModalMessage(message, type = "error") {
-    const box = document.getElementById("modalMessage");
-    box.textContent = message;
-    box.className = "modal-message " + type;
+function showSecurityModalMsg(message, type = "error") {
+  const box = $("securityModalMsg");
+  box.textContent = message;
+  box.className = "action-modal-msg " + type;
 }
-
-function hideModalMessage() {
-    const box = document.getElementById("modalMessage");
-    box.textContent = "";
-    box.className = "modal-message";
+function hideSecurityModalMsg() {
+  $("securityModalMsg").textContent = "";
+  $("securityModalMsg").className = "action-modal-msg";
 }
-
-/* MODAL */
-
-function openEditModal(section) {
-    if (!currentUser) {
-        showStatus("Você precisa estar conectado.", "error");
-        return;
-    }
-
-    hideModalMessage();
-
-    document.getElementById("newUsername").value =
-        originalUsername || "";
-
-    document.getElementById("editModal").classList.add("active");
-    if (section === "password") document.getElementById("newPassword").focus();
-    else document.getElementById("newUsername").focus();
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[char]));
 }
-
-function closeEditModal() {
-    document.getElementById("editModal").classList.remove("active");
+function formatDate(value) {
+  if (!value) return "Não informado";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Não informado";
+  return date.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit", year:"numeric"});
 }
-
-function closeModalOutside(event) {
-    if (event.target.id === "editModal") {
-        closeEditModal();
-    }
+async function getSessionOrThrow() {
+  const {data:{session}, error} = await supabaseClient.auth.getSession();
+  if (error || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
+  return session;
 }
-
-/* FORMATAR DATA */
-
-function formatDate(dateValue) {
-    if (!dateValue) {
-        return "Não informado";
-    }
-
-    const date = new Date(dateValue);
-
-    if (isNaN(date.getTime())) {
-        return "Não informado";
-    }
-
-    return date.toLocaleDateString("pt-BR", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric"
-    });
+async function invokeUsernameAuth(payload) {
+  const session = await getSessionOrThrow();
+  const response = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
+    method:"POST",
+    headers:{
+      "apikey":SUPABASE_ANON_KEY,
+      "Authorization":"Bearer " + session.access_token,
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify(payload)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível concluir a operação.");
+  return result;
 }
-
-/* CARREGAR PLANO */
 
 async function loadAccountPlan(accessToken) {
-    const loading = document.getElementById("planLoading");
-    const content = document.getElementById("planContent");
-    const errorElement = document.getElementById("planError");
+  $("planLoading").style.display = "block";
+  $("planContent").style.display = "none";
+  $("planError").style.display = "none";
+  try {
+    const response = await fetch("/api/account", {
+      method:"GET",
+      headers:{"Authorization":"Bearer " + accessToken}
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível consultar seu plano.");
+    if (!result.plan) throw new Error("Informações do plano não encontradas.");
 
-    loading.style.display = "block";
-    content.style.display = "none";
-    errorElement.style.display = "none";
-
-    try {
-        const response = await fetch("/api/account", {
-            method: "GET",
-            headers: {
-                "Authorization": "Bearer " + accessToken
-            }
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(
-                result.error || "Não foi possível consultar seu plano."
-            );
-        }
-
-        const plan = result.plan;
-        const subscription = result.subscription;
-
-        if (!plan) {
-            throw new Error("Informações do plano não encontradas.");
-        }
-
-        const planId = String(plan.id || "free").toLowerCase();
-
-        const planNames = {
-            free: "Free",
-            zip: "ZIP",
-            apk: "APK",
-            universal: "Universal"
-        };
-
-            document.getElementById("planName").textContent =
-            planNames[planId] || plan.name || planId.toUpperCase();
-
-        document.getElementById("planStart").textContent =
-            subscription
-                ? formatDate(subscription.starts_at)
-                : "Não se aplica";
-
-        document.getElementById("planExpiry").textContent =
-            subscription
-                ? (
-                    subscription.expires_at
-                        ? formatDate(subscription.expires_at)
-                        : "Sem vencimento informado"
-                  )
-                : "Sem vencimento";
-
-        document.getElementById("planBadge").textContent =
-            subscription ? "ASSINATURA ATIVA" : "PLANO GRATUITO";
-
-        loading.style.display = "none";
-        content.style.display = "block";
-
-    } catch (error) {
-        console.error("Erro ao carregar plano:", error);
-
-        loading.style.display = "none";
-        errorElement.textContent =
-            error.message || "Erro ao carregar informações do plano.";
-        errorElement.style.display = "block";
-    }
+    const plan = result.plan;
+    const subscription = result.subscription;
+    const planId = String(plan.id || "free").toLowerCase();
+    const planNames = {free:"Free", zip:"ZIP", apk:"APK", universal:"Universal"};
+    $("planName").textContent = planNames[planId] || plan.name || planId.toUpperCase();
+    $("planStart").textContent = subscription ? formatDate(subscription.starts_at) : "Não se aplica";
+    $("planExpiry").textContent = subscription
+      ? (subscription.expires_at ? formatDate(subscription.expires_at) : "Sem vencimento informado")
+      : "Sem vencimento";
+    $("planBadge").textContent = subscription ? "ASSINATURA ATIVA" : "PLANO GRATUITO";
+    $("planLoading").style.display = "none";
+    $("planContent").style.display = "block";
+  } catch (error) {
+    console.error("Erro ao carregar plano:", error);
+    $("planLoading").style.display = "none";
+    $("planError").textContent = error.message || "Erro ao carregar informações do plano.";
+    $("planError").style.display = "block";
+  }
 }
-
-/* CARREGAR USUÁRIO E PERFIL */
 
 async function initializeAccount() {
-    hideStatus();
+  hideStatus();
+  $("currentUsername").textContent = "Carregando...";
+  $("userEmail").textContent = "Carregando...";
+  $("profileHint").textContent = "";
+  try {
+    const session = await getSessionOrThrow();
+    const {data:{user}, error} = await supabaseClient.auth.getUser(session.access_token);
+    if (error || !user) throw new Error("Não foi possível identificar sua conta.");
 
-    try {
-        const {
-            data: { session },
-            error: sessionError
-        } = await supabaseClient.auth.getSession();
-
-        if (sessionError) {
-            throw sessionError;
-        }
-
-        if (!session) {
-            showStatus(
-                "Você precisa entrar na sua conta para acessar esta página.",
-                "error"
-            );
-
-            emailElement.textContent = "Não conectado";
-            usernameElement.textContent = "@não definido";
-
-            const editAccountButton = document.querySelector(".edit-account-button");
-            if (editAccountButton) editAccountButton.disabled = true;
-
-            document.getElementById("planLoading").style.display = "none";
-
-            setTimeout(() => {
-                window.location.href = "/?screen=home";
-            }, 3000);
-
-            return;
-        }
-
-        const {
-            data: { user },
-            error: authError
-        } = await supabaseClient.auth.getUser(session.access_token);
-
-        if (authError) {
-            throw authError;
-        }
-
-        if (!user) {
-            throw new Error("Não foi possível identificar sua conta.");
-        }
-
-        currentUser = user;
-        const deleteAction = document.getElementById("deleteProfileAction");
-        if (user.id === "ebec9bc5-346b-4c37-a3d5-3a879ab43538" && deleteAction) {
-            deleteAction.disabled = true;
-            deleteAction.querySelector("small").textContent = "Conta do proprietário protegida";
-            deleteAction.style.opacity = "0.65";
-            deleteAction.style.cursor = "not-allowed";
-        }
-
-        emailElement.textContent =
-            user.email || "E-mail não disponível";
-
-        const emailInput = document.getElementById("accountEmailInput");
-        const emailStatus = document.getElementById("accountEmailStatus");
-        const emailButton = document.getElementById("linkAccountEmailBtn");
-        const legacyEmail = (user.email || "").toLowerCase().endsWith("@accounts.conversorfs.app");
-        if (emailInput && !legacyEmail) emailInput.value = user.email || "";
-        if (emailStatus) {
-            if (legacyEmail) {
-                emailStatus.textContent = "Sua conta ainda usa o acesso antigo. Adicione seu Gmail e confirme a mensagem enviada para começar a usar o novo login.";
-            } else if (!user.email_confirmed_at) {
-                emailStatus.textContent = "O endereço ainda precisa ser confirmado. Confira sua caixa de entrada e o spam.";
-            } else {
-                emailStatus.textContent = "E-mail confirmado. Você já pode utilizar este endereço para entrar.";
-                if (emailButton) emailButton.textContent = "Atualizar e-mail";
-            }
-        }
-
-        const editAccountButton = document.querySelector(".edit-account-button");
-        if (editAccountButton) editAccountButton.disabled = false;
-
-        /* CARREGAR PLANO */
-
-        await loadAccountPlan(session.access_token);
-
-        /* CARREGAR PERFIL */
-
-        const profileResponse = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
-            method: "POST",
-            headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "get_profile" })
-        });
-        const profileResult = await profileResponse.json();
-        if (!profileResponse.ok || !profileResult.success) throw new Error(profileResult.error || "Erro ao carregar perfil.");
-        const profile = profileResult.profile;
-        const profileError = null;
-
-        originalUsername = profile.username || "";
-
-        document.getElementById("newUsername").value =
-            originalUsername;
-
-        usernameElement.textContent =
-            originalUsername
-                ? "@" + originalUsername
-                : "@não definido";
-
-        updateUsernameCooldown(profile.username_changed_at);
-
-        hideStatus();
-
-    } catch (error) {
-        console.error("Erro ao inicializar Minha Conta:", error);
-
-        showStatus(
-            error.message || "Não foi possível carregar sua conta.",
-            "error"
-        );
+    currentUser = user;
+    $("userEmail").textContent = user.email || "E-mail não disponível";
+    if (user.id === OWNER_ID) {
+      const deleteAction = $("deleteProfileAction");
+      deleteAction.disabled = true;
+      deleteAction.querySelector("small").textContent = "Conta do proprietário protegida";
     }
+
+    const profileResponse = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
+      method:"POST",
+      headers:{
+        "apikey":SUPABASE_ANON_KEY,
+        "Authorization":"Bearer " + session.access_token,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({action:"get_profile"})
+    });
+    const profileResult = await profileResponse.json().catch(() => ({}));
+    if (!profileResponse.ok || !profileResult.success || !profileResult.profile) {
+      throw new Error(profileResult.error || "Não foi possível carregar o perfil.");
+    }
+    const profile = profileResult.profile;
+    originalUsername = profile.username || "";
+    $("currentUsername").textContent = originalUsername ? "@" + originalUsername : "Usuário não definido";
+
+    const isLegacy = String(user.email || "").toLowerCase().endsWith("@accounts.conversorfs.app");
+    if (isLegacy) {
+      $("profileHint").textContent = "Sua conta ainda usa o acesso antigo. Adicione um Gmail para atualizar seu login sem perder seus dados.";
+    } else if (!user.email_confirmed_at) {
+      $("profileHint").textContent = "Confirme seu e-mail para manter o acesso atualizado.";
+    } else {
+      $("profileHint").textContent = "E-mail de acesso confirmado.";
+    }
+    await loadAccountPlan(session.access_token);
+  } catch (error) {
+    console.error("Erro ao inicializar Minha Conta:", error);
+    $("currentUsername").textContent = "Não disponível";
+    $("userEmail").textContent = "Não disponível";
+    $("planLoading").style.display = "none";
+    showStatus(error.message || "Não foi possível carregar sua conta.", "error");
+    if (/sessão expirou|identificar sua conta/i.test(error.message || "")) {
+      setTimeout(() => window.location.replace("/?screen=login"), 1800);
+    }
+  }
 }
 
-
-async function runProfileAction(action) {
-    if (!currentUser) { showStatus("Você precisa estar conectado.", "error"); return; }
-    if (action === "logout") {
-        if (!confirm("Deseja sair da sua conta neste dispositivo?")) return;
-        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
-        if (error) { showStatus(error.message, "error"); return; }
-        window.location.replace("/?screen=login");
-        return;
-    }
-    const credential = prompt("Digite sua senha atual OU seu código de recuperação (CFS-...).");
-    if (credential === null) return;
-    const authProof = /^CFS-/i.test(credential.trim())
-        ? { recovery_code: credential.trim().toUpperCase() }
-        : { current_password: credential };
-
-    async function invoke(payload) {
-        const { data: { session }, error } = await supabaseClient.auth.getSession();
-        if (error || !session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
-        const response = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
-            method: "POST",
-            headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível concluir a operação.");
-        return result;
-    }
-
-    try {
-        if (action === "username") {
-            const nextUsername = prompt("Digite o novo nome de usuário (3 a 20 caracteres, letras, números e _).", originalUsername || "");
-            if (nextUsername === null) return;
-            const result = await invoke({ action: "change_username", new_username: nextUsername.trim().toLowerCase(), ...authProof });
-            originalUsername = result.username;
-            usernameElement.textContent = "@" + result.username;
-            document.getElementById("newUsername").value = result.username;
-            updateUsernameCooldown(result.username_changed_at || new Date().toISOString());
-            showStatus("Nome de usuário atualizado com sucesso.", "success");
-            if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o. O código anterior foi invalidado.");
-        } else if (action === "password") {
-            const nextPassword = prompt("Digite a nova senha (mínimo 8 caracteres).");
-            if (nextPassword === null) return;
-            const confirmPassword = prompt("Confirme a nova senha.");
-            if (confirmPassword === null) return;
-            if (nextPassword !== confirmPassword || nextPassword.length < 8) throw new Error("As senhas devem coincidir e ter pelo menos 8 caracteres.");
-            const result = await invoke({ action: "change_password", new_password: nextPassword, ...authProof });
-            showStatus("Senha alterada com sucesso.", "success");
-            if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o. O código anterior foi invalidado.");
-        } else if (action === "delete") {
-            if (!confirm("A exclusão da conta é permanente. Deseja continuar?")) return;
-            if (!confirm("Confirma definitivamente a exclusão da sua conta e dos dados de acesso?")) return;
-            await invoke({ action: "delete_account", ...authProof });
-            await supabaseClient.auth.signOut({ scope: "local" });
-            alert("Sua conta foi excluída.");
-            window.location.replace("/?screen=login");
-        }
-    } catch (error) {
-        showStatus(error.message || "Não foi possível concluir a operação.", "error");
-    }
+function addField(container, id, label, type, options = {}) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "action-modal-field";
+  const fieldLabel = document.createElement("label");
+  fieldLabel.htmlFor = id;
+  fieldLabel.textContent = label;
+  const input = document.createElement("input");
+  input.id = id;
+  input.type = type;
+  input.autocomplete = options.autocomplete || "off";
+  if (options.minlength) input.minLength = options.minlength;
+  if (options.maxlength) input.maxLength = options.maxlength;
+  if (options.placeholder) input.placeholder = options.placeholder;
+  if (options.value) input.value = options.value;
+  if (options.required !== false) input.required = true;
+  if (options.inputmode) input.inputMode = options.inputmode;
+  wrapper.append(fieldLabel, input);
+  container.appendChild(wrapper);
+  return input;
 }
 
-/* VINCULAR / ATUALIZAR E-MAIL REAL */
-async function linkAccountEmail() {
-    if (!currentUser) {
-        showStatus("Você precisa estar conectado.", "error");
-        return;
-    }
-    const input = document.getElementById("accountEmailInput");
-    const status = document.getElementById("accountEmailStatus");
-    const button = document.getElementById("linkAccountEmailBtn");
-    const email = (input?.value || "").trim().toLowerCase();
+function runProfileAction(action) {
+  if (!currentUser) {
+    showStatus("Você precisa estar conectado.", "error");
+    return;
+  }
+  if (action === "delete" && currentUser.id === OWNER_ID) return;
+  activeSecurityAction = action;
+  hideSecurityModalMsg();
+  const title = $("securityModalTitle");
+  const desc = $("securityModalDesc");
+  const fields = $("securityModalFields");
+  const submit = $("securityModalSubmit");
+  fields.replaceChildren();
+  submit.disabled = false;
+  submit.className = "primary";
+  submit.textContent = "Confirmar";
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showStatus("Digite um endereço de e-mail válido.", "error");
-        input?.focus();
-        return;
-    }
-    if (email.endsWith("@accounts.conversorfs.app")) {
-        showStatus("Utilize um Gmail ou outro endereço pessoal.", "error");
-        return;
-    }
-    if (email === (currentUser.email || "").toLowerCase()) {
-        showStatus("Esse já é o e-mail atual da sua conta.", "info");
-        return;
-    }
-
-    button.disabled = true;
-    button.textContent = "Enviando confirmação...";
-    try {
-        const { data, error } = await supabaseClient.auth.updateUser(
-            { email },
-            { emailRedirectTo: window.location.origin + "/conta.html" }
-        );
-        if (error) throw error;
-        status.textContent = "Solicitação enviada. Abra a mensagem de confirmação no novo endereço. Depois de confirmar, ele será associado à sua conta.";
-        showStatus("Enviamos a confirmação para " + email + ". A conta antiga continua preservada até a confirmação.", "success");
-        if (data?.user?.new_email) input.value = data.user.new_email;
-    } catch (error) {
-        showStatus(error.message || "Não foi possível enviar a confirmação.", "error");
-    } finally {
-        button.disabled = false;
-        button.textContent = "Reenviar confirmação";
-    }
+  if (action === "email") {
+    title.textContent = "Alterar Gmail";
+    desc.textContent = "Informe o novo Gmail. Enviaremos uma confirmação para validar a alteração. Sua conta e seus dados serão mantidos.";
+    addField(fields, "modalNewEmail", "Novo Gmail ou e-mail pessoal", "email", {
+      autocomplete:"email", placeholder:"seuemail@gmail.com", maxlength:254,
+      value:String(currentUser.email || "").endsWith("@accounts.conversorfs.app") ? "" : (currentUser.email || "")
+    });
+    submit.textContent = "Enviar confirmação";
+  } else if (action === "password") {
+    title.textContent = "Alterar senha";
+    desc.textContent = "Confirme sua identidade com a senha atual ou código de recuperação e escolha uma nova senha.";
+    addField(fields, "modalCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
+    addField(fields, "modalNewPassword", "Nova senha", "password", {autocomplete:"new-password", minlength:8, placeholder:"Mínimo de 8 caracteres"});
+    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", {autocomplete:"new-password", minlength:8, placeholder:"Repita a nova senha"});
+    submit.textContent = "Salvar senha";
+  } else if (action === "username") {
+    title.textContent = "Alterar usuário";
+    desc.textContent = "Use de 3 a 20 caracteres: letras minúsculas, números e underline. A alteração respeita o intervalo de 5 dias.";
+    const username = addField(fields, "modalNewUsername", "Novo nome de usuário", "text", {autocomplete:"off", minlength:3, maxlength:20, value:originalUsername, placeholder:"seu_usuario"});
+    username.addEventListener("input", () => { username.value = username.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
+    addField(fields, "modalUserCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
+    submit.textContent = "Salvar usuário";
+  } else if (action === "delete") {
+    title.textContent = "Excluir conta";
+    desc.textContent = "A exclusão é permanente. Sua conta e os dados associados ao seu acesso serão removidos. Esta ação não pode ser desfeita.";
+    addField(fields, "modalDeleteCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
+    submit.className = "action-modal-danger";
+    submit.textContent = "Excluir conta";
+  } else if (action === "logout") {
+    title.textContent = "Sair da conta";
+    desc.textContent = "Tem certeza que deseja encerrar sua sessão neste dispositivo?";
+    submit.textContent = "Sair agora";
+  }
+  const modal = $("securityActionModal");
+  modal.classList.add("active");
+  modal.setAttribute("aria-hidden", "false");
+  const firstInput = fields.querySelector("input");
+  if (firstInput) firstInput.focus();
 }
 
-/* PRAZO PARA ALTERAR USERNAME */
-
-function updateUsernameCooldown(changedAt) {
-    if (!originalUsername) {
-        cooldownElement.textContent =
-            "Você ainda não definiu seu @usuário.";
-        return;
-    }
-
-    if (!changedAt) {
-        cooldownElement.textContent =
-            "Seu @usuário está definido. Você ainda não fez alterações nele.";
-        return;
-    }
-
-    const changedDate = new Date(changedAt);
-
-    const nextChange = new Date(
-        changedDate.getTime() + 5 * 24 * 60 * 60 * 1000
-    );
-
-    const now = new Date();
-
-    if (now >= nextChange) {
-        cooldownElement.textContent =
-            "Você já pode alterar seu @usuário.";
-        return;
-    }
-
-    const remaining = nextChange - now;
-    const days = Math.ceil(remaining / (24 * 60 * 60 * 1000));
-
-    cooldownElement.textContent =
-        "Você poderá alterar seu @usuário novamente em aproximadamente " +
-        days + " dia(s).";
+function closeSecurityModal(event) {
+  if (event && event.target && event.target.id !== "securityActionModal") return;
+  $("securityActionModal").classList.remove("active");
+  $("securityActionModal").setAttribute("aria-hidden", "true");
+  activeSecurityAction = null;
+  $("securityModalForm").reset();
+  $("securityModalFields").replaceChildren();
+  hideSecurityModalMsg();
 }
 
-/* ALTERAR USERNAME */
+async function submitSecurityModal(event) {
+  event.preventDefault();
+  if (!activeSecurityAction || !currentUser) return;
+  hideSecurityModalMsg();
+  const submit = $("securityModalSubmit");
+  const originalText = submit.textContent;
+  submit.disabled = true;
+  submit.textContent = "Aguarde...";
+  try {
+    if (activeSecurityAction === "logout") {
+      const {error} = await supabaseClient.auth.signOut({scope:"local"});
+      if (error) throw error;
+      window.location.replace("/?screen=login");
+      return;
+    }
 
-document.getElementById("usernameForm")
-.addEventListener("submit", async function(event) {
-    event.preventDefault();
+    if (activeSecurityAction === "email") {
+      const email = ($("modalNewEmail").value || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Digite um endereço de e-mail válido.");
+      if (email.endsWith("@accounts.conversorfs.app")) throw new Error("Utilize um Gmail ou outro endereço pessoal.");
+      if (email === String(currentUser.email || "").toLowerCase()) throw new Error("Esse já é o e-mail atual da sua conta.");
+      const {error} = await supabaseClient.auth.updateUser(
+        {email},
+        {emailRedirectTo:window.location.origin + "/conta.html"}
+      );
+      if (error) throw error;
+      closeSecurityModal();
+      showStatus("Enviamos a confirmação para " + email + ". Abra a mensagem no novo endereço para concluir a alteração. Sua conta atual continua preservada até a confirmação.", "success");
+      return;
+    }
 
-    if (!currentUser) {
-        showModalMessage("Você precisa estar conectado.");
+    if (activeSecurityAction === "username") {
+      const nextUsername = ($("modalNewUsername").value || "").trim().toLowerCase();
+      const credential = $("modalUserCredential").value || "";
+      if (!/^[a-z0-9_]{3,20}$/.test(nextUsername)) throw new Error("O usuário deve ter de 3 a 20 caracteres (letras, números e _).");
+      if (nextUsername === originalUsername) throw new Error("Esse já é seu nome de usuário.");
+      const authProof = /^CFS-/i.test(credential.trim())
+        ? {recovery_code:credential.trim().toUpperCase()}
+        : {current_password:credential};
+      const result = await invokeUsernameAuth({action:"change_username", new_username:nextUsername, ...authProof});
+      originalUsername = result.username;
+      $("currentUsername").textContent = "@" + result.username;
+      closeSecurityModal();
+      showStatus("Nome de usuário atualizado com sucesso.", "success");
+      if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o em local seguro. O código anterior foi invalidado.");
+      return;
+    }
+
+    if (activeSecurityAction === "password") {
+      const credential = $("modalCredential").value || "";
+      const nextPassword = $("modalNewPassword").value || "";
+      const confirmPassword = $("modalConfirmPassword").value || "";
+      if (nextPassword.length < 8 || nextPassword.length > 72 || nextPassword !== confirmPassword) {
+        throw new Error("As senhas devem coincidir e ter entre 8 e 72 caracteres.");
+      }
+      const authProof = /^CFS-/i.test(credential.trim())
+        ? {recovery_code:credential.trim().toUpperCase()}
+        : {current_password:credential};
+      const result = await invokeUsernameAuth({action:"change_password", new_password:nextPassword, ...authProof});
+      closeSecurityModal();
+      showStatus("Senha alterada com sucesso.", "success");
+      if (result.recovery_code) alert("Seu novo código de recuperação é:\n\n" + result.recovery_code + "\n\nGuarde-o em local seguro. O código anterior foi invalidado.");
+      return;
+    }
+
+    if (activeSecurityAction === "delete") {
+      const credential = $("modalDeleteCredential").value || "";
+      const confirmed = confirm("Confirma a exclusão permanente da sua conta? Essa ação não pode ser desfeita.");
+      if (!confirmed) {
+        submit.disabled = false;
+        submit.textContent = originalText;
         return;
+      }
+      const authProof = /^CFS-/i.test(credential.trim())
+        ? {recovery_code:credential.trim().toUpperCase()}
+        : {current_password:credential};
+      await invokeUsernameAuth({action:"delete_account", ...authProof});
+      await supabaseClient.auth.signOut({scope:"local"}).catch(() => {});
+      closeSecurityModal();
+      showStatus("Sua conta foi excluída.", "success");
+      setTimeout(() => window.location.replace("/?screen=login"), 900);
     }
+  } catch (error) {
+    showSecurityModalMsg(error.message || "Não foi possível concluir a operação.");
+    submit.disabled = false;
+    submit.textContent = originalText;
+  }
+}
 
-    hideModalMessage();
-
-    const newUsername = document.getElementById("newUsername")
-        .value.trim()
-        .toLowerCase()
-        .replace(/^@/, "");
-
-    if (newUsername.length < 3 || newUsername.length > 20) {
-        showModalMessage(
-            "O @usuário deve ter entre 3 e 20 caracteres."
-        );
-        return;
-    }
-
-    if (!/^[a-z0-9_]+$/.test(newUsername)) {
-        showModalMessage(
-            "Use somente letras minúsculas, números e underline."
-        );
-        return;
-    }
-
-    if (newUsername === originalUsername) {
-        showModalMessage(
-            "Esse já é seu nome de usuário.",
-            "success"
-        );
-        return;
-    }
-
-    saveUsernameButton.disabled = true;
-    saveUsernameButton.textContent = "Salvando...";
-
-    try {
-        const { error } = await supabaseClient.rpc(
-            "update_my_username",
-            {
-                new_username: newUsername
-            }
-        );
-
-        if (error) {
-            throw error;
-        }
-
-        originalUsername = newUsername;
-
-        usernameElement.textContent = "@" + newUsername;
-
-        document.getElementById("newUsername").value = newUsername;
-
-        showModalMessage(
-            "Nome de usuário atualizado com sucesso!",
-            "success"
-        );
-
-        const {
-            data: profile,
-            error: profileError
-        } = await supabaseClient
-            .from("profiles")
-            .select("username_changed_at")
-            .eq("id", currentUser.id)
-            .maybeSingle();
-
-        if (profileError) {
-            console.error("Erro ao consultar prazo:", profileError);
-        }
-
-        updateUsernameCooldown(profile?.username_changed_at);
-
-    } catch (error) {
-        showModalMessage(
-            error.message || "Não foi possível alterar seu usuário."
-        );
-    } finally {
-        saveUsernameButton.disabled = false;
-        saveUsernameButton.textContent = "Salvar nome de usuário";
-    }
-});
-
-/* ALTERAR SENHA COM CONFIRMAÇÃO POR GMAIL */
-document.getElementById("passwordForm").addEventListener("submit", async function(event) {
-    event.preventDefault();
-    if (!currentUser) { showModalMessage("Você precisa estar conectado."); return; }
-    const email = String(currentUser.email || "").toLowerCase();
-    if (!email || email.endsWith("@accounts.conversorfs.app")) {
-        showModalMessage("Antes de alterar a senha, adicione e confirme seu Gmail na seção de e-mail da conta.");
-        return;
-    }
-    passwordButton.disabled = true;
-    passwordButton.textContent = "Enviando link...";
-    try {
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + "/cadastro.html"
-        });
-        if (error) throw error;
-        showModalMessage("Enviamos um link de alteração para " + email + ". Verifique também a pasta de spam.", "success");
-    } catch (error) {
-        showModalMessage(error.message || "Não foi possível enviar o link para seu Gmail.");
-    } finally {
-        passwordButton.disabled = false;
-        passwordButton.textContent = "Enviar link para alterar senha";
-    }
-});
-
-
-/* AÇÕES DE SESSÃO E EXCLUSÃO DA CONTA */
-const logoutAccountButton = document.getElementById("logoutAccountBtn");
-const deleteAccountButton = document.getElementById("deleteAccountBtn");
-
-logoutAccountButton?.addEventListener("click", async () => {
-    logoutAccountButton.disabled = true;
-    logoutAccountButton.textContent = "Saindo...";
-    try {
-        const { error } = await supabaseClient.auth.signOut({ scope: "local" });
-        if (error) throw error;
-        window.location.replace("/?screen=login");
-    } catch (error) {
-        showStatus(error.message || "Não foi possível sair da conta.", "error");
-        logoutAccountButton.disabled = false;
-        logoutAccountButton.textContent = "Sair da conta";
-    }
-});
-
-deleteAccountButton?.addEventListener("click", async () => {
-    if (!currentUser || !currentUser.email) {
-        showStatus("Entre na sua conta novamente antes de solicitar a exclusão.", "error");
-        return;
-    }
-    const confirmed = window.confirm(
-        "ATENÇÃO: a exclusão é permanente. Seu acesso e sua conta serão removidos. Deseja continuar?"
-    );
-    if (!confirmed) return;
-
-    const confirmationEmail = window.prompt(
-        "Para confirmar, digite o e-mail completo da sua conta: " + currentUser.email
-    );
-    if (confirmationEmail === null) return;
-    if (confirmationEmail.trim().toLowerCase() !== currentUser.email.toLowerCase()) {
-        showStatus("O e-mail digitado não corresponde à conta conectada. Nada foi excluído.", "error");
-        return;
-    }
-
-    deleteAccountButton.disabled = true;
-    deleteAccountButton.textContent = "Excluindo...";
-    try {
-        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!session?.access_token) throw new Error("Sua sessão expirou. Entre novamente.");
-
-        const response = await fetch(SUPABASE_URL + "/functions/v1/delete-account", {
-            method: "POST",
-            headers: {
-                "Authorization": "Bearer " + session.access_token,
-                "apikey": SUPABASE_ANON_KEY,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ confirmationEmail })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success) {
-            throw new Error(result.error || "Não foi possível excluir a conta.");
-        }
-
-        await supabaseClient.auth.signOut({ scope: "local" });
-        window.alert("Sua conta foi excluída.");
-        window.location.replace("/?screen=login");
-    } catch (error) {
-        showStatus(error.message || "Não foi possível excluir a conta.", "error");
-        deleteAccountButton.disabled = false;
-        deleteAccountButton.textContent = "Excluir conta";
-    }
-});
-
-/* VOLTAR PARA A PÁGINA ANTERIOR, SEM REDIRECIONAR PARA A HOME */
 function goBack() {
-    if (window.history.length > 1) { window.history.back(); return; }
-    try {
-        const anterior = document.referrer ? new URL(document.referrer) : null;
-        if (anterior && anterior.origin === window.location.origin && anterior.href !== window.location.href) window.location.assign(anterior.href);
-    } catch (_) {}
+  if (window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  try {
+    const previous = document.referrer ? new URL(document.referrer) : null;
+    if (previous && previous.origin === window.location.origin && previous.href !== window.location.href) {
+      window.location.assign(previous.href);
+      return;
+    }
+  } catch (_) {}
+  window.location.assign("/");
 }
 
-/* INICIAR */
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("securityActionModal").classList.contains("active")) closeSecurityModal();
+});
 
 initializeAccount();
 </script>

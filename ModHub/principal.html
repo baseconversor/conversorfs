@@ -212,6 +212,22 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
   -webkit-text-fill-color:#ffffff !important;
 }
 </style>
+<style id="modhub-favorites-and-heart-fix">
+/* O gradiente da capa nunca deve cobrir o botão de favorito. */
+#mods-grid .modhub-favorite-button {
+  appearance:none !important;-webkit-appearance:none !important;
+  position:absolute !important;z-index:20 !important;
+  width:36px !important;height:36px !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:9999px !important;
+  background:rgba(18,18,20,.88) !important;color:#fff !important;
+  box-shadow:0 2px 10px rgba(0,0,0,.38) !important;
+  opacity:1 !important;pointer-events:auto !important;line-height:1 !important;
+}
+#mods-grid .modhub-favorite-button:hover { background:#29292e !important; }
+#mods-grid .modhub-favorite-button i { pointer-events:none !important; }
+html[data-theme="light"] #mods-grid .modhub-favorite-button { background:rgba(24,24,27,.92) !important;color:#fff !important; }
+</style>
 </head>
 <body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">
 
@@ -278,6 +294,14 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
                                     </button>
                                 </div>
                             </div>
+
+                            <button
+                                onclick="handleTopMenuAction('favoritos')"
+                                class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-zinc-200 hover:bg-fs-bg hover:text-fs-orange flex items-center gap-2.5 transition-colors cursor-pointer"
+                            >
+                                <i data-lucide="heart" class="w-4 h-4 text-rose-400"></i>
+                                <span>Meus favoritos</span>
+                            </button>
 
                             <button 
                                 onclick="handleTopMenuAction('categorias')" 
@@ -350,6 +374,13 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
 
             <!-- Catálogo de Mods -->
             <section>
+                <div id="modhub-view-heading" class="hidden mb-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="heart" class="w-5 h-5 text-rose-500"></i>
+                        <h2 class="font-display font-bold text-lg text-white">Meus favoritos</h2>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1">Todos os mods que você salvou nesta conta.</p>
+                </div>
                 <div id="mods-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                     <!-- Cards renderizados via JS -->
                 </div>
@@ -917,7 +948,8 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
             search: "",
             sort: "random",
             activeModId: null,
-            downloadTimer: null
+            downloadTimer: null,
+            showFavorites: false
         };
 
         // ==========================================
@@ -991,7 +1023,14 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
             if (chevron) chevron.classList.remove("rotate-180");
 
             if (action === "categorias") {
+                state.showFavorites = false;
+                document.getElementById("modhub-view-heading")?.classList.add("hidden");
+                renderModsGrid();
                 toggleRightSidebar(true);
+            } else if (action === "favoritos") {
+                state.showFavorites = true;
+                document.getElementById("modhub-view-heading")?.classList.remove("hidden");
+                renderModsGrid();
             } else if (action === "publicar") {
                 openUploadModal();
             }
@@ -1206,7 +1245,9 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
         // FILTRAGEM & RENDERIZAÇÃO DO CATÁLOGO
         // ==========================================
         function getFilteredMods() {
+            const favoriteIds = window.getModHubFavoriteIds ? window.getModHubFavoriteIds().map(Number) : favorites.map(Number);
             const filtered = allMods.filter(mod => {
+                if (state.showFavorites && !favoriteIds.includes(Number(mod.id))) return false;
                 if (state.category !== "Todas" && mod.category !== state.category) return false;
                 if (state.format !== "Todos") {
                     const formats = Array.isArray(mod.formats)
@@ -1245,6 +1286,10 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
 
         function renderModsGrid() {
             const mods = getFilteredMods();
+            const emptyTitle = document.querySelector("#empty-state h3");
+            const emptyText = document.querySelector("#empty-state p");
+            if (emptyTitle) emptyTitle.textContent = state.showFavorites ? "Você ainda não tem favoritos" : "Nenhum mod encontrado";
+            if (emptyText) emptyText.textContent = state.showFavorites ? "Toque no coração de um mod para salvá-lo aqui." : "Tente limpar os filtros ou publique um novo mod usando o menu Ferramentas.";
             const grid = document.getElementById("mods-grid");
             const emptyState = document.getElementById("empty-state");
 
@@ -1801,6 +1846,7 @@ const db=window.supabase.createClient('https://piskplionlvgrthmpzai.supabase.co'
 let session=null,rows=[],cloudFavs=new Set(),publisher=false,owner=false;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const favs=()=>session?[...cloudFavs]:favorites, toast=m=>showToast(m);
+window.getModHubFavoriteIds=()=>favs().map(Number);
 const originalOpenUploadModal=window.openUploadModal, originalHandleTopMenuAction=window.handleTopMenuAction;
 function setPublishAccess(allowed){const controls=[$('#ferramentas-submenu button'),$('#empty-state button')];controls.forEach(el=>{if(el)el.classList.toggle('hidden',!allowed);});}
 setPublishAccess(false);
@@ -1815,7 +1861,7 @@ const size=n=>Number(n)>=1024?(Number(n)/1024).toFixed(1)+' GB':Number(n||0).toF
 const parseSize=s=>{let n=Number(String(s).replace(',','.').match(/[0-9.]+/)?.[0]||0);return /gb/i.test(s)?n*1024:n;};
 function model(r){let images=Array.isArray(r.image_urls)?r.image_urls.filter(x=>typeof x==='string'&&x.trim()):[],formats=[r.link_zip?'ZIP':null,r.link_apk?'APK':null].filter(Boolean);return{id:Number(r.id),title:r.title,category:r.category,brand:r.brand,format:formats.length===2?'ZIP / APK':formats[0]||'ZIP',formats,size:size(r.size),author:r.author,downloads:Number(r.downloads||0),rating:'—',images:images,image:images[0]||'https://placehold.co/800x450/18181C/FF7714?text=FS20+Mod',links:{ZIP:r.link_zip||'',APK:r.link_apk||''},description:r.description||'',comments:[]};}
 window.loadFromStorage=()=>{allMods=[];favorites=[];};window.saveModsToStorage=()=>{};window.saveFavsToStorage=()=>{try{localStorage.setItem('fs20_central_mods_favs_v3',JSON.stringify(favorites));}catch{}};let modHubDataLoading=true;
-window.renderModsGrid=function(){let list=getFilteredMods(),grid=$('mods-grid'),empty=$('empty-state');if(!grid||!empty)return;if(modHubDataLoading){empty.classList.add('hidden');grid.innerHTML='<div class="col-span-full flex flex-col items-center justify-center gap-3 py-14 text-center" role="status" aria-live="polite"><span class="modhub-loading-spinner" aria-hidden="true"></span><span class="text-sm font-semibold text-zinc-400">Carregando mods publicados...</span></div>';return;}if(!list.length){grid.innerHTML='';empty.classList.remove('hidden');return;}empty.classList.add('hidden');grid.innerHTML=list.map(m=>'<article class="group bg-fs-card hover:bg-fs-cardHover rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50"><div class="relative aspect-video w-full bg-zinc-900 overflow-hidden cursor-pointer" onclick="openModModal('+m.id+')"><img src="'+esc(m.image)+'" alt="'+esc(m.title)+'" loading="lazy" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-fs-card via-transparent to-transparent opacity-80"></div><button onclick="event.stopPropagation();toggleFavorite('+m.id+')" class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 text-white"><i data-lucide="heart" class="w-4 h-4 '+(favs().includes(m.id)?'fill-rose-500 text-rose-500':'text-zinc-300')+'"></i></button></div><div class="p-4 flex-grow flex flex-col justify-between space-y-3"><div class="cursor-pointer" onclick="openModModal('+m.id+')"><div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1"><span>'+esc(m.category)+'</span><span>'+esc(m.format)+'</span></div><h3 class="font-display font-bold text-sm sm:text-base text-white line-clamp-2">'+esc(m.title)+'</h3><p class="text-[11px] text-zinc-400 mt-1">'+esc(m.brand)+' · '+esc(m.author)+'</p></div><div class="flex items-center justify-between text-[11px] text-zinc-400"><span>↓ '+formatDownloads(m.downloads)+' downloads</span><span>'+esc(m.size)+'</span></div><div class="flex gap-2"><button onclick="openModModal('+m.id+')" class="flex-1 bg-fs-orange hover:bg-fs-orangeHover text-white rounded-xl py-2.5 text-xs font-bold">Ver detalhes</button><button onclick="shareMod('+m.id+')" class="w-10 rounded-xl bg-zinc-800 text-white"><i data-lucide="share-2" class="w-4 h-4 mx-auto"></i></button></div></div></article>').join('');lucide.createIcons();};
+window.renderModsGrid=function(){let list=getFilteredMods(),grid=$('mods-grid'),empty=$('empty-state');if(!grid||!empty)return;if(modHubDataLoading){empty.classList.add('hidden');grid.innerHTML='<div class="col-span-full flex flex-col items-center justify-center gap-3 py-14 text-center" role="status" aria-live="polite"><span class="modhub-loading-spinner" aria-hidden="true"></span><span class="text-sm font-semibold text-zinc-400">Carregando mods publicados...</span></div>';return;}if(!list.length){grid.innerHTML='';empty.classList.remove('hidden');return;}empty.classList.add('hidden');grid.innerHTML=list.map(m=>'<article class="group bg-fs-card hover:bg-fs-cardHover rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50"><div class="relative aspect-video w-full bg-zinc-900 overflow-hidden cursor-pointer" onclick="openModModal('+m.id+')"><img src="'+esc(m.image)+'" alt="'+esc(m.title)+'" loading="lazy" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-fs-card via-transparent to-transparent opacity-80 pointer-events-none"></div><button type="button" aria-label="Favoritar mod" title="Favoritar mod" onclick="event.stopPropagation();toggleFavorite('+m.id+')" class="modhub-favorite-button absolute bottom-2.5 right-2.5 z-20 w-9 h-9 rounded-full flex items-center justify-center"><i data-lucide="heart" class="w-4 h-4 '+(favs().includes(m.id)?'fill-rose-500 text-rose-500':'text-zinc-300')+'"></i></button></div><div class="p-4 flex-grow flex flex-col justify-between space-y-3"><div class="cursor-pointer" onclick="openModModal('+m.id+')"><div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1"><span>'+esc(m.category)+'</span><span>'+esc(m.format)+'</span></div><h3 class="font-display font-bold text-sm sm:text-base text-white line-clamp-2">'+esc(m.title)+'</h3><p class="text-[11px] text-zinc-400 mt-1">'+esc(m.brand)+' · '+esc(m.author)+'</p></div><div class="flex items-center justify-between text-[11px] text-zinc-400"><span>↓ '+formatDownloads(m.downloads)+' downloads</span><span>'+esc(m.size)+'</span></div><div class="flex gap-2"><button onclick="openModModal('+m.id+')" class="flex-1 bg-fs-orange hover:bg-fs-orangeHover text-white rounded-xl py-2.5 text-xs font-bold">Ver detalhes</button><button onclick="shareMod('+m.id+')" class="w-10 rounded-xl bg-zinc-800 text-white"><i data-lucide="share-2" class="w-4 h-4 mx-auto"></i></button></div></div></article>').join('');lucide.createIcons();};
 window.toggleFavorite=async id=>{id=Number(id);if(session){let r;if(cloudFavs.has(id)){r=await db.from('conversor_mod_favorites').delete().eq('mod_id',id).eq('user_id',session.user.id);if(!r.error)cloudFavs.delete(id);}else{r=await db.from('conversor_mod_favorites').insert({mod_id:id,user_id:session.user.id});if(!r.error)cloudFavs.add(id);}if(r.error)return toast('Não foi possível atualizar favoritos.');}else{let i=favorites.indexOf(id);if(i<0)favorites.push(id);else favorites.splice(i,1);saveFavsToStorage();}renderModsGrid();if(state.activeModId===id)updateModalFavButton(id);};
 window.updateModalFavButton=id=>{let b=$('modal-fav-btn');if(!b)return;b.innerHTML=favs().includes(Number(id))?'<i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i><span class="text-rose-400">Favoritado</span>':'<i data-lucide="heart" class="w-4 h-4"></i><span>Favoritar</span>';lucide.createIcons();};
 window.shareMod=async id=>{let m=allMods.find(x=>x.id===Number(id)),url=link(id);if(!m)return;try{if(navigator.share)await navigator.share({title:m.title,url});else{await navigator.clipboard.writeText(url);toast('Link do mod copiado!');}}catch(e){if(e.name!=='AbortError'){let t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link do mod copiado!');}}};

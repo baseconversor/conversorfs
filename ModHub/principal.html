@@ -226,7 +226,31 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
 }
 #mods-grid .modhub-favorite-button:hover { background:#29292e !important; }
 #mods-grid .modhub-favorite-button i { pointer-events:none !important; }
-html[data-theme="light"] #mods-grid .modhub-favorite-button { background:rgba(24,24,27,.92) !important;color:#fff !important; }
+html[data-theme="light"] #mods-grid .modhub-favorite-button {
+  background:#ffffff !important;
+  color:#111111 !important;
+  -webkit-text-fill-color:#111111 !important;
+  border:1px solid #111111 !important;
+  box-shadow:0 1px 3px rgba(0,0,0,.12) !important;
+}
+html[data-theme="light"] #mods-grid .modhub-favorite-button:hover {
+  background:#eeeeee !important;
+  color:#000000 !important;
+}
+html[data-theme="light"] #mods-grid .modhub-favorite-button :is(i,svg) {
+  color:#111111 !important;
+  stroke:#111111 !important;
+  fill:none !important;
+}
+html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"] {
+  background:#111111 !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+}
+html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"] :is(i,svg) {
+  color:#ffffff !important;
+  stroke:#ffffff !important;
+}
 </style>
 </head>
 <body class="bg-fs-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-fs-orange selection:text-white">

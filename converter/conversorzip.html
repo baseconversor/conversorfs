@@ -897,7 +897,7 @@ async function convertImage(bytes,name,opts,progress){
 }
 AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   opts=Object.assign({scale:0.5,flip:true},opts);
-  const list=readZip(zipBytes), out=[], converted=new Map(); let ok=0,fail=0,refs=0;
+  const list=readZip(zipBytes), out=[], converted=new Map(), existing=new Set(list.map(e=>e.name.toLowerCase())); let ok=0,fail=0,refs=0;
   let keep=new Set(); const md=list.find(e=>/(^|\/)moddesc\.xml$/i.test(e.name));
   if(md){
     const t=td.decode(await entryData(zipBytes,md));
@@ -914,7 +914,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     const data=await entryData(zipBytes,e);
     if(imgs.includes(e)){
       const an=astName(e.name), key=an.toLowerCase();
-      if(converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
+      if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
       else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
         catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); out.push({name:e.name,data,...meta}); } }
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }

@@ -1113,10 +1113,13 @@ function uniqueModPath(files,wanted){
  const dot=wanted.lastIndexOf('.'), stem=dot>0?wanted.slice(0,dot):wanted, ext=dot>0?wanted.slice(dot):'';
  let n=2,p=''; do{p=stem+'_'+n+ext;n++;}while(files.has(p));return p;
 }
+function relativeModPath(fromDir,target){
+ const from=normalizeModPath(fromDir).split('/').filter(Boolean),to=normalizeModPath(target).split('/').filter(Boolean);let i=0;while(i<from.length&&i<to.length&&from[i]===to[i])i++;return [...Array(from.length-i).fill('..'),...to.slice(i)].join('/')||'.';
+}
 function resolveModImageRef(ref,sourcePath,modRoot){
  const clean=String(ref||'').replace(/\\/g,'/');
  if(!clean||clean.startsWith('$')||/^(?:https?:|data:)/i.test(clean))return '';
- if(clean.startsWith(modRoot))return normalizeModPath(clean);
+ if(modRoot&&clean.startsWith(modRoot))return normalizeModPath(clean);
  const relative=/\.i3d$/i.test(sourcePath)&&sourcePath.includes('/')?sourcePath.slice(0,sourcePath.lastIndexOf('/')+1):modRoot;
  return normalizeModPath(relative+clean);
 }
@@ -1173,7 +1176,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
     if(!next)return ref;
     if(path===modDescPath)return next.slice(modRoot.length);
     const relative=/\.i3d$/i.test(path)&&path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):modRoot;
-    return next.startsWith(relative)?next.slice(relative.length):next;
+    return relativeModPath(relative,next);
    };
    text=text.replace(attr,(all,a,q,ref)=>a+q+update(ref)+q);
    text=text.replace(textRef,(all,a,ref,c)=>a+update(ref.trim())+c);

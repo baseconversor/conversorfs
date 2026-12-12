@@ -1123,7 +1123,11 @@ async function processZip(buffer,name,format){
   progress(format==='png'?'Convertendo texturas para PNG…':'Convertendo texturas para AST…',.18);
   let temp=new JSZip();for(const [p,d] of files)temp.file(p,d);
   let packed=await temp.generateAsync({type:'uint8array',compression:'STORE'});
-  temp=null; await new Promise(r=>setTimeout(r,0));
+  temp=null;
+  // O ZIP temporário já contém todos os arquivos. Liberar o Map evita manter
+  // uma segunda cópia descompactada inteira durante a conversão das texturas.
+  files.clear();
+  await new Promise(r=>setTimeout(r,0));
   const engineLog=[];const cb=(m)=>engineLog.push(String(m));
   let converted;
   if(format==='png'){

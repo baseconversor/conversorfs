@@ -822,6 +822,8 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         switchFooter.classList.toggle('hidden', isReset || isUpdatePassword);
 
         nameFieldGroup.classList.toggle('is-open', isSignup);
+        usernameInput.required = isSignup;
+        emailInput.required = true;
         emailFieldGroup.style.display = 'block';
         forgotPasswordBtn.classList.toggle('hidden', !isLogin);
         document.getElementById('googleAuthWrap').classList.toggle('hidden', !isLogin);

@@ -1105,10 +1105,11 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const log=[]; const say=s=>log.push(s); const progress=(label,value)=>postMessage({type:'progress',label,value});
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 async function processZip(buffer,name,format){
- const zip=await JSZip.loadAsync(buffer), files=new Map(), original=[];
+ let zip=await JSZip.loadAsync(buffer); const files=new Map(), original=[];
  zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\.db$/i.test(p))original.push(p)});
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
  for(const p of original){const f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));}
+ zip=null; await new Promise(r=>setTimeout(r,0));
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
  const changed=new Set(); let wav=0,xmlFix=0;
@@ -1120,8 +1121,9 @@ async function processZip(buffer,name,format){
  if(wav)say('• '+wav+' referência(s) WAV ajustadas para OGG');if(xmlFix)say('• '+xmlFix+' XML(s) com fechamento duplicado corrigido');
  if(format==='png'||format==='ast'){
   progress(format==='png'?'Convertendo texturas para PNG…':'Convertendo texturas para AST…',.18);
-  const temp=new JSZip();for(const [p,d] of files)temp.file(p,d);
-  const packed=await temp.generateAsync({type:'uint8array',compression:'STORE'});
+  let temp=new JSZip();for(const [p,d] of files)temp.file(p,d);
+  let packed=await temp.generateAsync({type:'uint8array',compression:'STORE'});
+  temp=null; await new Promise(r=>setTimeout(r,0));
   const engineLog=[];const cb=(m)=>engineLog.push(String(m));
   let converted;
   if(format==='png'){
@@ -1131,7 +1133,9 @@ async function processZip(buffer,name,format){
    if(typeof AST==='undefined'||!AST.convertZip)throw new Error('Motor AST não foi carregado corretamente.');
    converted=await AST.convertZip(packed,{scale:.5,flip:true,skipModDesc:false},cb,v=>progress('AST: '+Math.round(v*100)+'%',.2+v*.42));
   }
-  const outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
+  packed=null; await new Promise(r=>setTimeout(r,0));
+  let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
+  outZip=null; converted=null; await new Promise(r=>setTimeout(r,0));
   changed.clear();for(const p of names)if(!original.includes(p)||!files.has(p))changed.add(p);
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);
@@ -1156,8 +1160,9 @@ async function processZip(buffer,name,format){
  if(missing.size)say('⚠ '+missing.size+' referência(s) de arquivo não encontradas (ex.: '+[...missing].slice(0,4).join(', ')+')');
  const extensions={};original.forEach(p=>{const e=(p.split('.').pop()||'sem extensão').toLowerCase();extensions[e]=(extensions[e]||0)+1;});
  progress('Compactando pacote final…',.88);
- const output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
+ let output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
  let mod=name.replace(/\.zip$/i,'').replace(/^FS19_|^FS20_/i,'').replace(/_FSCONVERT$/i,'').replace(/[^A-Za-z0-9_]/g,'_')||'MOD';const outName='FS20_'+mod+'_CONVERSORFS.zip';const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:3}},m=>progress('Compactando '+Math.round(m.percent)+'%',.88+m.percent*.0012));
+ output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};
 }

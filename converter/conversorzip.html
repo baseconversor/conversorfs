@@ -1135,10 +1135,11 @@ async function processZip(buffer,name,format){
   }
   packed=null; await new Promise(r=>setTimeout(r,0));
   let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
-  outZip=null; converted=null; await new Promise(r=>setTimeout(r,0));
+  outZip=null; await new Promise(r=>setTimeout(r,0));
   changed.clear();for(const p of names)if(!original.includes(p)||!files.has(p))changed.add(p);
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);
+  converted=null; await new Promise(r=>setTimeout(r,0));
  }
  progress('Analisando veículos e loja…',.68);
  const mapFiles=original.filter(p=>/(^|\/)(map|map01|map02)\.(i3d|xml)$/i.test(p)||/(^|\/)maps?\//i.test(p)||/(^|\/)(defaultItems|farmlands|densityMap|mapUS|mapDE)\.xml$/i.test(p));

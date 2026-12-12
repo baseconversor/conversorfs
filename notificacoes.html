@@ -132,7 +132,7 @@ html[data-theme="dark"] .pill.active{background:#2a1b12!important;color:#ff9a52!
  $('closeModal').onclick=()=>$('detailModal').classList.remove('open');
  $('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('open')});
  $('detailDelete').onclick=()=>selected&&removeOne(selected.id);
- $('detailAction').addEventListener('click',()=>{$('detailModal').classList.remove('open')});
+ $('detailAction').addEventListener('click',e=>{const href=e.currentTarget.getAttribute('href');if(!href||!safeHref(href)){e.preventDefault();return;}e.preventDefault();$('detailModal').classList.remove('open');location.assign(href);});
  document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
  $('readAllBtn').onclick=async()=>{const {error}=await client.from('conversor_notifications').update({is_read:true}).eq('user_id',user.id).eq('is_read',false);if(error){toastStatus('Falha ao marcar notificações.',true);return;}items=items.map(n=>({...n,is_read:true}));render();};
  $('deleteAllBtn').onclick=async()=>{if(!confirm('Excluir todas as suas notificações?'))return;const {error}=await client.from('conversor_notifications').delete().eq('user_id',user.id);if(error){toastStatus('Falha ao excluir notificações.',true);return;}items=[];render();};

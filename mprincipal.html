@@ -2103,6 +2103,17 @@ html[data-theme="light"] .pill-nav-item.active {
   background: #26262B !important;
   color: #FFFFFF !important;
 }
+/* Mantém os ícones e rótulos brancos sobre a cápsula escura no tema claro.
+   A regra global de botões em theme.css tem maior especificidade. */
+html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item,
+html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item.active {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
 @media (max-width: 400px) {
   .bottom-pill-nav {
     gap: 3px;

@@ -1269,6 +1269,12 @@ async function processZip(buffer,name,format,identity){
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
  const changed=new Set(); let wav=0,xmlFix=0;
  await applyZipIdentityAndImages(files,modDescPath,modRoot,identity);
+ // Preserve the store icon as a real PNG outside the texture conversion engines.
+ let protectedIconPath='',protectedIconData=null;
+ if(modDescPath&&files.has(modDescPath)){
+  const iconMd=dec.decode(files.get(modDescPath)),iconMatch=iconMd.match(/<iconFilename>\s*([^<\s]+)\s*<\/iconFilename>/i);
+  if(iconMatch){const candidate=resolveModImageRef(iconMatch[1].trim(),modDescPath,modRoot);if(candidate&&/\.png$/i.test(candidate)&&files.has(candidate)){protectedIconPath=candidate;protectedIconData=files.get(candidate).slice();}}
+ }
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;
   s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>files.has(b+'.ogg')?(wav++,a+b+'.ogg"'):m);
@@ -1296,6 +1302,18 @@ async function processZip(buffer,name,format,identity){
   packed=null; await new Promise(r=>setTimeout(r,0));
   let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
   outZip=null; await new Promise(r=>setTimeout(r,0));
+  if(protectedIconPath&&protectedIconData){
+   files.set(protectedIconPath,protectedIconData);
+   const extensionless=protectedIconPath.replace(/\.png$/i,'');
+   if(files.has(extensionless))files.delete(extensionless);
+   if(files.has(modDescPath)){
+    let iconMd=dec.decode(files.get(modDescPath));
+    if(/<iconFilename>\s*[^<]*\s*<\/iconFilename>/i.test(iconMd))iconMd=iconMd.replace(/<iconFilename>\s*[^<]*\s*<\/iconFilename>/i,'<iconFilename>'+protectedIconPath.slice(modRoot.length)+'</iconFilename>');
+    else iconMd=iconMd.replace(/<\/modDesc>/i,'  <iconFilename>'+protectedIconPath.slice(modRoot.length)+'</iconFilename>\n</modDesc>');
+    files.set(modDescPath,enc.encode(iconMd));
+   }
+   say('• Ícone da loja restaurado como PNG: '+protectedIconPath.slice(modRoot.length));
+  }
   changed.clear();for(const p of names)if(!original.includes(p)||!files.has(p))changed.add(p);
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);

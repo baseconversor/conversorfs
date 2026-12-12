@@ -88,7 +88,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
 <body>
 <div class="wrap">
   <h1>Conversor de mods FS22 → FS19</h1>
-  <p class="sub">Envie o ZIP do mod FS22. O mod é processado no navegador; os arquivos de rodas compatíveis são consultados na biblioteca privada do Supabase.</p>
+  <p class="sub">Envie o ZIP do mod FS22. O mod é analisado e convertido no próprio navegador para FS19.</p>
 
   <div class="card">
     <div id="drop">Clique ou arraste o ZIP do mod FS22 aqui</div>
@@ -119,7 +119,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
       <div id="convExtra"></div>
     </div>
     <div class="panel" id="p-download">
-      <h4>Mod convertido com as rodas selecionadas</h4>
+      <h4>Mod convertido</h4>
       <p class="inf" id="downloadStatus">Conclua a conversão para liberar o ZIP final.</p>
       <button id="downloadFinalBtn" type="button" disabled style="background:var(--ok)">Baixar mod convertido</button>
     </div>
@@ -127,14 +127,6 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
       <div class="cmpPick"><span>ZIP B (ex.: a versão FS20 que já existe):</span><input id="file2" type="file" accept=".zip"></div>
       <div id="cmpOut"><p class="inf">Compara os nomes e tamanhos dos arquivos do ZIP acima (A) com o ZIP B, pareando .dds ↔ .png.</p></div>
     </div>
-  </div>
-
-  <div class="card" id="wheelAutoCard">
-    <strong>🛞 Substituição automática de rodas FS19</strong>
-    <p class="inf" style="margin:6px 0 0">O conversor tenta localizar rodas automaticamente. Se precisar escolher manualmente, a roda selecionada será aplicada a todas as configurações de roda declaradas por XML no veículo, inclusive as rodas personalizadas. Os arquivos disponíveis (XML, I3D, SHAPES e texturas) são inseridos no ZIP e as referências nativas da biblioteca são convertidas para caminhos internos do mod. Requer login no Conversor FS.</p>
-    <div class="row" style="margin-top:8px"><button id="wheelIndexBtn" type="button">Indexar biblioteca de rodas</button></div>
-    <div id="wheelAutoStatus" class="inf" style="margin-top:8px">Aguardando o mod. A conversão será sempre para FS19.</div>
-    <div id="wheelManualHost" aria-live="polite"></div>
   </div>
 
   <div class="card">
@@ -194,33 +186,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
   }
 })();
 </script>
-<style id="fs22-wheel-manual-style">
-.fs22-wheel-modal-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78)}
-.fs22-wheel-modal{width:min(640px,100%);max-height:92vh;overflow:auto;background:#18202b;color:#e8eef5;border:1px solid #42536a;border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
-.fs22-wheel-modal h2{font-size:20px;margin:0 0 6px}
-.fs22-wheel-modal p{color:#aebccd;font-size:13px;margin:4px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.fs22-wheel-modal label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
-.fs22-wheel-modal select{width:100%;min-height:42px;padding:9px 10px;border-radius:9px;border:1px solid #405168;background:#0e131a;color:#e8eef5;font:inherit}
-.fs22-wheel-modal .wheel-details{background:#0e131a;border:1px solid #2a3646;border-radius:10px;padding:10px;margin-top:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-.fs22-wheel-modal .wheel-warning{color:#f0b84a;margin-top:8px;font-size:12px}
-.fs22-wheel-modal .wheel-ack{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12px;color:#e8eef5}
-.fs22-wheel-modal .wheel-ack input{margin-top:3px}
-.fs22-wheel-modal .wheel-error{color:#ef9a9a;min-height:20px;font-size:12px;margin-top:10px;white-space:pre-wrap}
-.fs22-wheel-modal .wheel-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
-.fs22-wheel-modal button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer}
-.fs22-wheel-modal button.secondary{background:#2b394a;color:#e8eef5}
-.fs22-wheel-modal button.primary{background:#4da3ff;color:#04101f}
-.fs22-wheel-modal button:disabled{opacity:.45;cursor:not-allowed}
-</style>
-<script src="/fs22conversor/wheel-manual-picker.js"></script>
-<script src="/fs22conversor/wheel-auto-engine.js"></script>
-<script>
-document.getElementById('wheelIndexBtn').addEventListener('click', async function(){
-  this.disabled = true;
-  try { await window.FS22WheelAuto.indexLibrary(); } catch (e) { /* o status já mostra o motivo */ }
-  this.disabled = false;
-});
-</script>
+
 <script>
 /* ===== js/lib/pathUtils.js ===== */
 /* ======================================================================
@@ -2239,9 +2205,6 @@ const ConversionEngine = (() => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
               r.modName = file && file.name ? file.name : "Mod enviado";
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
-              if (window.FS22WheelAuto) {
-                await window.FS22WheelAuto.apply(r);
-              }
               return r;
             }});
 

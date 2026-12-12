@@ -1166,7 +1166,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
      moved.set(iconSource,iconTarget);
      md=md.replace(iconMatch[0],'<iconFilename>'+iconTarget.slice(modRoot.length)+'</iconFilename>');
      logLine('• Ícone do mod mantido em PNG na raiz: '+iconTarget.slice(modRoot.length));
-    }catch(e){logLine('⚠ Não foi possível converter o ícone '+declared+' para PNG: '+e.message);}
+    }catch(e){logLine('⚠ Não foi possível converter o ícone '+declared+' para PNG: '+e.message);if(/\\.dds$/i.test(iconSource))throw new Error('O ícone DDS não pôde ser convertido para PNG: '+declared+' — '+e.message);}
    }else logLine('⚠ Imagem indicada em iconFilename não encontrada: '+declared);
   }
  }

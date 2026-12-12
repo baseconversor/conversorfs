@@ -1135,11 +1135,11 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
  const moved=new Map(), obsoleteCategoryImages=new Set(), oldCategoryTypes=new Map();
  let iconSource='',iconTarget='';
  if(md){
-  for(const match of md.matchAll(/<newcategory\\b([^>]*)>/gi)){
+  for(const match of md.matchAll(/<newcategory\b([^>]*)>/gi)){
    const attrs=match[1];
-   const nameAttr=attrs.match(/\\bname\\s*=\\s*(["'])(.*?)\\1/i);
-   const typeAttr=attrs.match(/\\btype\\s*=\\s*(["'])(.*?)\\1/i);
-   const imgAttr=attrs.match(/\\bimg\\s*=\\s*(["'])(.*?)\\1/i);
+   const nameAttr=attrs.match(/\bname\s*=\s*(["'])(.*?)\1/i);
+   const typeAttr=attrs.match(/\btype\s*=\s*(["'])(.*?)\1/i);
+   const imgAttr=attrs.match(/\bimg\s*=\s*(["'])(.*?)\1/i);
    if(nameAttr&&typeAttr)oldCategoryTypes.set(nameAttr[2].trim(),typeAttr[2].trim().toUpperCase());
    if(imgAttr&&imgAttr[2].trim())obsoleteCategoryImages.add(resolveModImageRef(imgAttr[2].trim(),modDescPath,modRoot));
   }
@@ -1219,9 +1219,9 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   // Atualiza as categorias declaradas nos XMLs dos veículos/implementos.
   let categoryFilesChanged=0;
   for(const [xmlPath,data] of [...files]){
-   if(xmlPath===modDescPath||! /\\.xml$/i.test(xmlPath))continue;
+   if(xmlPath===modDescPath||!/\.xml$/i.test(xmlPath))continue;
    let source=dec.decode(data),before=source;
-   source=source.replace(/(<category\\b[^>]*>\\s*)([^<]+?)(\\s*<\\/category>)/gi,(all,open,value,close)=>{
+   source=source.replace(/(<category\b[^>]*>\s*)([^<]+?)(\s*<\/category>)/gi,(all,open,value,close)=>{
     const oldName=value.trim();
     let type=oldCategoryTypes.get(oldName)||'';
     if(!type){

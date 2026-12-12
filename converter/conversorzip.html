@@ -1140,7 +1140,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
    const nameAttr=attrs.match(/\bname\s*=\s*(["'])(.*?)\1/i);
    const typeAttr=attrs.match(/\btype\s*=\s*(["'])(.*?)\1/i);
    const imgAttr=attrs.match(/\bimg\s*=\s*(["'])(.*?)\1/i);
-   if(nameAttr&&typeAttr)oldCategoryTypes.set(nameAttr[2].trim(),typeAttr[2].trim().toUpperCase());
+   if(nameAttr&&typeAttr)oldCategoryTypes.set(nameAttr[2].trim().toLowerCase(),typeAttr[2].trim().toUpperCase());
    if(imgAttr&&imgAttr[2].trim())obsoleteCategoryImages.add(resolveModImageRef(imgAttr[2].trim(),modDescPath,modRoot));
   }
  }
@@ -1223,7 +1223,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
    let source=dec.decode(data),before=source;
    source=source.replace(/(<category\b[^>]*>\s*)([^<]+?)(\s*<\/category>)/gi,(all,open,value,close)=>{
     const oldName=value.trim();
-    let type=oldCategoryTypes.get(oldName)||'';
+    let type=oldCategoryTypes.get(oldName.toLowerCase())||'';
     if(!type){
      if(/(?:implement|implementos|tool|trailer|plow|cultivator|sprayer|mower|baler|loader|header)/i.test(oldName))type='TOOL';
      else if(/(?:maquin|vehicle|tractor|truck|caminhao|caminhão)/i.test(oldName))type='VEHICLE';

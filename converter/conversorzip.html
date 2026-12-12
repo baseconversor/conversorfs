@@ -1185,7 +1185,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   logLine('• Imagens organizadas na pasta textures/: '+moved.size+' caminho(s) atualizado(s)');
  }
  if(md){
-  for(const match of md.matchAll(/<newcategory\b([^>]*)\/?>(?:[\s\S]*?<\/newcategory>)?/gi)){
+  for(const match of md.matchAll(/<newcategory\b([^>]*)>/gi)){
    const img=match[1].match(/\bimg\s*=\s*(["'])(.*?)\1/i);
    if(img&&img[2].trim()){
     const oldPath=resolveModImageRef(img[2].trim(),modDescPath,modRoot);

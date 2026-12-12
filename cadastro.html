@@ -1,971 +1,115 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
-<link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
-  <title>Entrar ou Criar Conta — Conversor FS</title>
-
-  <!-- Fontes Plus Jakarta Sans e Inter via Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-
-  <!-- Biblioteca oficial do Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/auth-storage.js"></script>
-
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              DEFAULT: '#FF7714',
-              orange: '#FF7714',
-              hover: '#FF8A33',
-              deep: '#FF6A00',
-              light: '#FFA34D',
-              tint: '#241912',
-              tintAlt: '#271A12',
-            },
-            surface: {
-              bg: '#0B0B0C',
-              footer: '#09090A',
-              panel: '#131316',
-              panelAlt: '#141416',
-              card: '#18181C',
-              cardAlt: '#19191C',
-              elevated: '#1E1E23',
-            },
-            borderSubtle: {
-              DEFAULT: '#27272B',
-              alt: '#28282E',
-            },
-          },
-          boxShadow: {
-            glow: '0 0 36px rgba(255, 119, 20, 0.16)',
-            cta: '0 10px 30px rgba(255, 119, 20, 0.22)',
-          },
-        },
-      },
-    };
-  </script>
-
-  <style>
-    /* Iluminação radial difusa ao fundo */
-    .ambient-glow-top {
-      background: radial-gradient(circle at 50% 0%, rgba(255, 119, 20, 0.16) 0%, rgba(255, 119, 20, 0) 68%);
-    }
-
-    .ambient-glow-center {
-      background: radial-gradient(circle at 50% 50%, rgba(255, 119, 20, 0.16) 0%, rgba(255, 119, 20, 0) 70%);
-    }
-
-    /* Botão principal com degradê animado e pulso com feixe de luz */
-    .btn-cta-gradient {
-      position: relative;
-      overflow: hidden;
-      background-image: linear-gradient(110deg, #FF7714 0%, #FFA34D 35%, #FF6A00 70%, #FF8A33 100%);
-      background-size: 220% 220%;
-      animation: gradientShift 4.5s ease infinite, subtlePulse 3s ease-in-out infinite;
-    }
-
-    .btn-cta-gradient::after {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: -75%;
-      width: 45%;
-      height: 200%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
-      transform: rotate(22deg);
-      animation: beamSweep 3.4s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    @keyframes gradientShift {
-      0%, 100% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-    }
-
-    @keyframes subtlePulse {
-      0%, 100% {
-        box-shadow: 0 10px 28px rgba(255, 119, 20, 0.22);
-      }
-      50% {
-        box-shadow: 0 12px 38px rgba(255, 119, 20, 0.36);
-      }
-    }
-
-    @keyframes beamSweep {
-      0% {
-        left: -75%;
-      }
-      55%, 100% {
-        left: 135%;
-      }
-    }
-
-    /* Grade tecnológica em movimento */
-    .tech-grid {
-      background-image:
-        linear-gradient(to right, rgba(255, 119, 20, 0.09) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 119, 20, 0.09) 1px, transparent 1px);
-      background-size: 48px 48px;
-      animation: gridMove 14s linear infinite;
-    }
-
-    @keyframes gridMove {
-      0% {
-        background-position: 0 0;
-      }
-      100% {
-        background-position: 48px 48px;
-      }
-    }
-
-    /* Transições modernas para abas deslizantes e campos do formulário */
-    .tab-pill-indicator {
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
-    }
-
-    .field-collapsible {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transform: translateY(-8px) scale(0.985);
-      transition:
-        grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s ease,
-        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        margin 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-      margin-top: 0 !important;
-      pointer-events: none;
-    }
-
-    .field-collapsible.is-open {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      margin-top: 1rem !important;
-      pointer-events: auto;
-    }
-
-    .field-collapsible-inner {
-      overflow: hidden;
-    }
-
-    @keyframes modeFadeSlide {
-      0% {
-        opacity: 0;
-        transform: translateY(8px);
-        filter: blur(2px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-        filter: blur(0);
-      }
-    }
-
-    .animate-mode-swap {
-      animation: modeFadeSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-  </style>
-
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
-  
-<style id="auth-tabs-light-theme-fix">
-
-/* Corrige o seletor Entrar / Criar conta no tema claro */
-html[data-theme="light"] #authCard [role="tablist"]{
-  background:#f1f2f4!important;
-  border-color:#dfe3e8!important;
-}
-html[data-theme="light"] #authCard #tabSlider{
-  background:linear-gradient(90deg,#fff,#f8f9fb)!important;
-  border:1px solid #e9680b!important;
-  box-shadow:0 0 14px rgba(233,104,11,.12)!important;
-}
-html[data-theme="light"] #authCard #tabLogin,
-html[data-theme="light"] #authCard #tabSignup{
-  color:#626873!important;
-}
-html[data-theme="light"] #authCard #tabLogin[aria-selected="true"],
-html[data-theme="light"] #authCard #tabSignup[aria-selected="true"]{
-  color:#c65308!important;
-}
-html[data-theme="light"] #authCard .btn-cta-gradient{
-  background:linear-gradient(110deg,#ff7714,#ffad5b)!important;
-  color:#171717!important;
-}
-
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar ou Cadastrar — Conversor FS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/auth-storage.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh;min-height:100dvh;background:#F4F4F6;color:#F4F4F5}
+.auth-screen{width:100%;min-height:100vh;min-height:100dvh;background:#fff;display:flex;flex-direction:column}
+.auth-top{width:100%;height:220px;padding:0;position:relative;overflow:hidden;background:#fff}
+.brand-logo{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
+.auth-card{flex:1;margin-top:-44px;background:#1E1D1F;border-radius:52px 0 34px 34px;padding:26px 34px 34px;display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:2;box-shadow:0 -8px 24px #0004,0 12px 28px #0004}
+@media(min-width:640px){.auth-top{height:270px}} 
+.auth-tabs{position:relative;width:100%;max-width:300px;margin:0 auto 32px;height:42px;background:#676568;border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0;overflow:hidden}
+.auth-tab-indicator{position:absolute;top:3px;left:3px;width:calc(50% - 3px);height:calc(100% - 6px);background:linear-gradient(135deg,#fff,#DEDCE0);border-radius:999px;box-shadow:0 4px 14px #0006,0 0 18px #ffffff73;z-index:1;transition:transform .68s cubic-bezier(.22,1,.36,1)}
+.auth-tabs[data-mode="signup"] .auth-tab-indicator{transform:translateX(100%)}
+.auth-tab-btn{position:relative;z-index:2;height:100%;border:0;background:transparent;font:700 .84rem inherit;color:#B4B2B6;cursor:pointer}
+.auth-tab-btn.active{color:#1E1D1F}
+.auth-form{width:100%;max-width:460px;margin:0 auto auto;display:flex;flex-direction:column;gap:26px}
+.field-group{position:relative;display:flex;flex-direction:column;gap:6px;overflow:hidden;max-height:92px;opacity:1;transition:max-height .4s,opacity .3s,transform .4s}
+.field-group.hidden{max-height:0;opacity:0;transform:translateX(-30px);margin-bottom:-26px;pointer-events:none}
+.field-group label{font-size:.86rem;font-weight:600;color:#EAE8EC}
+.field-group input{width:100%;background:transparent;border:0;border-bottom:1.5px solid #454348;padding:8px 4px 10px;font:500 .94rem inherit;color:white;outline:none}
+.field-group input::placeholder{color:#ffffff3d}
+.field-group input:focus{border-color:#fff;padding-left:8px}
+.field-underline{position:absolute;bottom:0;left:50%;width:0;height:2px;background:linear-gradient(90deg,#B8B5BD,#fff,#B8B5BD);transform:translateX(-50%);transition:width .34s}
+.field-group:focus-within .field-underline{width:100%}
+.password-wrapper{position:relative;display:flex;align-items:center}
+.password-wrapper input{padding-right:42px}
+.toggle-password-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:transparent;color:#A19FA6;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.password-rules{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:-16px;max-height:44px;opacity:1;overflow:hidden;transition:opacity .25s,max-height .35s}
+.password-rules.hidden{opacity:0;max-height:0;margin-top:-26px;pointer-events:none}
+.password-rule{font-size:.72rem;font-weight:600;color:#8E8C92}.password-rule:before{content:"•";margin-right:4px}.password-rule.valid{color:#A7F3D0}.password-rule.valid:before{content:"✓"}
+.forgot-row{display:flex;justify-content:flex-end;margin-top:-14px;max-height:32px;overflow:hidden}
+.forgot-row.hidden{opacity:0;max-height:0;pointer-events:none}
+.forgot-link{background:transparent;border:0;padding:4px 2px;font:600 .78rem inherit;color:#B4B2B6;cursor:pointer}
+.form-feedback{min-height:20px;font-size:.78rem;font-weight:600;text-align:center;color:#D4D4D8;margin-top:14px}
+.form-feedback.error{color:#FCA5A5}.form-feedback.success{color:#A7F3D0}
+.submit-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:460px;height:50px;margin:20px auto 0;background:linear-gradient(180deg,#FBF9FB,#EFECEF);color:#1E1D1F;border:0;border-radius:10px;font:700 .88rem inherit;cursor:pointer;box-shadow:0 8px 20px #0005}
+.submit-btn:disabled{opacity:.7;cursor:wait}
+.auth-divider{width:100%;max-width:460px;margin:16px auto;display:flex;align-items:center;gap:12px;color:#8E8C92;font-size:.76rem;font-weight:600}
+.auth-divider:before,.auth-divider:after{content:"";flex:1;height:1px;background:#454348}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:460px;height:48px;margin:0 auto;background:#272629;color:#F4F4F6;border:1px solid #3A383D;border-radius:10px;font:700 .85rem inherit;cursor:pointer}
+.auth-bottom{background:#E8E7EB;padding:20px 34px 26px;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.remember-label{font-size:.82rem;font-weight:700;color:#232225;cursor:pointer}
+.switch{position:relative;display:inline-block;width:44px;height:24px;cursor:pointer}.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;border:2px solid #232225;border-radius:999px}.slider:before{content:"";position:absolute;height:14px;width:14px;left:3px;top:50%;transform:translateY(-50%);background:#232225;border-radius:50%;transition:transform .22s}
+.switch input:checked+.slider{background:#232225}.switch input:checked+.slider:before{transform:translate(20px,-50%);background:#F4F4F6}
+.recovery-modal-backdrop{position:fixed;inset:0;background:#0f0e10b8;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.recovery-modal-backdrop.open{opacity:1;pointer-events:auto}.recovery-modal{width:100%;max-width:380px;background:#242326;border:1px solid #38363B;border-radius:22px;padding:24px 22px 20px;box-shadow:0 20px 44px #0007}
+.recovery-title{font-size:1rem;font-weight:700;color:#fff;margin-bottom:6px}.recovery-desc{font-size:.8rem;line-height:1.45;color:#B4B2B6;margin-bottom:18px}
+.recovery-actions{display:flex;gap:10px;margin-top:18px}.recovery-actions button{flex:1;height:42px;border-radius:10px;font:700 .82rem inherit;cursor:pointer;border:0}
+.recovery-cancel-btn{background:#333136;color:#EAE8EC}.recovery-send-btn{background:#F4F3F6;color:#1E1D1F}
+@media(max-width:420px){.auth-card{padding:24px 22px 30px}.auth-bottom{padding:18px 22px 24px}.auth-top{height:190px}}
 </style>
-<style id="username-focus-cleanup">
-/* Campos de usuário sem anel laranja duplicado que desalinha a borda */
-#username:focus{border-color:#cbd5e1!important;outline:0!important;box-shadow:0 0 0 2px rgba(100,116,139,.12)!important;--tw-ring-shadow:0 0 #0000!important}
-html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shadow:0 0 0 2px rgba(161,161,170,.12)!important}
-</style>
-
-<style id="new-account-auth-design">
-  body { background-color:#09090b; }
-  .auth-panel { position:relative; isolation:isolate; }
-  .auth-panel::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; background:linear-gradient(145deg,rgba(255,119,20,.075),transparent 32%,transparent 72%,rgba(255,119,20,.035)); z-index:-1; }
-  #authCard input:not([type="checkbox"]), #resetForm input, #updatePasswordForm input { min-height:50px; border-radius:13px; background:#19191e; border-color:#303037; transition:border-color .18s ease,background .18s ease,box-shadow .18s ease; }
-  #authCard input:not([type="checkbox"]):focus, #resetForm input:focus, #updatePasswordForm input:focus { border-color:#FF8A33!important; outline:0!important; box-shadow:0 0 0 3px rgba(255,119,20,.13)!important; }
-  #authCard label { letter-spacing:.005em; }
-  #submitBtn, #resetSubmitBtn, #updatePasswordBtn { min-height:52px; border-radius:14px; }
-  #forgotPasswordBtn { text-decoration:underline; text-decoration-color:rgba(255,119,20,.35); text-underline-offset:3px; }
-  #switchFooter { border-color:rgba(255,255,255,.09); }
-  #successCard { max-width:440px; margin-left:auto; }
-  @media (max-width:1023px) { main { align-items:flex-start!important; padding-top:clamp(26px,7vh,60px)!important; } .auth-panel { max-width:480px; margin:0 auto; } }
-  @media (max-width:420px) { .auth-panel { padding:22px!important; border-radius:23px!important; } #authTitle { font-size:1.65rem; } }
-  html[data-theme="light"] .auth-panel { background:rgba(255,255,255,.96)!important; border-color:#e5e7eb!important; box-shadow:0 24px 70px rgba(20,25,35,.12)!important; }
-  html[data-theme="light"] #authTitle, html[data-theme="light"] #authCard label { color:#20232a!important; }
-  html[data-theme="light"] #authSubtitle, html[data-theme="light"] #switchFooter { color:#656b75!important; }
-  html[data-theme="light"] #authCard input:not([type="checkbox"]), html[data-theme="light"] #resetForm input { background:#f8f9fb!important; color:#20232a!important; border-color:#d9dde4!important; }
-  html[data-theme="light"] #authCard input::placeholder, html[data-theme="light"] #resetForm input::placeholder { color:#9299a4!important; }
-  html[data-theme="light"] #authCard #usernameHint { color:#747b86!important; }
-  html[data-theme="light"] #switchFooter { border-color:#e7e9ed!important; }
-  html[data-theme="light"] #rememberLoginWrap { color:#656b75!important; }
-  html[data-theme="light"] #authCard #forgotPasswordBtn { color:#c65308!important; }
-  html[data-theme="light"] #successCard { background:#fff!important; border-color:#f3c7a7!important; }
-  html[data-theme="light"] #successTitle { color:#20232a!important; }
-  html[data-theme="light"] #successMessage { color:#656b75!important; }
-</style>
-
 </head>
-<body class="relative min-h-screen bg-[#0B0B0C] text-white font-sans antialiased flex flex-col justify-between overflow-x-hidden">
-
-  <!-- Camadas de iluminação radial laranja difusa -->
-  <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 h-[420px] ambient-glow-top z-0"></div>
-  <div aria-hidden="true" class="pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-2xl h-[420px] ambient-glow-center z-0"></div>
-
-  <!-- Grade tecnológica animada -->
-  <div aria-hidden="true" class="pointer-events-none fixed inset-0 tech-grid opacity-80 z-0"></div>
-
-  <!-- Canvas com rede de partículas e conexões tecnológicas em movimento -->
-  <canvas
-    id="techBgCanvas"
-    aria-hidden="true"
-    class="pointer-events-none fixed inset-0 w-full h-full z-0"
-  ></canvas>
-
-  <div aria-hidden="true" class="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#09090A]/40 via-transparent to-[#09090A]/80 z-[1]"></div>
-
-  <!-- Conteúdo central -->
-  <main class="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_440px] gap-8 lg:gap-14 items-center">
-
-      <section class="hidden lg:block max-w-xl pr-4" aria-label="Apresentação do novo acesso">
-        <div class="inline-flex items-center gap-2 rounded-full border border-[#FF7714]/30 bg-[#FF7714]/[0.08] px-3 py-1.5 text-xs font-bold tracking-[0.16em] text-[#FFA34D] uppercase mb-7">
-          <span class="h-2 w-2 rounded-full bg-[#FF7714] shadow-[0_0_12px_rgba(255,119,20,.8)]"></span>
-          Novo sistema de contas
-        </div>
-        <div class="flex items-center gap-3 mb-8">
-          <img src="/imagem/icon.png" alt="Conversor FS" class="h-12 w-12 rounded-2xl border border-white/10 shadow-lg object-cover" />
-          <div>
-            <p class="font-display text-lg font-extrabold tracking-tight text-white">CONVERSOR <span class="text-[#FF7714]">FS</span></p>
-            <p class="text-[11px] font-semibold tracking-[0.22em] text-[#85858E] uppercase">Nan Software</p>
-          </div>
-        </div>
-        <h2 class="font-display text-4xl xl:text-5xl font-extrabold leading-[1.12] tracking-tight text-white">
-          Seu acesso ficou <span class="text-[#FF7714]">mais simples.</span>
-        </h2>
-        <p class="mt-5 max-w-md text-base leading-7 text-[#A1A1AA]">
-          Entre com seu Gmail e senha. Sem precisar informar e-mail para acessar suas ferramentas.
-        </p>
-        <div class="mt-9 space-y-4">
-          <div class="flex items-start gap-3">
-            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">01</span>
-            <div><p class="text-sm font-bold text-white">Acesso pelo usuário</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Use seu identificador exclusivo para entrar na conta.</p></div>
-          </div>
-          <div class="flex items-start gap-3">
-            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">02</span>
-            <div><p class="text-sm font-bold text-white">Confirmação por Gmail</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Confirme seu endereço pelo link enviado à sua caixa de entrada.</p></div>
-          </div>
-          <div class="flex items-start gap-3">
-            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FF7714]/25 bg-[#FF7714]/10 text-[#FF9A4A]">03</span>
-            <div><p class="text-sm font-bold text-white">Proteção de acesso</p><p class="mt-1 text-xs leading-5 text-[#85858E]">Seu acesso utiliza verificações de segurança e vínculo de dispositivo.</p></div>
-          </div>
-        </div>
-        <div class="mt-10 border-t border-white/10 pt-5 text-xs text-[#777780]">Uma experiência renovada para suas ferramentas Farming Simulator.</div>
-      </section>
-
-      <!-- Card principal de autenticação escuro com transparência -->
-      <div id="authCard" class="auth-panel bg-[#101013]/90 backdrop-blur-xl rounded-[28px] border border-white/[0.12] shadow-[0_24px_90px_rgba(0,0,0,.48)] p-6 sm:p-8 transition-all duration-300">
-
-        <!-- Alternador moderno com pílula deslizante entre Fazer Login e Criar Conta -->
-        <div role="tablist" aria-label="Escolher entre entrar ou criar conta" class="relative grid grid-cols-2 p-1.5 rounded-2xl bg-[#1A1A1F] border border-white/[0.08] mb-7 overflow-hidden">
-          <div
-            id="tabSlider"
-            aria-hidden="true"
-            class="tab-pill-indicator absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-xl bg-gradient-to-r from-[#271A12] to-[#1E1611] border border-[#FF7714]/55 shadow-[0_0_20px_rgba(255,119,20,0.22)]"
-          ></div>
-          <button
-            type="button"
-            id="tabLogin"
-            role="tab"
-            aria-selected="true"
-            class="relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#FF7714] transition-colors duration-300 cursor-pointer"
-          >
-            Fazer login
-          </button>
-          <button
-            type="button"
-            id="tabSignup"
-            role="tab"
-            aria-selected="false"
-            class="relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#A1A1AA] hover:text-white transition-colors duration-300 cursor-pointer"
-          >
-            Criar conta
-          </button>
-        </div>
-
-        <!-- Cabeçalho dinâmico do formulário -->
-        <div id="authHeaderWrap" class="mb-6">
-          <h1 id="authTitle" class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Acesse sua <span class="text-[#FF7714]">conta</span>.
-          </h1>
-          <p id="authSubtitle" class="text-sm text-[#A1A1AA] mt-1.5">
-            Entre com seu nome de usuário e senha.
-          </p>
-        </div>
-
-        <!-- Mensagem de erro geral -->
-        <div
-          id="authAlert"
-          role="alert"
-          class="hidden mb-5 p-3.5 rounded-2xl bg-[#2B1517] border border-[#F87171]/40 text-[#F87171] text-xs sm:text-sm font-medium"
-        ></div>
-
-        <!-- Formulário unificado de Login e Cadastro -->
-        <form id="authForm" novalidate class="space-y-4">
-
-          <!-- Nome de usuário do novo sistema de contas -->
-          <div id="nameFieldGroup" class="field-collapsible is-open">
-            <div class="field-collapsible-inner">
-              <label for="username" class="block text-sm font-semibold text-white mb-1.5">
-                Nome de usuário
-              </label>
-              <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Crie seu nome de usuário"
-                autocapitalize="none"
-                spellcheck="false"
-                autocomplete="username"
-                class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-              />
-              <p data-error="username" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-              <p id="usernameHint" class="mt-1.5 text-[11px] text-[#777780]">3 a 20 caracteres · letras, números e underline (_).</p>
-            </div>
-          </div>
-
-          <!-- E-mail interno não é solicitado ao usuário -->
-          <div id="emailFieldGroup">
-            <label for="email" class="block text-sm font-semibold text-white mb-1.5">
-              E-mail
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              placeholder="seu@gmail.com"
-              autocomplete="email"
-              class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-            />
-            <p data-error="email" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-          </div>
-
-          <!-- Senha com botão mostrar/ocultar -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="password" class="block text-sm font-semibold text-white">
-                Senha
-              </label>
-              <button
-                type="button"
-                id="forgotPasswordBtn"
-                class="text-xs font-semibold text-[#FF7714] hover:text-[#FF8A33] transition-colors cursor-pointer"
-              >
-                Esqueceu a senha?
-              </button>
-            </div>
-            <div class="relative">
-              <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Digite sua senha"
-                autocomplete="current-password"
-                class="w-full rounded-xl border border-borderSubtle bg-surface-card pl-4 pr-12 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-              />
-              <button
-                type="button"
-                id="togglePassword"
-                aria-label="Mostrar ou ocultar senha"
-                class="absolute inset-y-0 right-0 px-3.5 flex items-center text-[#A1A1AA] hover:text-[#FF7714] transition-colors cursor-pointer"
-              >
-                <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </button>
-            </div>
-            <p data-error="password" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-          </div>
-
-          <label id="rememberLoginWrap" for="rememberLogin" class="flex items-center gap-2.5 text-sm text-[#A1A1AA] cursor-pointer select-none">
-            <input type="checkbox" id="rememberLogin" name="rememberLogin" class="h-4 w-4 rounded border-[#52525B] accent-[#FF7714] cursor-pointer" />
-            <span>Manter minha sessão neste dispositivo</span>
-          </label>
-
-          <!-- Botão principal com degradê animado e pulso -->
-          <button
-            type="submit"
-            id="submitBtn"
-            class="btn-cta-gradient w-full mt-2 py-3.5 px-5 rounded-2xl hover:brightness-105 active:scale-[0.99] text-[#111111] font-bold text-sm sm:text-base transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            Entrar
-          </button>
-
-        </form>
-
-<div id="googleAuthWrap" class="mt-4"><div class="flex items-center gap-3 my-4 text-[11px] uppercase tracking-wider text-[#777780]"><span class="h-px flex-1 bg-white/10"></span>ou continue com<span class="h-px flex-1 bg-white/10"></span></div><button type="button" id="googleAuthBtn" class="w-full min-h-[50px] rounded-xl border border-white/15 bg-white text-[#202124] font-semibold text-sm flex items-center justify-center gap-3 hover:bg-gray-100 transition"><b class="text-lg">G</b>Continuar com Google</button><button type="button" id="legacyLoginBtn" class="w-full mt-3 py-2 text-xs font-semibold text-[#A1A1AA] hover:text-[#FF9A4A] underline underline-offset-4">Tenho uma conta antiga e preciso vincular meu Gmail</button>
-        </div>
-
-        <!-- Recuperação pelo código pessoal da conta -->
-        <form id="resetForm" novalidate class="hidden space-y-4"><div><label for="resetEmail" class="block text-sm font-semibold text-white mb-1.5">Gmail da sua conta</label><input type="email" id="resetEmail" name="resetEmail" placeholder="seu@gmail.com" autocomplete="email" required class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white" /></div><button type="submit" id="resetSubmitBtn" class="btn-cta-gradient w-full mt-2 py-3.5 px-5 rounded-2xl text-[#111111] font-bold text-sm sm:text-base">Enviar link para redefinir senha</button><button type="button" id="cancelResetBtn" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[#A1A1AA]">Voltar para o login</button></form>
-
-        <!-- Formulário exibido quando o usuário retorna pelo link de recuperação do Supabase -->
-        <form id="updatePasswordForm" novalidate class="hidden space-y-4">
-          <div>
-            <label for="recoveryNewPassword" class="block text-sm font-semibold text-white mb-1.5">
-              Nova senha
-            </label>
-            <input
-              type="password"
-              id="recoveryNewPassword"
-              name="recoveryNewPassword"
-              placeholder="Mínimo 8 caracteres"
-              autocomplete="new-password"
-              class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-            />
-            <p data-error="recoveryNewPassword" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-          </div>
-
-          <div>
-            <label for="recoveryConfirmPassword" class="block text-sm font-semibold text-white mb-1.5">
-              Confirmar nova senha
-            </label>
-            <input
-              type="password"
-              id="recoveryConfirmPassword"
-              name="recoveryConfirmPassword"
-              placeholder="Repita a nova senha"
-              autocomplete="new-password"
-              class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-            />
-            <p data-error="recoveryConfirmPassword" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-          </div>
-
-          <button
-            type="submit"
-            id="updatePasswordBtn"
-            class="btn-cta-gradient w-full mt-2 py-3.5 px-5 rounded-2xl hover:brightness-105 active:scale-[0.99] text-[#111111] font-bold text-sm sm:text-base transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            Salvar nova senha
-          </button>
-        </form>
-
-        <!-- Rodapé interno para alternar modo -->
-        <div id="switchFooter" class="mt-6 pt-5 border-t border-white/[0.06] text-center text-sm text-[#A1A1AA]">
-          <span id="switchText">Ainda não tem uma conta?</span>
-          <button
-            type="button"
-            id="switchLinkBtn"
-            class="ml-1 font-semibold text-[#FF7714] hover:text-[#FF8A33] transition-colors cursor-pointer"
-          >
-            Começar gratuitamente
-          </button>
-        </div>
-      </div>
-
-      <!-- Confirmação de acesso e exibição única do código de recuperação -->
-      <div
-        id="successCard"
-        aria-live="polite"
-        class="hidden bg-[#0B0B0C]/75 backdrop-blur-md rounded-3xl border border-[#FF7714]/35 shadow-glow p-6 sm:p-8 text-center space-y-5"
-      >
-        <div class="w-14 h-14 rounded-2xl bg-brand-tint/60 border border-[#FF7714]/40 text-emerald-400 flex items-center justify-center mx-auto">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-
-        <div class="space-y-1.5">
-          <h2 id="successTitle" class="font-display text-2xl font-extrabold text-white">Tudo pronto!</h2>
-          <p id="successMessage" class="text-sm text-[#A1A1AA]"></p>
-        </div>
-
-        <button
-          type="button"
-          id="backToFormBtn"
-          class="w-full py-3 px-5 rounded-2xl bg-surface-card hover:bg-surface-elevated border border-borderSubtleAlt text-white font-semibold text-sm transition-colors cursor-pointer"
-        >
-          Voltar para a tela de acesso
-        </button>
-      </div>
-
-    </div>
-  </main>
-
-  <script>
-    (function () {
-      const SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
-      const SUPABASE_ANON_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
-
-      const supabaseClient = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY,
-        {
-          auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true,
-            storage: window.conversorFsAuthStorage,
-            storageKey: 'fs20-conversor-auth',
-          },
-        }
-      );
-
-      const rememberLoginCheckbox=document.getElementById('rememberLogin');
-      if(rememberLoginCheckbox){rememberLoginCheckbox.checked=localStorage.getItem('conversorfs-remember-login')==='1';rememberLoginCheckbox.addEventListener('change',()=>{if(rememberLoginCheckbox.checked)localStorage.setItem('conversorfs-remember-login','1');else{localStorage.removeItem('conversorfs-remember-login');localStorage.removeItem('fs20-conversor-auth');sessionStorage.removeItem('fs20-conversor-auth');}});}
-      const MAIN_APP_URL=`${window.location.origin}/app`,AUTH_REDIRECT_URL=`${window.location.origin}/cadastro.html`;
-      let mode='login',isSubmitting=false,hasRedirected=false,redirectTimer=null;
-      const techBgCanvas=document.getElementById('techBgCanvas'),tabSlider=document.getElementById('tabSlider'),tabLogin=document.getElementById('tabLogin'),tabSignup=document.getElementById('tabSignup');
-      const authHeaderWrap=document.getElementById('authHeaderWrap'),authTitle=document.getElementById('authTitle'),authSubtitle=document.getElementById('authSubtitle'),authAlert=document.getElementById('authAlert');
-      const authForm=document.getElementById('authForm'),resetForm=document.getElementById('resetForm'),updatePasswordForm=document.getElementById('updatePasswordForm'),switchFooter=document.getElementById('switchFooter');
-      const nameFieldGroup=document.getElementById('nameFieldGroup'),emailFieldGroup=document.getElementById('emailFieldGroup'),forgotPasswordBtn=document.getElementById('forgotPasswordBtn'),cancelResetBtn=document.getElementById('cancelResetBtn');
-      const submitBtn=document.getElementById('submitBtn'),resetSubmitBtn=document.getElementById('resetSubmitBtn'),updatePasswordBtn=document.getElementById('updatePasswordBtn'),switchText=document.getElementById('switchText'),switchLinkBtn=document.getElementById('switchLinkBtn'),googleAuthBtn=document.getElementById('googleAuthBtn');
-      const usernameInput=document.getElementById('username'),emailInput=document.getElementById('email'),passwordInput=document.getElementById('password'),resetEmailInput=document.getElementById('resetEmail');
-      const recoveryNewPasswordInput=document.getElementById('recoveryNewPassword'),recoveryConfirmPasswordInput=document.getElementById('recoveryConfirmPassword'),togglePasswordBtn=document.getElementById('togglePassword'),eyeIcon=document.getElementById('eyeIcon');
-      usernameInput.required=false;emailInput.required=true;emailInput.placeholder='seu@gmail.com';
-      function getDeviceToken(){let t=localStorage.getItem('cfs_device_token_v1');if(!t){t=crypto.randomUUID?crypto.randomUUID():'cfs-'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('cfs_device_token_v1',t);}return t;}
-      async function callUsernameAuth(payload,sessionToken){const headers={'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY};if(sessionToken)headers.Authorization='Bearer '+sessionToken;const response=await fetch(SUPABASE_URL+'/functions/v1/username-auth',{method:'POST',headers,body:JSON.stringify({...payload,device_token:getDeviceToken(),device_label:(navigator.userAgent||'Dispositivo').slice(0,80)})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Não foi possível concluir a operação.');return result;}
-      async function applyAuthSession(session) {
-        const { error } = await supabaseClient.auth.setSession({
-          access_token: session.access_token, refresh_token: session.refresh_token
-        });
-        if (error) throw error;
-      }
-      const authCard = document.getElementById('authCard');
-      const successCard = document.getElementById('successCard');
-      const successTitle = document.getElementById('successTitle');
-      const successMessage = document.getElementById('successMessage');
-      const backToFormBtn = document.getElementById('backToFormBtn');
-
-      function showOAuthCallbackError() {
-        const params = new URLSearchParams(window.location.search);
-        const error = params.get('error_description') || params.get('error');
-        if (!error) return;
-        const message = error.replace(/\\+/g, ' ').replace(/_/g, ' ');
-        setAlert(decodeURIComponentSafe(message));
-        params.delete('error'); params.delete('error_code'); params.delete('error_description');
-        const query = params.toString();
-        history.replaceState({}, document.title, window.location.pathname + (query ? '?' + query : '') + window.location.hash);
-      }
-      function decodeURIComponentSafe(value) {
-        try { return decodeURIComponent(value); } catch (_) { return value; }
-      }
-
-      function isRecoveryFlow() {
-        const hash = window.location.hash || '';
-        const search = window.location.search || '';
-        return (
-          mode === 'update_password' ||
-          hash.includes('type=recovery') ||
-          search.includes('type=recovery')
-        );
-      }
-
-      function redirectToMainApp(useReplace) {
-        if (hasRedirected || isRecoveryFlow()) return;
-        hasRedirected = true;
-        if (redirectTimer) {
-          clearTimeout(redirectTimer);
-          redirectTimer = null;
-        }
-        if (useReplace) {
-          window.location.replace(MAIN_APP_URL);
-        } else {
-          window.location.href = MAIN_APP_URL;
-        }
-      }
-
-      function scheduleMainRedirect(delayMs) {
-        if (hasRedirected || isRecoveryFlow()) return;
-        if (redirectTimer) clearTimeout(redirectTimer);
-        redirectTimer = setTimeout(() => {
-          redirectToMainApp(false);
-        }, delayMs || 1200);
-      }
-
-      function initTechBackground() {
-        if (!techBgCanvas) return;
-        const ctx = techBgCanvas.getContext('2d');
-        if (!ctx) return;
-
-        let width = 0;
-        let height = 0;
-        let particles = [];
-
-        function resizeCanvas() {
-          width = techBgCanvas.width = window.innerWidth;
-          height = techBgCanvas.height = window.innerHeight;
-
-          const targetCount = Math.min(65, Math.max(24, Math.floor((width * height) / 22000)));
-          particles = Array.from({ length: targetCount }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            vx: (Math.random() - 0.5) * 0.65,
-            vy: (Math.random() - 0.5) * 0.65,
-            radius: Math.random() * 1.8 + 1.1,
-            pulse: Math.random() * Math.PI * 2,
-          }));
-        }
-
-        function animate() {
-          ctx.clearRect(0, 0, width, height);
-
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
-            p.pulse += 0.03;
-
-            if (p.x < 0 || p.x > width) p.vx *= -1;
-            if (p.y < 0 || p.y > height) p.vy *= -1;
-
-            for (let j = i + 1; j < particles.length; j++) {
-              const p2 = particles[j];
-              const dx = p.x - p2.x;
-              const dy = p.y - p2.y;
-              const dist = Math.hypot(dx, dy);
-
-              if (dist < 145) {
-                const alpha = (1 - dist / 145) * 0.24;
-                ctx.strokeStyle = `rgba(255, 119, 20, ${alpha.toFixed(3)})`;
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(p.x, p.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-              }
-            }
-
-            const glowAlpha = 0.45 + Math.sin(p.pulse) * 0.25;
-            ctx.fillStyle = `rgba(255, 138, 51, ${glowAlpha.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          requestAnimationFrame(animate);
-        }
-
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
-        animate();
-      }
-
-      initTechBackground();
-
-      function setFieldError(fieldId, message) {
-        const input = document.getElementById(fieldId);
-        const errorEl = document.querySelector(`[data-error="${fieldId}"]`);
-        if (!input || !errorEl) return;
-
-        if (message) {
-          input.classList.add('border-[#F87171]', 'focus:ring-[#F87171]');
-          input.classList.remove('border-borderSubtle', 'focus:ring-[#FF7714]');
-          errorEl.textContent = message;
-          errorEl.classList.remove('hidden');
-        } else {
-          input.classList.remove('border-[#F87171]', 'focus:ring-[#F87171]');
-          input.classList.add('border-borderSubtle', 'focus:ring-[#FF7714]');
-          errorEl.textContent = '';
-          errorEl.classList.add('hidden');
-        }
-      }
-
-      function setAlert(message) {
-        if (message) {
-          authAlert.textContent = message;
-          authAlert.classList.remove('hidden');
-        } else {
-          authAlert.textContent = '';
-          authAlert.classList.add('hidden');
-        }
-      }
-
-      function clearAllErrors() {
-        [
-          'username',
-          'email',
-          'password',
-          'resetEmail',
-          'recoveryNewPassword',
-          'recoveryConfirmPassword',
-        ].forEach((id) => setFieldError(id, ''));
-        setAlert('');
-      }
-
-      function setSubmittingState(submitting, loadingLabel) {
-        isSubmitting = submitting;
-        submitBtn.disabled = submitting;
-        resetSubmitBtn.disabled = submitting;
-        updatePasswordBtn.disabled = submitting;
-
-        if (submitting && loadingLabel) {
-          if (mode === 'login' || mode === 'signup') {
-            submitBtn.textContent = loadingLabel;
-          } else if (mode === 'reset') {
-            resetSubmitBtn.textContent = loadingLabel;
-          } else if (mode === 'update_password') {
-            updatePasswordBtn.textContent = loadingLabel;
-          }
-        } else if (!submitting) {
-          submitBtn.textContent = mode === 'signup' ? 'Criar minha conta' : 'Entrar';
-          resetSubmitBtn.textContent = 'Enviar link para redefinir senha';
-          updatePasswordBtn.textContent = 'Salvar nova senha';
-        }
-      }
-
-      function formatSupabaseError(error, fallbackMessage) {
-        if (!error) return fallbackMessage;
-        const msg = (error.message || '').toLowerCase();
-
-        if (msg.includes('invalid login credentials')) {
-          return 'E-mail ou senha incorretos. Verifique seus dados e tente novamente.';
-        }
-        if (msg.includes('email not confirmed')) {
-          return 'Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada.';
-        }
-        if (msg.includes('user already registered') || msg.includes('already been registered')) {
-          return 'Este e-mail já está cadastrado. Tente fazer login.';
-        }
-        if (msg.includes('password should be at least')) {
-          return 'A senha deve ter pelo menos 8 caracteres.';
-        }
-        if (msg.includes('rate limit') || msg.includes('too many requests')) {
-          return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
-        }
-        if (msg.includes('invalid email')) {
-          return 'Digite um endereço de e-mail válido.';
-        }
-        return error.message || fallbackMessage;
-      }
-
-      function setMode(nextMode) {
-        if (isSubmitting) return;
-        const prevMode = mode;
-        mode = nextMode;
-        clearAllErrors();
-
-        const isLogin = mode === 'login';
-        const isSignup = mode === 'signup';
-        const isReset = mode === 'reset';
-        const isUpdatePassword = mode === 'update_password';
-
-        tabLogin.setAttribute('aria-selected', String(isLogin));
-        tabSignup.setAttribute('aria-selected', String(isSignup));
-
-        if (tabSlider) {
-          if (isReset || isUpdatePassword) {
-            tabSlider.style.opacity = '0';
-          } else {
-            tabSlider.style.opacity = '1';
-            tabSlider.style.transform = isSignup ? 'translateX(100%)' : 'translateX(0%)';
-          }
-        }
-
-        if (isLogin) {
-          tabLogin.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#FF7714] transition-colors duration-300 cursor-pointer';
-          tabSignup.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#A1A1AA] hover:text-white transition-colors duration-300 cursor-pointer';
-        } else if (isSignup) {
-          tabSignup.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#FF7714] transition-colors duration-300 cursor-pointer';
-          tabLogin.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#A1A1AA] hover:text-white transition-colors duration-300 cursor-pointer';
-        } else {
-          tabLogin.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#A1A1AA] hover:text-white transition-colors duration-300 cursor-pointer';
-          tabSignup.className = 'relative z-10 py-2.5 px-4 rounded-xl text-sm font-semibold text-[#A1A1AA] hover:text-white transition-colors duration-300 cursor-pointer';
-        }
-
-        authForm.classList.toggle('hidden', !(isLogin || isSignup));
-        resetForm.classList.toggle('hidden', !isReset);
-        updatePasswordForm.classList.toggle('hidden', !isUpdatePassword);
-        switchFooter.classList.toggle('hidden', isReset || isUpdatePassword);
-
-        nameFieldGroup.classList.toggle('is-open', isSignup);
-        usernameInput.required = isSignup;
-        emailInput.required = true;
-        emailFieldGroup.style.display = 'block';
-        forgotPasswordBtn.classList.toggle('hidden', !isLogin);
-        document.getElementById('googleAuthWrap').classList.toggle('hidden', !isLogin);
-
-        if (prevMode !== nextMode && authHeaderWrap) {
-          authHeaderWrap.classList.remove('animate-mode-swap');
-          void authHeaderWrap.offsetWidth;
-          authHeaderWrap.classList.add('animate-mode-swap');
-        }
-
-        if (isLogin) {
-          authTitle.innerHTML = 'Acesse sua <span class="text-[#FF7714]">conta</span>.';
-          authSubtitle.textContent = 'Entre com seu Gmail e senha.';
-          passwordInput.setAttribute('autocomplete', 'current-password');
-          submitBtn.textContent = 'Entrar';
-          switchText.textContent = 'Primeira vez por aqui?';
-          switchLinkBtn.textContent = 'Criar minha conta';
-        } else if (isSignup) {
-          authTitle.innerHTML = 'Crie sua <span class="text-[#FF7714]">conta</span>.';
-          authSubtitle.textContent = 'Escolha um nome de usuário, informe seu Gmail e crie uma senha.';
-          passwordInput.setAttribute('autocomplete', 'new-password');
-          submitBtn.textContent = 'Criar minha conta';
-          switchText.textContent = 'Já tem cadastro?';
-          switchLinkBtn.textContent = 'Entrar na conta';
-          setTimeout(() => usernameInput.focus(), 180);
-        } else if (isReset) {
-          authTitle.innerHTML = 'Recuperar <span class="text-[#FF7714]">acesso</span>.';
-          authSubtitle.textContent = 'Informe o Gmail vinculado à sua conta para receber um link seguro.';
-        } else if (isUpdatePassword) {
-          authTitle.innerHTML = 'Definir nova <span class="text-[#FF7714]">senha</span>.';
-          authSubtitle.textContent = 'Crie uma nova senha para concluir a recuperação da sua conta.';
-          setTimeout(() => recoveryNewPasswordInput.focus(), 180);
-        }
-      }
-
-      function showSuccess(title, message, showBackButton) {
-        authCard.classList.add('hidden');
-        successTitle.textContent = title;
-        successMessage.textContent = message;
-        backToFormBtn.classList.toggle('hidden', showBackButton === false);
-        successCard.classList.remove('hidden');
-      }
-
-      tabLogin.addEventListener('click', () => setMode('login'));
-      tabSignup.addEventListener('click', () => setMode('signup'));
-      switchLinkBtn.addEventListener('click', () => setMode(mode === 'login' ? 'signup' : 'login'));
-      forgotPasswordBtn.addEventListener('click', () => setMode('reset'));
-      resetForm.querySelector('#cancelResetBtn').addEventListener('click', () => setMode('login'));
-
-      togglePasswordBtn.addEventListener('click', () => {
-        const isHidden = passwordInput.type === 'password';
-        passwordInput.type = isHidden ? 'text' : 'password';
-        eyeIcon.innerHTML = isHidden
-          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />'
-          : '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
-      });
-
-
-      authForm.addEventListener('submit',async e=>{e.preventDefault();if(isSubmitting)return;clearAllErrors();const email=emailInput.value.trim().toLowerCase(),password=passwordInput.value,username=usernameInput.value.trim().toLowerCase();
-        if(mode!=='legacy'&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setFieldError('email','Digite um e-mail válido.');return;}
-        if((mode==='signup'||mode==='legacy')&&!/^[a-z0-9_]{3,20}$/.test(username)){setFieldError('username','Use de 3 a 20 caracteres: letras, números ou underline.');return;}
-        if(password.length<8){setFieldError('password','A senha deve ter pelo menos 8 caracteres.');return;}
-        const remember=document.getElementById('rememberLogin')?.checked;if(remember)localStorage.setItem('conversorfs-remember-login','1');else localStorage.removeItem('conversorfs-remember-login');setSubmittingState(true,mode==='signup'?'Criando conta...':'Entrando...');try{if(mode==='legacy'){const result=await callUsernameAuth({action:'login',username,password});await applyAuthSession(result.session);showSuccess('Conta antiga acessada','Agora vá até Minha Conta e adicione seu Gmail. Confirme o link recebido para migrar o acesso.',false);setTimeout(()=>window.location.replace('/conta.html'),800);}else if(mode==='signup'){const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username,display_name:username},emailRedirectTo:AUTH_REDIRECT_URL}});if(error)throw error;if(!data.user?.id)throw new Error('Não foi possível iniciar o cadastro.');await callUsernameAuth({action:'register_email_profile',user_id:data.user.id,username,email});showSuccess('Confirme seu Gmail','Enviamos um link de confirmação para '+email+'. Confirme o endereço para liberar o acesso.',true);backToFormBtn.textContent='Voltar para o login';}else{const result=await callUsernameAuth({action:'login_email',email,password});await applyAuthSession(result.session);showSuccess('Login realizado!','Acesso confirmado. Redirecionando...',false);scheduleMainRedirect(700);}}catch(err){setAlert(formatSupabaseError(err,err.message||'Não foi possível concluir.'));}finally{setSubmittingState(false);}});
-      resetForm.addEventListener('submit',async e=>{e.preventDefault();if(isSubmitting)return;const email=resetEmailInput.value.trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setAlert('Digite o e-mail vinculado à sua conta.');return;}setSubmittingState(true,'Enviando link...');try{const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:AUTH_REDIRECT_URL});if(error)throw error;showSuccess('Verifique seu Gmail','Se existir uma conta vinculada a esse endereço, você receberá um link para redefinir a senha.',true);}catch(err){setAlert(formatSupabaseError(err,'Não foi possível enviar o link.'));}finally{setSubmittingState(false);}});
-      legacyLoginBtn?.addEventListener('click',()=>{
-        mode='legacy';clearAllErrors();authTitle.innerHTML='Migrar sua <span class="text-[#FF7714]">conta antiga</span>.';authSubtitle.textContent='Entre com seu usuário e senha antigos. Depois, adicione e confirme seu Gmail em Minha Conta.';
-        nameFieldGroup.classList.add('is-open');emailFieldGroup.style.display='none';emailInput.required=false;usernameInput.required=true;
-        forgotPasswordBtn.classList.add('hidden');document.getElementById('googleAuthWrap').classList.add('hidden');submitBtn.textContent='Entrar e vincular Gmail';
-        switchText.textContent='Já vinculou seu Gmail?';switchLinkBtn.textContent='Voltar ao novo login';usernameInput.focus();
-      });
-      googleAuthBtn?.addEventListener('click',async()=>{if(isSubmitting)return;googleAuthBtn.disabled=true;googleAuthBtn.textContent='Conectando ao Google...';try{const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:AUTH_REDIRECT_URL,queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(err){setAlert(formatSupabaseError(err,'Configure o provedor Google no Supabase.'));googleAuthBtn.disabled=false;googleAuthBtn.textContent='Continuar com Google';}});
-      updatePasswordForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (isSubmitting) return;
-        clearAllErrors();
-
-        const nextPassword = recoveryNewPasswordInput.value;
-        const nextConfirm = recoveryConfirmPasswordInput.value;
-        let isValid = true;
-
-        if (nextPassword.length < 8) {
-          setFieldError('recoveryNewPassword', 'A nova senha deve ter pelo menos 8 caracteres.');
-          isValid = false;
-        }
-
-        if (nextPassword !== nextConfirm) {
-          setFieldError('recoveryConfirmPassword', 'As senhas não coincidem.');
-          isValid = false;
-        }
-
-        if (!isValid) {
-          setAlert('Verifique a nova senha antes de salvar.');
-          return;
-        }
-
-        setSubmittingState(true, 'Salvando senha...');
-        try {
-          const { error } = await supabaseClient.auth.updateUser({
-            password: nextPassword,
-          });
-
-          if (error) {
-            setAlert(formatSupabaseError(error, 'Não foi possível atualizar a senha.'));
-            return;
-          }
-
-          recoveryNewPasswordInput.value = '';
-          recoveryConfirmPasswordInput.value = '';
-          mode = 'login';
-
-          if (window.location.hash) {
-            window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          }
-
-          showSuccess(
-            'Senha atualizada!',
-            'Sua nova senha foi salva com sucesso. Redirecionando para a área principal...',
-            false
-          );
-          scheduleMainRedirect(1200);
-        } catch (err) {
-          console.error('Erro ao atualizar senha:', err);
-          setAlert('Erro de conexão ao atualizar a senha. Tente novamente.');
-        } finally {
-          setSubmittingState(false);
-        }
-      });
-
-      backToFormBtn.addEventListener('click', () => {
-        if (redirectTimer) clearTimeout(redirectTimer);
-        successCard.classList.add('hidden');
-        authCard.classList.remove('hidden');
-        setMode(mode === 'update_password' ? 'update_password' : 'login');
-      });
-
-      let oauthProfileCheck=false;
-      supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){successCard.classList.add('hidden');authCard.classList.remove('hidden');setMode('update_password');return;}if(session&&!isRecoveryFlow()&&!isSubmitting&&!oauthProfileCheck&&event==='SIGNED_IN'){oauthProfileCheck=true;setTimeout(async()=>{try{await callUsernameAuth({action:'oauth_profile'},session.access_token);showSuccess('Acesso confirmado!','Redirecionando para o Conversor FS...',false);scheduleMainRedirect(600);}catch(err){await supabaseClient.auth.signOut();setAlert(err.message||'Não foi possível validar o dispositivo.');}finally{oauthProfileCheck=false;}},0);}});
-      async function checkExistingSession(){if((window.location.hash||'').includes('type=recovery')||(window.location.search||'').includes('type=recovery')){setMode('update_password');return;}try{const {data:{session},error}=await supabaseClient.auth.getSession();if(error)return;if(session&&localStorage.getItem('conversorfs-remember-login')==='1'){await callUsernameAuth({action:'oauth_profile'},session.access_token);redirectToMainApp(true);}}catch(err){console.error('Erro ao validar sessão:',err);}}
-      setMode('login');
-      showOAuthCallbackError();
-      checkExistingSession();
-    })();
-  </script>
-</body>
-</html>
+<body>
+<main class="auth-screen">
+<header class="auth-top"><img src="imagem/login_topo.png" alt="Conversor FS" class="brand-logo" onerror="if(!this.dataset.step){this.dataset.step='1';this.src='imagem/login_topo.jpg'}else if(this.dataset.step==='1'){this.dataset.step='2';this.src='imagem/login_topo.webp'}else{this.onerror=null;this.src='https://placehold.co/1200x400/FFFFFF/1E1D1F?text=CONVERSOR+FS'}"></header>
+<section class="auth-card"><div>
+<div class="auth-tabs" id="authTabs" data-mode="login" role="tablist" aria-label="Modo de autenticação"><div class="auth-tab-indicator" aria-hidden="true"></div><button type="button" class="auth-tab-btn active" id="tabLogin" role="tab" aria-selected="true">Entrar</button><button type="button" class="auth-tab-btn" id="tabSignup" role="tab" aria-selected="false">Cadastrar</button></div>
+<form class="auth-form" id="authForm" novalidate>
+<div class="field-group hidden" id="nameGroup"><label for="nameInput">Usuário</label><input type="text" id="nameInput" name="name" autocomplete="username" autocapitalize="none" spellcheck="false"><span class="field-underline"></span></div>
+<div class="field-group"><label for="emailInput">E-mail</label><input type="email" id="emailInput" name="email" autocomplete="email" placeholder="seu@gmail.com" required><span class="field-underline"></span></div>
+<div class="field-group"><label for="passwordInput">Senha</label><div class="password-wrapper"><input type="password" id="passwordInput" name="password" autocomplete="current-password" required><button type="button" class="toggle-password-btn" id="togglePasswordBtn" aria-label="Mostrar senha" aria-pressed="false"><svg id="eyeOpenIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg id="eyeClosedIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg></button></div><span class="field-underline"></span></div>
+<div class="password-rules hidden" id="passwordRules"><span class="password-rule" id="ruleLength">Mínimo 8 caracteres</span><span class="password-rule" id="ruleLetter">Letra (a-z)</span><span class="password-rule" id="ruleNumber">Número (0-9)</span><span class="password-rule" id="ruleSpecial">Especial (!@#$...)</span></div>
+<div class="forgot-row" id="forgotRow"><button type="button" class="forgot-link" id="forgotAccountBtn">Esqueci minha conta ou senha</button></div>
+</form></div>
+<div><p class="form-feedback" id="formFeedback" aria-live="polite"></p><button type="submit" form="authForm" class="submit-btn" id="submitBtn">Entrar</button><div class="auth-divider">ou</div>
+<button type="button" class="google-btn" id="googleLoginBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.19 14.97 0 12 0 7.31 0 3.26 2.69 1.28 6.61l3.66 2.84C5.8 6.86 8.65 5 12 5z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.7 2.87c2.16-2 3.72-4.94 3.72-8.69z"/><path fill="#FBBC05" d="M4.94 14.55c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09L1.28 7.53C.47 9.15 0 10.97 0 12.91s.47 3.76 1.28 5.38l3.66-2.84z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.7-2.87c-1.08.72-2.45 1.16-4.23 1.16-3.35 0-6.2-1.86-7.06-4.45l-3.66 2.84C3.26 21.31 7.31 24 12 24z"/></svg>Continuar com Google</button></div></section>
+<footer class="auth-bottom"><label class="remember-label" for="rememberToggle">Lembrar de mim</label><label class="switch" aria-label="Lembrar de mim"><input type="checkbox" id="rememberToggle"><span class="slider"></span></label></footer>
+</main>
+<div class="recovery-modal-backdrop" id="recoveryBackdrop" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle"><div class="recovery-modal"><h2 class="recovery-title" id="recoveryTitle">Recuperar conta</h2><p class="recovery-desc">Informe o e-mail cadastrado para enviarmos um link seguro de redefinição de senha.</p><div class="field-group" style="max-height:none;margin-bottom:0"><label for="recoveryInput">E-mail</label><input type="email" id="recoveryInput" autocomplete="email"><span class="field-underline"></span></div><p class="form-feedback" id="recoveryFeedback" style="margin-top:10px;min-height:18px"></p><div class="recovery-actions"><button type="button" class="recovery-cancel-btn" id="recoveryCancelBtn">Cancelar</button><button type="button" class="recovery-send-btn" id="recoverySendBtn">Recuperar</button></div></div></div>
+<script>
+(function(){
+ const URL='https://piskplionlvgrthmpzai.supabase.co';
+ const KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+ const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+ const $=id=>document.getElementById(id);
+ const tabs=$('authTabs'),loginTab=$('tabLogin'),signupTab=$('tabSignup'),nameGroup=$('nameGroup'),nameInput=$('nameInput'),emailInput=$('emailInput'),passwordInput=$('passwordInput'),rules=$('passwordRules'),forgot=$('forgotRow'),submit=$('submitBtn'),form=$('authForm'),feedback=$('formFeedback'),remember=$('rememberToggle');
+ let mode='login',busy=false;
+ remember.checked=localStorage.getItem('conversorfs-remember-login')==='1';
+ remember.addEventListener('change',()=>{if(remember.checked)localStorage.setItem('conversorfs-remember-login','1');else{localStorage.removeItem('conversorfs-remember-login');localStorage.removeItem('fs20-conversor-auth');sessionStorage.removeItem('fs20-conversor-auth');}});
+ function deviceToken(){let t=localStorage.getItem('cfs_device_token_v1');if(!t){t=crypto.randomUUID?crypto.randomUUID():'cfs-'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('cfs_device_token_v1',t);}return t;}
+ async function edge(action,data={},token){const h={'Content-Type':'application/json','apikey':KEY};if(token)h.Authorization='Bearer '+token;const r=await fetch(URL+'/functions/v1/username-auth',{method:'POST',headers:h,body:JSON.stringify({...data,action,device_token:deviceToken(),device_label:(navigator.userAgent||'Dispositivo').slice(0,80)})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success)throw new Error(j.error||'Não foi possível concluir a operação.');return j;}
+ async function setSession(session){const {error}=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});if(error)throw error;}
+ function message(text,type='error'){feedback.textContent=text;feedback.className='form-feedback '+type;}
+ function errorText(e){const m=(e.message||'').toLowerCase();if(m.includes('invalid login credentials')||m.includes('usuário ou senha incorretos'))return 'E-mail ou senha incorretos. Confira seus dados.';if(m.includes('email not confirmed'))return 'Confirme seu e-mail pelo link enviado ao Gmail antes de entrar.';if(m.includes('already registered'))return 'Este e-mail já possui cadastro. Tente entrar.';if(m.includes('rate limit'))return 'Muitas tentativas. Aguarde um pouco e tente novamente.';return e.message||'Falha de conexão. Tente novamente.';}
+ function checkPassword(v){const ok=[v.length>=8,/[a-zA-ZÀ-ÿ]/.test(v),/\d/.test(v),/[^a-zA-ZÀ-ÿ0-9\s]/.test(v)];['ruleLength','ruleLetter','ruleNumber','ruleSpecial'].forEach((id,i)=>$(id).classList.toggle('valid',ok[i]));return ok.every(Boolean);}
+ passwordInput.addEventListener('input',()=>checkPassword(passwordInput.value));
+ $('togglePasswordBtn').addEventListener('click',()=>{const show=passwordInput.type==='password';passwordInput.type=show?'text':'password';$('eyeOpenIcon').style.display=show?'none':'block';$('eyeClosedIcon').style.display=show?'block':'none';$('togglePasswordBtn').setAttribute('aria-pressed',String(show));});
+ function setMode(next){if(busy||!['login','signup'].includes(next))return;mode=next;tabs.dataset.mode=next;loginTab.classList.toggle('active',next==='login');signupTab.classList.toggle('active',next==='signup');loginTab.setAttribute('aria-selected',String(next==='login'));signupTab.setAttribute('aria-selected',String(next==='signup'));nameGroup.classList.toggle('hidden',next==='login');rules.classList.toggle('hidden',next==='login');forgot.classList.toggle('hidden',next==='signup');passwordInput.autocomplete=next==='signup'?'new-password':'current-password';submit.textContent=next==='login'?'Entrar':'Cadastrar';feedback.textContent='';feedback.className='form-feedback';if(next==='signup')setTimeout(()=>nameInput.focus(),150);}
+ loginTab.addEventListener('click',()=>setMode('login'));signupTab.addEventListener('click',()=>setMode('signup'));
+ form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const email=emailInput.value.trim().toLowerCase(),password=passwordInput.value,name=nameInput.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message('Informe um e-mail válido.');emailInput.focus();return;}if(mode==='signup'&&!/^[a-z0-9_]{3,20}$/.test(name)){message('Use de 3 a 20 caracteres no usuário: letras, números ou underline.');nameInput.focus();return;}if(password.length<8||(mode==='signup'&&!checkPassword(password))){message('A senha deve ter no mínimo 8 caracteres, letra, número e caractere especial.');passwordInput.focus();return;}
+ busy=true;submit.disabled=true;submit.textContent=mode==='login'?'Entrando...':'Cadastrando...';message('','');
+ try{if(remember.checked)localStorage.setItem('conversorfs-remember-login','1');else localStorage.removeItem('conversorfs-remember-login');
+ if(mode==='signup'){const {data,error}=await client.auth.signUp({email,password,options:{data:{username:name,display_name:name},emailRedirectTo:location.origin+'/login'}});if(error)throw error;if(!data.user?.id)throw new Error('Não foi possível iniciar o cadastro.');try{await edge('register_email_profile',{user_id:data.user.id,username:name,email});}catch(err){throw new Error('O cadastro de autenticação foi iniciado, mas o perfil não foi criado: '+err.message);}message('Conta criada! Confirme o link enviado para '+email+' e depois entre.','success');form.reset();setMode('login');}
+ else{const result=await edge('login_email',{email,password});await setSession(result.session);message('Login realizado! Redirecionando...','success');setTimeout(()=>location.replace('/app'),650);}
+ }catch(err){message(errorText(err),'error');}finally{busy=false;submit.disabled=false;submit.textContent=mode==='login'?'Entrar':'Cadastrar';}
+ });
+ const backdrop=$('recoveryBackdrop');
+ function openRecovery(){ $('recoveryInput').value=emailInput.value.trim();$('recoveryFeedback').textContent='';backdrop.classList.add('open');setTimeout(()=>$('recoveryInput').focus(),100);}
+ function closeRecovery(){backdrop.classList.remove('open');}
+ $('forgotAccountBtn').addEventListener('click',openRecovery);$('recoveryCancelBtn').addEventListener('click',closeRecovery);backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeRecovery();});
+ $('recoverySendBtn').addEventListener('click',async()=>{const email=$('recoveryInput').value.trim().toLowerCase();const f=$('recoveryFeedback');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){f.className='form-feedback error';f.textContent='Digite um e-mail válido.';return;}const b=$('recoverySendBtn');b.disabled=true;b.textContent='Enviando...';try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/login'});if(error)throw error;f.className='form-feedback success';f.textContent='Se houver uma conta vinculada, o link chegará ao seu Gmail.';}catch(e){f.className='form-feedback error';f.textContent=errorText(e);}finally{b.disabled=false;b.textContent='Recuperar';}});
+ $('googleLoginBtn').addEventListener('click',async()=>{const b=$('googleLoginBtn');b.disabled=true;b.textContent='Conectando ao Google...';try{const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/login',queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(e){message(errorText(e)+' Verifique se o provedor Google está configurado no Supabase.');b.disabled=false;b.textContent='Continuar com Google';}});
+ client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){message('Link validado. A redefinição de senha precisa ser concluída pela tela de recuperação.');return;}if(event==='SIGNED_IN'&&session){setTimeout(async()=>{try{await edge('oauth_profile',{},session.access_token);location.replace('/app');}catch(e){await client.auth.signOut();message(errorText(e));}},0);}});
+ async function init(){const recovery=(location.hash+' '+location.search).includes('type=recovery');if(recovery){message('O link de recuperação foi reconhecido. Use a opção de redefinição de senha da conta.');return;}try{const {data:{session}}=await client.auth.getSession();if(session&&localStorage.getItem('conversorfs-remember-login')==='1'){await edge('oauth_profile',{},session.access_token);location.replace('/app');}}catch(e){console.warn('Sessão anterior não validada:',e);}}
+ init();
+})();
+</script>
+</body></html>

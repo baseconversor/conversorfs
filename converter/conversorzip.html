@@ -1126,7 +1126,7 @@ function resolveModImageRef(ref,sourcePath,modRoot){
 async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
  const logLine=(m)=>say(m);
  let md=modDescPath&&files.has(modDescPath)?dec.decode(files.get(modDescPath)):null;
- const moved=new Map();
+ const moved=new Map(), obsoleteCategoryImages=new Set();
  let iconSource='',iconTarget='';
  if(md){
   const iconMatch=md.match(/<iconFilename>\s*([^<\s]+)\s*<\/iconFilename>/i);
@@ -1166,7 +1166,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   if(target!==path){files.set(target,files.get(path));files.delete(path);moved.set(path,target);}
  }
  if(moved.size){
-  const attr=/(\b(?:filename|file|image|iconFilename)\s*=\s*)(["'])([^"']+)\2/gi;
+  const attr=/(\b(?:filename|file|image|iconFilename|img)\s*=\s*)(["'])([^"']+)\2/gi;
   const textRef=/(<(?:filename|image)\b[^>]*>\s*)([^<]+)(\s*<\/(?:filename|image)>)/gi;
   for(const [path,data] of [...files]){
    if(!/\.(?:xml|i3d)$/i.test(path))continue;
@@ -1185,6 +1185,13 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   logLine('• Imagens organizadas na pasta textures/: '+moved.size+' caminho(s) atualizado(s)');
  }
  if(md){
+  for(const match of md.matchAll(/<newcategory\\b([^>]*)\\/?>(?:[\\s\\S]*?<\\/newcategory>)?/gi)){
+   const img=match[1].match(/\\bimg\\s*=\\s*(["'])(.*?)\\1/i);
+   if(img&&img[2].trim()){
+    const oldPath=resolveModImageRef(img[2].trim(),modDescPath,modRoot);
+    obsoleteCategoryImages.add(moved.get(oldPath)||oldPath);
+   }
+  }
   const change='<changeModTitle modTitle="conversorfs.com.br"/>';
   const categories='<newcategory name="ConversorFSMaquinario" title="CONVERSOR FS" type="VEHICLE" img="conversorfs.png" />\n<newcategory name="ConversorFSImplementos" title="CONVERSOR FS" type="TOOL" img="conversorfs.png" />';
   md=md.replace(/<changeModTitle\b[^>]*(?:\/>|>[\s\S]*?<\/changeModTitle>)/gi,'');
@@ -1197,6 +1204,20 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
   }else md=md.replace(/<\/modDesc\s*>/i,'    <extraSourceFiles>\n        <sourceFile filename="ChangeModTitle.lua" />\n        <sourceFile filename="categorizer.lua" />\n    </extraSourceFiles>\n</modDesc>');
   md=md.replace(/<\/modDesc\s*>/i,'    '+change+'\n    '+categories+'\n</modDesc>');
   files.set(modDescPath,enc.encode(md));
+  for(const candidate of obsoleteCategoryImages){
+   if(!candidate||candidate===modRoot+'conversorfs.png'||!files.has(candidate))continue;
+   let referenced=false;
+   for(const [sourcePath,data] of files){
+    if(sourcePath===candidate||! /\\.(?:xml|i3d|lua|txt|json|material)$/i.test(sourcePath))continue;
+    const source=dec.decode(data);
+    const refs=[];
+    for(const m of source.matchAll(/\\b(?:filename|file|image|iconFilename|img)\\s*=\\s*(["'])(.*?)\\1/gi))refs.push(m[2]);
+    for(const m of source.matchAll(/<(?:filename|image)\\b[^>]*>\\s*([^<]+?)\\s*<\\/(?:filename|image)>/gi))refs.push(m[1]);
+    if(refs.some(ref=>resolveModImageRef(ref.trim(),sourcePath,modRoot)===candidate)){referenced=true;break;}
+   }
+   if(!referenced){files.delete(candidate);logLine('• Imagem antiga de categoria removida (sem outras referências): '+candidate);}
+   else logLine('• Imagem antiga de categoria preservada: ainda é utilizada por outro arquivo ('+candidate+')');
+  }
   if(identity){
    files.set(modRoot+'conversorfs.png',identity.logo.slice());
    files.set(modRoot+'ChangeModTitle.lua',enc.encode(identity.changeModTitle));

@@ -286,7 +286,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           Seu acesso ficou <span class="text-[#FF7714]">mais simples.</span>
         </h2>
         <p class="mt-5 max-w-md text-base leading-7 text-[#A1A1AA]">
-          Entre com seu nome de usuário e senha. Sem precisar informar e-mail para acessar suas ferramentas.
+          Entre com seu Gmail e senha. Sem precisar informar e-mail para acessar suas ferramentas.
         </p>
         <div class="mt-9 space-y-4">
           <div class="flex items-start gap-3">
@@ -365,7 +365,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
                 type="text"
                 id="username"
                 name="username"
-                placeholder="Digite seu usuário"
+                placeholder="Crie seu nome de usuário"
                 autocapitalize="none"
                 spellcheck="false"
                 autocomplete="username"
@@ -377,7 +377,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           </div>
 
           <!-- E-mail interno não é solicitado ao usuário -->
-          <div id="emailFieldGroup" style="display:none">
+          <div id="emailFieldGroup">
             <label for="email" class="block text-sm font-semibold text-white mb-1.5">
               E-mail
             </label>
@@ -385,7 +385,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
               type="email"
               id="email"
               name="email"
-              placeholder="voce@exemplo.com"
+              placeholder="seu@gmail.com"
               autocomplete="email"
               class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
             />
@@ -446,39 +446,10 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
 
         </form>
 
+<div id="googleAuthWrap" class="mt-4"><div class="flex items-center gap-3 my-4 text-[11px] uppercase tracking-wider text-[#777780]"><span class="h-px flex-1 bg-white/10"></span>ou continue com<span class="h-px flex-1 bg-white/10"></span></div><button type="button" id="googleAuthBtn" class="w-full min-h-[50px] rounded-xl border border-white/15 bg-white text-[#202124] font-semibold text-sm flex items-center justify-center gap-3 hover:bg-gray-100 transition"><b class="text-lg">G</b>Continuar com Google</button></div>
+
         <!-- Recuperação pelo código pessoal da conta -->
-        <form id="resetForm" novalidate class="hidden space-y-4">
-          <div>
-            <label for="resetEmail" class="block text-sm font-semibold text-white mb-1.5">
-              E-mail cadastrado
-            </label>
-            <input
-              type="email"
-              id="resetEmail"
-              name="resetEmail"
-              placeholder="voce@exemplo.com"
-              autocomplete="email"
-              class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white placeholder:text-[#A1A1AA]/60 focus:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-[#FF7714] focus:border-[#FF7714] transition"
-            />
-            <p data-error="resetEmail" class="hidden mt-1.5 text-xs font-medium text-[#F87171]"></p>
-          </div>
-
-          <button
-            type="submit"
-            id="resetSubmitBtn"
-            class="btn-cta-gradient w-full mt-2 py-3.5 px-5 rounded-2xl hover:brightness-105 active:scale-[0.99] text-[#111111] font-bold text-sm sm:text-base transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            Enviar link de recuperação
-          </button>
-
-          <button
-            type="button"
-            id="cancelResetBtn"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-white transition-colors cursor-pointer"
-          >
-            Voltar para o login
-          </button>
-        </form>
+        <form id="resetForm" novalidate class="hidden space-y-4"><div><label for="resetEmail" class="block text-sm font-semibold text-white mb-1.5">Gmail da sua conta</label><input type="email" id="resetEmail" name="resetEmail" placeholder="seu@gmail.com" autocomplete="email" required class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white" /></div><button type="submit" id="resetSubmitBtn" class="btn-cta-gradient w-full mt-2 py-3.5 px-5 rounded-2xl text-[#111111] font-bold text-sm sm:text-base">Enviar link para redefinir senha</button><button type="button" id="cancelResetBtn" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-[#A1A1AA]">Voltar para o login</button></form>
 
         <!-- Formulário exibido quando o usuário retorna pelo link de recuperação do Supabase -->
         <form id="updatePasswordForm" novalidate class="hidden space-y-4">
@@ -582,93 +553,20 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         }
       );
 
-      const rememberLoginCheckbox = document.getElementById('rememberLogin');
-      if (rememberLoginCheckbox) {
-        rememberLoginCheckbox.checked = localStorage.getItem('conversorfs-remember-login') === '1';
-        rememberLoginCheckbox.addEventListener('change', () => {
-          if (rememberLoginCheckbox.checked) localStorage.setItem('conversorfs-remember-login', '1');
-          else {
-            localStorage.removeItem('conversorfs-remember-login');
-            localStorage.removeItem('fs20-conversor-auth');
-            sessionStorage.removeItem('fs20-conversor-auth');
-          }
-        });
-      }
-
-      const MAIN_APP_URL = `${window.location.origin}/app`;
-
-      let mode = 'login';
-      let isSubmitting = false;
-      let hasRedirected = false;
-      let redirectTimer = null;
-
-      const techBgCanvas = document.getElementById('techBgCanvas');
-      const tabSlider = document.getElementById('tabSlider');
-      const tabLogin = document.getElementById('tabLogin');
-      const tabSignup = document.getElementById('tabSignup');
-      const authHeaderWrap = document.getElementById('authHeaderWrap');
-      const authTitle = document.getElementById('authTitle');
-      const authSubtitle = document.getElementById('authSubtitle');
-      const authAlert = document.getElementById('authAlert');
-      const authForm = document.getElementById('authForm');
-      const resetForm = document.getElementById('resetForm');
-      const updatePasswordForm = document.getElementById('updatePasswordForm');
-      const switchFooter = document.getElementById('switchFooter');
-      const nameFieldGroup = document.getElementById('nameFieldGroup');
-      const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
-      const cancelResetBtn = document.getElementById('cancelResetBtn');
-      const submitBtn = document.getElementById('submitBtn');
-      const resetSubmitBtn = document.getElementById('resetSubmitBtn');
-      const updatePasswordBtn = document.getElementById('updatePasswordBtn');
-      const switchText = document.getElementById('switchText');
-      const switchLinkBtn = document.getElementById('switchLinkBtn');
-
-      const usernameInput = document.getElementById('username');
-      const emailInput = document.getElementById('email');
-      const passwordInput = document.getElementById('password');
-      const resetEmailInput = document.getElementById('resetEmail');
-      const recoveryNewPasswordInput = document.getElementById('recoveryNewPassword');
-      const recoveryConfirmPasswordInput = document.getElementById('recoveryConfirmPassword');
-      const togglePasswordBtn = document.getElementById('togglePassword');
-      const eyeIcon = document.getElementById('eyeIcon');
-      if (emailInput) emailInput.closest('#emailFieldGroup').style.display = 'none';
-      usernameInput.required = true;
-      usernameInput.placeholder = 'seu_usuario';
-      usernameInput.autocapitalize = 'none';
-      nameFieldGroup.classList.add('is-open');
-      const recoveryFields = resetForm.querySelector('div');
-      recoveryFields.innerHTML =
-        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetUsername">Nome de usuário</label>' +
-        '<input id="resetUsername" type="text" autocomplete="username" placeholder="seu_usuario" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
-        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetRecoveryCode">Código de recuperação</label>' +
-        '<input id="resetRecoveryCode" type="text" autocomplete="off" placeholder="CFS-..." class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
-        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetNewPassword">Nova senha</label>' +
-        '<input id="resetNewPassword" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white mb-3" />' +
-        '<label class="block text-sm font-semibold text-white mb-1.5" for="resetConfirmPassword">Confirmar nova senha</label>' +
-        '<input id="resetConfirmPassword" type="password" autocomplete="new-password" placeholder="Repita a nova senha" class="w-full rounded-xl border border-borderSubtle bg-surface-card px-4 py-3 text-sm text-white" />';
-
-      function getDeviceToken() {
-        let token = localStorage.getItem('cfs_device_token_v1');
-        if (!token) {
-          token = (crypto.randomUUID ? crypto.randomUUID() : 'cfs-' + Date.now() + '-' + Math.random().toString(36).slice(2));
-          localStorage.setItem('cfs_device_token_v1', token);
-        }
-        return token;
-      }
-      async function callUsernameAuth(payload, sessionToken) {
-        const headers = { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY };
-        if (sessionToken) headers.Authorization = 'Bearer ' + sessionToken;
-        const response = await fetch(SUPABASE_URL + '/functions/v1/username-auth', {
-          method: 'POST', headers,
-          body: JSON.stringify({
-            ...payload, device_token: getDeviceToken(),
-            device_label: (navigator.userAgent || 'Dispositivo').slice(0, 80)
-          })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success) throw new Error(result.error || 'Não foi possível concluir a operação.');
-        return result;
-      }
+      const rememberLoginCheckbox=document.getElementById('rememberLogin');
+      if(rememberLoginCheckbox){rememberLoginCheckbox.checked=localStorage.getItem('conversorfs-remember-login')==='1';rememberLoginCheckbox.addEventListener('change',()=>{if(rememberLoginCheckbox.checked)localStorage.setItem('conversorfs-remember-login','1');else{localStorage.removeItem('conversorfs-remember-login');localStorage.removeItem('fs20-conversor-auth');sessionStorage.removeItem('fs20-conversor-auth');}});}
+      const MAIN_APP_URL=`${window.location.origin}/app`,AUTH_REDIRECT_URL=`${window.location.origin}/cadastro.html`;
+      let mode='login',isSubmitting=false,hasRedirected=false,redirectTimer=null;
+      const techBgCanvas=document.getElementById('techBgCanvas'),tabSlider=document.getElementById('tabSlider'),tabLogin=document.getElementById('tabLogin'),tabSignup=document.getElementById('tabSignup');
+      const authHeaderWrap=document.getElementById('authHeaderWrap'),authTitle=document.getElementById('authTitle'),authSubtitle=document.getElementById('authSubtitle'),authAlert=document.getElementById('authAlert');
+      const authForm=document.getElementById('authForm'),resetForm=document.getElementById('resetForm'),updatePasswordForm=document.getElementById('updatePasswordForm'),switchFooter=document.getElementById('switchFooter');
+      const nameFieldGroup=document.getElementById('nameFieldGroup'),emailFieldGroup=document.getElementById('emailFieldGroup'),forgotPasswordBtn=document.getElementById('forgotPasswordBtn'),cancelResetBtn=document.getElementById('cancelResetBtn');
+      const submitBtn=document.getElementById('submitBtn'),resetSubmitBtn=document.getElementById('resetSubmitBtn'),updatePasswordBtn=document.getElementById('updatePasswordBtn'),switchText=document.getElementById('switchText'),switchLinkBtn=document.getElementById('switchLinkBtn'),googleAuthBtn=document.getElementById('googleAuthBtn');
+      const usernameInput=document.getElementById('username'),emailInput=document.getElementById('email'),passwordInput=document.getElementById('password'),resetEmailInput=document.getElementById('resetEmail');
+      const recoveryNewPasswordInput=document.getElementById('recoveryNewPassword'),recoveryConfirmPasswordInput=document.getElementById('recoveryConfirmPassword'),togglePasswordBtn=document.getElementById('togglePassword'),eyeIcon=document.getElementById('eyeIcon');
+      usernameInput.required=false;emailInput.required=true;emailInput.placeholder='seu@gmail.com';
+      function getDeviceToken(){let t=localStorage.getItem('cfs_device_token_v1');if(!t){t=crypto.randomUUID?crypto.randomUUID():'cfs-'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('cfs_device_token_v1',t);}return t;}
+      async function callUsernameAuth(payload,sessionToken){const headers={'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY};if(sessionToken)headers.Authorization='Bearer '+sessionToken;const response=await fetch(SUPABASE_URL+'/functions/v1/username-auth',{method:'POST',headers,body:JSON.stringify({...payload,device_token:getDeviceToken(),device_label:(navigator.userAgent||'Dispositivo').slice(0,80)})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Não foi possível concluir a operação.');return result;}
       async function applyAuthSession(session) {
         const { error } = await supabaseClient.auth.setSession({
           access_token: session.access_token, refresh_token: session.refresh_token
@@ -879,7 +777,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           }
         } else if (!submitting) {
           submitBtn.textContent = mode === 'signup' ? 'Criar minha conta' : 'Entrar';
-          resetSubmitBtn.textContent = 'Redefinir senha';
+          resetSubmitBtn.textContent = 'Enviar link para redefinir senha';
           updatePasswordBtn.textContent = 'Salvar nova senha';
         }
       }
@@ -948,8 +846,10 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         updatePasswordForm.classList.toggle('hidden', !isUpdatePassword);
         switchFooter.classList.toggle('hidden', isReset || isUpdatePassword);
 
-        nameFieldGroup.classList.add('is-open');
+        nameFieldGroup.classList.toggle('is-open', isSignup);
+        emailFieldGroup.style.display = 'block';
         forgotPasswordBtn.classList.toggle('hidden', !isLogin);
+        document.getElementById('googleAuthWrap').classList.toggle('hidden', !isLogin);
 
         if (prevMode !== nextMode && authHeaderWrap) {
           authHeaderWrap.classList.remove('animate-mode-swap');
@@ -959,14 +859,14 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
 
         if (isLogin) {
           authTitle.innerHTML = 'Acesse sua <span class="text-[#FF7714]">conta</span>.';
-          authSubtitle.textContent = 'Entre com seu nome de usuário e senha.';
+          authSubtitle.textContent = 'Entre com seu Gmail e senha.';
           passwordInput.setAttribute('autocomplete', 'current-password');
           submitBtn.textContent = 'Entrar';
           switchText.textContent = 'Primeira vez por aqui?';
           switchLinkBtn.textContent = 'Criar minha conta';
         } else if (isSignup) {
           authTitle.innerHTML = 'Crie sua <span class="text-[#FF7714]">conta</span>.';
-          authSubtitle.textContent = 'Escolha um nome de usuário e crie sua senha de acesso.';
+          authSubtitle.textContent = 'Escolha um nome de usuário, informe seu Gmail e crie uma senha.';
           passwordInput.setAttribute('autocomplete', 'new-password');
           submitBtn.textContent = 'Criar minha conta';
           switchText.textContent = 'Já tem cadastro?';
@@ -974,7 +874,7 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
           setTimeout(() => usernameInput.focus(), 180);
         } else if (isReset) {
           authTitle.innerHTML = 'Recuperar <span class="text-[#FF7714]">acesso</span>.';
-          authSubtitle.textContent = 'Use seu usuário e o código pessoal para criar uma nova senha.';
+          authSubtitle.textContent = 'Informe o Gmail vinculado à sua conta para receber um link seguro.';
         } else if (isUpdatePassword) {
           authTitle.innerHTML = 'Definir nova <span class="text-[#FF7714]">senha</span>.';
           authSubtitle.textContent = 'Crie uma nova senha para concluir a recuperação da sua conta.';
@@ -1006,80 +906,9 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
       });
 
 
-      authForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (isSubmitting) return;
-        clearAllErrors();
-        const username = usernameInput.value.trim().toLowerCase();
-        const password = passwordInput.value;
-        if (/^CFS-/i.test(username)) {
-          setAlert('Você não pode usar o código de recuperação como usuário ou senha.');
-          return;
-        }
-        if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-          setFieldError('username', 'Use de 3 a 20 caracteres: letras minúsculas, números ou underline.');
-          setAlert('Verifique o nome de usuário.');
-          return;
-        }
-        if (mode === 'signup' && password.length < 8) {
-          setFieldError('password', 'A senha deve ter pelo menos 8 caracteres.');
-          return;
-        }
-        if (mode === 'login' && !password.length) {
-          setFieldError('password', 'Informe sua senha.');
-          return;
-        }
-        const remember = document.getElementById('rememberLogin')?.checked;
-        if (remember) localStorage.setItem('conversorfs-remember-login', '1');
-        else {
-          localStorage.removeItem('conversorfs-remember-login');
-          localStorage.removeItem('fs20-conversor-auth');
-          sessionStorage.removeItem('fs20-conversor-auth');
-        }
-        setSubmittingState(true, mode === 'signup' ? 'Criando conta...' : 'Entrando...');
-        try {
-          const result = await callUsernameAuth({ action: mode === 'signup' ? 'signup' : 'login', username, password });
-          await applyAuthSession(result.session);
-          if (result.recovery_code) {
-            showSuccess('Conta criada com sucesso!', 'A autenticação foi concluída. Antes de continuar, guarde o código abaixo.', true);
-            showRecoveryCode(result.recovery_code);
-            backToFormBtn.classList.remove('hidden');
-            backToFormBtn.textContent = 'Continuar para o Conversor FS';
-            backToFormBtn.onclick = () => redirectToMainApp(false);
-          } else {
-            showSuccess('Login realizado!', 'Autenticação concluída. Redirecionando para a área principal...', false);
-            scheduleMainRedirect(800);
-          }
-        } catch (err) {
-          setAlert(err.message || 'Não foi possível entrar. Confira seus dados e tente novamente.');
-        } finally {
-          setSubmittingState(false);
-        }
-      });
-
-      resetForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (isSubmitting) return;
-        const username = document.getElementById('resetUsername').value.trim().toLowerCase();
-        const recoveryCode = document.getElementById('resetRecoveryCode').value.trim().toUpperCase();
-        const nextPassword = document.getElementById('resetNewPassword').value;
-        const confirmPassword = document.getElementById('resetConfirmPassword').value;
-        if (nextPassword.length < 8 || nextPassword !== confirmPassword) {
-          setAlert(nextPassword.length < 8 ? 'A nova senha deve ter pelo menos 8 caracteres.' : 'As senhas não coincidem.');
-          return;
-        }
-        setSubmittingState(true, 'Redefinindo senha...');
-        try {
-          const result = await callUsernameAuth({ action: 'recover_password', username, recovery_code: recoveryCode, new_password: nextPassword });
-          showSuccess('Senha redefinida!', result.message || 'Sua senha foi atualizada.', true);
-          showRecoveryCode(result.recovery_code);
-        } catch (err) {
-          setAlert(err.message || 'Não foi possível recuperar sua conta.');
-        } finally {
-          setSubmittingState(false);
-        }
-      });
-
+      authForm.addEventListener('submit',async e=>{e.preventDefault();if(isSubmitting)return;clearAllErrors();const email=emailInput.value.trim().toLowerCase(),password=passwordInput.value,username=usernameInput.value.trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setFieldError('email','Digite um e-mail válido.');return;}if(mode==='signup'&&!/^[a-z0-9_]{3,20}$/.test(username)){setFieldError('username','Use de 3 a 20 caracteres: letras, números ou underline.');return;}if(password.length<8){setFieldError('password','A senha deve ter pelo menos 8 caracteres.');return;}const remember=document.getElementById('rememberLogin')?.checked;if(remember)localStorage.setItem('conversorfs-remember-login','1');else localStorage.removeItem('conversorfs-remember-login');setSubmittingState(true,mode==='signup'?'Criando conta...':'Entrando...');try{if(mode==='signup'){const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username,display_name:username},emailRedirectTo:AUTH_REDIRECT_URL}});if(error)throw error;if(!data.user?.id)throw new Error('Não foi possível iniciar o cadastro.');await callUsernameAuth({action:'register_email_profile',user_id:data.user.id,username,email});showSuccess('Confirme seu Gmail','Enviamos um link de confirmação para '+email+'. Confirme o endereço para liberar o acesso.',true);backToFormBtn.textContent='Voltar para o login';}else{const result=await callUsernameAuth({action:'login_email',email,password});await applyAuthSession(result.session);showSuccess('Login realizado!','Acesso confirmado. Redirecionando...',false);scheduleMainRedirect(700);}}catch(err){setAlert(formatSupabaseError(err,err.message||'Não foi possível concluir.'));}finally{setSubmittingState(false);}});
+      resetForm.addEventListener('submit',async e=>{e.preventDefault();if(isSubmitting)return;const email=resetEmailInput.value.trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setAlert('Digite o e-mail vinculado à sua conta.');return;}setSubmittingState(true,'Enviando link...');try{const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:AUTH_REDIRECT_URL});if(error)throw error;showSuccess('Verifique seu Gmail','Se existir uma conta vinculada a esse endereço, você receberá um link para redefinir a senha.',true);}catch(err){setAlert(formatSupabaseError(err,'Não foi possível enviar o link.'));}finally{setSubmittingState(false);}});
+      googleAuthBtn?.addEventListener('click',async()=>{if(isSubmitting)return;googleAuthBtn.disabled=true;googleAuthBtn.textContent='Conectando ao Google...';try{const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:AUTH_REDIRECT_URL,queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(err){setAlert(formatSupabaseError(err,'Configure o provedor Google no Supabase.'));googleAuthBtn.disabled=false;googleAuthBtn.textContent='Continuar com Google';}});
       updatePasswordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isSubmitting) return;
@@ -1144,39 +973,9 @@ html[data-theme="dark"] #username:focus{border-color:#52525b!important;box-shado
         setMode(mode === 'update_password' ? 'update_password' : 'login');
       });
 
-      supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-          successCard.classList.add('hidden');
-          authCard.classList.remove('hidden');
-          setMode('update_password');
-          return;
-        }
-
-        if (event === 'SIGNED_IN' && session && !isRecoveryFlow() && !isSubmitting) {
-          redirectToMainApp(false);
-        }
-      });
-
-      async function checkExistingSession() {
-        if ((window.location.hash || '').includes('type=recovery') || (window.location.search || '').includes('type=recovery')) {
-          setMode('update_password');
-          return;
-        }
-
-        try {
-          const { data: { session }, error } = await supabaseClient.auth.getSession();
-          if (error) {
-            console.error('Erro ao verificar sessão:', error);
-            return;
-          }
-          if (session && !isRecoveryFlow() && localStorage.getItem('conversorfs-remember-login') === '1') {
-            redirectToMainApp(true);
-          }
-        } catch (err) {
-          console.error('Erro inesperado ao consultar sessão do Supabase:', err);
-        }
-      }
-
+      let oauthProfileCheck=false;
+      supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){successCard.classList.add('hidden');authCard.classList.remove('hidden');setMode('update_password');return;}if(session&&!isRecoveryFlow()&&!isSubmitting&&!oauthProfileCheck&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){oauthProfileCheck=true;setTimeout(async()=>{try{await callUsernameAuth({action:'oauth_profile'},session.access_token);showSuccess('Acesso confirmado!','Redirecionando para o Conversor FS...',false);scheduleMainRedirect(600);}catch(err){await supabaseClient.auth.signOut();setAlert(err.message||'Não foi possível validar o dispositivo.');}finally{oauthProfileCheck=false;}},0);}});
+      async function checkExistingSession(){if((window.location.hash||'').includes('type=recovery')||(window.location.search||'').includes('type=recovery')){setMode('update_password');return;}try{const {data:{session},error}=await supabaseClient.auth.getSession();if(error)return;if(session&&localStorage.getItem('conversorfs-remember-login')==='1'){await callUsernameAuth({action:'oauth_profile'},session.access_token);redirectToMainApp(true);}}catch(err){console.error('Erro ao validar sessão:',err);}}
       showOAuthCallbackError();
       checkExistingSession();
     })();

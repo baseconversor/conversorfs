@@ -1,6 +1,4 @@
--- FS MOD MANAGER 0.2: NÃO EXECUTE ESTE ARQUIVO.
--- A integração atual usa a Edge Function fsmm-wheel-library para validar o usuário
--- e acessar o bucket privado biblioteca-rodas exclusivamente em data/shared/wheels.
--- Não é necessária política de SELECT em storage.objects.
--- Se uma política antiga com este nome já tiver sido aplicada, remova-a com:
--- drop policy if exists "fsmm leitura da biblioteca de rodas" on storage.objects;
+-- Biblioteca de rodas desativada.
+-- O FS MOD MANAGER não deve mais consultar o bucket biblioteca-rodas
+-- nem a Edge Function fsmm-wheel-library.
+-- A função permanece publicada apenas para responder HTTP 410 a versões antigas.

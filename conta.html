@@ -1091,7 +1091,7 @@ async function runProfileAction(action) {
 }
 
 /* VINCULAR / ATUALIZAR E-MAIL REAL */
-async async function linkAccountEmail() {
+async function linkAccountEmail() {
     if (!currentUser) {
         showStatus("Você precisa estar conectado.", "error");
         return;
@@ -1101,7 +1101,7 @@ async async function linkAccountEmail() {
     const button = document.getElementById("linkAccountEmailBtn");
     const email = (input?.value || "").trim().toLowerCase();
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showStatus("Digite um endereço de e-mail válido.", "error");
         input?.focus();
         return;

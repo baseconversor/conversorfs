@@ -226,6 +226,8 @@ html[data-theme="light"] body [class*="bg-black"][class*="text-"] {
 }
 #mods-grid .modhub-favorite-button:hover { background:#29292e !important; }
 #mods-grid .modhub-favorite-button i { pointer-events:none !important; }
+#mods-grid .modhub-favorite-button.is-favorite { background:#e11d48 !important; border-color:#e11d48 !important; color:#ffffff !important; }
+#mods-grid .modhub-favorite-button.is-favorite i, #mods-grid .modhub-favorite-button.is-favorite svg { color:#ffffff !important; fill:#ffffff !important; stroke:#ffffff !important; }
 html[data-theme="light"] #mods-grid .modhub-favorite-button {
   background:#ffffff !important;
   color:#111111 !important;
@@ -1314,8 +1316,12 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
             const mods = getFilteredMods();
             const emptyTitle = document.querySelector("#empty-state h3");
             const emptyText = document.querySelector("#empty-state p");
-            if (emptyTitle) emptyTitle.textContent = state.showFavorites ? "Você ainda não tem favoritos" : "Nenhum mod encontrado";
-            if (emptyText) emptyText.textContent = state.showFavorites ? "Toque no coração de um mod para salvá-lo aqui." : "Tente limpar os filtros ou publique um novo mod usando o menu Ferramentas.";
+            if (emptyTitle) emptyTitle.textContent = state.showFavorites ? "Você não tem mods favoritos marcados como favorito." : "Nenhum mod encontrado";
+            if (emptyText) { emptyText.textContent = state.showFavorites ? "" : "Tente limpar os filtros ou publique um novo mod usando o menu Ferramentas."; emptyText.classList.toggle("hidden", state.showFavorites); }
+            const publishEmptyButton = emptyState?.querySelector("button");
+            if (publishEmptyButton) publishEmptyButton.classList.toggle("hidden", state.showFavorites);
+            const emptyIcon = emptyState?.querySelector("div");
+            if (emptyIcon) emptyIcon.classList.toggle("hidden", state.showFavorites);
             const grid = document.getElementById("mods-grid");
             const emptyState = document.getElementById("empty-state");
 
@@ -1346,8 +1352,9 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
                             <!-- Botão Favorito -->
                             <button 
                                 onclick="event.stopPropagation(); toggleFavorite(${mod.id})" 
-                                class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer"
-                                aria-label="Favoritar mod"
+                                class="modhub-favorite-button absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer \${isFav ? 'is-favorite' : ''}"
+                                aria-label="\${isFav ? 'Remover dos favoritos' : 'Favoritar mod'}"
+                                aria-pressed="\${isFav}"
                             >
                                 <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-zinc-300'}"></i>
                             </button>

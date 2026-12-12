@@ -916,7 +916,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       const an=astName(e.name), key=an.toLowerCase();
       if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
       else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
-        catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); out.push({name:e.name,data,...meta}); } }
+        catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); out.push({name:e.name,data,...meta}); } }
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }
     if(TXT.test(e.name)&&!(opts.skipModDesc!==false&&/(^|\/)moddesc\.xml$/i.test(e.name))){
       const t=td.decode(data); let c=0; const nt=t.replace(REF,(m,x,off)=>{ const s=t.lastIndexOf('"',off), q=t.lastIndexOf("'",off), st=Math.max(s,q,t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
@@ -1086,9 +1086,9 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
   const results=new Map();
   for(const e of imgs){
     const pn=pngName(e.name), key=pn.toLowerCase();
-    if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); if(/\\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
+    if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); if(/\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
     try{ const data=await entryData(zipBytes,e), r=await toPNG(data,base(e.name),opts); results.set(e.name,{name:pn,data:r.png}); converted.add(key); convBase.add(base(e.name).toLowerCase()); ok++; log('OK  '+e.name+' → '+base(pn)+r.note); }
-    catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); kept.add(e.name.toLowerCase()); }
+    catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); kept.add(e.name.toLowerCase()); }
     progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r));
   }
   for(const e of list){ const meta={time:e.time,date:e.date};
@@ -1166,7 +1166,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
      moved.set(iconSource,iconTarget);
      md=md.replace(iconMatch[0],'<iconFilename>'+iconTarget.slice(modRoot.length)+'</iconFilename>');
      logLine('• Ícone do mod mantido em PNG na raiz: '+iconTarget.slice(modRoot.length));
-    }catch(e){logLine('⚠ Não foi possível converter o ícone '+declared+' para PNG: '+e.message);if(/\\.dds$/i.test(iconSource))throw new Error('O ícone DDS não pôde ser convertido para PNG: '+declared+' — '+e.message);}
+    }catch(e){logLine('⚠ Não foi possível converter o ícone '+declared+' para PNG: '+e.message);if(/\.dds$/i.test(iconSource))throw new Error('O ícone DDS não pôde ser convertido para PNG: '+declared+' — '+e.message);}
    }else logLine('⚠ Imagem indicada em iconFilename não encontrada: '+declared);
   }
  }

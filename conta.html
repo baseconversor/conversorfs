@@ -1130,7 +1130,7 @@ async function linkAccountEmail() {
     try {
         const { data, error } = await supabaseClient.auth.updateUser(
             { email },
-            { emailRedirectTo: window.location.origin + "/conta" }
+            { emailRedirectTo: window.location.origin + "/conta.html" }
         );
         if (error) throw error;
         status.textContent = "Solicitação enviada. Abra a mensagem de confirmação no novo endereço. Depois de confirmar, ele será associado à sua conta.";

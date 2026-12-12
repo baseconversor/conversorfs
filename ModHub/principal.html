@@ -1352,9 +1352,9 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
                             <!-- Botão Favorito -->
                             <button 
                                 onclick="event.stopPropagation(); toggleFavorite(${mod.id})" 
-                                class="modhub-favorite-button absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer \${isFav ? 'is-favorite' : ''}"
-                                aria-label="\${isFav ? 'Remover dos favoritos' : 'Favoritar mod'}"
-                                aria-pressed="\${isFav}"
+                                class="modhub-favorite-button absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isFav ? 'is-favorite' : ''}"
+                                aria-label="${isFav ? 'Remover dos favoritos' : 'Favoritar mod'}"
+                                aria-pressed="${isFav}"
                             >
                                 <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-zinc-300'}"></i>
                             </button>

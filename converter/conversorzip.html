@@ -1141,7 +1141,7 @@ async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
       png=converted.png;
       if(converted.note)logLine('• Ícone do mod convertido para PNG'+converted.note);
      }
-     iconTarget=uniqueModPath(files,modRoot+baseName+'.png');
+     iconTarget=(originalExt==='.png'&&iconSource===modRoot+baseName+'.png')?iconSource:uniqueModPath(files,modRoot+baseName+'.png');
      if(iconTarget===iconSource&&originalExt==='.png')files.set(iconTarget,png);
      else{files.delete(iconSource);files.set(iconTarget,png);}
      moved.set(iconSource,iconTarget);

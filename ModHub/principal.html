@@ -1188,6 +1188,8 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button { background:rgba(24
         }
 
         function resetAllFilters() {
+            state.showFavorites = false;
+            document.getElementById("modhub-view-heading")?.classList.add("hidden");
             state.category = "Todas";
             state.format = "Todos";
             state.search = "";

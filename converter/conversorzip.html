@@ -902,9 +902,6 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   if(md){
     const t=td.decode(await entryData(zipBytes,md));
     for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)) keep.add(m[1].toLowerCase());
-    const mdDir=md.name.includes('/')?md.name.slice(0,md.name.lastIndexOf('/')+1):'';
-    // A logo oficial do Conversor FS precisa permanecer PNG mesmo no modo AST.
-    keep.add((mdDir+'conversorfs.png').toLowerCase());
   }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
   let done=0;
@@ -1111,170 +1108,13 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const log=[]; const say=s=>log.push(s); const progress=(label,value)=>postMessage({type:'progress',label,value});
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
-function normalizeModPath(path){
- return String(path||'').replace(/\\/g,'/').split('/').reduce((a,x)=>{if(!x||x==='.')return a;if(x==='..')a.pop();else a.push(x);return a},[]).join('/');
-}
-function uniqueModPath(files,wanted){
- if(!files.has(wanted))return wanted;
- const dot=wanted.lastIndexOf('.'), stem=dot>0?wanted.slice(0,dot):wanted, ext=dot>0?wanted.slice(dot):'';
- let n=2,p=''; do{p=stem+'_'+n+ext;n++;}while(files.has(p));return p;
-}
-function relativeModPath(fromDir,target){
- const from=normalizeModPath(fromDir).split('/').filter(Boolean),to=normalizeModPath(target).split('/').filter(Boolean);let i=0;while(i<from.length&&i<to.length&&from[i]===to[i])i++;return [...Array(from.length-i).fill('..'),...to.slice(i)].join('/')||'.';
-}
-function resolveModImageRef(ref,sourcePath,modRoot){
- const clean=String(ref||'').replace(/\\/g,'/');
- if(!clean||clean.startsWith('$')||/^(?:https?:|data:)/i.test(clean))return '';
- if(modRoot&&clean.startsWith(modRoot))return normalizeModPath(clean);
- const relative=/\.i3d$/i.test(sourcePath)&&sourcePath.includes('/')?sourcePath.slice(0,sourcePath.lastIndexOf('/')+1):modRoot;
- return normalizeModPath(relative+clean);
-}
-async function applyZipIdentityAndImages(files,modDescPath,modRoot,identity){
- const logLine=(m)=>say(m);
- let md=modDescPath&&files.has(modDescPath)?dec.decode(files.get(modDescPath)):null;
- const moved=new Map(), obsoleteCategoryImages=new Set(), oldCategoryTypes=new Map();
- let iconSource='',iconTarget='';
- if(md){
-  for(const match of md.matchAll(/<newcategory\b([^>]*)>/gi)){
-   const attrs=match[1];
-   const nameAttr=attrs.match(/\bname\s*=\s*(["'])(.*?)\1/i);
-   const typeAttr=attrs.match(/\btype\s*=\s*(["'])(.*?)\1/i);
-   const imgAttr=attrs.match(/\bimg\s*=\s*(["'])(.*?)\1/i);
-   if(nameAttr&&typeAttr)oldCategoryTypes.set(nameAttr[2].trim().toLowerCase(),typeAttr[2].trim().toUpperCase());
-   if(imgAttr&&imgAttr[2].trim())obsoleteCategoryImages.add(resolveModImageRef(imgAttr[2].trim(),modDescPath,modRoot));
-  }
- }
- if(md){
-  const iconMatch=md.match(/<iconFilename>\s*([^<\s]+)\s*<\/iconFilename>/i);
-  if(iconMatch){
-   const declared=iconMatch[1].trim();
-   iconSource=resolveModImageRef(declared,modDescPath,modRoot);
-   if(files.has(iconSource)){
-    const originalExt=(iconSource.match(/\.[^.\/]+$/)||[''])[0].toLowerCase();
-    const baseName=iconSource.slice(iconSource.lastIndexOf('/')+1).replace(/\.[^.]+$/,'');
-    let png;
-    try{
-     if(originalExt==='.png')png=files.get(iconSource).slice();
-     else{
-      const converted=await PNGJS.toPNG(files.get(iconSource),iconSource,{flip:true});
-      png=converted.png;
-      if(converted.note)logLine('• Ícone do mod convertido para PNG'+converted.note);
-     }
-     iconTarget=(originalExt==='.png'&&iconSource===modRoot+baseName+'.png')?iconSource:uniqueModPath(files,modRoot+baseName+'.png');
-     if(iconTarget===iconSource&&originalExt==='.png')files.set(iconTarget,png);
-     else{files.delete(iconSource);files.set(iconTarget,png);}
-     moved.set(iconSource,iconTarget);
-     md=md.replace(iconMatch[0],'<iconFilename>'+iconTarget.slice(modRoot.length)+'</iconFilename>');
-     logLine('• Ícone do mod mantido em PNG na raiz: '+iconTarget.slice(modRoot.length));
-    }catch(e){logLine('⚠ Não foi possível converter o ícone '+declared+' para PNG: '+e.message);if(/\.dds$/i.test(iconSource))throw new Error('O ícone DDS não pôde ser convertido para PNG: '+declared+' — '+e.message);}
-   }else logLine('⚠ Imagem indicada em iconFilename não encontrada: '+declared);
-  }
- }
- const imageExt=/\.(?:png|ast|dds|jpe?g|webp|tga|bmp|gif|tif?f)$/i;
- const imagePaths=[...files.keys()].filter(p=>imageExt.test(p)&&p!==iconTarget&&p!==modRoot+'conversorfs.png');
- const used=new Set();
- for(const path of imagePaths){
-  const filename=path.slice(path.lastIndexOf('/')+1);
-  let target='textures/'+filename;
-  if(modRoot)target=modRoot+target;
-  if(used.has(target)||files.has(target)&&target!==path)target=uniqueModPath(files,target);
-  used.add(target);
-  if(target!==path){files.set(target,files.get(path));files.delete(path);moved.set(path,target);}
- }
- const movedLower=new Map([...moved].map(([from,to])=>[normalizeModPath(from).toLowerCase(),to]));
- if(moved.size){
-  const attr=/(\b(?:filename|file|image|iconFilename|img)\s*=\s*)(["'])([^"']+)\2/gi;
-  const textRef=/(<(?:filename|image)\b[^>]*>\s*)([^<]+)(\s*<\/(?:filename|image)>)/gi;
-  for(const [path,data] of [...files]){
-   if(!/\.(?:xml|i3d)$/i.test(path))continue;
-   let text=dec.decode(data),old=text;
-   const update=(ref)=>{
-    const resolved=resolveModImageRef(ref,path,modRoot),next=moved.get(resolved)||movedLower.get(normalizeModPath(resolved).toLowerCase());
-    if(!next)return ref;
-    if(path===modDescPath)return next.slice(modRoot.length);
-    const relative=/\.i3d$/i.test(path)&&path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):modRoot;
-    return relativeModPath(relative,next);
-   };
-   text=text.replace(attr,(all,a,q,ref)=>a+q+update(ref)+q);
-   text=text.replace(textRef,(all,a,ref,c)=>a+update(ref.trim())+c);
-   if(text!==old)files.set(path,enc.encode(text));
-  }
-  logLine('• Imagens organizadas na pasta textures/: '+moved.size+' caminho(s) atualizado(s)');
- }
- if(md){
-  // Recarrega o modDesc já com os caminhos de imagens atualizados.
-  if(files.has(modDescPath))md=dec.decode(files.get(modDescPath));
-  const change='<changeModTitle modTitle="conversorfs.com.br"/>';
-  const categories='<newcategory name="ConversorFSMaquinario" title="CONVERSOR FS" type="VEHICLE" img="conversorfs.png" />\n<newcategory name="ConversorFSImplementos" title="CONVERSOR FS" type="TOOL" img="conversorfs.png" />';
-  md=md.replace(/<changeModTitle\b[^>]*(?:\/>|>[\s\S]*?<\/changeModTitle>)/gi,'');
-  md=md.replace(/<newcategory\b[^>]*(?:\/>|>[\s\S]*?<\/newcategory>)/gi,'');
-  if(/<extraSourceFiles\b[^>]*>[\s\S]*?<\/extraSourceFiles>/i.test(md)){
-   md=md.replace(/<extraSourceFiles\b([^>]*)>([\s\S]*?)<\/extraSourceFiles>/i,(all,attrs,inside)=>{
-    const kept=inside.replace(/<sourceFile\b(?=[^>]*\bfilename\s*=\s*["'](?:ChangeModTitle\.lua|categorizer\.lua)["'])[^>]*(?:\/>|>[\s\S]*?<\/sourceFile>)/gi,'');
-    return '<extraSourceFiles'+attrs+'>'+kept+'\n    <sourceFile filename="ChangeModTitle.lua" />\n    <sourceFile filename="categorizer.lua" />\n</extraSourceFiles>';
-   });
-  }else md=md.replace(/<\/modDesc\s*>/i,'    <extraSourceFiles>\n        <sourceFile filename="ChangeModTitle.lua" />\n        <sourceFile filename="categorizer.lua" />\n    </extraSourceFiles>\n</modDesc>');
-  md=md.replace(/<\/modDesc\s*>/i,'    '+change+'\n    '+categories+'\n</modDesc>');
-  files.set(modDescPath,enc.encode(md));
-  // Atualiza as categorias declaradas nos XMLs dos veículos/implementos.
-  let categoryFilesChanged=0;
-  for(const [xmlPath,data] of [...files]){
-   if(xmlPath===modDescPath||!/\.xml$/i.test(xmlPath))continue;
-   let source=dec.decode(data),before=source;
-   source=source.replace(/(<category\b[^>]*>\s*)([^<]+?)(\s*<\/category>)/gi,(all,open,value,close)=>{
-    const oldName=value.trim();
-    let type=oldCategoryTypes.get(oldName.toLowerCase())||'';
-    if(!type){
-     if(/(?:implement|implementos|tool|trailer|plow|cultivator|sprayer|mower|baler|loader|header)/i.test(oldName))type='TOOL';
-     else if(/(?:maquin|vehicle|tractor|truck|caminhao|caminhão)/i.test(oldName))type='VEHICLE';
-    }
-    if(type==='TOOL'||type==='IMPLEMENT'||type==='IMPLEMENTO')return open+'ConversorFSImplementos'+close;
-    if(type==='VEHICLE'||type==='VEHICLETYPE')return open+'ConversorFSMaquinario'+close;
-    return all;
-   });
-   if(source!==before){files.set(xmlPath,enc.encode(source));categoryFilesChanged++;}
-  }
-  if(categoryFilesChanged)logLine('• Categorias antigas atualizadas em '+categoryFilesChanged+' XML(s) de veículos/implementos');
-  for(const oldPath of obsoleteCategoryImages){
-   const candidate=moved.get(oldPath)||movedLower.get(normalizeModPath(oldPath).toLowerCase())||oldPath;
-   if(!candidate||candidate.toLowerCase()===(modRoot+'conversorfs.png').toLowerCase()||!files.has(candidate))continue;
-   let referenced=false;
-   for(const [sourcePath,data] of files){
-    if(sourcePath===candidate||! /\.(?:xml|i3d|lua|txt|json|material)$/i.test(sourcePath))continue;
-    const source=dec.decode(data);
-    const refs=[];
-    for(const m of source.matchAll(/\b(?:filename|file|image|iconFilename|img)\s*=\s*(["'])(.*?)\1/gi))refs.push(m[2]);
-    for(const m of source.matchAll(/<(?:filename|image)\b[^>]*>\s*([^<]+?)\s*<\/(?:filename|image)>/gi))refs.push(m[1]);
-    if(refs.some(ref=>normalizeModPath(resolveModImageRef(ref.trim(),sourcePath,modRoot)).toLowerCase()===normalizeModPath(candidate).toLowerCase())){referenced=true;break;}
-   }
-   if(!referenced){files.delete(candidate);logLine('• Imagem antiga de categoria removida (sem outras referências): '+candidate);}
-   else logLine('• Imagem antiga de categoria preservada: ainda é utilizada por outro arquivo ('+candidate+')');
-  }
-  if(identity){
-   files.set(modRoot+'conversorfs.png',identity.logo.slice());
-   files.set(modRoot+'ChangeModTitle.lua',enc.encode(identity.changeModTitle));
-   files.set(modRoot+'categorizer.lua',enc.encode(identity.categorizer));
-   logLine('• Identidade Conversor FS aplicada: imagem e dois scripts Lua substituídos');
-  }
- }else logLine('⚠ modDesc.xml não encontrado; identidade Conversor FS não foi inserida.');
-}
-
-async function processZip(buffer,name,format,identity){
+async function processZip(buffer,name,format){
  let zip=await JSZip.loadAsync(buffer); const files=new Map(), original=[];
  zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\.db$/i.test(p))original.push(p)});
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
  for(const p of original){const f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));}
  zip=null; await new Promise(r=>setTimeout(r,0));
- const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
- const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
  const changed=new Set(); let wav=0,xmlFix=0;
- await applyZipIdentityAndImages(files,modDescPath,modRoot,identity);
- // Preserve the store icon as a real PNG outside the texture conversion engines.
- let protectedIconPath='',protectedIconData=null;
- if(modDescPath&&files.has(modDescPath)){
-  const iconMd=dec.decode(files.get(modDescPath)),iconMatch=iconMd.match(/<iconFilename>\s*([^<\s]+)\s*<\/iconFilename>/i);
-  if(iconMatch){const candidate=resolveModImageRef(iconMatch[1].trim(),modDescPath,modRoot);if(candidate&&/\.png$/i.test(candidate)&&files.has(candidate)){protectedIconPath=candidate;protectedIconData=files.get(candidate).slice();}}
- }
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;
   s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>files.has(b+'.ogg')?(wav++,a+b+'.ogg"'):m);
@@ -1302,18 +1142,6 @@ async function processZip(buffer,name,format,identity){
   packed=null; await new Promise(r=>setTimeout(r,0));
   let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
   outZip=null; await new Promise(r=>setTimeout(r,0));
-  if(protectedIconPath&&protectedIconData){
-   files.set(protectedIconPath,protectedIconData);
-   const extensionless=protectedIconPath.replace(/\.png$/i,'');
-   if(files.has(extensionless))files.delete(extensionless);
-   if(files.has(modDescPath)){
-    let iconMd=dec.decode(files.get(modDescPath));
-    if(/<iconFilename>\s*[^<]*\s*<\/iconFilename>/i.test(iconMd))iconMd=iconMd.replace(/<iconFilename>\s*[^<]*\s*<\/iconFilename>/i,'<iconFilename>'+protectedIconPath.slice(modRoot.length)+'</iconFilename>');
-    else iconMd=iconMd.replace(/<\/modDesc>/i,'  <iconFilename>'+protectedIconPath.slice(modRoot.length)+'</iconFilename>\n</modDesc>');
-    files.set(modDescPath,enc.encode(iconMd));
-   }
-   say('• Ícone da loja restaurado como PNG: '+protectedIconPath.slice(modRoot.length));
-  }
   changed.clear();for(const p of names)if(!original.includes(p)||!files.has(p))changed.add(p);
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);
@@ -1345,7 +1173,7 @@ async function processZip(buffer,name,format,identity){
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};
 }
-onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const result=await processZip(m.buffer,m.name,m.format,m.identity);postMessage({type:'done',result},[result.data.buffer]);}catch(e){postMessage({type:'error',message:e?.message||String(e)});}};
+onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const result=await processZip(m.buffer,m.name,m.format);postMessage({type:'done',result},[result.data.buffer]);}catch(e){postMessage({type:'error',message:e?.message||String(e)});}};
 </script>
 
 <script>
@@ -1465,19 +1293,7 @@ function createWorker(){
 }
 
 
-async function loadIdentityAssets(){
- const bucket=supabaseClient.storage.from('identidade-conversor');
- const paths=['conversorfs.png','ChangeModTitle.lua','categorizer.lua'];
- const results=await Promise.all(paths.map(path=>bucket.download(path)));
- for(let i=0;i<results.length;i++)if(results[i].error||!results[i].data)throw Error('Não foi possível carregar '+paths[i]+' do bucket privado de identidade: '+(results[i].error?.message||'arquivo não encontrado'));
- const logo=new Uint8Array(await results[0].data.arrayBuffer());
- const changeModTitle=await results[1].data.text();
- const categorizer=await results[2].data.text();
- if(!logo.length||!changeModTitle.trim()||!categorizer.trim())throw Error('Os arquivos oficiais de identidade estão vazios.');
- return {logo,changeModTitle,categorizer};
-}
-
-function runWorker(file,format,identity,onProgress){
+function runWorker(file,format,onProgress){
   return new Promise(async(resolve,reject)=>{
     let setup;
     try{setup=createWorker();}catch(e){reject(e);return;}
@@ -1508,8 +1324,7 @@ function runWorker(file,format,identity,onProgress){
     try{
       const buffer=await file.arrayBuffer();
       if(settled) return;
-      const logo=identity.logo.slice();
-      setup.worker.postMessage({type:'convert',buffer,name:file.name,format,identity:{logo,changeModTitle:identity.changeModTitle,categorizer:identity.categorizer}},[buffer,logo.buffer]);
+      setup.worker.postMessage({type:'convert',buffer,name:file.name,format},[buffer]);
     }catch(e){
       if(!settled){settled=true;finish();reject(e);}
     }
@@ -1628,9 +1443,6 @@ async function startConversion(){
     if(reservation.excluded.length){
       message('Seu plano permite '+files.length+' arquivo(s). Ignorados: '+reservation.excluded.map(f=>f.name).join(', '),'warning');
     }
-    message('Carregando identidade oficial do Conversor FS…','');
-    const identityAssets=await loadIdentityAssets();
-    out.replaceChildren();
     const totalFiles=files.length;
     const sharedCard=document.createElement('div');
     sharedCard.className='result-card';
@@ -1681,7 +1493,7 @@ async function startConversion(){
       sharedCard.append(head,st,progress,cancel);
 
       try{
-        const r=await runWorker(file,textureSelect.value,identityAssets,(label,value)=>{
+        const r=await runWorker(file,textureSelect.value,(label,value)=>{
           st.textContent=label;
           fill.style.width=Math.round(value*100)+'%';
         });

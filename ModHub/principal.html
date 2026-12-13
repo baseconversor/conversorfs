@@ -1944,7 +1944,10 @@ function fillManageModForm(id){
  modal.querySelector('#manage-edit-category').value=m.category||'';
  modal.querySelector('#manage-edit-brand').value=m.brand||'';
  modal.querySelector('#manage-edit-size').value=m.size??'';
- modal.querySelector('#manage-edit-zip').value=m.link_zip||(!m.link_apk?m.link||'':'');
+ // Compatibilidade com publicações antigas que guardavam o ZIP apenas em "link".
+ const legacyLink=m.link||'';
+ const zipLink=m.link_zip||(legacyLink&&legacyLink!==m.link_apk?legacyLink:'');
+ modal.querySelector('#manage-edit-zip').value=zipLink;
  modal.querySelector('#manage-edit-apk').value=m.link_apk||'';
  modal.querySelector('#manage-edit-description').value=m.description||'';
  form.classList.remove('hidden');form.scrollIntoView({behavior:'smooth',block:'start'});
@@ -1975,15 +1978,22 @@ async function saveManagedMod(){
  btn.disabled=true;btn.textContent='Salvando...';if(feedback)feedback.textContent='Gravando no banco de dados...';
  try{
   const update={title,category,brand,size:sizeValue,link:zip||apk,link_zip:zip,link_apk:apk,description};
-  const write=await db.from('conversor_mods').update(update).eq('id',id).eq('user_id',session.user.id).eq('status','approved');
+  // O UPDATE já retorna a linha gravada. Se o RLS impedir a edição ou o ID não
+  // pertencer à sessão atual, nenhuma linha será retornada e não haverá falso sucesso.
+  const write=await db.from('conversor_mods')
+   .update(update)
+   .eq('id',Number(id))
+   .eq('user_id',session.user.id)
+   .eq('status','approved')
+   .select('id,user_id,title,category,brand,size,link,link_zip,link_apk,description,status')
+   .maybeSingle();
   if(write.error)throw write.error;
-  if(feedback)feedback.textContent='Gravação enviada. Conferindo os dados no banco...';
-  const check=await db.from('conversor_mods').select('id,title,category,brand,size,link,link_zip,link_apk,description,status').eq('id',id).maybeSingle();
-  if(check.error)throw check.error;
-  const saved=check.data;
-  if(!saved)throw new Error('O banco não retornou esta publicação para conferência.');
+  const saved=write.data;
+  if(!saved)throw new Error('Nenhuma publicação foi atualizada. Confirme se você está na conta que publicou este mod e tente novamente.');
+  if(String(saved.user_id)!==String(session.user.id)||saved.status!=='approved')
+   throw new Error('O banco não confirmou a autoria desta publicação. Nenhuma alteração foi considerada salva.');
   const same=(saved.title===title&&saved.category===category&&saved.brand===brand&&Number(saved.size)===sizeValue&&saved.link===(zip||apk)&&saved.link_zip===zip&&saved.link_apk===apk&&saved.description===description);
-  if(!same)throw new Error('O banco não confirmou todos os campos. Nenhum sucesso foi informado; atualize a página e tente novamente.');
+  if(!same)throw new Error('O banco retornou dados diferentes dos enviados. Atualize a página e tente novamente.');
   const cached=(window._manageModRows||[]).find(x=>String(x.id)===String(id));
   if(cached)Object.assign(cached,update);
   const current=allMods.find(m=>String(m.id)===String(id));

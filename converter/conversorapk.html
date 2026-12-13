@@ -434,8 +434,8 @@ const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
 // Arquivos do mod (xml, i3d, sons...): $data/mods/<nome do mod>/<pasta>/<arquivo>
 // O "$" no começo é o que faz o jogo procurar dentro da pasta data.
-// Texturas do mod ficam só como texturas/<arquivo>.png (sem o prefixo acima).
-// Texturas do próprio jogo ($data/...) nunca são alteradas.
+// Texturas do mod ficam em texturas/ e são convertidas para PNG ou AST.
+// Referências $data/ do jogo também recebem a extensão do formato escolhido.
 const GAME_PREFIX = "$data/mods";
 const TEXTURE_FOLDER = "texturas";
 
@@ -1386,7 +1386,7 @@ async function convertMod(){
       }
     }
 
-    // Determinar destinos físicos. Texturas vão para texturas/ (DDS já entra como .png)
+    // Determinar destinos físicos. Texturas vão para texturas/ mantendo a extensão de origem até o motor convertê-las.
     const occupiedDestPaths = new Set();
     for(const e of entries){
       const currExt = ext(e.relativePath);
@@ -1433,8 +1433,8 @@ async function convertMod(){
           addDiagnostic("originalResources", {
             arquivo: e.relativePath.split("/").pop(),
             localizacao: ref,
-            mensagem: "Recurso original do jogo preservado.",
-            detalhe: "Referência $data/ mantida sem alteração."
+            mensagem: "Recurso original do jogo identificado.",
+            detalhe: "A extensão da referência $data/ será atualizada para o formato de textura escolhido."
           });
         }
 
@@ -1605,7 +1605,7 @@ async function convertMod(){
     addConvStat("Componentes IIVC", conversionAudit.iivcIdentified);
     addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
     addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);
-    addConvStat("Recursos $data/ preservados", conversionAudit.originalGameReferencesPreserved);
+    addConvStat("Referências $data/ atualizadas", conversionAudit.originalGameReferencesPreserved);
 
     // Painel IIVC Dinâmico
     const iivcPanel = $("iivcPanel");

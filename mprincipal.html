@@ -2932,7 +2932,6 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
 
           let activeIndex = 0;
           let timer = null;
-          let touchStartX = 0;
 
           const render = () => {
             const mod = mods[activeIndex];
@@ -2945,32 +2944,11 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
                 <button type="button" class="latest-mod-slide" data-open-mod="${escaparHtml(mod.id)}" aria-label="Abrir ${title} na Central de Mods">
                   <img src="${escaparHtml(cover)}" alt="${title}" loading="lazy" />
                 </button>
-                ${mods.length > 1 ? `
-                  <button type="button" class="latest-mod-carousel-control prev" data-carousel-prev aria-label="Mod anterior">‹</button>
-                  <button type="button" class="latest-mod-carousel-control next" data-carousel-next aria-label="Próximo mod">›</button>
-                ` : ''}
               </div>
-              ${mods.length > 1 ? `
-                <div class="latest-mod-carousel-dots" aria-label="Selecionar mod">
-                  ${mods.map((item, i) => `<button type="button" class="latest-mod-carousel-dot ${i === activeIndex ? 'active' : ''}" data-carousel-index="${i}" aria-label="Mostrar mod ${i + 1}" aria-current="${i === activeIndex ? 'true' : 'false'}"></button>`).join('')}
-                </div>
-              ` : ''}
             `;
-
-            const carousel = grid.querySelector('.latest-mod-carousel');
-            carousel?.addEventListener('touchstart', event => { touchStartX = event.changedTouches[0].clientX; }, { passive: true });
-            carousel?.addEventListener('touchend', event => {
-              const delta = event.changedTouches[0].clientX - touchStartX;
-              if (Math.abs(delta) > 45) changeSlide(activeIndex + (delta < 0 ? 1 : -1));
-            }, { passive: true });
 
             grid.querySelector('[data-open-mod]')?.addEventListener('click', () => {
               window.location.href = '/modhub?mod=' + encodeURIComponent(mod.id);
-            });
-            grid.querySelector('[data-carousel-prev]')?.addEventListener('click', () => changeSlide(activeIndex - 1));
-            grid.querySelector('[data-carousel-next]')?.addEventListener('click', () => changeSlide(activeIndex + 1));
-            grid.querySelectorAll('[data-carousel-index]').forEach(dot => {
-              dot.addEventListener('click', () => changeSlide(Number(dot.dataset.carouselIndex)));
             });
           };
 

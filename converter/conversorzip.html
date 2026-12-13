@@ -901,7 +901,12 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   let keep=new Set(); const md=list.find(e=>/(^|\/)moddesc\.xml$/i.test(e.name));
   if(md){
     const t=td.decode(await entryData(zipBytes,md));
-    for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)) keep.add(m[1].toLowerCase());
+    // Preserva ícones PNG existentes, mas permite converter ícones DDS/JPG
+    // para AST e atualizar a referência no modDesc.xml.
+    for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)){
+      const iconPath=m[1].toLowerCase();
+      if(/\.png$/i.test(iconPath)) keep.add(iconPath);
+    }
   }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
   let done=0;

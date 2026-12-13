@@ -559,7 +559,7 @@ async function redeemCode(event) {
  const input = document.getElementById('redeemCodeInput');
  const button = document.getElementById('redeemCodeButton');
  const message = document.getElementById('redeemCodeMessage');
- const code = String(input?.value || '').replace(/\\s+/g, '').toUpperCase();
+ const code = String(input?.value || '').replace(/\s+/g, '').toUpperCase();
  if (!code) return;
  if (!supabaseClient) {
   message.textContent = 'Não foi possível conectar ao sistema. Atualize a página.';
@@ -575,7 +575,13 @@ async function redeemCode(event) {
   if (sessionError) throw sessionError;
   if (!sessionData?.session?.access_token) throw new Error('Entre na sua conta antes de resgatar um código.');
   const { data, error } = await supabaseClient.functions.invoke('redeem-code', { body: { code } });
-  if (error) throw new Error(data?.error || error.message);
+  if (error) {
+   let serverMessage = data?.error;
+   if (!serverMessage && error.context && typeof error.context.json === 'function') {
+    try { const body = await error.context.clone().json(); serverMessage = body?.error || body?.message; } catch (_) {}
+   }
+   throw new Error(serverMessage || 'Não foi possível validar o código. Atualize a página e tente novamente.');
+  }
   if (data?.error || !data?.success) throw new Error(data?.error || 'Não foi possível resgatar o código.');
   const labels = { zip: 'ZIP', apk: 'APK', universal: 'Universal' };
   const expires = data.expires_at ? new Date(data.expires_at).toLocaleString('pt-BR') : '';

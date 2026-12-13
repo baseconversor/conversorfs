@@ -1114,6 +1114,9 @@ async function processZip(buffer,name,format){
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
  for(const p of original){const f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));}
  zip=null; await new Promise(r=>setTimeout(r,0));
+ // Localiza o modDesc original para a análise da lista de itens da loja.
+ const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
+ const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
  const changed=new Set(); let wav=0,xmlFix=0;
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;

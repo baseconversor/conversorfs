@@ -1,65 +1,145 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR" class="dark">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
-<link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
-<title>Painel Administrativo — Conversor FS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png">
+<title>Painel ADM | Conversor FS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script><script src="/auth-storage.js"></script>
 <style>
-:root{--bg:#0b0b0c;--panel:#141417;--panel2:#1b1b20;--border:#29292e;--text:#f4f4f5;--muted:#a1a1aa;--accent:#ff7714}html[data-theme=light]{--bg:#f3f4f6;--panel:#fff;--panel2:#f7f8fa;--border:#e1e4e8;--text:#202124;--muted:#626873;--accent:#ed6b12}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}header{border-bottom:1px solid var(--border);background:var(--panel)}.wrap{max-width:900px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font:800 22px 'Plus Jakarta Sans';margin:0}.tag{font-size:11px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:20px;padding:6px 10px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-top:20px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px}.panel h2{font:700 16px 'Plus Jakarta Sans';margin:0 0 16px}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}input,textarea,select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:12px;font:14px Inter;outline:none}textarea{min-height:130px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}.hint{font-size:11px;color:var(--muted);margin-top:5px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:11px;padding:11px 14px;font:700 13px Inter;cursor:pointer}.btn.primary{background:var(--accent);color:#171717;border-color:var(--accent)}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;justify-content:flex-end;margin-top:18px}.status{padding:11px;border-radius:10px;background:var(--panel2);font-size:12px;color:var(--muted);margin-top:12px;display:none}.status.show{display:block}.history{display:grid;gap:9px}.history-item{border:1px solid var(--border);background:var(--panel2);border-radius:12px;padding:12px}.history-item strong{font-size:13px}.history-item p{font-size:12px;color:var(--muted);margin:6px 0}.history-item small{font-size:10px;color:var(--muted)}.denied{max-width:540px;margin:70px auto;text-align:center;padding:28px;background:var(--panel);border:1px solid var(--border);border-radius:18px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:14px}.top h1{font-size:18px}.row{grid-template-columns:1fr}}
-</style>  <script src="/auth-storage.js"></script>
-<style id="site-control-contrast-fixes">
-
-/* Ações do painel: botões neutros claros e ação principal laranja */
-html[data-theme="light"] .btn:not(.primary){background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
-html[data-theme="light"] .btn.primary{background:#ff7714!important;color:#171717!important;border-color:#ff7714!important}
-
+:root{--bg:#0b0b0c;--panel:#141417;--panel2:#1b1b20;--border:#29292e;--text:#f4f4f5;--muted:#a1a1aa;--accent:#ff7714;--danger:#ef6262;--good:#35b77a}
+html[data-theme=light]{--bg:#f3f4f6;--panel:#fff;--panel2:#f7f8fa;--border:#e1e4e8;--text:#202124;--muted:#626873;--accent:#ed6b12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.wrap{width:min(1120px,100%);margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.eyebrow{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--accent);margin-bottom:5px}.top h1{font:800 22px 'Plus Jakarta Sans';margin:0}.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:11px;padding:10px 13px;font:700 12px Inter;cursor:pointer}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--border))}.btn:disabled{opacity:.5;cursor:not-allowed}
+main{padding-top:20px;padding-bottom:50px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.stat,.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px}.stat span{display:block;color:var(--muted);font-size:11px;font-weight:600}.stat strong{display:block;font:800 25px 'Plus Jakarta Sans';margin-top:7px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:16px 0 12px;scrollbar-width:none}.tabs button{white-space:nowrap}.tab{border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:999px;padding:10px 14px;font:700 12px Inter;cursor:pointer}.tab.active{background:color-mix(in srgb,var(--accent) 15%,var(--panel));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.panel h2{font:800 16px 'Plus Jakarta Sans';margin:0 0 14px}.panel p.hint,.hint{font-size:12px;color:var(--muted);line-height:1.55}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:6px}.field input,.field textarea,.field select,.search{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font:13px Inter;outline:none}.field textarea{min-height:100px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}.status{display:none;margin-top:12px;padding:11px;border-radius:10px;background:var(--panel2);font-size:12px;color:var(--muted);line-height:1.5}.status.show{display:block}.status.error{color:var(--danger)}.status.success{color:var(--good)}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);vertical-align:middle}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em;background:var(--panel2)}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-block;border-radius:999px;padding:5px 8px;font-size:10px;font-weight:800;background:var(--panel2);border:1px solid var(--border)}.pill.active{color:var(--good)}.pill.blocked{color:var(--danger)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.toolbar .search{max-width:300px}.code-result{margin-top:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:12px;padding:14px}.code-result pre{white-space:pre-wrap;overflow-wrap:anywhere;font:700 12px/1.8 ui-monospace,monospace;margin:8px 0}.section[hidden]{display:none!important}.empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}
+.denied{max-width:520px;margin:70px auto;padding:25px;background:var(--panel);border:1px solid var(--border);border-radius:18px;text-align:center}.denied h2{font:800 20px 'Plus Jakarta Sans'}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.wrap{padding:14px}.top h1{font-size:19px}.stat{padding:13px}.stat strong{font-size:22px}}
 </style>
 </head>
-<body><header><div class="wrap top"><div><div class="tag">PAINEL ADMINISTRATIVO · DONO</div><h1>Administração do Conversor FS</h1></div><button class="btn" onclick="window.history.back()">← Voltar</button></div></header>
-<main class="wrap" id="app" hidden><div class="grid"><section class="panel"><h2>✉ Criar notificação</h2>
-<form id="sendForm">
-<label for="title">Título</label><input id="title" maxlength="120" required placeholder="Ex.: Nova atualização disponível">
-<div class="row"><div><label for="category">Categoria</label><select id="category"><option value="system">Sistema</option><option value="modhub">ModHub</option><option value="subscription">Assinatura</option><option value="profile">Perfil</option></select></div><div><label for="recipient">Destinatário</label><select id="recipient"><option value="all">Todos os usuários</option></select></div></div>
-<label for="summary">Resumo</label><input id="summary" maxlength="300" placeholder="Texto curto exibido na lista">
-<label for="details">Mensagem completa</label><textarea id="details" maxlength="5000" required placeholder="Escreva o conteúdo da notificação…"></textarea>
-<div class="row"><div><label for="actionLabel">Texto do botão (opcional)</label><input id="actionLabel" maxlength="40" placeholder="Ex.: Abrir ModHub"></div><div><label for="actionUrl">Link interno (opcional)</label><input id="actionUrl" maxlength="500" placeholder="/?screen=home"></div></div><p class="hint">O texto e o link do botão devem ser preenchidos juntos. Links externos não são aceitos; use caminhos do próprio Conversor FS. O envio também gera um aviso push para os dispositivos que ativaram as notificações.</p>
-<div class="actions"><button class="btn primary" id="sendBtn" type="submit">Enviar notificação</button></div><div class="status" id="formStatus" role="status"></div></form></section>
-<section class="panel"><h2>◷ Envios recentes</h2><div id="history" class="history"><p class="hint">Carregando histórico…</p></div></section></div></main>
-<div id="denied" class="denied" hidden><h2>Acesso restrito</h2><p>Esta central está disponível somente para o perfil proprietário do Conversor FS.</p><button class="btn" onclick="location.href='/mprincipal.html'">Voltar ao site</button></div>
+<body>
+<header><div class="wrap top"><div><div class="eyebrow">ÁREA RESTRITA · ACESSO DO DONO</div><h1>Painel Administrativo</h1></div><button class="btn" id="backBtn">← Voltar</button></div></header>
+<main class="wrap" id="app" hidden>
+<section class="stats">
+ <div class="stat"><span>Contas cadastradas</span><strong id="statUsers">—</strong></div>
+ <div class="stat"><span>Assinaturas ativas</span><strong id="statSubs">—</strong></div>
+ <div class="stat"><span>Códigos disponíveis</span><strong id="statCodes">—</strong></div>
+ <div class="stat"><span>Usuários banidos</span><strong id="statBanned">—</strong></div>
+</section>
+<nav class="tabs" aria-label="Seções administrativas">
+ <button class="tab active" data-tab="users">Usuários</button>
+ <button class="tab" data-tab="subscriptions">Assinaturas</button>
+ <button class="tab" data-tab="codes">Códigos</button>
+ <button class="tab" data-tab="notifications">Notificações</button>
+</nav>
+
+<section class="section" id="section-users">
+ <div class="panel"><div class="toolbar"><div><h2>Usuários cadastrados</h2><p class="hint">Consulte contas e gerencie banimentos. A conta com a tag dono fica protegida.</p></div><input class="search" id="userSearch" placeholder="Buscar por usuário ou e-mail"></div>
+ <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>E-mail</th><th>Cadastro</th><th>Status</th><th>Ação</th></tr></thead><tbody id="usersBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div><div class="status" id="usersStatus"></div></div>
+</section>
+
+<section class="section" id="section-subscriptions" hidden>
+ <div class="panel"><div class="toolbar"><div><h2>Assinaturas ativas</h2><p class="hint">Mostra cada assinatura separadamente, incluindo ZIP, APK e Universal.</p></div><button class="btn" id="reloadSubs">Atualizar</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Plano</th><th>Status</th><th>Início</th><th>Vencimento</th></tr></thead><tbody id="subsBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div><div class="status" id="subsStatus"></div></div>
+</section>
+
+<section class="section" id="section-codes" hidden>
+ <div class="grid">
+  <div class="panel"><h2>Gerar códigos promocionais</h2><p class="hint">Cada código é de uso único. O código completo aparece somente nesta tela após a geração; copie e guarde para enviar à pessoa.</p>
+   <form id="codeForm">
+    <div class="field"><label for="codePlan">Plano do benefício</label><select id="codePlan"><option value="zip">ZIP</option><option value="apk">APK</option><option value="universal">Universal</option></select></div>
+    <div class="row"><div class="field"><label for="codeDays">Duração (dias)</label><input id="codeDays" type="number" min="1" max="3650" value="30" required></div><div class="field"><label for="codeQuantity">Quantidade</label><input id="codeQuantity" type="number" min="1" max="100" value="1" required></div></div>
+    <div class="actions"><button class="btn primary" id="generateCodes" type="submit">Gerar códigos</button></div>
+   </form><div class="status" id="codesStatus"></div><div class="code-result" id="newCodes" hidden><strong>Códigos gerados — copie agora</strong><pre id="newCodesText"></pre><button class="btn" id="copyCodes" type="button">Copiar todos</button></div>
+  </div>
+  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Um resgate por código, globalmente.<br>• O benefício é ZIP, APK ou Universal conforme selecionado.<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
+ </div>
+ <div class="panel" style="margin-top:14px"><div class="toolbar"><div><h2>Códigos emitidos</h2><p class="hint">Consulte o estado e cancele códigos ainda não utilizados.</p></div><button class="btn" id="reloadCodes">Atualizar</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Duração</th><th>Criado em</th><th>Estado</th><th>Resgatado por</th><th>Ação</th></tr></thead><tbody id="codesBody"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody></table></div></div>
+</section>
+
+<section class="section" id="section-notifications" hidden>
+ <div class="grid">
+  <div class="panel"><h2>Enviar notificação</h2><form id="noticeForm">
+   <div class="field"><label for="noticeTitle">Título</label><input id="noticeTitle" maxlength="120" required placeholder="Ex.: Nova atualização disponível"></div>
+   <div class="row"><div class="field"><label for="noticeCategory">Categoria</label><select id="noticeCategory"><option value="system">Sistema</option><option value="modhub">ModHub</option><option value="subscription">Assinatura</option><option value="profile">Perfil</option></select></div><div class="field"><label for="noticeRecipient">Destinatário</label><select id="noticeRecipient"><option value="all">Todos os usuários</option></select></div></div>
+   <div class="field"><label for="noticeSummary">Resumo</label><input id="noticeSummary" maxlength="300" placeholder="Texto curto exibido na lista"></div>
+   <div class="field"><label for="noticeDetails">Mensagem completa</label><textarea id="noticeDetails" maxlength="5000" required placeholder="Escreva a mensagem…"></textarea></div>
+   <div class="row"><div class="field"><label for="noticeActionLabel">Texto do botão (opcional)</label><input id="noticeActionLabel" maxlength="40" placeholder="Ex.: Abrir ModHub"></div><div class="field"><label for="noticeActionUrl">Link interno (opcional)</label><input id="noticeActionUrl" maxlength="500" placeholder="/modhub"></div></div>
+   <p class="hint">O texto e o link do botão devem ser preenchidos juntos. O envio também tenta entregar uma notificação push aos dispositivos inscritos.</p>
+   <div class="actions"><button class="btn primary" id="sendNotice" type="submit">Enviar notificação</button></div>
+  </form><div class="status" id="noticeStatus"></div></div>
+  <div class="panel"><h2>Envios recentes</h2><div id="noticeHistory" class="hint">Carregando histórico…</div></div>
+ </div>
+</section>
+</main>
+<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Este painel está disponível somente para contas que possuem a tag dono.</p><button class="btn" onclick="location.href='/mprincipal.html'">Voltar ao site</button></div>
 <script>
-(() => {
-const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',OWNER='ebec9bc5-346b-4c37-a3d5-3a879ab43538';
-const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);
-async function call(payload){const {data,error}=await client.functions.invoke('notification-admin',{body:payload});if(error)throw new Error(data?.error||error.message);if(data?.error)throw new Error(data.error);return data;}
-function status(message,error=false){$('formStatus').textContent=message;$('formStatus').classList.add('show');$('formStatus').style.color=error?'#df6262':'var(--muted)';}
+(()=>{
+const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+const $=id=>document.getElementById(id);let users=[],subs=[],codes=[],generatedCodes=[];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=v=>v?new Date(v).toLocaleDateString('pt-BR'):'Sem vencimento';
+function status(id,msg,error=false){const el=$(id);el.textContent=msg;el.className='status show'+(error?' error':' success');}
+async function invoke(name,payload){const {data,error}=await client.functions.invoke(name,{body:payload});if(error)throw new Error(data?.error||error.message);if(data?.error)throw new Error(data.error);return data;}
+async function admin(payload){return invoke('admin-dashboard',payload)}
 async function init(){
  if(!client){$('denied').hidden=false;return;}
- const {data:{session}}=await client.auth.getSession();
- if(!session){location.href='/cadastro.html';return;}
- if(session.user.id!==OWNER){$('denied').hidden=false;return;}
- $('app').hidden=false;
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session){location.href='/cadastro.html';return;}
  try{
-  const [users,history]=await Promise.all([call({action:'users'}),call({action:'history'})]);
-  users.users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=(u.display_name||u.username||u.email||'Usuário')+(u.username?' · @'+u.username:'');$('recipient').append(op);});
-  renderHistory(history.broadcasts||[]);
- }catch(e){status(e.message,true);}
+  const {users:rows}=await admin({action:'users'});users=rows||[];
+  $('app').hidden=false;renderUsers();updateStats();
+  const [s,c]=await Promise.all([admin({action:'subscriptions'}),admin({action:'codes'})]);
+  subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();
+  const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
+  users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=(u.display_name||u.username||u.email||'Usuário')+(u.username?' · @'+u.username:'');$('noticeRecipient').append(op);});
+ }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}
 }
-function renderHistory(rows){const root=$('history');root.replaceChildren();if(!rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Nenhum envio realizado ainda.';root.append(p);return;}rows.forEach(row=>{const item=document.createElement('article');item.className='history-item';const title=document.createElement('strong');title.textContent=row.title;const msg=document.createElement('p');msg.textContent=row.message;const meta=document.createElement('small');meta.textContent=(row.recipient_count||0)+' destinatário(s) · '+new Date(row.sent_at).toLocaleString('pt-BR');item.append(title,msg,meta);root.append(item);});}
-$('sendForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('title').value.trim(),details=$('details').value.trim(),summary=$('summary').value.trim(),actionLabel=$('actionLabel').value.trim(),actionUrl=$('actionUrl').value.trim();if(Boolean(actionLabel)!==Boolean(actionUrl)){status('Preencha o texto e o link da ação juntos.',true);return;}if(!confirm('Enviar esta notificação para '+($('recipient').value==='all'?'todos os usuários':'o usuário selecionado')+'?'))return;
- $('sendBtn').disabled=true;$('sendBtn').textContent='Enviando…';
- try{const result=await call({action:'send',title,full_details:details,summary,category:$('category').value,recipient:$('recipient').value,action_label:actionLabel||null,action_url:actionUrl||null});const push=result.push||{};const pushMessage=push.subscribed?(' Push enviado a '+(push.sent||0)+' dispositivo(s).'+(push.failed?' Falhas: '+push.failed+'.':'')): ' Nenhum dispositivo ativou notificações push ainda.';status('Notificação enviada para '+result.recipient_count+' usuário(s).'+pushMessage);$('sendForm').reset();$('recipient').value='all';const h=await call({action:'history'});renderHistory(h.broadcasts||[]);}
- catch(err){status(err.message||'Falha ao enviar notificação.',true);}
- finally{$('sendBtn').disabled=false;$('sendBtn').textContent='Enviar notificação';}
-});
+function updateStats(){$('statUsers').textContent=users.length;$('statSubs').textContent=subs.length;$('statCodes').textContent=codes.filter(c=>!c.redeemed_at&&!c.canceled_at).length;$('statBanned').textContent=users.filter(u=>u.banned).length;}
+function renderUsers(){
+ const q=$('userSearch').value.trim().toLowerCase(),body=$('usersBody');body.replaceChildren();
+ const rows=users.filter(u=>[u.username,u.display_name,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
+ if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
+ rows.forEach(u=>{const tr=document.createElement('tr');const name=(u.display_name||u.username||'Usuário')+(u.username?' · @'+u.username:'');const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
+ body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));
+}
+function renderSubs(){
+ const body=$('subsBody');body.replaceChildren();
+ if(!subs.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhuma assinatura ativa encontrada.</td></tr>';return;}
+ subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc((s.display_name||s.username||'Usuário')+(s.username?' · @'+s.username:''))+'</td><td><strong>'+esc(String(s.plan_id).toUpperCase())+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td>';body.append(tr);});
+}
+function codeState(c){if(c.canceled_at)return '<span class="pill blocked">CANCELADO</span>';if(c.redeemed_at)return '<span class="pill">RESGATADO</span>';return '<span class="pill active">DISPONÍVEL</span>';}
+function renderCodes(){
+ const body=$('codesBody');body.replaceChildren();
+ if(!codes.length){body.innerHTML='<tr><td colspan="6" class="muted">Nenhum código gerado ainda.</td></tr>';return;}
+ codes.forEach(c=>{const tr=document.createElement('tr');const action=!c.canceled_at&&!c.redeemed_at?'<button class="btn danger" data-cancel="'+esc(c.id)+'">Cancelar</button>':'—';tr.innerHTML='<td><strong>'+esc(c.plan_id.toUpperCase())+'</strong></td><td>'+esc(c.duration_days)+' dias</td><td>'+esc(date(c.created_at))+'</td><td>'+codeState(c)+'</td><td>'+esc(c.redeemed_username||'—')+'</td><td>'+action+'</td>';body.append(tr);});
+ body.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancelCode(b.dataset.cancel));
+}
+async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
+async function refreshCodes(){const r=await admin({action:'codes'});codes=r.codes||[];renderCodes();updateStats();}
+async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
+async function banUser(id){const u=users.find(x=>x.id===id);if(!u||!confirm('Banir '+(u.username?'@'+u.username:u.email)+'? A pessoa não poderá iniciar novas sessões.'))return;const reason=prompt('Motivo do banimento (opcional):')||'';try{await admin({action:'ban',user_id:id,reason});status('usersStatus','Usuário banido com sucesso.');await refreshUsers();}catch(e){status('usersStatus',e.message,true);}}
+async function unbanUser(id){if(!confirm('Deseja retirar o banimento deste usuário?'))return;try{await admin({action:'unban',user_id:id});status('usersStatus','Banimento removido.');await refreshUsers();}catch(e){status('usersStatus',e.message,true);}}
+async function cancelCode(id){if(!confirm('Cancelar este código? Ele não poderá mais ser resgatado.'))return;try{await admin({action:'cancel_code',id});await refreshCodes();status('codesStatus','Código cancelado.');}catch(e){status('codesStatus',e.message,true);}}
+function renderHistory(rows){const root=$('noticeHistory');root.replaceChildren();if(!rows.length){root.textContent='Nenhum envio realizado ainda.';return;}rows.forEach(r=>{const item=document.createElement('div');item.style.cssText='padding:11px 0;border-bottom:1px solid var(--border)';const title=document.createElement('strong');title.textContent=r.title;const meta=document.createElement('p');meta.className='hint';meta.textContent=(r.recipient_count||0)+' destinatário(s) · '+new Date(r.sent_at).toLocaleString('pt-BR');item.append(title,meta);root.append(item);});}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.hidden=x.id!=='section-'+b.dataset.tab);});
+$('userSearch').addEventListener('input',renderUsers);
+$('reloadSubs').onclick=async()=>{try{await refreshSubs();}catch(e){status('subsStatus',e.message,true);}};
+$('reloadCodes').onclick=async()=>{try{await refreshCodes();}catch(e){status('codesStatus',e.message,true);}};
+$('codeForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('generateCodes');btn.disabled=true;try{const r=await admin({action:'create_codes',plan_id:$('codePlan').value,duration_days:Number($('codeDays').value),quantity:Number($('codeQuantity').value)});generatedCodes=r.codes||[];$('newCodesText').textContent=generatedCodes.join('\n');$('newCodes').hidden=false;status('codesStatus',generatedCodes.length+' código(s) gerado(s). Copie e guarde agora.');await refreshCodes();}catch(err){status('codesStatus',err.message,true);}finally{btn.disabled=false;}});
+$('copyCodes').onclick=async()=>{try{await navigator.clipboard.writeText(generatedCodes.join('\n'));status('codesStatus','Códigos copiados. Guarde-os em local seguro.');}catch(e){status('codesStatus','Não foi possível copiar automaticamente. Selecione os códigos e copie manualmente.',true);}};
+$('noticeForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('noticeTitle').value.trim(),details=$('noticeDetails').value.trim(),summary=$('noticeSummary').value.trim(),actionLabel=$('noticeActionLabel').value.trim(),actionUrl=$('noticeActionUrl').value.trim();if(Boolean(actionLabel)!==Boolean(actionUrl)){status('noticeStatus','Preencha o texto e o link do botão juntos.',true);return;}if(!confirm('Enviar esta notificação '+($('noticeRecipient').value==='all'?'para todos os usuários':'para o usuário selecionado')+'?'))return;const btn=$('sendNotice');btn.disabled=true;try{const r=await invoke('notification-admin',{action:'send',title,full_details:details,summary,category:$('noticeCategory').value,recipient:$('noticeRecipient').value,action_label:actionLabel||null,action_url:actionUrl||null});const push=r.push||{};status('noticeStatus','Notificação enviada para '+r.recipient_count+' usuário(s). Push enviado: '+(push.sent||0)+'.');$('noticeForm').reset();$('noticeRecipient').value='all';const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);}catch(err){status('noticeStatus',err.message,true);}finally{btn.disabled=false;}});
+$('backBtn').onclick=()=>{if(history.length>1)history.back();else location.href='/mprincipal.html';};
 init();
 })();
 </script>
-
-<script src="/help-widget.js" defer></script>
 </body></html>

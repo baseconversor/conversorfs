@@ -2000,7 +2000,7 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
 .tools-fab {
   display: none !important;
 }
-.bottom-pill-nav {
+.bottom-pill-nav {\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n.bottom-pill-nav::-webkit-scrollbar { display:none; }\n.bottom-pill-nav {
   position: fixed;
   left: 50%;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -2347,6 +2347,16 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <span class="pill-label">Avisos</span>
     </button>
 
+    <button type="button" class="pill-nav-item" data-pill-tab="admin" id="adminPanelNav" style="display:none" aria-label="Painel ADM">
+      <svg class="icon-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/>
+      </svg>
+      <svg class="icon-filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2 4 5v6c0 6.5 5.1 10.1 8 11 2.9-.9 8-4.5 8-11V5l-8-3zm-1 14-3.2-3.2 1.4-1.4 1.8 1.8 4-4 1.4 1.4L11 16z"/>
+      </svg>
+      <span class="pill-label">Painel ADM</span>
+    </button>
+
     <button type="button" class="pill-nav-item" data-pill-tab="profile">
       <svg class="icon-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="8" r="4"/>
@@ -2595,6 +2605,8 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
             window.location.href = '/notificacoes';
           } else if (tab === 'profile') {
             window.location.href = '/conta';
+          } else if (tab === 'admin') {
+            window.location.href = '/ADM/paineladm/';
           }
         });
       });
@@ -2754,14 +2766,17 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
           if (fs22Wedge) fs22Wedge.style.display = 'none';
           return;
         }
-        const isOwner = user.id === OWNER_USER_ID;
-        if (adminLink) adminLink.style.display = isOwner ? 'flex' : 'none';
-        if (adminSection) adminSection.style.display = isOwner ? 'block' : 'none';
-        if (fs22Wedge && supabaseClient) {
+        let isOwner = false;
+        if (supabaseClient) {
           const { data: ownerTag, error: ownerTagError } = await supabaseClient
             .from('user_tags').select('tag').eq('user_id', user.id).eq('tag', 'dono').maybeSingle();
-          fs22Wedge.style.display = !ownerTagError && !!ownerTag ? '' : 'none';
+          isOwner = !ownerTagError && !!ownerTag;
         }
+        const adminNav = document.getElementById('adminPanelNav');
+        if (adminLink) adminLink.style.display = isOwner ? 'flex' : 'none';
+        if (adminSection) adminSection.style.display = isOwner ? 'block' : 'none';
+        if (adminNav) adminNav.style.display = isOwner ? 'inline-flex' : 'none';
+        if (fs22Wedge) fs22Wedge.style.display = isOwner ? '' : 'none';
         if ((dot || pillBadge) && supabaseClient) {
           const { count, error } = await supabaseClient
             .from('conversor_notifications')

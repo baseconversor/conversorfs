@@ -325,15 +325,13 @@ html[data-theme="light"] .logo span{color:#fff!important}
         <option value="Outro">Outro</option>
       </select>
     </div>
-    <div>
-      <label for="size">Porte</label>
-      <select id="size">
-        <option>Não se aplica</option>
-        <option>Pequeno</option>
-        <option>Médio</option>
-        <option>Grande</option>
-      </select>
-    </div>
+  </div>
+  <div style="margin-top:14px;">
+    <label for="textureFormat">Formato das texturas</label>
+    <select id="textureFormat">
+      <option value="png" selected>PNG</option>
+      <option value="ast">AST</option>
+    </select>
   </div>
 
   <button class="main-btn" id="convertBtn" type="button" disabled>
@@ -431,7 +429,7 @@ let outputName = "";
 let cachedIIVCIndex = null;
 let isConverting = false;
 
-const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds"]);
+const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds","ast"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
 // Arquivos do mod (xml, i3d, sons...): $data/mods/<nome do mod>/<pasta>/<arquivo>
@@ -1233,6 +1231,41 @@ function reportUnresolved(unresolved, filePath, audit) {
 // =========================
 // CONVERSÃO MÉTODO 2
 // =========================
+async function convertTextureArchive(blob, format){
+  return new Promise(async (resolve, reject) => {
+    let worker;
+    try {
+      worker = new Worker("/converter/texture-worker.js");
+      const buffer = await blob.arrayBuffer();
+      worker.onmessage = (event) => {
+        const message = event.data || {};
+        if(message.type === "progress"){
+          setProgress(87 + Math.max(0, Math.min(1, Number(message.value) || 0)) * 7);
+          if(message.label) status(message.label, "warning");
+          return;
+        }
+        if(message.type === "done"){
+          worker.terminate();
+          resolve(message.result || {});
+          return;
+        }
+        if(message.type === "error"){
+          worker.terminate();
+          reject(new Error(message.message || "Falha ao converter as texturas."));
+        }
+      };
+      worker.onerror = (event) => {
+        worker.terminate();
+        reject(new Error(event.message || "Falha ao iniciar o motor de texturas."));
+      };
+      worker.postMessage({type:"convert", buffer, format, scale:1}, [buffer]);
+    } catch(error) {
+      if(worker) worker.terminate();
+      reject(error);
+    }
+  });
+}
+
 async function convertMod(){
   if(!selectedFile){
     status("Selecione um arquivo ZIP primeiro.","error");
@@ -1358,9 +1391,8 @@ async function convertMod(){
     for(const e of entries){
       const currExt = ext(e.relativePath);
       let dest = e.relativePath;
-      if(currExt === "dds" || currExt === "png" || currExt === "jpg" || currExt === "jpeg"){
-        let filename = e.relativePath.split("/").pop();
-        if(currExt === "dds") filename = filename.replace(/\.dds$/i, ".png");
+      if(currExt === "dds" || currExt === "png" || currExt === "jpg" || currExt === "jpeg" || currExt === "ast"){
+        const filename = e.relativePath.split("/").pop();
         dest = `${TEXTURE_FOLDER}/${filename}`;
       }
       
@@ -1450,38 +1482,17 @@ async function convertMod(){
 
     // 65% — Conversão DDS
     setProgress(65);
-    status("Convertendo texturas DDS para PNG...", "warning");
-    add("Processando texturas DDS e convertendo para PNG...");
+    status("Preparando texturas para conversão...", "warning");
+    add("Separando texturas para conversão no formato selecionado: " + $("textureFormat").value.toUpperCase());
 
     const outZip = new JSZip();
     const modFolder = outZip.folder(modRoot);
 
+    // O motor dedicado converte DDS/PNG/AST/JPG para o formato escolhido
+    // e atualiza também as referências $data/ do próprio jogo.
     for(const e of ddsEntries){
       const reg = fileRegistry.get(e.relativePath);
-      const destPath = reg.destination; // já termina em .png
-
-      try {
-        const buffer = await e.file.async("arraybuffer");
-        const pngBytes = await convertExistingDDSToPNG(buffer);
-        if(!pngBytes) throw new Error("Conversão DDS retornou vazio.");
-        
-        modFolder.file(destPath, pngBytes);
-        conversionAudit.ddsConverted++;
-        add("DDS CONVERTIDO: " + e.relativePath + " → " + destPath);
-      } catch(err) {
-        conversionAudit.ddsFailed++;
-        // Não deu para converter: mantém o .dds e corrige a referência para apontar para ele
-        const ddsDest = destPath.replace(/\.png$/i, ".dds");
-        fileRegistry.update(e.relativePath, ddsDest);
-        modFolder.file(ddsDest, await e.file.async("uint8array"));
-        add("DDS MANTIDO ORIGINAL (Falha na conversão): " + e.relativePath + " → " + ddsDest);
-        addDiagnostic("warnings", {
-          arquivo: e.relativePath.split("/").pop(),
-          localizacao: e.relativePath,
-          mensagem: "Falha na conversão DDS. Arquivo original preservado.",
-          detalhe: err.message
-        });
-      }
+      modFolder.file(reg.destination, await e.file.async("uint8array"));
     }
 
     // Copiar SHAPES e outros arquivos binários sem alteração
@@ -1530,11 +1541,19 @@ async function convertMod(){
     status("Montando arquivo ZIP final...", "warning");
     add("Gerando pacote ZIP...");
 
-    const tempBlob = await outZip.generateAsync({
+    const assembledBlob = await outZip.generateAsync({
       type:"blob",
       compression:"DEFLATE",
       compressionOptions:{level:5}
     });
+
+    setProgress(87);
+    status("Convertendo todas as texturas e referências do jogo...", "warning");
+    add("Aplicando o formato escolhido também às referências $data/ em XML e I3D...");
+    const textureFormat = $("textureFormat").value || "png";
+    const textureResult = await convertTextureArchive(assembledBlob, textureFormat);
+    const tempBlob = new Blob([textureResult.zip], {type:"application/zip"});
+    conversionAudit.ddsConverted = textureResult.converted;
 
     // 95% — Auditoria Real Completa
     setProgress(95);
@@ -1545,6 +1564,18 @@ async function convertMod(){
     const auditKeys = Object.keys(auditZip.files);
     if(!auditKeys.length || !tempBlob || tempBlob.size === 0){
       throw new Error("Auditoria falhou: ZIP gerado vazio ou corrompido.");
+    }
+    for(const [path, entry] of Object.entries(auditZip.files)){
+      if(entry.dir) continue;
+      if(/\.dds$/i.test(path)){
+        throw new Error("Auditoria encontrou textura DDS não convertida: " + path);
+      }
+      if(/\.(xml|i3d)$/i.test(path)){
+        const content = await entry.async("string");
+        if(/\.dds\b/i.test(content)){
+          throw new Error("Auditoria encontrou referência DDS não atualizada em " + path);
+        }
+      }
     }
 
     outputBlob = tempBlob;
@@ -1569,8 +1600,8 @@ async function convertMod(){
     addConvStat("Total de arquivos", conversionAudit.totalFiles);
     addConvStat("XMLs modificados", conversionAudit.xmlFilesModified);
     addConvStat("I3Ds modificados", conversionAudit.i3dFilesModified);
-    addConvStat("DDS convertidas", conversionAudit.ddsConverted);
-    addConvStat("DDS com falha", conversionAudit.ddsFailed);
+    addConvStat("Texturas convertidas", textureResult.converted);
+    addConvStat("Formato das texturas", textureFormat.toUpperCase());
     addConvStat("Componentes IIVC", conversionAudit.iivcIdentified);
     addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
     addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);

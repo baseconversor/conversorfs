@@ -121,12 +121,15 @@ html[data-theme="dark"] .pill.active{background:#2a1b12!important;color:#ff9a52!
  async function openDetail(n){
   selected=n;
   if(!n.is_read){const {error}=await client.from('conversor_notifications').update({is_read:true}).eq('id',n.id).eq('user_id',user.id);if(error){toastStatus('Não foi possível marcar como lida.',true);return;}n.is_read=true;render();}
-  $('detailCategory').textContent=labels[n.category]||'Sistema';$('detailTime').textContent=dateText(n.created_at);$('detailTitle').textContent=n.title||'Notificação';$('detailBody').textContent=n.full_details||n.message||n.summary||'';
+  $('detailCategory').textContent=labels[n.category]||'Sistema';$('detailTime').textContent=dateText(n.created_at);$('detailTitle').textContent=n.title||'Notificação';$('detailBody').textContent=normalizeNotificationText(n.full_details||n.message||n.summary||'');
   const action=$('detailAction');
-  if(n.action_label&&n.action_url&&safeHref(n.action_url)){action.hidden=false;action.textContent=n.action_label+' ↗';action.href=n.action_url;}else{action.hidden=true;action.removeAttribute('href');}
+  const target=normalizeNotificationUrl(n.action_url);
+  if(n.action_label&&target&&safeHref(target)){action.hidden=false;action.textContent=(n.action_label==='Ver mod'?'Acessar':n.action_label)+' ↗';action.href=target;}else{action.hidden=true;action.removeAttribute('href');}
   $('detailModal').classList.add('open');
  }
- function safeHref(v){try{const u=new URL(v,location.origin);return u.origin===location.origin&&v.startsWith('/')||u.protocol==='https:'&&['conversorfs.com.br','www.conversorfs.com.br'].includes(u.hostname)}catch{return false}}
+ function normalizeNotificationText(value){return String(value??'').replace(/\\n/g,'\n').replace(/\\r/g,'\r');}
+ function normalizeNotificationUrl(value){const raw=String(value??'').trim();const mod=raw.match(/^\\/mod\\/(\\d+)\\/?$/);return mod?'/modhub?mod='+mod[1]:raw;}
+ function safeHref(v){try{const u=new URL(v,location.origin);return (u.origin===location.origin&&v.startsWith('/')&&!v.startsWith('//'))||(u.protocol==='https:'&&['conversorfs.com.br','www.conversorfs.com.br'].includes(u.hostname))}catch{return false}}
  async function removeOne(id){const {error}=await client.from('conversor_notifications').delete().eq('id',id).eq('user_id',user.id);if(error){toastStatus('Não foi possível excluir a notificação.',true);return;}items=items.filter(n=>n.id!==id);$('detailModal').classList.remove('open');render();}
  $('backBtn').onclick=()=>{if(history.length>1){history.back();return;}try{const previous=document.referrer?new URL(document.referrer):null;if(previous&&previous.origin===location.origin&&previous.href!==location.href)location.assign(previous.href);}catch(_){}};
  $('closeModal').onclick=()=>$('detailModal').classList.remove('open');

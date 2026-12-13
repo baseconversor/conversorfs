@@ -258,8 +258,6 @@ async function convertImage(bytes,name,opts,progress){
 AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   opts=Object.assign({scale:0.5,flip:true},opts);
   const list=readZip(zipBytes), out=[], converted=new Map(); let ok=0,fail=0,refs=0;
-  let keep=new Set(); const md=list.find(e=>/(^|\/)moddesc\.xml$/i.test(e.name));
-  if(md){ const t=td.decode(await entryData(zipBytes,md)); for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)) keep.add(m[1].toLowerCase()); }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name));
   let done=0;
   for(const e of list){
@@ -274,7 +272,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }
     if(TXT.test(e.name)&&!(opts.skipModDesc!==false&&/(^|\/)moddesc\.xml$/i.test(e.name))){
       const t=td.decode(data); let c=0; const nt=t.replace(REF,(m,x,off)=>{ const s=t.lastIndexOf('"',off), q=t.lastIndexOf("'",off), st=Math.max(s,q,t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
-        if(keep.has(ref)) return m; c++; return '.ast'; });
+        c++; return '.ast'; });
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .ast'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta});
   }
@@ -594,11 +592,13 @@ async function runConversion(buffer,format,scale){
   sendProgress('Abrindo pacote…',.04);
   if(format==='png'){
     const result=await PNGJS.convertZip(new Uint8Array(buffer),{flip:true,rewriteAll:true,scale},()=>{},v=>sendProgress('Convertendo para PNG…',.12+v*.78));
-    return {zip:result.zip,converted:result.converted,failed:result.failed};
+    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para PNG. O pacote final foi cancelado para evitar referências quebradas.');
+    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs};
   }
   if(format==='ast'){
     const result=await AST.convertZip(new Uint8Array(buffer),{scale,flip:true,skipModDesc:false},()=>{},v=>sendProgress('Convertendo para AST…',.12+v*.78));
-    return {zip:result.zip,converted:result.converted,failed:result.failed};
+    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para AST. O pacote final foi cancelado para evitar referências quebradas.');
+    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs};
   }
   throw new Error('Escolha PNG ou AST como formato de saída.');
 }

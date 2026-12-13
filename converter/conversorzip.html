@@ -898,14 +898,19 @@ async function convertImage(bytes,name,opts,progress){
 AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   opts=Object.assign({scale:0.5,flip:true},opts);
   const list=readZip(zipBytes), out=[], converted=new Map(), existing=new Set(list.map(e=>e.name.toLowerCase())); let ok=0,fail=0,refs=0;
-  let keep=new Set(); const md=list.find(e=>/(^|\/)moddesc\.xml$/i.test(e.name));
+  let keep=new Set(); const md=list.find(e=>/(^|\\/)moddesc\\.xml$/i.test(e.name));
+  let storeIconPath='',storeIconPngPath='',storeIconRef='';
   if(md){
     const t=td.decode(await entryData(zipBytes,md));
-    // Preserva ícones PNG existentes, mas permite converter ícones DDS/JPG
-    // para AST e atualizar a referência no modDesc.xml.
-    for(const m of t.matchAll(/<iconFilename>\s*([^<\s]+)\s*</gi)){
-      const iconPath=m[1].toLowerCase();
-      if(/\.png$/i.test(iconPath)) keep.add(iconPath);
+    const match=t.match(/<iconFilename>\\s*([^<\\s]+)\\s*<\\/iconFilename>/i);
+    if(match){
+      storeIconRef=match[1].trim();
+      const mdDir=md.name.includes('/')?md.name.slice(0,md.name.lastIndexOf('/')+1):'';
+      const parts=[];
+      for(const part of (mdDir+storeIconRef).replace(/\\\\/g,'/').split('/')){if(part==='..')parts.pop();else if(part!=='.'&&part!=='')parts.push(part);}
+      storeIconPath=parts.join('/');
+      storeIconPngPath=storeIconPath.replace(/\\.(dds|jpe?g|png)$/i,'.png');
+      keep.add(storeIconPath.toLowerCase());
     }
   }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
@@ -914,6 +919,16 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     const meta={time:e.time,date:e.date};
     if(e.dir){ out.push({name:e.name,data:new Uint8Array(0),...meta}); continue; }
     const data=await entryData(zipBytes,e);
+    if(storeIconPath&&e.name.toLowerCase()===storeIconPath.toLowerCase()){
+      if(/\\.png$/i.test(e.name)) out.push({name:e.name,data,...meta});
+      else{
+        if(typeof PNGJS==='undefined'||!PNGJS.toPNG)throw new Error('Motor PNG não disponível para converter o ícone da loja.');
+        const icon=await PNGJS.toPNG(data,base(e.name),{flip:true});
+        out.push({name:storeIconPngPath,data:icon.png,...meta});
+        log('ÍCONE  '+e.name+' → '+base(storeIconPngPath)+' (PNG obrigatório no modDesc.xml)');
+      }
+      progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue;
+    }
     if(imgs.includes(e)){
       const an=astName(e.name), key=an.toLowerCase();
       if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
@@ -921,7 +936,11 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
         catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); out.push({name:e.name,data,...meta}); } }
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }
     if(TXT.test(e.name)&&!(opts.skipModDesc!==false&&/(^|\/)moddesc\.xml$/i.test(e.name))){
-      const t=td.decode(data); let c=0; const nt=t.replace(REF,(m,x,off)=>{ const s=t.lastIndexOf('"',off), q=t.lastIndexOf("'",off), st=Math.max(s,q,t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
+      let t=td.decode(data);
+      if(md&&e.name===md.name&&storeIconPath&&!/\\.png$/i.test(storeIconRef)){
+        t=t.replace(/(<iconFilename>\\s*)[^<]+(\\s*<\\/iconFilename>)/i,(m,a,b)=>a+storeIconPngPath.slice(md.name.includes('/')?md.name.lastIndexOf('/')+1:0)+b);
+      }
+      let c=0; const nt=t.replace(REF,(m,x,off)=>{ const s=t.lastIndexOf('"',off), q=t.lastIndexOf("'",off), st=Math.max(s,q,t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
         if(keep.has(ref)) return m; c++; return '.ast'; });
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .ast'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta});

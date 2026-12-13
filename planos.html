@@ -163,6 +163,25 @@ body {
   </p>
  </section>
 
+ <!-- Resgate de código promocional -->
+ <section class="max-w-xl mx-auto mb-12">
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+   <div class="flex items-center gap-3 mb-2">
+    <span class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"><i class="fa-solid fa-ticket"></i></span>
+    <div>
+     <h2 class="font-bold text-lg text-slate-900">Tem um código promocional?</h2>
+     <p class="text-xs text-slate-500">Resgate seu código e ative o plano na sua conta.</p>
+    </div>
+   </div>
+   <form id="redeemCodeForm" class="mt-4 flex flex-col sm:flex-row gap-2">
+    <input id="redeemCodeInput" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ZIP-ABCDE-12345" aria-label="Código promocional" class="min-w-0 flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono font-bold tracking-wider uppercase outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100">
+    <button id="redeemCodeButton" type="submit" class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition">Resgatar código</button>
+   </form>
+   <p id="redeemCodeMessage" class="text-xs mt-3 min-h-[1rem] text-slate-500" role="status" aria-live="polite"></p>
+   <p class="text-[11px] text-slate-400 mt-1">Cada código pode ser utilizado uma única vez e deve corresponder ao plano indicado.</p>
+  </div>
+ </section>
+
  <!-- Plans Deck (Cards sobrepostos que alternam para frente/trás) -->
  <section class="max-w-5xl mx-auto overflow-hidden py-4">
   <!-- Stacked Deck Stage -->
@@ -534,6 +553,45 @@ async function selectPlan(planId) {
  }
 }
 
+/** Resgata um código promocional na conta autenticada. */
+async function redeemCode(event) {
+ event.preventDefault();
+ const input = document.getElementById('redeemCodeInput');
+ const button = document.getElementById('redeemCodeButton');
+ const message = document.getElementById('redeemCodeMessage');
+ const code = String(input?.value || '').replace(/\\s+/g, '').toUpperCase();
+ if (!code) return;
+ if (!supabaseClient) {
+  message.textContent = 'Não foi possível conectar ao sistema. Atualize a página.';
+  message.className = 'text-xs mt-3 min-h-[1rem] text-red-600';
+  return;
+ }
+ button.disabled = true;
+ button.textContent = 'Validando...';
+ message.textContent = 'Verificando seu código...';
+ message.className = 'text-xs mt-3 min-h-[1rem] text-slate-500';
+ try {
+  const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!sessionData?.session?.access_token) throw new Error('Entre na sua conta antes de resgatar um código.');
+  const { data, error } = await supabaseClient.functions.invoke('redeem-code', { body: { code } });
+  if (error) throw new Error(data?.error || error.message);
+  if (data?.error || !data?.success) throw new Error(data?.error || 'Não foi possível resgatar o código.');
+  const labels = { zip: 'ZIP', apk: 'APK', universal: 'Universal' };
+  const expires = data.expires_at ? new Date(data.expires_at).toLocaleString('pt-BR') : '';
+  message.textContent = 'Código resgatado! Plano ' + (labels[data.plan_id] || data.plan_id) + ' ativado por ' + data.duration_days + ' dias.' + (expires ? ' Válido até ' + expires + '.' : '');
+  message.className = 'text-xs mt-3 min-h-[1rem] text-emerald-600 font-semibold';
+  input.value = '';
+  await loadAccountStatus();
+ } catch (error) {
+  message.textContent = error.message || 'Erro ao resgatar o código. Tente novamente.';
+  message.className = 'text-xs mt-3 min-h-[1rem] text-red-600';
+ } finally {
+  button.disabled = false;
+  button.textContent = 'Resgatar código';
+ }
+}
+
 /**
  * Retorna para a página anterior ou para index.html.
  */
@@ -623,6 +681,7 @@ async function loadAccountStatus() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+ document.getElementById('redeemCodeForm')?.addEventListener('submit', redeemCode);
  renderDeck();
  initDeckSwipe();
  checkPaymentReturnStatus();

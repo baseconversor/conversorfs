@@ -1180,7 +1180,10 @@ async function processZip(buffer,name,format){
  let zip=await JSZip.loadAsync(buffer,{createFolders:false});const files=new Map(),original=[];
  zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\.db$/i.test(p))original.push(p)});
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
- for(let i=0;i<original.length;i++){const p=original[i],f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));if(i%8===7)await new Promise(r=>setTimeout(r,0));}
+ const estimatedExpanded=original.reduce((sum,p)=>sum+(Number(zip.file(p)?._data?.uncompressedSize)||0),0);
+ const memoryBudget=220*1024*1024;
+ if(estimatedExpanded>memoryBudget)throw new Error('Este ZIP descompacta para aproximadamente '+(estimatedExpanded/1048576).toFixed(0)+' MB. Para evitar travamento ou perda de memória no aparelho, divida o mod/pacote em arquivos menores e converta separadamente (limite seguro estimado: 220 MB descompactados).');
+ for(let i=0;i<original.length;i++){const p=original[i],f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));if(i%4===3)await new Promise(r=>setTimeout(r,0));}
  zip=null;await new Promise(r=>setTimeout(r,0));const originalHashes=new Map();for(const [p,d] of files){let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);originalHashes.set(p,h>>>0);}
  // Localiza o modDesc original para a análise da lista de itens da loja.
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);

@@ -141,7 +141,7 @@
           "value": "zip"
         }
       ],
-      "destination": "/converter/conversorzip.html"
+      "destination": "/converter/zip/index.html"
     },
     {
       "source": "/",
@@ -152,7 +152,7 @@
           "value": "apk"
         }
       ],
-      "destination": "/converter/conversorapk.html"
+      "destination": "/converter/apk/index.html"
     },
     {
       "source": "/",
@@ -163,7 +163,18 @@
           "value": "texturas"
         }
       ],
-      "destination": "/converter/conversortexturas.html"
+      "destination": "/converter/texturas/index.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "screen",
+          "value": "fs22"
+        }
+      ],
+      "destination": "/converter/fs22/index.html"
     },
     {
       "source": "/",
@@ -296,6 +307,11 @@
     {
       "source": "/fsmanager/index.html",
       "destination": "/fsmanager",
+      "permanent": true
+    },
+    {
+      "source": "/ModHub",
+      "destination": "/modhub",
       "permanent": true
     },
     {

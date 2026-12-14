@@ -461,9 +461,9 @@ let isConverting = false;
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds","ast"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
-// Arquivos do mod (xml, i3d, sons...): $data/ConversorFS/<nome do mod>/<pasta>/<arquivo>
-// O "$" no começo é o que faz o jogo procurar dentro da pasta data.
-// Texturas do mod ficam em texturas/ e são convertidas para PNG ou AST.
+// Todos os arquivos do mod, inclusive imagens, mantêm sua subpasta original:
+// $data/ConversorFS/<nome do mod>/<caminho original completo>/<arquivo>.
+// O "$" no começo faz o jogo procurar dentro da pasta data.
 // Referências $data/ do jogo também recebem a extensão do formato escolhido.
 
 const TEXTURE_FOLDER = "texturas";
@@ -1444,15 +1444,15 @@ async function convertSingleMod(account){
       }
     }
 
-    // Determinar destinos físicos. Texturas vão para texturas/ mantendo a extensão de origem até o motor convertê-las.
+    // Preservar o caminho completo de cada arquivo dentro da pasta do mod.
+    // Ex.: texturas/store2.png -> data/ConversorFS/<mod>/texturas/store2.png
+    // Ex.: vehicles/truck/shared/store2.png -> data/ConversorFS/<mod>/vehicles/truck/shared/store2.png
+    // Não achatar imagens em uma pasta comum: a estrutura original faz parte das referências XML/I3D.
     const occupiedDestPaths = new Set();
     for(const e of entries){
       const currExt = ext(e.relativePath);
+      const isTexture = IMAGE_EXT.has(currExt);
       let dest = e.relativePath;
-      if(currExt === "dds" || currExt === "png" || currExt === "jpg" || currExt === "jpeg" || currExt === "ast"){
-        const filename = e.relativePath.split("/").pop();
-        dest = `${TEXTURE_FOLDER}/${filename}`;
-      }
       
       let candidate = dest;
       let counter = 1;
@@ -1468,7 +1468,7 @@ async function convertSingleMod(account){
       occupiedDestPaths.add(candidate.toLowerCase());
       fileRegistry.register(e.relativePath, candidate, {
         originalFullPath: e.originalFullPath,
-        texture: dest.startsWith(TEXTURE_FOLDER + "/")
+        texture: isTexture
       });
     }
 

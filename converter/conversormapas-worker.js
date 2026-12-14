@@ -111,13 +111,13 @@ function parseDDS(b){
   if(b.length<128) throw new Error('DDS incompleto');
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
   const height=dv.getInt32(12,true), width=dv.getInt32(16,true), mips=Math.max(1,dv.getInt32(28,true));
-  const cc=String.fromCharCode(b[84],b[85],b[86],b[87]); let fmt=0,arr=1,off=128,raw=0;
-  if(cc==='DX10'){ if(b.length<148) throw new Error('DDS DX10 incompleto'); const f=dv.getInt32(128,true); arr=Math.max(1,dv.getInt32(140,true)); off=148;
-    fmt=(f>=70&&f<=72)?1:(f>=73&&f<=75)?2:(f>=76&&f<=78)?3:(f>=97&&f<=99)?4:0; if(f===28||f===87) raw=f; }
+  const cc=String.fromCharCode(b[84],b[85],b[86],b[87]); let fmt=0,arr=1,off=128,raw=0,dxgi=0;
+  if(cc==='DX10'){ if(b.length<148) throw new Error('DDS DX10 incompleto'); dxgi=dv.getUint32(128,true); arr=Math.max(1,dv.getInt32(140,true)); off=148;
+    fmt=(dxgi>=70&&dxgi<=72)?1:(dxgi>=73&&dxgi<=75)?2:(dxgi>=76&&dxgi<=78)?3:(dxgi>=97&&dxgi<=99)?4:0; if(dxgi===28||dxgi===87) raw=dxgi; }
   else if(cc==='DXT1')fmt=1; else if(cc==='DXT3')fmt=2; else if(cc==='DXT5')fmt=3;
   else if(dv.getUint32(88,true)===32 && (dv.getUint32(80,true)&0x40)) raw=dv.getUint32(92,true)===0xFF?87:28;
-  if(!fmt&&!raw) throw new Error('formato DDS não suportado: '+cc);
-  return {width,height,mips,fmt,arr,off,raw,b};
+  if(!fmt&&!raw) throw new Error(cc==='DX10'?'formato DDS DX10 não suportado (DXGI_FORMAT='+dxgi+').':'formato DDS não suportado: '+cc);
+  return {width,height,mips,fmt,arr,off,raw,dxgi,b};
 }
 function ddsLevel(d,w,h){ if(d.raw) return w*h*4; return Math.max(1,(w+3)>>2)*Math.max(1,(h+3)>>2)*(d.fmt===1?8:16); }
 function ddsDecode(d,layer){

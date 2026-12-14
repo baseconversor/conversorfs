@@ -1241,6 +1241,7 @@ async function processZip(buffer,name,format){
  progress('Compactando pacote final…',.88);
  let output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
  const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi,'$1').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\s_-]+|[\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_-]/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';
+ const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',streamFiles:true});
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};
@@ -1461,11 +1462,23 @@ async function reserve(files){
 }
 
 async function finalize(id,count){
-  const {error}=await supabaseClient.rpc('conversor_finalizar_operacao',{
-    p_operation_id:id,
-    p_success_count:count
-  });
-  if(error) throw Error('Erro ao registrar conversões: '+error.message);
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const {error}=await supabaseClient.rpc('conversor_finalizar_operacao',{
+        p_operation_id:id,
+        p_success_count:count
+      });
+      if(!error)return;
+      lastError=error;
+      if(!/Failed to fetch|NetworkError|fetch failed|timeout/i.test(error.message||''))break;
+    }catch(error){
+      lastError=error;
+      if(!/Failed to fetch|NetworkError|fetch failed|timeout/i.test(error?.message||String(error)))break;
+    }
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+  }
+  throw Error('Erro ao registrar conversões após 3 tentativas: '+(lastError?.message||String(lastError||'Falha de rede')));
 }
 
 function message(t,cls='error'){

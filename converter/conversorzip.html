@@ -634,6 +634,27 @@ html[data-theme="light"] .upload-btn{color:#10200a!important}
     <div id="fileList" class="file-list">Nenhum arquivo selecionado.</div>
   </main>
 
+  <section class="map-converter-entry" aria-label="Conversor de mapas">
+    <a href="/conversor/mapas">
+      <span class="map-entry-icon" aria-hidden="true">▦</span>
+      <span class="map-entry-copy">
+        <strong>Converter mapas em ZIP</strong>
+        <small>Abra o conversor especial de mapas FS19 para FS20.</small>
+      </span>
+      <span class="map-entry-arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+  <style>
+    .map-converter-entry{margin:18px 0 4px;border:1px solid rgba(126,211,33,.35);border-radius:14px;background:linear-gradient(120deg,rgba(126,211,33,.10),rgba(126,211,33,.025));overflow:hidden}
+    .map-converter-entry a{display:flex;align-items:center;gap:12px;padding:15px;color:inherit;text-decoration:none}
+    .map-entry-icon{width:40px;height:40px;flex:0 0 40px;border-radius:11px;display:grid;place-items:center;background:rgba(126,211,33,.15);color:var(--lime);font-size:21px}
+    .map-entry-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+    .map-entry-copy strong{font-size:13px;color:var(--text)}
+    .map-entry-copy small{font-size:11px;line-height:1.45;color:var(--muted)}
+    .map-entry-arrow{font-size:22px;color:var(--lime)}
+    .map-converter-entry a:active{transform:scale(.99)}
+  </style>
+
   <p class="sub-note">Precisa de mais limites ou recursos? Acesse a aba <a href="/?screen=plans">Assinatura</a>.</p>
 
   <section><div id="out"></div></section>

@@ -549,7 +549,7 @@ function sanitizeModName(name) {
   const clean = String(name || "")
     .trim()
     .replace(/\.zip$/i, "")
-    .replace(/(^|[-_\s])FS(?:19|20|22|25)(?=$|[-_\s])/gi, "_")
+    .replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi, "$1")
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, "_")
     .replace(/^_+|_+$/g, "");

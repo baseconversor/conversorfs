@@ -315,7 +315,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       const an=astName(e.name), key=an.toLowerCase();
       if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
       else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
-        catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); out.push({name:e.name,data,...meta}); } }
+        catch(x){ fail++; keep.add(e.name.toLowerCase()); log('AVISO  '+e.name+': não foi possível converter; arquivo original mantido. '+x.message); out.push({name:e.name,data,...meta}); } }
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }
     if(TXT.test(e.name)&&!(opts.skipModDesc!==false&&/(^|\/)moddesc\.xml$/i.test(e.name))){
       let t=td.decode(data);
@@ -492,7 +492,7 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
     const pn=pngName(e.name), key=pn.toLowerCase();
     if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); if(/\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
     try{ const data=await entryData(zipBytes,e), r=await toPNG(data,base(e.name),opts); results.set(e.name,{name:pn,data:r.png}); converted.add(key); convBase.add(base(e.name).toLowerCase()); ok++; log('OK  '+e.name+' → '+base(pn)+r.note); }
-    catch(x){ fail++; log('ERRO  '+e.name+': '+x.message); if(/\.dds$/i.test(e.name)) throw new Error('DDS não convertido: '+e.name+' — '+x.message); kept.add(e.name.toLowerCase()); }
+    catch(x){ fail++; kept.add(e.name.toLowerCase()); log('AVISO  '+e.name+': não foi possível converter; DDS original mantido. '+x.message); }
     progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r));
   }
   for(const e of list){ const meta={time:e.time,date:e.date};
@@ -573,7 +573,7 @@ async function processZip(buffer,name,format){
  if(md){const block='<storeItems>\n        '+storeItems+'\n    </storeItems>';if(/<storeItems>[\s\S]*?<\/storeItems>/i.test(md))md=md.replace(/<storeItems>[\s\S]*?<\/storeItems>/i,block);else if(!isMap){md=md.replace(/<\/modDesc>/i,'    '+block+'\n</modDesc>');}files.set(modDescPath,enc.encode(md));say('• modDesc.xml: lista de itens da loja sincronizada');}
  else if(vehicles.length&&!isMap){const base=name.replace(/\.zip$/i,'').replace(/^FS19_|^FS20_/i,'');const title=esc(base);md='<?xml version="1.0" encoding="utf-8"?>\n<modDesc descVersion="53">\n <author>Desconhecido</author>\n <version>1.0.0.0</version>\n <title><en>'+title+'</en></title>\n <description><en>'+title+'</en></description>\n <storeItems>\n        '+storeItems+'\n </storeItems>\n</modDesc>';files.set((top||'')+'modDesc.xml',enc.encode(md));say('• modDesc.xml criado com '+vehicles.length+' item(ns)');}
  if(md&&/extraSourceFiles|<specializations>|<vehicleTypes>/.test(md)||[...files.keys()].some(p=>/\.lua$/i.test(p)))say('⚠ O mod contém scripts Lua/especializações; pode exigir adaptação manual.');
-  const remainingDDS=[...files.keys()].filter(p=>/\.dds$/i.test(p));if(remainingDDS.length){const sample=remainingDDS.slice(0,8).join(', ');throw new Error('A conversão foi interrompida: ainda existem '+remainingDDS.length+' arquivo(s) DDS no pacote ('+sample+'). Nenhum ZIP será entregue com imagens DDS pendentes.');}
+  const remainingDDS=[...files.keys()].filter(p=>/\.dds$/i.test(p));if(remainingDDS.length)say('⚠ '+remainingDDS.length+' textura(s) DDS permaneceram no formato original porque não puderam ser convertidas (ex.: '+remainingDDS.slice(0,5).join(', ')+'). O restante do mapa foi processado normalmente.');
  const missing=new Set();const exists=p=>files.has(p)||files.has(p.replace(/\.(png|dds)$/i,'.ast'))||files.has(p.replace(/\.ast$/i,'.png'))||files.has(p.replace(/\.wav$/i,'.ogg'));
  for(const [p,d] of files){if(!/\.(xml|i3d)$/i.test(p))continue;const s=dec.decode(d),dir=/\.i3d$/i.test(p)&&p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';for(const m of s.matchAll(/(?:filename|Filename|xmlFilename|iconFilename|externalShapesFile|externalSoundFile|file)="([^"]+)"|<(?:filename|image)>([^<]+)</g)){const r=(m[1]||m[2]).trim();if(!r||r==='-'||r[0]==='$')continue;const st=[];for(const x of (dir+r).split('/')){if(x==='..')st.pop();else if(x!=='.')st.push(x);}if(!exists(st.join('/')))missing.add(r);}}
  if(missing.size)say('⚠ '+missing.size+' referência(s) de arquivo não encontradas (ex.: '+[...missing].slice(0,4).join(', ')+')');

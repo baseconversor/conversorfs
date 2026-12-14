@@ -493,8 +493,8 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 
 async function processZip(buffer,name,format){
  let zip=await JSZip.loadAsync(buffer); const files=new Map(), original=[];
- zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\\//.test(p)&&!/\\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\\.db$/i.test(p))original.push(p)});
- const looksLikeMap=original.some(p=>/(^|\\/)(maps?\\/|map(?:01|02)?\\.(?:i3d|xml)$|defaultItems\\.xml$|farmlands\\.xml$|densityMap[^/]*\\.xml$)/i.test(p));
+ zip.forEach((p,f)=>{if(!f.dir&&!p.startsWith('__MACOSX/')&&!/[.](DS_Store|swatch|psd|tmp)$/i.test(p)&&!p.endsWith('Thumbs.db'))original.push(p)});
+ const looksLikeMap=original.some(p=>/(^|[/])(maps?[/]|map(?:01|02)?[.](?:i3d|xml)$|defaultItems[.]xml$|farmlands[.]xml$|densityMap[^/]*[.]xml$)/i.test(p));
  if(!looksLikeMap){zip=null;throw new Error('Este arquivo não parece ser um mapa FS19. Envie o ZIP original do mapa.');}
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
  for(const p of original){const f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));}

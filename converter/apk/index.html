@@ -252,6 +252,19 @@ input:focus,select:focus{border-color:var(--orange)}
   .diagnostic-group summary { padding:12px; }
   .summary-panel { padding:12px; }
 }
+.quota-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 8px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--card2);font-size:12px;font-weight:700;color:var(--text)}
+.quota-status strong{color:var(--orange)}
+.quota-status small{color:var(--muted);font-weight:500;text-align:right}
+.selection-notice{margin:6px 0;color:var(--yellow)}
+.premium-destination{margin-top:15px;padding:14px;border:1px solid rgba(255,106,0,.45);border-radius:11px;background:rgba(255,106,0,.06)}
+.premium-destination h3{margin:0 0 5px;font-size:14px}
+.premium-destination h3 span{font-size:10px;color:var(--orange);margin-left:6px}
+.premium-destination p,.destination-note{font-size:11px;color:var(--muted);line-height:1.5}
+.destination-note{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card2)}
+.destination-note strong{color:var(--orange)}
+html[data-theme="light"] .quota-status,html[data-theme="light"] .premium-destination,html[data-theme="light"] .destination-note{background:#fff!important;color:#202124!important;border-color:#dfe3e8!important}
+html[data-theme="light"] .premium-destination p,html[data-theme="light"] .destination-note{color:#626873!important}
+
 </style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -304,7 +317,7 @@ html[data-theme="light"] .logo span{color:#fff!important}
   <label class="file-area" for="zipFile">
     <strong>📦 SELECIONAR ARQUIVO ZIP</strong>
     <small>Selecione um mod do Farming Simulator 19</small>
-    <input type="file" id="zipFile" accept=".zip,application/zip">
+    <input type="file" id="zipFile" accept=".zip,application/zip" multiple>
     <div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
   </label>
 
@@ -333,6 +346,18 @@ html[data-theme="light"] .logo span{color:#fff!important}
       <option value="ast">AST</option>
     </select>
   </div>
+
+  <div id="quotaStatus" class="quota-status" role="status" aria-live="polite">Verificando seu limite de conversões...</div>
+  <div id="selectionNotice" class="status" role="status" aria-live="polite"></div>
+  <div id="premiumDestination" class="premium-destination" hidden>
+    <h3>Destino personalizado <span>PREMIUM</span></h3>
+    <p>Disponível para assinaturas APK e Universal ativas.</p>
+    <div class="row-fields">
+      <div><label for="mainFolderName">Pasta principal dentro de data/</label><input id="mainFolderName" type="text" maxlength="64" value="ConversorFS" autocomplete="off"></div>
+      <div><label for="modFolderName">Nome da pasta do mod</label><input id="modFolderName" type="text" maxlength="64" placeholder="Automático pelo nome do mod" autocomplete="off"></div>
+    </div>
+  </div>
+  <div id="defaultDestination" class="destination-note">Destino padrão: <strong>data/ConversorFS/NomeDoMod/</strong></div>
 
   <button class="main-btn" id="convertBtn" type="button" disabled>
     CONVERTER PARA FS20 — MÉTODO 2
@@ -384,7 +409,7 @@ html[data-theme="light"] .logo span{color:#fff!important}
 
   <div class="notice">
     <strong>📦 Onde colocar o mod?</strong>
-    Extraia a pasta gerada dentro de <b>data/mods/</b> do APK do FS20.
+    Extraia a pasta <b>ConversorFS/</b> dentro de <b>data/</b> do APK do FS20 (ou a pasta personalizada, se disponível).
     O ZIP contém a pasta raiz do mod extraída automaticamente do ZIP original.
     O conversor não modifica nem recompila o APK.
   </div>
@@ -424,8 +449,12 @@ const $ = id => document.getElementById(id);
 const zipInput = $("zipFile");
 
 let selectedFile = null;
+let selectedFiles = [];
 let outputBlob = null;
 let outputName = "";
+let outputFiles = [];
+let accountCache = null;
+let GAME_PREFIX = "$data/ConversorFS";
 let cachedIIVCIndex = null;
 let isConverting = false;
 
@@ -436,7 +465,7 @@ const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 // O "$" no começo é o que faz o jogo procurar dentro da pasta data.
 // Texturas do mod ficam em texturas/ e são convertidas para PNG ou AST.
 // Referências $data/ do jogo também recebem a extensão do formato escolhido.
-const GAME_PREFIX = "$data/mods";
+let GAME_PREFIX = "$data/ConversorFS";
 const TEXTURE_FOLDER = "texturas";
 
 const diagnosticData = {
@@ -893,25 +922,81 @@ async function readEntryText(entry) {
   return text.replace(/^\uFEFF/, "");
 }
 
+async function loadAPKAccount(){
+  const sessionResult=await supabaseClient.auth.getSession();
+  if(sessionResult.error||!sessionResult.data.session)throw Error("Faça login para consultar seus limites.");
+  const response=await fetch("/api/account",{headers:{Authorization:"Bearer "+sessionResult.data.session.access_token}});
+  const account=await response.json().catch(()=>null);
+  if(!response.ok||!account||!account.success)throw Error("Não foi possível consultar seu plano.");
+  accountCache=account; return account;
+}
+function formatAPKRemaining(value){
+  const ms=Math.max(0,new Date(value).getTime()-Date.now());
+  const hours=Math.floor(ms/3600000),minutes=Math.floor((ms%3600000)/60000);
+  return hours+"h "+String(minutes).padStart(2,"0")+"min";
+}
+async function refreshAPKQuota(){
+  const el=$("quotaStatus"); if(!el)return;
+  try{
+    const account=accountCache||await loadAPKAccount();
+    const result=await supabaseClient.rpc("conversor_status_limite_gratuito",{p_conversion_type:"apk"});
+    if(result.error)throw result.error;
+    const data=result.data||{};
+    if(data.unlimited){el.innerHTML="<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>";return;}
+    if(data.cooldown_until){el.innerHTML="<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em "+formatAPKRemaining(data.cooldown_until)+"</small>";return;}
+    el.innerHTML="<span>Conversões gratuitas restantes</span><strong>"+(data.remaining==null?4:data.remaining)+" de 4</strong><small>Limite compartilhado entre ZIP e APK</small>";
+  }catch(error){el.textContent=error.message||"Entre na sua conta para consultar o limite gratuito.";}
+}
+function showAPKSelectionNotice(message){
+  const el=$("selectionNotice");if(!el)return;el.textContent=message||"";el.className=message?"status warning selection-notice":"status";
+}
+function canCustomizeAPK(account){
+  return !!(account&&["apk","universal"].includes(account.plan?.id)&&account.subscription?.status==="active");
+}
+function sanitizeDestinationFolder(value,fallback){
+  const name=String(value||fallback||"").trim();
+  if(!name||name==="."||name===".."||name.length>64||/[\\/<>:"|?*\u0000-\u001F]/.test(name)||/[. ]$/.test(name)){
+    throw new Error("Nome de pasta inválido. Use até 64 caracteres e não utilize barras ou caracteres especiais.");
+  }
+  return name;
+}
+function buildConvertedFilename(originalName,method){
+  let base=String(originalName||"MOD").replace(/\.zip$/i,"");
+  base=base.replace(/(^|[_\\-\\s])FS(?:19|20|22|25)(?=$|[_\\-\\s])/gi,"_");
+  base=base.replace(/^(?:ZIP|APK)_/i,"").replace(/_CONVERSORFS$/i,"").replace(/_METODO2$/i,"");
+  base=base.replace(/^[\\s_-]+|[\\s_-]+$/g,"").replace(/[^A-Za-z0-9_\\-]/g,"_").replace(/_+/g,"_")||"MOD";
+  return method+"_"+base+"_CONVERSORFS.zip";
+}
+
 function updateConvertButtonState() {
   const hasFile = selectedFile !== null;
   $("convertBtn").disabled = !hasFile || isConverting;
 }
 
-zipInput.addEventListener("change",()=>{
-  selectedFile=zipInput.files[0]||null;
-  outputBlob=null;
-  cachedIIVCIndex = null;
-  $("fileName").textContent=selectedFile?
-    selectedFile.name+" • "+formatSize(selectedFile.size):
-    "Nenhum arquivo selecionado";
-  $("conversionResults").style.display="none";
-  $("downloadBtn").disabled=true;
-  $("status").style.display="none";
-  $("progress").style.display="none";
-  clearReport();
-  clearDiagnostics();
-  updateConvertButtonState();
+zipInput.addEventListener("change",async()=>{
+  let files=[...zipInput.files];
+  if(!files.length)return;
+  showAPKSelectionNotice("");
+  try{
+    const account=await loadAPKAccount();
+    const max=Number(account.plan?.max_mods_per_batch)||files.length;
+    if(files.length>max){
+      const removed=files.length-max;files=files.slice(0,max);
+      showAPKSelectionNotice("Seu plano permite até "+max+" mod(s) por operação. "+removed+" arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.");
+    }
+    if(account.plan?.id==="free"){
+      const oversized=files.filter(file=>file.size>70*1024*1024);
+      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "));
+    }
+    const premium=canCustomizeAPK(account);
+    $("premiumDestination").hidden=!premium;
+    $("defaultDestination").hidden=premium;
+  }catch(error){showAPKSelectionNotice(error.message);}
+  selectedFiles=files;selectedFile=files[0]||null;outputBlob=null;outputFiles=[];cachedIIVCIndex=null;
+  $("fileName").textContent=files.length?files.map(file=>file.name+" • "+formatSize(file.size)).join(" | "):"Nenhum arquivo selecionado";
+  $("conversionResults").style.display="none";$("downloadBtn").disabled=true;$("status").style.display="none";$("progress").style.display="none";
+  clearReport();clearDiagnostics();updateConvertButtonState();zipInput.value="";
+  await refreshAPKQuota();
 });
 
 function parseXML(text){

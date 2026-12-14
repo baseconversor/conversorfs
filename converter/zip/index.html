@@ -865,25 +865,21 @@ const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);
 async function pipe(data,Cls,fmt){const s=new Cls(fmt);const w=s.writable.getWriter();w.write(data);w.close();return new Uint8Array(await new Response(s.readable).arrayBuffer())}
 const inflate=d=>pipe(d,DecompressionStream,'deflate-raw'), deflate=d=>pipe(d,CompressionStream,'deflate-raw');
 function readZip(b){
-  const dv=new DataView(b.buffer,b.byteOffset,b.byteLength); let e=-1;
-  for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--) if(dv.getUint32(i,true)===0x06054b50){e=i;break}
-  if(e<0) throw new Error('não foi possível abrir o ZIP');
-  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); if(p===0xFFFFFFFF) throw new Error('ZIP64 não suportado');
-  const list=[];
-  for(let i=0;i<n;i++){ if(dv.getUint32(p,true)!==0x02014b50) throw new Error('ZIP corrompido');
-    const method=dv.getUint16(p+10,true), time=dv.getUint16(p+12,true), date=dv.getUint16(p+14,true),
-      csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
-    const name=td.decode(b.subarray(p+46,p+46+nl));
-    list.push({name,method,time,date,csize,usize,lo,dir:name.endsWith('/')}); p+=46+nl+el+cl; }
-  return list;
+ const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);let e=-1;for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('não foi possível abrir o ZIP');if(dv.getUint16(e+4,true)!==0||dv.getUint16(e+6,true)!==0)throw new Error('ZIP dividido em vários volumes não é suportado.');
+ let n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true);
+ if(n===0xFFFF||p===0xFFFFFFFF){const loc=e-20;if(loc<0||dv.getUint32(loc,true)!==0x07064b50)throw new Error('Estrutura ZIP64 incompleta.');const zo=dv.getBigUint64(loc+8,true);if(zo>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('ZIP64 excede o limite deste navegador.');const z=Number(zo);if(z+56>b.length||dv.getUint32(z,true)!==0x06064b50)throw new Error('Diretório ZIP64 inválido.');const count=dv.getBigUint64(z+32,true),off=dv.getBigUint64(z+48,true);if(count>BigInt(Number.MAX_SAFE_INTEGER)||off>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('ZIP64 excede o limite deste navegador.');n=Number(count);p=Number(off);}
+ const list=[];for(let i=0;i<n;i++){if(p+46>b.length||dv.getUint32(p,true)!==0x02014b50)throw new Error('ZIP corrompido: diretório central inválido.');const flags=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true),time=dv.getUint16(p+12,true),date=dv.getUint16(p+14,true);let cs=BigInt(dv.getUint32(p+20,true)),us=BigInt(dv.getUint32(p+24,true)),lo=BigInt(dv.getUint32(p+42,true));const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),end=p+46+nl+el+cl;if(end>b.length)throw new Error('Entrada ZIP truncada.');const name=td.decode(b.subarray(p+46,p+46+nl));let q=p+46+nl,qe=q+el;
+ if(cs===0xFFFFFFFFn||us===0xFFFFFFFFn||lo===0xFFFFFFFFn){let found=false;while(q+4<=qe){const id=dv.getUint16(q,true),sz=dv.getUint16(q+2,true),s=q+4,t=s+sz;if(t>qe)throw new Error('Campo extra ZIP inválido.');if(id===1){let k=s;if(us===0xFFFFFFFFn){if(k+8>t)throw new Error('ZIP64 sem tamanho descompactado.');us=dv.getBigUint64(k,true);k+=8;}if(cs===0xFFFFFFFFn){if(k+8>t)throw new Error('ZIP64 sem tamanho compactado.');cs=dv.getBigUint64(k,true);k+=8;}if(lo===0xFFFFFFFFn){if(k+8>t)throw new Error('ZIP64 sem deslocamento local.');lo=dv.getBigUint64(k,true);}found=true;break;}q=t;}if(!found)throw new Error('Entrada ZIP64 sem campo extra.');}
+ if(cs>BigInt(Number.MAX_SAFE_INTEGER)||us>BigInt(Number.MAX_SAFE_INTEGER)||lo>BigInt(Number.MAX_SAFE_INTEGER))throw new Error('Entrada ZIP64 excede o limite deste navegador.');if(flags&1)throw new Error('Arquivo protegido por senha não é suportado: '+name);list.push({name,method,time,date,csize:Number(cs),usize:Number(us),lo:Number(lo),dir:name.endsWith('/'),crc:dv.getUint32(p+16,true)});p=end;}return list;
 }
 async function entryData(b,en){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength), s=en.lo+30+dv.getUint16(en.lo+26,true)+dv.getUint16(en.lo+28,true);
-  const raw=b.subarray(s,s+en.csize);
-  if(en.method===0) return raw.slice(); if(en.method===8) return inflate(raw); throw new Error('compressão ZIP não suportada: '+en.name);
+  if(s<0||s+en.csize>b.length)throw new Error('Dados truncados no ZIP: '+en.name);const raw=b.subarray(s,s+en.csize);let data;if(en.method===0)data=raw.slice();else if(en.method===8)data=await inflate(raw);else throw new Error('compressão ZIP não suportada: '+en.name);if(data.length!==en.usize)throw new Error('Tamanho inválido após descompactar: '+en.name);if(crc32(data)!==en.crc)throw new Error('CRC inválido: '+en.name);return data;
 }
 async function writeZip(files){
-  const parts=[],cen=[]; let off=0;
+  if(files.length>65535)throw new Error('O ZIP possui mais de 65.535 arquivos; a gravação ZIP64 ainda não é suportada.');
+  const parts=[],cen=[];let off=0;
   const u16=(v)=>new Uint8Array([v&255,v>>8&255]), u32=(v)=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>>24]);
   const cat=(...a)=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let q=0;a.forEach(x=>{o.set(x,q);q+=x.length});return o};
   for(const f of files){ const nm=te.encode(f.name), crc=crc32(f.data); let cd=f.data,m=0;
@@ -983,7 +979,9 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
         const ref=t.slice(st,off+m.length).toLowerCase();
         const imageOpen=t.lastIndexOf('<image',off),imageClose=t.lastIndexOf('</image>',off);
         const iconOpen=t.lastIndexOf('<iconFilename',off),iconClose=t.lastIndexOf('</iconFilename>',off);
-        if(imageOpen>imageClose||iconOpen>iconClose||keep.has(ref))return m;
+        const resolved=resolveRef(e.name,t.slice(st,off+m.length)).toLowerCase(),target=resolved.replace(IMG,'.ast');
+        if(imageOpen>imageClose||iconOpen>iconClose||keep.has(resolved))return m;
+        if(!converted.has(target)&&!existing.has(target))return m;
         c++;return '.ast';
       });
       if(c||changed){refs+=c;log('REF  '+e.name+': '+(c+(changed?1:0))+' referência(s) atualizada(s)');out.push({name:e.name,data:te.encode(nt),...meta});continue;}
@@ -1181,8 +1179,8 @@ async function processZip(buffer,name,format){
  let zip=await JSZip.loadAsync(buffer); const files=new Map(), original=[];
  zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\.db$/i.test(p))original.push(p)});
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
- for(const p of original){const f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));}
- zip=null; await new Promise(r=>setTimeout(r,0));
+ for(let i=0;i<original.length;i++){const p=original[i],f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));if(i%8===7)await new Promise(r=>setTimeout(r,0));}
+ zip=null;await new Promise(r=>setTimeout(r,0));const originalHashes=new Map();for(const [p,d] of files){let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);originalHashes.set(p,h>>>0);}
  // Localiza o modDesc original para a análise da lista de itens da loja.
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
@@ -1214,7 +1212,7 @@ async function processZip(buffer,name,format){
   packed=null; await new Promise(r=>setTimeout(r,0));
   let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
   outZip=null; await new Promise(r=>setTimeout(r,0));
-  changed.clear();for(const p of names)if(!original.includes(p)||!files.has(p))changed.add(p);
+  changed.clear();for(const [p,d] of files){let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);if(!originalHashes.has(p)||originalHashes.get(p)!==(h>>>0))changed.add(p);}const removedFiles=original.filter(p=>!files.has(p));removedFiles.forEach(p=>changed.add(p));
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);
   converted=null; await new Promise(r=>setTimeout(r,0));
@@ -1243,7 +1241,7 @@ async function processZip(buffer,name,format){
  const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi,'$1').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\s_-]+|[\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_-]/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';
  const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',streamFiles:true});
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
- const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
+ const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],removedFiles,files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};
 }
 onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const result=await processZip(m.buffer,m.name,m.format);postMessage({type:'done',result},[result.data.buffer]);}catch(e){postMessage({type:'error',message:e?.message||String(e)});}};
@@ -1448,6 +1446,7 @@ async function reserve(files){
   let account;
   try{account=await res.json();}catch{throw Error('Resposta inválida ao verificar seu plano.');}
   if(!res.ok||!account.success) throw Error('Não foi possível verificar seu plano.');
+  const ownerTag=await supabaseClient.from('user_tags').select('tag').eq('user_id',s.session.user.id).eq('tag','dono').maybeSingle();account.is_owner=!!ownerTag.data;
   const max=account.is_owner?null:account.plan?.max_mods_per_batch;
   const accepted=max==null?files:files.slice(0,Number(max));
   const excluded=files.slice(accepted.length);
@@ -1504,10 +1503,8 @@ function download(r){
 
 function showSuccess(card,r){
   const st=card.querySelector('.status');
-  if(st){
-    st.className='status success';
-    st.textContent='Conversão concluída com sucesso.';
-  }
+  if(st){st.className='status success';st.textContent='Conversão concluída: '+r.name;}
+  if(r.analysis){const details=document.createElement('details');details.style.marginTop='9px';const summary=document.createElement('summary');summary.textContent='Ver relatório desta conversão';summary.style.cursor='pointer';const body=document.createElement('div');body.className='status';const changed=r.analysis.changedFiles||[],removed=r.analysis.removedFiles||[];body.textContent='Alterados: '+changed.length+' | Removidos: '+removed.length+(changed.length?' — '+changed.slice(0,10).join(', '):'');details.append(summary,body);card.append(details);}
   card.querySelector('.progress')?.remove();
   card.querySelector('.cancel')?.remove();
 }
@@ -1570,13 +1567,8 @@ async function startConversion(){
       message('Seu plano permite '+files.length+' arquivo(s). Ignorados: '+reservation.excluded.map(f=>f.name).join(', '),'warning');
     }
     const totalFiles=files.length;
-    const sharedCard=document.createElement('div');
-    sharedCard.className='result-card';
-    out.append(sharedCard);
-
     for(let i=0;i<totalFiles;i++){
-      const file=files[i];
-      sharedCard.replaceChildren();
+      const file=files[i];const sharedCard=document.createElement('div');sharedCard.className='result-card';out.append(sharedCard);
 
       const head=document.createElement('div');
       head.className='result-head';

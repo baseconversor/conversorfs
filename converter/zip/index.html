@@ -928,6 +928,10 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     const data=await entryData(zipBytes,e);
     const forced=forcePng.get(e.name.toLowerCase());
     if(forced){
+      if(existing.has(forced.target.toLowerCase())){
+        log('PNG OBRIGATÓRIO  '+e.name+': '+base(forced.target)+' já existe; mantendo o PNG existente.');
+        progress(++done/Math.max(1,imgs.length+forcePng.size));await new Promise(r=>setTimeout(r));continue;
+      }
       try{
         if(typeof PNGJS==='undefined'||!PNGJS.toPNG)throw new Error('Motor PNG não disponível para imagens da loja.');
         const image=await PNGJS.toPNG(data,base(e.name),{flip:true});

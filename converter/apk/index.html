@@ -950,9 +950,7 @@ zipInput.addEventListener("change",async()=>{
   showAPKSelectionNotice("");
   try{
     const account=await loadAPKAccount();
-    const ownerResult=await supabaseClient.from('user_tags').select('tag').eq('user_id',session.user.id).eq('tag','dono').maybeSingle();
-  account.is_owner=!!ownerResult.data;
-  const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
+    const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
     if(files.length>max){
       const removed=files.length-max;files=files.slice(0,max);
       showAPKSelectionNotice("Seu plano permite até "+max+" mod(s) por operação. "+removed+" arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.");

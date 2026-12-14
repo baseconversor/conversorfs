@@ -1240,7 +1240,7 @@ async function processZip(buffer,name,format){
  const extensions={};original.forEach(p=>{const e=(p.split('.').pop()||'sem extensão').toLowerCase();extensions[e]=(extensions[e]||0)+1;});
  progress('Compactando pacote final…',.88);
  let output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
- const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[_\\-\\s])FS(?:19|20|22|25)(?=$|[_\\-\\s])/gi,'_').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\\s_-]+|[\\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_\\-]/g,'_').replace(/_+/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:3}},m=>progress('Compactando '+Math.round(m.percent)+'%',.88+m.percent*.0012));
+ const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[-_\s])FS(?:19|20|22|25)(?=$|[-_\s])/gi,'_').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\s_-]+|[\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_-]/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};

@@ -54,6 +54,10 @@
       "destination": "/converter/conversortexturas.html"
     },
     {
+      "source": "/conversor/mapas",
+      "destination": "/converter/conversormapas.html"
+    },
+    {
       "source": "/fsmanager",
       "destination": "/fsmanager/index.html"
     },
@@ -279,6 +283,11 @@
     {
       "source": "/notificacoes.html",
       "destination": "/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/converter/conversormapas.html",
+      "destination": "/conversor/mapas",
       "permanent": true
     }
   ],

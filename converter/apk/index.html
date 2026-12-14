@@ -549,7 +549,7 @@ function sanitizeModName(name) {
   const clean = String(name || "")
     .trim()
     .replace(/\.zip$/i, "")
-    .replace(/^fs19[_\-\s]*/i, "")
+    .replace(/(^|[-_\s])FS(?:19|20|22|25)(?=$|[-_\s])/gi, "_")
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, "_")
     .replace(/^_+|_+$/g, "");
@@ -924,19 +924,19 @@ function canCustomizeAPK(account){
 }
 function sanitizeDestinationFolder(value,fallback){
   const name=String(value||fallback||"").trim();
-  if(!name||name==="."||name===".."||name.length>64||/[\\/<>:"|?*\u0000-\u001F]/.test(name)||/[. ]$/.test(name)){
+  const forbidden=["/","\\","<",">",":",'"',"|","?","*"];
+  if(!name||name==="."||name===".."||name.length>64||forbidden.some(ch=>name.includes(ch))||/[\u0000-\u001F]/.test(name)||/[. ]$/.test(name)){
     throw new Error("Nome de pasta inválido. Use até 64 caracteres e não utilize barras ou caracteres especiais.");
   }
   return name;
 }
 function buildConvertedFilename(originalName,method){
   let base=String(originalName||"MOD").replace(/\.zip$/i,"");
-  base=base.replace(/(^|[_\\-\\s])FS(?:19|20|22|25)(?=$|[_\\-\\s])/gi,"_");
+  base=base.replace(/(^|[-_\s])FS(?:19|20|22|25)(?=$|[-_\s])/gi,"_");
   base=base.replace(/^(?:ZIP|APK)_/i,"").replace(/_CONVERSORFS$/i,"").replace(/_METODO2$/i,"");
-  base=base.replace(/^[\\s_-]+|[\\s_-]+$/g,"").replace(/[^A-Za-z0-9_\\-]/g,"_").replace(/_+/g,"_")||"MOD";
+  base=base.replace(/^[\s_-]+|[\s_-]+$/g,"").replace(/[^A-Za-z0-9_-]/g,"_")||"MOD";
   return method+"_"+base+"_CONVERSORFS.zip";
 }
-
 function updateConvertButtonState() {
   const hasFile = selectedFiles.length > 0 || selectedFile !== null;
   $("convertBtn").disabled = !hasFile || isConverting;

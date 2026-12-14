@@ -545,6 +545,12 @@ html[data-theme="light"] .seg-check{color:#fff!important}
 html[data-theme="light"] .change-btn{background:#fff!important;color:#40543a!important;border-color:#d5dfce!important}
 html[data-theme="light"] .change-btn:hover{background:#edf7e7!important;color:#315b12!important}
 html[data-theme="light"] .upload-btn{color:#10200a!important}
+.quota-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 8px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text)}
+.quota-status strong{color:var(--lime)}
+.quota-status small{color:var(--muted);font-weight:500;text-align:right}
+.selection-notice{display:block;margin:6px 0;color:var(--gold)}
+html[data-theme="light"] .quota-status{background:#fff!important;color:#202124!important}
+html[data-theme="light"] .quota-status small{color:#626873!important}
 
 </style>
 </head>
@@ -631,6 +637,8 @@ html[data-theme="light"] .upload-btn{color:#10200a!important}
       <span id="mainDownloadText">Baixar arquivo convertido</span>
     </button>
 
+    <div id="quotaStatus" class="quota-status" role="status" aria-live="polite">Verificando seu limite de conversões...</div>
+    <div id="selectionNotice" class="status" role="status" aria-live="polite"></div>
     <div id="fileList" class="file-list">Nenhum arquivo selecionado.</div>
   </main>
 
@@ -1232,7 +1240,7 @@ async function processZip(buffer,name,format){
  const extensions={};original.forEach(p=>{const e=(p.split('.').pop()||'sem extensão').toLowerCase();extensions[e]=(extensions[e]||0)+1;});
  progress('Compactando pacote final…',.88);
  let output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
- let mod=name.replace(/\.zip$/i,'').replace(/^FS19_|^FS20_/i,'').replace(/_FSCONVERT$/i,'').replace(/[^A-Za-z0-9_]/g,'_')||'MOD';const outName='FS20_'+mod+'_CONVERSORFS.zip';const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:3}},m=>progress('Compactando '+Math.round(m.percent)+'%',.88+m.percent*.0012));
+ const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[_\\-\\s])FS(?:19|20|22|25)(?=$|[_\\-\\s])/gi,'_').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\\s_-]+|[\\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_\\-]/g,'_').replace(/_+/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:3}},m=>progress('Compactando '+Math.round(m.percent)+'%',.88+m.percent*.0012));
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};
@@ -1272,7 +1280,35 @@ const ICON_CONVERT=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" 
 
 let activeWorker=null, activeUrl=null, cancelCurrent=null, busy=false;
 let convertedResults=[], pendingFiles=[];
+let accountCache=null, quotaRefreshTimer=null;
+const quotaStatusEl=$('quotaStatus'), selectionNoticeEl=$('selectionNotice');
 
+async function loadAccountContext(){
+  const sessionResult=await supabaseClient.auth.getSession();
+  if(sessionResult.error||!sessionResult.data.session) throw Error('Faça login para consultar seus limites.');
+  const response=await fetch('/api/account',{headers:{Authorization:'Bearer '+sessionResult.data.session.access_token}});
+  const account=await response.json().catch(()=>null);
+  if(!response.ok||!account||!account.success) throw Error('Não foi possível consultar seu plano.');
+  accountCache=account; return account;
+}
+function formatRemainingTime(value){
+  const ms=Math.max(0,new Date(value).getTime()-Date.now());
+  const hours=Math.floor(ms/3600000), minutes=Math.floor((ms%3600000)/60000);
+  return hours+'h '+String(minutes).padStart(2,'0')+'min';
+}
+async function refreshQuotaStatus(){
+  if(!quotaStatusEl)return;
+  try{
+    const account=accountCache||await loadAccountContext();
+    const result=await supabaseClient.rpc('conversor_status_limite_gratuito',{p_conversion_type:'zip'});
+    if(result.error)throw result.error;
+    const data=result.data||{};
+    if(data.unlimited){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';return;}
+    if(data.cooldown_until){quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em '+formatRemainingTime(data.cooldown_until)+'</small>';return;}
+    quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>'+(data.remaining==null?4:data.remaining)+' de 4</strong><small>Limite compartilhado entre ZIP e APK</small> ';
+  }catch(error){quotaStatusEl.textContent=error.message||'Entre na sua conta para consultar o limite gratuito.';}
+}
+function showSelectionNotice(message){if(!selectionNoticeEl)return;selectionNoticeEl.textContent=message||'';selectionNoticeEl.className=message?'status warning selection-notice':'status';}
 function formatBytes(bytes){
   if(!Number.isFinite(bytes)||bytes<=0) return '0 B';
   const units=['B','KB','MB','GB'];
@@ -1475,20 +1511,31 @@ changeFilesBtn.addEventListener('click',()=>{
   fInput.click();
 });
 
-fInput.addEventListener('change',e=>{
-  const files=[...e.target.files];
+fInput.addEventListener('change',async e=>{
+  let files=[...e.target.files];
   if(!files.length) return;
-  pendingFiles=files;
-  convertedResults=[];
-  updateMainDownloadBtn();
-  out.replaceChildren();
-  renderSelectedFiles(pendingFiles);
-  updatePrimaryButton();
-  fInput.value='';
+  showSelectionNotice('');
+  try{
+    const account=await loadAccountContext();
+    const max=Number(account.plan?.max_mods_per_batch)||files.length;
+    if(files.length>max){
+      const removed=files.length-max; files=files.slice(0,max);
+      showSelectionNotice('Seu plano permite até '+max+' mod(s) por operação. '+removed+' arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.');
+    }
+    if(account.plan?.id==='free'){
+      const oversized=files.filter(file=>file.size>70*1024*1024);
+      if(oversized.length) showSelectionNotice('Cada mod do plano gratuito pode ter no máximo 70 MB: '+oversized.map(file=>file.name).join(', '));
+    }
+  }catch(error){showSelectionNotice(error.message);}
+  pendingFiles=files; convertedResults=[]; updateMainDownloadBtn(); out.replaceChildren();
+  renderSelectedFiles(pendingFiles); updatePrimaryButton(); fInput.value='';
+  await refreshQuotaStatus();
 });
 
 async function startConversion(){
   if(!pendingFiles.length||busy) return;
+  const oversized=pendingFiles.filter(file=>file.size>70*1024*1024);
+  if(oversized.length){message('O limite gratuito é de 70 MB por mod. Arquivos acima do limite: '+oversized.map(file=>file.name).join(', '));return;}
   let files=[...pendingFiles];
   out.replaceChildren();
   convertedResults=[];
@@ -1584,6 +1631,7 @@ async function startConversion(){
       }catch(err){
         message('ATENÇÃO: não foi possível registrar o uso no banco. '+err.message);
       }
+      await refreshQuotaStatus();
     }
     cancelCurrent=null;
     activeWorker?.terminate();
@@ -1595,6 +1643,8 @@ async function startConversion(){
     busy=false;
   }
 }
+refreshQuotaStatus();
+quotaRefreshTimer=setInterval(refreshQuotaStatus,60000);
 </script>
 
 <script src="/navigation.js" defer></script>

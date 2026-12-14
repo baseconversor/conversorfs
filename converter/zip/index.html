@@ -910,6 +910,12 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     }
     return parts.join('/');
   };
+  // As imagens de loja e ícones ficam na raiz do ZIP.
+  const rootReference=(docPath,fileName)=>{
+    const dir=docPath.includes('/')?docPath.slice(0,docPath.lastIndexOf('/')+1):'';
+    const levels=dir.split('/').filter(Boolean).length;
+    return '../'.repeat(levels)+fileName;
+  };
   // Imagens declaradas em <image> (Store) e <iconFilename> nunca podem virar AST.
   for(const doc of list.filter(e=>!e.dir&&/\.(xml|i3d)$/i.test(e.name))){
     const source=td.decode(await entryData(zipBytes,doc));
@@ -919,7 +925,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       const resolved=resolveRef(doc.name,ref);
       const sourceKey=resolved.toLowerCase();
       keep.add(sourceKey);
-      const pngPath=resolved.replace(/\.(ast|dds|jpe?g|png)$/i,'.png');
+      const pngPath=base(resolved).replace(/\.(ast|dds|jpe?g|png)$/i,'.png');
       // Só força a conversão quando o arquivo original realmente existe no ZIP.
       // Assim não inventamos uma nova imagem nem alteramos referências quebradas.
       if(!/\.png$/i.test(resolved)&&entriesByPath.has(sourceKey)){
@@ -960,7 +966,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       let t=td.decode(data),changed=false;
       t=t.replace(/<(image|iconFilename)\b([^>]*)>\s*([^<]+?)\s*<\/\1>/gi,(m,tag,attrs,value)=>{
         const ref=value.trim(),resolved=resolveRef(e.name,ref),forcedRef=forcePng.get(resolved.toLowerCase());
-        if(forcedRef){refs++;changed=true;return '<'+tag+attrs+'>'+ref.replace(/\.(ast|dds|jpe?g|png)$/i,'.png')+'</'+tag+'>';}
+        if(forcedRef){refs++;changed=true;return '<'+tag+attrs+'>'+rootReference(e.name,base(forcedRef.target))+'</'+tag+'>';}
         return m;
       });
       let c=0;

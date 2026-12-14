@@ -1535,7 +1535,7 @@ fInput.addEventListener('change',async e=>{
 async function startConversion(){
   if(!pendingFiles.length||busy) return;
   const oversized=pendingFiles.filter(file=>file.size>70*1024*1024);
-  if(oversized.length){message('O limite gratuito é de 70 MB por mod. Arquivos acima do limite: '+oversized.map(file=>file.name).join(', '));return;}
+  if(accountCache?.plan?.id==='free'&&oversized.length){message('O limite gratuito é de 70 MB por mod. Arquivos acima do limite: '+oversized.map(file=>file.name).join(', '));return;}
   let files=[...pendingFiles];
   out.replaceChildren();
   convertedResults=[];

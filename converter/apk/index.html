@@ -932,7 +932,7 @@ function sanitizeDestinationFolder(value,fallback){
 }
 function buildConvertedFilename(originalName,method){
   let base=String(originalName||"MOD").replace(/\.zip$/i,"");
-  base=base.replace(/(^|[-_\s])FS(?:19|20|22|25)(?=$|[-_\s])/gi,"_");
+  base=base.replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi,"$1");
   base=base.replace(/^(?:ZIP|APK)_/i,"").replace(/_CONVERSORFS$/i,"").replace(/_METODO2$/i,"");
   base=base.replace(/^[\s_-]+|[\s_-]+$/g,"").replace(/[^A-Za-z0-9_-]/g,"_")||"MOD";
   return method+"_"+base+"_CONVERSORFS.zip";
@@ -1385,7 +1385,7 @@ async function convertSingleMod(account){
     conversionAudit.totalFiles = rawEntries.length;
 
     // detectedRoot: pasta que existe dentro do ZIP (será removida do caminho)
-    // modRoot: nome do mod no FS20 (usado em $data/mods/<modRoot>/...)
+    // modRoot: nome do mod no FS20 (usado em $data/<pasta principal>/<modRoot>/...)
     const detectedRoot = detectModRoot(rawEntries);
     const defaultModRoot = sanitizeModName(detectedRoot || selectedFile.name);
     const customDestination = canCustomizeAPK(account);

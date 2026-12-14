@@ -113,19 +113,43 @@ function parseDDS(b){
   const height=dv.getInt32(12,true), width=dv.getInt32(16,true), mips=Math.max(1,dv.getInt32(28,true));
   const cc=String.fromCharCode(b[84],b[85],b[86],b[87]); let fmt=0,arr=1,off=128,raw=0,dxgi=0;
   if(cc==='DX10'){ if(b.length<148) throw new Error('DDS DX10 incompleto'); dxgi=dv.getUint32(128,true); arr=Math.max(1,dv.getInt32(140,true)); off=148;
-    fmt=(dxgi>=70&&dxgi<=72)?1:(dxgi>=73&&dxgi<=75)?2:(dxgi>=76&&dxgi<=78)?3:(dxgi>=97&&dxgi<=99)?4:0; if(dxgi===28||dxgi===87) raw=dxgi; }
+    fmt=(dxgi>=70&&dxgi<=72)?1:(dxgi>=73&&dxgi<=75)?2:(dxgi>=76&&dxgi<=78)?3:(dxgi===80||dxgi===81)?5:(dxgi===83||dxgi===84)?6:(dxgi>=97&&dxgi<=99)?4:0; if(dxgi===28||dxgi===87) raw=dxgi; }
   else if(cc==='DXT1')fmt=1; else if(cc==='DXT3')fmt=2; else if(cc==='DXT5')fmt=3;
   else if(dv.getUint32(88,true)===32 && (dv.getUint32(80,true)&0x40)) raw=dv.getUint32(92,true)===0xFF?87:28;
   if(!fmt&&!raw) throw new Error(cc==='DX10'?'formato DDS DX10 não suportado (DXGI_FORMAT='+dxgi+').':'formato DDS não suportado: '+cc);
   return {width,height,mips,fmt,arr,off,raw,dxgi,b};
 }
-function ddsLevel(d,w,h){ if(d.raw) return w*h*4; return Math.max(1,(w+3)>>2)*Math.max(1,(h+3)>>2)*(d.fmt===1?8:16); }
+function ddsLevel(d,w,h){ if(d.raw) return w*h*4; return Math.max(1,(w+3)>>2)*Math.max(1,(h+3)>>2)*((d.fmt===1||d.fmt===5)?8:16); }
 function ddsDecode(d,layer){
   const {width:w,height:h,b}=d; let stride=0,mw=w,mh=h; for(let i=0;i<d.mips;i++){ stride+=ddsLevel(d,mw,mh); mw=Math.max(1,mw>>1); mh=Math.max(1,mh>>1); }
   let p=d.off+stride*layer; if(p+ddsLevel(d,w,h)>b.length) throw new Error('dados DDS truncados');
   const out=new Uint8ClampedArray(w*h*4);
   if(d.raw){ for(let i=0;i<w*h;i++){ const s=p+i*4; if(d.raw===87){out[i*4]=b[s+2];out[i*4+1]=b[s+1];out[i*4+2]=b[s];} else {out[i*4]=b[s];out[i*4+1]=b[s+1];out[i*4+2]=b[s+2];} out[i*4+3]=b[s+3]; } return out; }
   if(d.fmt===4){ for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4,p+=16) bc7Block(b,p,out,x,y,w,h); return out; }
+  if(d.fmt===5||d.fmt===6){
+    const signed=d.dxgi===81||d.dxgi===84;
+    const decodeChannel=(off)=>{
+      let a0=b[off],a1=b[off+1];
+      if(signed){ a0=(a0<<24)>>24; a1=(a1<<24)>>24; }
+      const cv=v=>signed?Math.max(0,Math.min(255,Math.round((Math.max(-127,v)+127)*255/254))):v;
+      const tab=[a0,a1];
+      if(a0>a1){ for(let i=2;i<8;i++) tab[i]=((8-i)*a0+(i-1)*a1)/7; }
+      else { for(let i=2;i<6;i++) tab[i]=((6-i)*a0+(i-1)*a1)/5; tab[6]=signed?-127:0; tab[7]=signed?127:255; }
+      let bits=0n; for(let i=0;i<6;i++) bits|=BigInt(b[off+2+i])<<BigInt(8*i);
+      const values=new Uint8Array(16); for(let i=0;i<16;i++) values[i]=cv(tab[Number((bits>>BigInt(3*i))&7n)]);
+      return values;
+    };
+    const bs=d.fmt===5?8:16;
+    for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4,p+=bs){
+      const r=decodeChannel(p), g=d.fmt===6?decodeChannel(p+8):null;
+      for(let j=0;j<4;j++) for(let i=0;i<4;i++){
+        if(x+i>=w||y+j>=h) continue;
+        const k=j*4+i,o=((y+j)*w+x+i)*4;
+        out[o]=r[k]; out[o+1]=g?g[k]:r[k]; out[o+2]=g?0:r[k]; out[o+3]=255;
+      }
+    }
+    return out;
+  }
   const e5=v=>((v*255+15)/31)|0, e6=v=>((v*255+31)/63)|0, u16=i=>b[i]|(b[i+1]<<8);
   const bs=d.fmt===1?8:16;
   for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4,p+=bs){

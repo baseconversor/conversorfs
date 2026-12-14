@@ -136,7 +136,7 @@
   <style id="conversorfs-theme-page-fixes">
 
 html[data-theme="light"] body{background:#f3f4f6!important;color:#202124!important}
-html[data-theme="light"] body :where(h1,h2,h3,h4,h5,h6,p,li,label,span:not(.text-orange-500):not(.text-emerald-400):not(.text-rose-400)){color:inherit}
+html[data-theme="light"] body :where(h1,h2,h3,h4,h5,h6,p,li,label,span:not(.text-orange-500):not(.text-orange-400):not(.text-rose-400)){color:inherit}
 html[data-theme="light"] body :where(.text-white,.text-gray-100,.text-gray-200,.text-gray-300){color:#202124!important}
 html[data-theme="light"] body :where([class*="bg-brand-dark"],[class*="bg-brand-surface"],[class*="bg-brand-card"],[class*="bg-[#0B0B0C"],[class*="bg-[#141416"],[class*="bg-[#19191C"]){background-color:#fff!important}
 html[data-theme="light"] body :where([class*="border-brand-border"],[class*="border-[#27272B"]){border-color:#e1e4e8!important}
@@ -639,7 +639,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
                   <span class="flex items-center gap-2">
                     <span class="text-[#FF7714]">▾</span> modDesc.xml
                   </span>
-                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-sans font-bold text-[10px]">
+                  <span class="px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-400 font-sans font-bold text-[10px]">
                     Editar XML
                   </span>
                 </div>
@@ -655,7 +655,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
                 <div class="flex items-center justify-between pt-1 px-1 font-sans text-[10px]">
                   <span id="cardFileStatus" class="text-zinc-400">Clique em um arquivo para testar</span>
-                  <span class="text-emerald-400 font-bold">Instalação 1-Click</span>
+                  <span class="text-orange-400 font-bold">Instalação 1-Click</span>
                 </div>
               </div>
             </div>
@@ -723,7 +723,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
                   <div class="flex-1 space-y-1.5 text-[11px]">
                     <button type="button" onclick="toggle3DPart(this, 'Acessório Giroflex LED')" class="w-full flex items-center justify-between bg-[#15151A] hover:border-[#FF7714]/60 border border-[#26262E] px-2.5 py-1.5 rounded-xl transition-all">
                       <span class="text-zinc-200 font-medium">+ Giroflex &amp; Antenas</span>
-                      <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-extrabold text-[9px]">ATIVO</span>
+                      <span class="px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400 font-extrabold text-[9px]">ATIVO</span>
                     </button>
                     <button type="button" onclick="toggle3DPart(this, 'Para-lama Dianteiro')" class="w-full flex items-center justify-between bg-[#15151A] hover:border-[#FF7714]/60 border border-[#26262E] px-2.5 py-1.5 rounded-xl transition-all">
                       <span class="text-zinc-200 font-medium">− Para-lama / Pesos</span>
@@ -1036,7 +1036,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
         showToast(`Peça removida no Editor 3D: ${partName}`);
       } else {
         badge.textContent = 'ATIVO';
-        badge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-extrabold text-[9px]';
+        badge.className = 'px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400 font-extrabold text-[9px]';
         showToast(`Acessório adicionado no Editor 3D: ${partName}`);
       }
     }

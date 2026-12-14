@@ -897,7 +897,9 @@ async function convertImage(bytes,name,opts,progress){
 }
 AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
   opts=Object.assign({scale:0.5,flip:true},opts);
-  const list=readZip(zipBytes), out=[], converted=new Map(), existing=new Set(list.map(e=>e.name.toLowerCase())); let ok=0,fail=0,refs=0;
+  const list=readZip(zipBytes), out=[], converted=new Map(), existing=new Set(list.map(e=>e.name.toLowerCase()));
+  const entriesByPath=new Map(list.filter(e=>!e.dir).map(e=>[e.name.toLowerCase(),e]));
+  let ok=0,fail=0,refs=0;
   const keep=new Set(), forcePng=new Map();
   const resolveRef=(docPath,ref)=>{
     const dir=docPath.includes('/')?docPath.slice(0,docPath.lastIndexOf('/')+1):'';
@@ -915,9 +917,14 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       const ref=match[2].trim();
       if(!/\.(ast|dds|jpe?g|png)$/i.test(ref))continue;
       const resolved=resolveRef(doc.name,ref);
-      keep.add(resolved.toLowerCase());
+      const sourceKey=resolved.toLowerCase();
+      keep.add(sourceKey);
       const pngPath=resolved.replace(/\.(ast|dds|jpe?g|png)$/i,'.png');
-      if(!/\.png$/i.test(resolved))forcePng.set(resolved.toLowerCase(),{source:resolved,target:pngPath,ref,doc:doc.name,tag:match[1]});
+      // Só força a conversão quando o arquivo original realmente existe no ZIP.
+      // Assim não inventamos uma nova imagem nem alteramos referências quebradas.
+      if(!/\.png$/i.test(resolved)&&entriesByPath.has(sourceKey)){
+        forcePng.set(sourceKey,{source:resolved,target:pngPath,ref,doc:doc.name,tag:match[1]});
+      }
     }
   }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
@@ -935,8 +942,10 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       try{
         if(typeof PNGJS==='undefined'||!PNGJS.toPNG)throw new Error('Motor PNG não disponível para imagens da loja.');
         const image=await PNGJS.toPNG(data,base(e.name),{flip:true});
+        // Substitui o arquivo original pelo PNG no mesmo local lógico.
+        // O original não é copiado para o ZIP de saída.
         out.push({name:forced.target,data:image.png,...meta});
-        ok++;log('PNG OBRIGATÓRIO  '+e.name+' → '+base(forced.target)+' ('+forced.tag+')');
+        ok++;log('SUBSTITUÍDO  '+e.name+' → '+forced.target+' ('+forced.tag+'); original removido');
       }catch(error){fail++;throw new Error('Não foi possível converter a imagem obrigatória '+e.name+' para PNG: '+error.message);}
       progress(++done/Math.max(1,imgs.length+forcePng.size));await new Promise(r=>setTimeout(r));continue;
     }

@@ -3018,9 +3018,13 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
   const $ = id => document.getElementById(id);
   const backdrop=$('settingsBackdrop');
   $('settingsSupportBtn')?.addEventListener('click',()=>{
-    const message='Olá! Preciso de ajuda com o Conversor FS.\n\nPágina: '+window.location.href;
+    const report=window.prompt('Como podemos ajudar?\\n\\nDescreva sua dúvida ou o problema que encontrou:');
+    if(report===null)return;
+    const details=report.trim();
+    if(!details){window.alert('Escreva sua dúvida ou descreva o problema antes de continuar.');return;}
+    const message='Olá! Preciso de ajuda com o Conversor FS.\\n\\nRelato: '+details+'\\n\\nPágina onde aconteceu: '+window.location.href;
     window.open('https://wa.me/5518988234279?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
-  });
+  });;
   const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};
   const settingsButton=$('settingsBtn');
   const close=()=>{backdrop.classList.remove('open');backdrop.setAttribute('aria-hidden','true');document.body.classList.remove('settings-open');settingsButton?.focus();};

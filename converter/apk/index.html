@@ -621,57 +621,26 @@ function detectModRoot(entries) {
 // ================================================
 // AUTENTICAÇÃO E CONTROLE DE USO — APK
 // ================================================
-async function reservarConversaoAPK(file) {
-  const { data: sessionData, error: sessionError } =
-    await supabaseClient.auth.getSession();
-
-  if (sessionError) {
-    throw new Error("Não foi possível verificar seu login.");
-  }
-
-  const session = sessionData.session;
-
-  if (!session) {
-    throw new Error("Faça login para utilizar o conversor.");
-  }
-
-  const response = await fetch("/api/account", {
-    headers: {
-      Authorization: `Bearer ${session.access_token}`
-    }
+async function reservarConversaoAPK(files) {
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw new Error("Não foi possível verificar seu login.");
+  const session=sessionData.session;
+  if(!session)throw new Error("Faça login para utilizar o conversor.");
+  const response=await fetch("/api/account",{headers:{Authorization:"Bearer "+session.access_token}});
+  const account=await response.json();
+  if(!response.ok||!account.success)throw new Error("Não foi possível verificar seu plano.");
+  const max=Number(account.plan?.max_mods_per_batch)||files.length;
+  const accepted=files.slice(0,max);
+  const excluded=files.slice(accepted.length);
+  if(!accepted.length)throw new Error("Nenhum arquivo permitido para conversão.");
+  const {data,error}=await supabaseClient.rpc("conversor_reservar_operacao",{
+    p_conversion_type:"apk",
+    p_file_sizes_mb:accepted.map(file=>file.size/(1024*1024))
   });
-
-  const account = await response.json();
-
-  if (!response.ok || !account.success) {
-    throw new Error("Não foi possível verificar seu plano.");
-  }
-
-  const { data, error } = await supabaseClient.rpc(
-    "conversor_reservar_operacao",
-    {
-      p_conversion_type: "apk",
-      p_file_sizes_mb: [
-        file.size / (1024 * 1024)
-      ]
-    }
-  );
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!data || !data.authorized || !data.operation_id) {
-    throw new Error("Operação não autorizada.");
-  }
-
-  return {
-    operationId: data.operation_id,
-    planId: data.plan_id,
-    account
-  };
+  if(error)throw new Error(error.message);
+  if(!data||!data.authorized||!data.operation_id)throw new Error("Operação não autorizada.");
+  return {operationId:data.operation_id,planId:data.plan_id,account,files:accepted,excluded};
 }
-
 async function finalizarConversaoAPK(operationId, successCount) {
   const { data, error } = await supabaseClient.rpc(
     "conversor_finalizar_operacao",
@@ -969,7 +938,7 @@ function buildConvertedFilename(originalName,method){
 }
 
 function updateConvertButtonState() {
-  const hasFile = selectedFile !== null;
+  const hasFile = selectedFiles.length > 0 || selectedFile !== null;
   $("convertBtn").disabled = !hasFile || isConverting;
 }
 
@@ -1351,14 +1320,12 @@ async function convertTextureArchive(blob, format){
   });
 }
 
-async function convertMod(){
+async function convertSingleMod(account){
   if(!selectedFile){
     status("Selecione um arquivo ZIP primeiro.","error");
     return;
   }
 
-  isConverting = true;
-  updateConvertButtonState();
   $("conversionResults").style.display="none";
   $("downloadBtn").disabled=true;
   $("progress").style.display="block";
@@ -1366,9 +1333,7 @@ async function convertMod(){
   clearDiagnostics();
   fileRegistry = createFileRegistry();
 
-  let reservation = null;
   let conversionSucceeded = false;
-  let usageFinalized = false;
 
   const add = (message) => {
     addReport(message);
@@ -1394,9 +1359,7 @@ async function convertMod(){
   };
 
   try{
-    // Autorização e reserva da operação no Supabase
-    status("Verificando sua conta e autorizando a conversão...", "warning");
-    reservation = await reservarConversaoAPK(selectedFile);
+    // A autorização e a reserva são feitas uma única vez para todo o lote.
 
     // 5% — Inicialização
     setProgress(5);
@@ -1424,7 +1387,15 @@ async function convertMod(){
     // detectedRoot: pasta que existe dentro do ZIP (será removida do caminho)
     // modRoot: nome do mod no FS20 (usado em $data/mods/<modRoot>/...)
     const detectedRoot = detectModRoot(rawEntries);
-    const modRoot = sanitizeModName(detectedRoot || selectedFile.name);
+    const defaultModRoot = sanitizeModName(detectedRoot || selectedFile.name);
+    const customDestination = canCustomizeAPK(account);
+    const destinationMainFolder = customDestination
+      ? sanitizeDestinationFolder($("mainFolderName").value, "ConversorFS")
+      : "ConversorFS";
+    const modRoot = customDestination
+      ? sanitizeDestinationFolder($("modFolderName").value, defaultModRoot)
+      : defaultModRoot;
+    GAME_PREFIX = "$data/" + destinationMainFolder;
     if (detectedRoot) {
       add("Pasta raiz detectada: " + detectedRoot + " → nome do mod no FS20: " + modRoot);
     } else {
@@ -1571,7 +1542,7 @@ async function convertMod(){
     add("Separando texturas para conversão no formato selecionado: " + $("textureFormat").value.toUpperCase());
 
     const outZip = new JSZip();
-    const modFolder = outZip.folder(modRoot);
+    const modFolder = outZip.folder(destinationMainFolder).folder(modRoot);
 
     // O motor dedicado converte DDS/PNG/AST/JPG para o formato escolhido
     // e atualiza também as referências $data/ do próprio jogo.
@@ -1664,7 +1635,7 @@ async function convertMod(){
     }
 
     outputBlob = tempBlob;
-    outputName = "FS20_" + modRoot + "_METODO2.zip";
+    outputName = buildConvertedFilename(selectedFile.name, "APK");
     conversionSucceeded = true;
 
     $("conversionSummary").textContent = `Pasta do mod: ${modRoot}/ | Arquivo gerado: ${outputName}`;
@@ -1765,7 +1736,7 @@ async function convertMod(){
     // 100% — Concluído
     setProgress(100);
 
-    status("ZIP GERADO COM SUCESSO. Extraia a pasta do mod dentro de data/mods/ no FS20 e teste o mod.", "success");
+    status("ZIP GERADO COM SUCESSO. Extraia a pasta "+destinationMainFolder+"/ dentro de data/ no FS20 e teste o mod.", "success");
     $("conversionResults").scrollIntoView({behavior:"smooth",block:"start"});
 
   }catch(err){
@@ -1802,49 +1773,76 @@ async function convertMod(){
       }
     }
     $("conversionResults").style.display="block";
-  }finally{
-    if (reservation && reservation.operationId && !usageFinalized) {
-      usageFinalized = true;
-      try {
-        await finalizarConversaoAPK(
-          reservation.operationId,
-          conversionSucceeded ? 1 : 0
-        );
-        if (conversionSucceeded) {
-          status(
-            "Conversão concluída e uso registrado com sucesso!",
-            "success"
-          );
-        }
-      } catch (finalError) {
-        console.error("Erro ao registrar uso APK:", finalError);
-        if (conversionSucceeded) {
-          status(
-            "ATENÇÃO: o ZIP foi gerado, mas não foi possível registrar o uso no banco. " +
-            (finalError.message || ""),
-            "warning"
-          );
-        }
+  }finally{}
+  return conversionSucceeded;
+}
+
+async function convertMod(){
+  if(!selectedFiles.length&&!selectedFile){status("Selecione um arquivo ZIP primeiro.","error");return;}
+  if(isConverting)return;
+  const requestedFiles=selectedFiles.length?[...selectedFiles]:[selectedFile];
+  const oversized=requestedFiles.filter(file=>file.size>70*1024*1024);
+  if(accountCache?.plan?.id==="free"&&oversized.length){
+    status("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
+  }
+  isConverting=true;updateConvertButtonState();
+  $("convertBtn").disabled=true;zipInput.disabled=true;
+  $("downloadBtn").disabled=true;outputFiles=[];outputBlob=null;
+  let reservation=null,successCount=0;
+  const completed=[];
+  try{
+    status("Verificando sua conta e reservando uma operação para o lote...","warning");
+    reservation=await reservarConversaoAPK(requestedFiles);
+    if(reservation.excluded.length){
+      showAPKSelectionNotice("Seu plano permite até "+reservation.files.length+" mod(s) por operação. Arquivos excedentes removidos: "+reservation.excluded.map(file=>file.name).join(", "));
+    }
+    $("premiumDestination").hidden=!canCustomizeAPK(reservation.account);
+    $("defaultDestination").hidden=canCustomizeAPK(reservation.account);
+    for(let index=0;index<reservation.files.length;index++){
+      selectedFile=reservation.files[index];
+      $("fileName").textContent="Convertendo "+(index+1)+" de "+reservation.files.length+": "+selectedFile.name;
+      $("conversionSummary").textContent="Processando "+selectedFile.name+"...";
+      const ok=await convertSingleMod(reservation.account);
+      if(ok&&outputBlob){
+        completed.push({blob:outputBlob,name:outputName});
+        successCount++;
       }
     }
-    isConverting = false;
-    updateConvertButtonState();
+    outputFiles=completed;
+    outputBlob=completed[0]?.blob||null;
+    outputName=completed[0]?.name||"";
+    $("downloadBtn").disabled=!completed.length;
+    $("conversionSummary").textContent=completed.length
+      ? completed.length+" de "+reservation.files.length+" mod(s) convertido(s): "+completed.map(item=>item.name).join(" • ")
+      : "Nenhum mod foi convertido com sucesso.";
+    status(completed.length+" de "+reservation.files.length+" mod(s) convertido(s). Uma única operação foi contabilizada para este lote.",completed.length?"success":"error");
+  }catch(error){
+    status(error.message||"Não foi possível iniciar a conversão.","error");
+  }finally{
+    if(reservation?.operationId){
+      try{await finalizarConversaoAPK(reservation.operationId,successCount);}
+      catch(error){status("ATENÇÃO: não foi possível registrar o uso no banco. "+error.message,"warning");}
+    }
+    await refreshAPKQuota();
+    selectedFile=null;selectedFiles=[];zipInput.disabled=false;
+    $("fileName").textContent="Nenhum arquivo selecionado";
+    isConverting=false;updateConvertButtonState();
   }
 }
 
 $("convertBtn").addEventListener("click",convertMod);
 
 $("downloadBtn").addEventListener("click",()=>{
-  if(!outputBlob)return;
-  const url=URL.createObjectURL(outputBlob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=outputName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const items=outputFiles.length?outputFiles:(outputBlob?[{blob:outputBlob,name:outputName}]:[]);
+  items.forEach((item,index)=>setTimeout(()=>{
+    const url=URL.createObjectURL(item.blob);
+    const a=document.createElement("a");a.href=url;a.download=item.name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  },index*350));
 });
+refreshAPKQuota();
+setInterval(refreshAPKQuota,60000);
 </script>
 
 <script src="/navigation.js" defer></script>

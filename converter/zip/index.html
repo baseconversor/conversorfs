@@ -1289,6 +1289,8 @@ async function loadAccountContext(){
   const response=await fetch('/api/account',{headers:{Authorization:'Bearer '+sessionResult.data.session.access_token}});
   const account=await response.json().catch(()=>null);
   if(!response.ok||!account||!account.success) throw Error('Não foi possível consultar seu plano.');
+  const ownerResult=await supabaseClient.from('user_tags').select('tag').eq('user_id',data.session.user.id).eq('tag','dono').maybeSingle();
+  account.is_owner=!!ownerResult.data;
   accountCache=account; return account;
 }
 function formatRemainingTime(value){
@@ -1445,7 +1447,7 @@ async function reserve(files){
   let account;
   try{account=await res.json();}catch{throw Error('Resposta inválida ao verificar seu plano.');}
   if(!res.ok||!account.success) throw Error('Não foi possível verificar seu plano.');
-  const max=account.plan?.max_mods_per_batch;
+  const max=account.is_owner?null:account.plan?.max_mods_per_batch;
   const accepted=max==null?files:files.slice(0,Number(max));
   const excluded=files.slice(accepted.length);
   if(!accepted.length) throw Error('Nenhum arquivo permitido para conversão.');
@@ -1517,12 +1519,12 @@ fInput.addEventListener('change',async e=>{
   showSelectionNotice('');
   try{
     const account=await loadAccountContext();
-    const max=Number(account.plan?.max_mods_per_batch)||files.length;
+    const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
     if(files.length>max){
       const removed=files.length-max; files=files.slice(0,max);
       showSelectionNotice('Seu plano permite até '+max+' mod(s) por operação. '+removed+' arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.');
     }
-    if(account.plan?.id==='free'){
+    if(account.plan?.id==='free'&&!account.is_owner){
       const oversized=files.filter(file=>file.size>70*1024*1024);
       if(oversized.length) showSelectionNotice('Cada mod do plano gratuito pode ter no máximo 70 MB: '+oversized.map(file=>file.name).join(', '));
     }
@@ -1535,7 +1537,7 @@ fInput.addEventListener('change',async e=>{
 async function startConversion(){
   if(!pendingFiles.length||busy) return;
   const oversized=pendingFiles.filter(file=>file.size>70*1024*1024);
-  if(accountCache?.plan?.id==='free'&&oversized.length){message('O limite gratuito é de 70 MB por mod. Arquivos acima do limite: '+oversized.map(file=>file.name).join(', '));return;}
+  if(accountCache?.plan?.id==='free'&&!accountCache?.is_owner&&oversized.length){message('O limite gratuito é de 70 MB por mod. Arquivos acima do limite: '+oversized.map(file=>file.name).join(', '));return;}
   let files=[...pendingFiles];
   out.replaceChildren();
   convertedResults=[];

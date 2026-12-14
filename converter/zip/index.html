@@ -1289,7 +1289,7 @@ async function loadAccountContext(){
   const response=await fetch('/api/account',{headers:{Authorization:'Bearer '+sessionResult.data.session.access_token}});
   const account=await response.json().catch(()=>null);
   if(!response.ok||!account||!account.success) throw Error('Não foi possível consultar seu plano.');
-  const ownerResult=await supabaseClient.from('user_tags').select('tag').eq('user_id',data.session.user.id).eq('tag','dono').maybeSingle();
+  const ownerResult=await supabaseClient.from('user_tags').select('tag').eq('user_id',sessionResult.data.session.user.id).eq('tag','dono').maybeSingle();
   account.is_owner=!!ownerResult.data;
   accountCache=account; return account;
 }

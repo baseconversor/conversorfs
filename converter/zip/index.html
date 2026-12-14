@@ -1161,7 +1161,7 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
     if(results.has(e.name)){ const r=results.get(e.name); if(!r.remove) out.push({name:r.name,data:r.data,...meta}); continue; }
     const data=await entryData(zipBytes,e);
     if(TXT.test(e.name)){ const t=td.decode(data); let c=0;
-      const nt=t.replace(REFIN,(m,x,off)=>{const st=Math.max(t.lastIndexOf('"',off),t.lastIndexOf("'",off),t.lastIndexOf('>',off))+1,raw=t.slice(st,off+m.length),ref=raw.toLowerCase(),resolved=resolveRefPath(e.name,raw),target=resolved.replace(/\\.(ast|dds|jpe?g)$/i,'.png');
+      const nt=t.replace(REFIN,(m,x,off)=>{const st=Math.max(t.lastIndexOf('"',off),t.lastIndexOf("'",off),t.lastIndexOf('>',off))+1,raw=t.slice(st,off+m.length),ref=raw.toLowerCase(),resolved=resolveRefPath(e.name,raw),target=resolved.replace(/\.(ast|dds|jpe?g)$/i,'.png');
         if(!opts.rewriteAll&&!convBase.has(base(ref)))return m;if(!converted.has(target)&&!existing.has(target))return m;c++;return '.png';});
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .png'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta}); }

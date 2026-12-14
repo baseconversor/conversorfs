@@ -878,9 +878,8 @@ async function entryData(b,en){
   if(s<0||s+en.csize>b.length)throw new Error('Dados truncados no ZIP: '+en.name);const raw=b.subarray(s,s+en.csize);let data;if(en.method===0)data=raw.slice();else if(en.method===8)data=await inflate(raw);else throw new Error('compressão ZIP não suportada: '+en.name);if(data.length!==en.usize)throw new Error('Tamanho inválido após descompactar: '+en.name);if(crc32(data)!==en.crc)throw new Error('CRC inválido: '+en.name);return data;
 }
 async function writeZip(files){
-  if(files.length>65535)throw new Error('O ZIP possui mais de 65.535 arquivos; a gravação ZIP64 ainda não é suportada.');
   const parts=[],cen=[];let off=0;
-  const u16=(v)=>new Uint8Array([v&255,v>>8&255]), u32=(v)=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>>24]);
+  const u16=(v)=>new Uint8Array([v&255,v>>8&255]),u32=(v)=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>>24]),u64=(v)=>{let x=BigInt(v);const a=new Uint8Array(8);for(let i=0;i<8;i++){a[i]=Number(x&255n);x>>=8n;}return a;};
   const cat=(...a)=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let q=0;a.forEach(x=>{o.set(x,q);q+=x.length});return o};
   for(const f of files){ const nm=te.encode(f.name), crc=crc32(f.data); let cd=f.data,m=0;
     if(!f.name.endsWith('/')&&f.data.length>64){ const z=await deflate(f.data); if(z.length<f.data.length){cd=z;m=8} }
@@ -889,6 +888,7 @@ async function writeZip(files){
     cen.push(cat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm));
     off+=lh.length+cd.length; }
   const cs=cen.reduce((a,x)=>a+x.length,0);
+  if(files.length>65535){const zo=off+cs,z64=cat(u32(0x06064b50),u64(44),u16(45),u16(45),u32(0),u32(0),u64(files.length),u64(files.length),u64(cs),u64(off)),loc=cat(u32(0x07064b50),u32(0),u64(zo),u32(1)),end=cat(u32(0x06054b50),u16(0),u16(0),u16(0xFFFF),u16(0xFFFF),u32(0xFFFFFFFF),u32(0xFFFFFFFF),u16(0));return cat(...parts,...cen,z64,loc,end);}
   return cat(...parts,...cen,u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0));
 }
 const IMG=/\.(dds|png|jpe?g)$/i, REF=/\.(dds|png|jpe?g)(?![A-Za-z0-9_])/gi, TXT=/\.(i3d|xml)$/i;
@@ -1148,6 +1148,7 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
   const list=readZip(zipBytes), out=[], converted=new Set(), convBase=new Set(), kept=new Set(); let ok=0,fail=0,refs=0,done=0;
   const imgs=list.filter(e=>!e.dir&&IMGIN.test(e.name)); const existing=new Set(list.map(e=>e.name.toLowerCase()));
   const results=new Map();
+  const resolveRefPath=(docPath,ref)=>{const dir=docPath.includes('/')?docPath.slice(0,docPath.lastIndexOf('/')+1):'',parts=[];for(const part of (dir+String(ref).trim()).replace(/\\/g,'/').split('/')){if(!part||part==='.')continue;if(part==='..')parts.pop();else parts.push(part);}return parts.join('/').toLowerCase();};
   for(const e of imgs){
     const pn=pngName(e.name), key=pn.toLowerCase();
     if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); if(/\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
@@ -1160,8 +1161,8 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
     if(results.has(e.name)){ const r=results.get(e.name); if(!r.remove) out.push({name:r.name,data:r.data,...meta}); continue; }
     const data=await entryData(zipBytes,e);
     if(TXT.test(e.name)){ const t=td.decode(data); let c=0;
-      const nt=t.replace(REFIN,(m,x,off)=>{ const st=Math.max(t.lastIndexOf('"',off),t.lastIndexOf("'",off),t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
-        if(!opts.rewriteAll&&!convBase.has(base(ref))) return m; c++; return '.png'; });
+      const nt=t.replace(REFIN,(m,x,off)=>{const st=Math.max(t.lastIndexOf('"',off),t.lastIndexOf("'",off),t.lastIndexOf('>',off))+1,raw=t.slice(st,off+m.length),ref=raw.toLowerCase(),resolved=resolveRefPath(e.name,raw),target=resolved.replace(/\\.(ast|dds|jpe?g)$/i,'.png');
+        if(!opts.rewriteAll&&!convBase.has(base(ref)))return m;if(!converted.has(target)&&!existing.has(target))return m;c++;return '.png';});
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .png'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta}); }
   return {zip:await writeZip(out),converted:ok,failed:fail,refs};
@@ -1176,7 +1177,7 @@ const log=[]; const say=s=>log.push(s); const progress=(label,value)=>postMessag
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 async function processZip(buffer,name,format){
- let zip=await JSZip.loadAsync(buffer); const files=new Map(), original=[];
+ let zip=await JSZip.loadAsync(buffer,{createFolders:false});const files=new Map(),original=[];
  zip.forEach((p,f)=>{if(!f.dir&&!/^__MACOSX\//.test(p)&&!/\.(DS_Store|swatch|psd|tmp)$/i.test(p)&&!/Thumbs\.db$/i.test(p))original.push(p)});
  let top=''; if(!original.includes('modDesc.xml')){const roots=new Set(original.map(p=>p.split('/')[0]));if(roots.size===1&&original.every(p=>p.includes('/')))top=[...roots][0]+'/';}
  for(let i=0;i<original.length;i++){const p=original[i],f=zip.file(p);if(f)files.set(p,await f.async('uint8array'));if(i%8===7)await new Promise(r=>setTimeout(r,0));}
@@ -1184,7 +1185,7 @@ async function processZip(buffer,name,format){
  // Localiza o modDesc original para a análise da lista de itens da loja.
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
- const changed=new Set(); let wav=0,xmlFix=0;
+ const changed=new Set();let removedFiles=[];let wav=0,xmlFix=0;
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;
   s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>files.has(b+'.ogg')?(wav++,a+b+'.ogg"'):m);
@@ -1212,7 +1213,7 @@ async function processZip(buffer,name,format){
   packed=null; await new Promise(r=>setTimeout(r,0));
   let outZip=await JSZip.loadAsync(converted.zip);files.clear();const names=[];outZip.forEach((p,f)=>{if(!f.dir)names.push(p)});for(const p of names)files.set(p,await outZip.file(p).async('uint8array'));
   outZip=null; await new Promise(r=>setTimeout(r,0));
-  changed.clear();for(const [p,d] of files){let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);if(!originalHashes.has(p)||originalHashes.get(p)!==(h>>>0))changed.add(p);}const removedFiles=original.filter(p=>!files.has(p));removedFiles.forEach(p=>changed.add(p));
+  changed.clear();for(const [p,d] of files){let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);if(!originalHashes.has(p)||originalHashes.get(p)!==(h>>>0))changed.add(p);}removedFiles=original.filter(p=>!files.has(p));removedFiles.forEach(p=>changed.add(p));
   say('• Motor '+format.toUpperCase()+': '+converted.converted+' textura(s) convertida(s), '+converted.failed+' falha(s), '+converted.refs+' referência(s) atualizada(s)');
   engineLog.slice(0,100).forEach(say);
   converted=null; await new Promise(r=>setTimeout(r,0));

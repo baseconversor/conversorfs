@@ -43,15 +43,19 @@
     },
     {
       "source": "/conversor/zip",
-      "destination": "/converter/conversorzip.html"
+      "destination": "/converter/zip/index.html"
     },
     {
       "source": "/conversor/apk",
-      "destination": "/converter/conversorapk.html"
+      "destination": "/converter/apk/index.html"
     },
     {
       "source": "/conversor/texturas",
-      "destination": "/converter/conversortexturas.html"
+      "destination": "/converter/texturas/index.html"
+    },
+    {
+      "source": "/conversor/fs22",
+      "destination": "/converter/fs22/index.html"
     },
     {
       "source": "/fsmanager",
@@ -59,7 +63,11 @@
     },
     {
       "source": "/modhub",
-      "destination": "/ModHub/principal.html"
+      "destination": "/modhub/index.html"
+    },
+    {
+      "source": "/admin/notificacoes",
+      "destination": "/ADM/notificacoes.html"
     },
     {
       "source": "/garagem3d",
@@ -177,9 +185,33 @@
         }
       ],
       "destination": "/home.html"
+    },
+    {
+      "source": "/fs22conversor/fs22converte.html",
+      "destination": "/converter/fs22/index.html"
     }
   ],
   "redirects": [
+    {
+      "source": "/ModHub/modhub.js",
+      "destination": "/modhub/modhub.js",
+      "permanent": true
+    },
+    {
+      "source": "/ModHub/mod.html",
+      "destination": "/modhub/mod.html",
+      "permanent": true
+    },
+    {
+      "source": "/admin-notificacoes.html",
+      "destination": "/admin/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/fs22conversor/fs22converte.html",
+      "destination": "/conversor/fs22",
+      "permanent": true
+    },
     {
       "source": "/privacidade.html",
       "destination": "/privacidade",

@@ -46,7 +46,7 @@ h1 span{color:var(--orange)}
 .progress-wrap{display:none;margin-top:18px}.progress-wrap.show{display:block}
 .progress-label{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-bottom:8px}
 .track{height:9px;border-radius:20px;background:#ffffff12;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#ff8a33,#ff5b00);border-radius:20px;transition:width .15s}
-.result{display:none;margin-top:15px;border-radius:13px;padding:13px;background:#16a34a14;border:1px solid #16a34a55;color:#86efac;font-size:13px;line-height:1.5}
+.result{display:none;margin-top:15px;border-radius:13px;padding:13px;background:#ff771414;border:1px solid #ff771455;color:#86efac;font-size:13px;line-height:1.5}
 .result.error{background:#ef444414;border-color:#ef444455;color:#fca5a5}
 .note{color:var(--muted);font-size:11px;line-height:1.6;margin:16px 2px 0}
 @media(max-width:480px){.panel{padding:14px}.actions{flex-direction:column}.clear{padding:13px}.formats{gap:7px}.format{padding:12px 5px}}
@@ -198,7 +198,7 @@ html[data-theme="light"] .intro,html[data-theme="light"] .note,html[data-theme="
     try{
       const buffer=await buildInputZip(selected);
       if(!buffer.byteLength)throw new Error('Nenhuma textura compatível foi encontrada.');
-      worker=new Worker('/converter/texture-worker.js');
+      worker=new Worker('/converter/shared/texture-worker.js');
       const answer=await new Promise((resolve,reject)=>{
         worker.onmessage=e=>{
           const m=e.data||{};

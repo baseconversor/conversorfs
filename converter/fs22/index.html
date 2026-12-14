@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conversor FS22 → FS19</title>
 <style>
-  :root{--bg:#10151c;--card:#18202b;--line:#2a3646;--txt:#e8eef5;--mut:#93a1b3;--ok:#4cc38a;--warn:#f0b84a;--err:#ef6b6b;--acc:#4da3ff}
+  :root{--bg:#0b0b0c;--card:#141416;--line:#2b2b30;--txt:#f7f7f8;--mut:#a1a1aa;--ok:#ff7714;--warn:#ff9a52;--err:#ef6b6b;--acc:#ff7714}
+  html[data-theme="light"]{--bg:#f3f4f6;--card:#fff;--line:#e1e4e8;--txt:#202124;--mut:#626873}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:16px}
   .wrap{max-width:820px;margin:0 auto}
@@ -152,17 +153,17 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<!-- Motor de rodas próprio do conversor FS22 (pasta fs22conversor/engine) -->
-<script src="/fs22conversor/engine/zip-engine.js"></script>
-<script src="/fs22conversor/engine/xml-engine.js"></script>
-<script src="/fs22conversor/engine/i3d-engine.js"></script>
-<script src="/fs22conversor/engine/mod-scanner.js"></script>
-<script src="/fs22conversor/engine/package-engine.js"></script>
-<script src="/fs22conversor/engine/wheelxml-engine.js"></script>
-<script src="/fs22conversor/engine/wheel-manager.js"></script>
-<script src="/fs22conversor/engine/vehicle-engine.js"></script>
-<script src="/fs22conversor/engine/compatibility-engine.js"></script>
-<script src="/fs22conversor/engine/wheelxml-swap.js"></script>
+<!-- Motor de rodas próprio do conversor FS22 (pasta converter/fs22/engine) -->
+<script src="/converter/fs22/engine/zip-engine.js"></script>
+<script src="/converter/fs22/engine/xml-engine.js"></script>
+<script src="/converter/fs22/engine/i3d-engine.js"></script>
+<script src="/converter/fs22/engine/mod-scanner.js"></script>
+<script src="/converter/fs22/engine/package-engine.js"></script>
+<script src="/converter/fs22/engine/wheelxml-engine.js"></script>
+<script src="/converter/fs22/engine/wheel-manager.js"></script>
+<script src="/converter/fs22/engine/vehicle-engine.js"></script>
+<script src="/converter/fs22/engine/compatibility-engine.js"></script>
+<script src="/converter/fs22/engine/wheelxml-swap.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/auth-storage.js"></script>
 <style id="fs22-access-guard">body{visibility:hidden!important}</style>

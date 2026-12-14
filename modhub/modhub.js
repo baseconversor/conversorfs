@@ -10,7 +10,7 @@
   const favorites=()=>session?Array.from(cloudFavorites):localFavorites();
   async function loadFavorites(){if(!session)return;const r=await client.from('conversor_mod_favorites').select('mod_id').eq('user_id',session.user.id);if(!r.error)cloudFavorites=new Set((r.data||[]).map(x=>String(x.mod_id)));}
   async function toggleFavorite(id){if(session){if(cloudFavorites.has(String(id))){const r=await client.from('conversor_mod_favorites').delete().eq('mod_id',id).eq('user_id',session.user.id);if(r.error){toast('Não foi possível atualizar os favoritos.');return;}cloudFavorites.delete(String(id));}else{const r=await client.from('conversor_mod_favorites').insert({mod_id:id,user_id:session.user.id});if(r.error){toast('Não foi possível atualizar os favoritos.');return;}cloudFavorites.add(String(id));}}else{const a=localFavorites();setFavs(a.includes(String(id))?a.filter(x=>x!==String(id)):a.concat(String(id)));}renderCatalog();}
-  const modUrl=id=>location.origin+'/ModHub/mod.html?id='+encodeURIComponent(id);
+  const modUrl=id=>location.origin+'/modhub/mod.html?id='+encodeURIComponent(id);
   let session=null,publisher=false,isOwner=false,mods=[];
   async function init(){
     if(!client){toast('Não foi possível iniciar a conexão com o catálogo.');return;}

@@ -21,7 +21,7 @@
   --muted:#a5a5aa;
   --orange:#ff6a00;
   --orange2:#bd4d00;
-  --green:#22c55e;
+  --green:#ff7714;
   --red:#ef4444;
   --yellow:#f59e0b;
   --cyan:#38bdf8;
@@ -1235,7 +1235,7 @@ async function convertTextureArchive(blob, format){
   return new Promise(async (resolve, reject) => {
     let worker;
     try {
-      worker = new Worker("/converter/texture-worker.js");
+      worker = new Worker("/converter/shared/texture-worker.js");
       const buffer = await blob.arrayBuffer();
       worker.onmessage = (event) => {
         const message = event.data || {};

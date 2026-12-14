@@ -17,9 +17,9 @@
   --surface:#0f120d;
   --surface-2:#151912;
   --border:#22281d;
-  --lime:#7ed321;
-  --lime-hover:#8be02c;
-  --lime-glow:rgba(126,211,33,.22);
+  --lime:#ff7714;
+  --lime-hover:#ff8a33;
+  --lime-glow:rgba(255,119,20,.22);
   --text:#f4f6f2;
   --muted:#8d9488;
   --gold:#f5b82e;
@@ -30,7 +30,7 @@ html,body{min-height:100%;margin:0}
 body{
   background-color:var(--bg);
   background-image:
-    radial-gradient(circle at 50% 18%, rgba(126,211,33,.12) 0%, rgba(6,7,5,0) 48%),
+    radial-gradient(circle at 50% 18%, rgba(255,119,20,.12) 0%, rgba(6,7,5,0) 48%),
     linear-gradient(to right, rgba(255,255,255,.03) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255,255,255,.03) 1px, transparent 1px);
   background-size:100% 100%, 42px 42px, 42px 42px;
@@ -68,7 +68,7 @@ header{
   transition:border-color .2s, background .2s, transform .15s;
 }
 .back:hover{
-  border-color:rgba(126,211,33,.45);
+  border-color:rgba(255,119,20,.45);
   background:#191f16;
 }
 .back:active{transform:scale(.97)}
@@ -119,9 +119,9 @@ header{
   100%{opacity:1;transform:translateY(0) scale(1)}
 }
 @keyframes zipPulse{
-  0%,52%{transform:scale(1);text-shadow:0 0 12px rgba(126,211,33,.25)}
-  74%{transform:scale(1.18);text-shadow:0 0 24px rgba(126,211,33,.8)}
-  100%{transform:scale(1);text-shadow:0 0 18px rgba(126,211,33,.4)}
+  0%,52%{transform:scale(1);text-shadow:0 0 12px rgba(255,119,20,.25)}
+  74%{transform:scale(1.18);text-shadow:0 0 24px rgba(255,119,20,.8)}
+  100%{transform:scale(1);text-shadow:0 0 18px rgba(255,119,20,.4)}
 }
 
 .hero-sub{
@@ -155,7 +155,7 @@ header{
   height:44px;
   border-radius:11px;
   background:#1c2515;
-  border:1px solid rgba(126,211,33,.28);
+  border:1px solid rgba(255,119,20,.28);
   color:var(--lime);
   display:flex;
   align-items:center;
@@ -196,7 +196,7 @@ header{
 }
 .upload-btn:hover{
   background:var(--lime-hover);
-  box-shadow:0 0 30px rgba(126,211,33,.34), 0 6px 18px rgba(0,0,0,.4);
+  box-shadow:0 0 30px rgba(255,119,20,.34), 0 6px 18px rgba(0,0,0,.4);
 }
 .upload-btn:active{transform:scale(.985)}
 .upload-btn.is-disabled{
@@ -228,7 +228,7 @@ header{
 }
 .change-btn.visible{display:block}
 .change-btn:hover{
-  border-color:rgba(126,211,33,.4);
+  border-color:rgba(255,119,20,.4);
   color:#fff;
   background:#191f16;
 }
@@ -266,8 +266,8 @@ header{
   width:calc(50% - 9px);
   border-radius:999px;
   border:1.5px solid var(--lime);
-  background:linear-gradient(90deg, rgba(126,211,33,.20), rgba(126,211,33,.07));
-  box-shadow:0 0 18px rgba(126,211,33,.22), inset 0 0 12px rgba(126,211,33,.10);
+  background:linear-gradient(90deg, rgba(255,119,20,.20), rgba(255,119,20,.07));
+  box-shadow:0 0 18px rgba(255,119,20,.22), inset 0 0 12px rgba(255,119,20,.10);
   transition:transform .38s cubic-bezier(.22,1,.36,1);
   pointer-events:none;
 }
@@ -344,7 +344,7 @@ button,a{
   background:var(--lime);
   color:#0a0e06;
   transform:scale(1.06);
-  box-shadow:0 0 12px rgba(126,211,33,.4);
+  box-shadow:0 0 12px rgba(255,119,20,.4);
 }
 .seg-opt.active .seg-check{
   opacity:1;
@@ -371,10 +371,10 @@ button,a{
 }
 .download-main.ready{
   background:#1b2414;
-  border-color:rgba(126,211,33,.48);
+  border-color:rgba(255,119,20,.48);
   color:var(--lime);
   cursor:pointer;
-  box-shadow:0 0 18px rgba(126,211,33,.14);
+  box-shadow:0 0 18px rgba(255,119,20,.14);
 }
 .download-main.ready:hover{
   background:#222e19;
@@ -417,8 +417,8 @@ button,a{
   font-size:11px;
   font-weight:700;
   color:var(--lime);
-  background:rgba(126,211,33,.1);
-  border:1px solid rgba(126,211,33,.22);
+  background:rgba(255,119,20,.1);
+  border:1px solid rgba(255,119,20,.22);
   padding:2px 7px;
   border-radius:6px;
 }
@@ -465,8 +465,8 @@ button,a{
   font-size:11px;
   font-weight:800;
   color:var(--lime);
-  background:rgba(126,211,33,.12);
-  border:1px solid rgba(126,211,33,.32);
+  background:rgba(255,119,20,.12);
+  border:1px solid rgba(255,119,20,.32);
   padding:3px 9px;
   border-radius:999px;
   letter-spacing:.2px;
@@ -504,7 +504,7 @@ button,a{
   border:1px solid #572525;
 }
 .cancel:disabled{opacity:.5}
-.success{color:#7ed321}
+.success{color:#ff7714}
 .warning{color:#fbbf24}
 .error{color:#f87171}
 </style>

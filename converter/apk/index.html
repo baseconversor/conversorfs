@@ -461,7 +461,7 @@ let isConverting = false;
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds","ast"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
-// Arquivos do mod (xml, i3d, sons...): $data/mods/<nome do mod>/<pasta>/<arquivo>
+// Arquivos do mod (xml, i3d, sons...): $data/ConversorFS/<nome do mod>/<pasta>/<arquivo>
 // O "$" no começo é o que faz o jogo procurar dentro da pasta data.
 // Texturas do mod ficam em texturas/ e são convertidas para PNG ou AST.
 // Referências $data/ do jogo também recebem a extensão do formato escolhido.
@@ -1214,7 +1214,7 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
       const reg = resolveConvertedPath(cand);
       if (reg) {
         referencesUpdatedCount++;
-        // Textura do mod: texturas/Arquivo.png  |  demais arquivos: $data/mods/<mod>/<caminho>
+        // Textura do mod: texturas/Arquivo.png  |  demais arquivos: $data/<pasta principal>/<mod>/<caminho>
         return reg.texture ? reg.destination : `${GAME_PREFIX}/${modRoot}/${reg.destination}`;
       }
     }
@@ -1828,8 +1828,14 @@ async function convertMod(){
       catch(error){status("ATENÇÃO: não foi possível registrar o uso no banco. "+error.message,"warning");}
     }
     await refreshAPKQuota();
-    selectedFile=null;selectedFiles=[];zipInput.disabled=false;
-    $("fileName").textContent="Nenhum arquivo selecionado";
+    if(reservation){
+      selectedFile=null;selectedFiles=[];
+      $("fileName").textContent="Nenhum arquivo selecionado";
+    }else{
+      selectedFiles=requestedFiles;selectedFile=requestedFiles[0]||null;
+      $("fileName").textContent=requestedFiles.map(file=>file.name+" • "+formatSize(file.size)).join(" | ");
+    }
+    zipInput.disabled=false;
     isConverting=false;updateConvertButtonState();
   }
 }

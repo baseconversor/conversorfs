@@ -296,6 +296,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     }
   }
   const imgs=list.filter(e=>!e.dir&&IMG.test(e.name)&&!keep.has(e.name.toLowerCase()));
+  const convertedBases=new Set();
   let done=0;
   for(const e of list){
     const meta={time:e.time,date:e.date};
@@ -313,8 +314,8 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     }
     if(imgs.includes(e)){
       const an=astName(e.name), key=an.toLowerCase();
-      if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
-      else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
+      if(existing.has(key)||converted.has(key)){ if(existing.has(key))convertedBases.add(base(e.name).toLowerCase()); log('IGNORADO  '+e.name+': já existe '+base(an)+'; DDS original descartado'); }
+      else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); convertedBases.add(base(e.name).toLowerCase()); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
         catch(x){ fail++; keep.add(e.name.toLowerCase()); log('AVISO  '+e.name+': não foi possível converter; arquivo original mantido. '+x.message); out.push({name:e.name,data,...meta}); } }
       progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue; }
     if(TXT.test(e.name)&&!(opts.skipModDesc!==false&&/(^|\/)moddesc\.xml$/i.test(e.name))){
@@ -324,7 +325,7 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
       }
       let c=0; const nt=t.replace(REF,(m,x,off)=>{ const s=t.lastIndexOf('"',off), q=t.lastIndexOf("'",off), st=Math.max(s,q,t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
         const iconOpen=t.lastIndexOf('<iconFilename>',off),iconClose=t.lastIndexOf('</iconFilename>',off);
-        if(iconOpen>iconClose||keep.has(ref)) return m; c++; return '.ast'; });
+        if(iconOpen>iconClose||keep.has(ref)||!convertedBases.has(base(ref).toLowerCase())) return m; c++; return '.ast'; });
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .ast'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta});
   }
@@ -490,7 +491,7 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
   const results=new Map();
   for(const e of imgs){
     const pn=pngName(e.name), key=pn.toLowerCase();
-    if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); if(/\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
+    if(existing.has(key)||converted.has(key)){ log('IGNORADO  '+e.name+': já existe '+base(pn)); convBase.add(base(e.name).toLowerCase()); if(/\.dds$/i.test(e.name)) results.set(e.name,{remove:true}); else kept.add(e.name.toLowerCase()); continue; }
     try{ const data=await entryData(zipBytes,e), r=await toPNG(data,base(e.name),opts); results.set(e.name,{name:pn,data:r.png}); converted.add(key); convBase.add(base(e.name).toLowerCase()); ok++; log('OK  '+e.name+' → '+base(pn)+r.note); }
     catch(x){ fail++; kept.add(e.name.toLowerCase()); log('AVISO  '+e.name+': não foi possível converter; DDS original mantido. '+x.message); }
     progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r));
@@ -501,7 +502,7 @@ async function convertZip(zipBytes,opts={},log=()=>{},progress=()=>{}){
     const data=await entryData(zipBytes,e);
     if(TXT.test(e.name)){ const t=td.decode(data); let c=0;
       const nt=t.replace(REFIN,(m,x,off)=>{ const st=Math.max(t.lastIndexOf('"',off),t.lastIndexOf("'",off),t.lastIndexOf('>',off))+1, ref=t.slice(st,off+m.length).toLowerCase();
-        if(!opts.rewriteAll&&!convBase.has(base(ref))) return m; c++; return '.png'; });
+        if(!convBase.has(base(ref).toLowerCase())) return m; c++; return '.png'; });
       if(c){ refs+=c; log('REF  '+e.name+': '+c+' referência(s) → .png'); out.push({name:e.name,data:te.encode(nt),...meta}); continue; } }
     out.push({name:e.name,data,...meta}); }
   return {zip:await writeZip(out),converted:ok,failed:fail,refs};

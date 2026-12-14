@@ -31,20 +31,22 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 .status{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0;overflow-wrap:anywhere}
 .logs{margin-top:12px;max-height:240px;overflow:auto;font-size:11px;line-height:1.6;color:var(--muted);white-space:pre-wrap}
 .download{display:none;margin-top:12px;background:#1b2414;color:var(--lime);border:1px solid rgba(126,211,33,.45)}
-.warning{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.55;text-align:center}
+.version{position:absolute;right:0;font-size:10px;font-weight:800;letter-spacing:.3px;color:var(--lime);background:rgba(126,211,33,.1);border:1px solid rgba(126,211,33,.25);padding:6px 8px;border-radius:8px}.format{width:100%;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);font:600 13px Inter,sans-serif}.warning{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.55;text-align:center}
 html[data-theme=light] .card{box-shadow:0 10px 28px rgba(20,40,10,.07)}html[data-theme=light] .file{background:#f8faf6}
 </style>
 </head>
 <body>
 <div class="container">
-<header><a class="back" href="/conversor/zip">Voltar</a><h1>CONVERSOR DE <span class="accent">MAPAS</span></h1></header>
+<header><a class="back" href="/conversor/zip">Voltar</a><h1>CONVERSOR DE <span class="accent">MAPAS</span></h1><span class="version">VERSÃO 1.2</span></header>
 <p class="intro">Conversor experimental e independente para mapas do Farming Simulator 19 destinados ao Farming Simulator 20.</p>
 <main class="card">
 <div class="head"><div class="symbol">▦</div><div><h2>Mapa FS19 → FS20</h2><p>Motor separado do conversor de mods ZIP</p></div></div>
 <input id="mapFile" type="file" accept=".zip,application/zip">
 <button class="pick" id="pickBtn" type="button">Selecionar mapa original (.ZIP)</button>
 <div class="file" id="fileInfo">Nenhum mapa selecionado.</div>
-<div class="info"><strong>Como vamos testar:</strong><br>1. Envie o ZIP original do mapa FS19.<br>2. O conversor analisa a estrutura e processa as texturas para AST.<br>3. Baixe o ZIP gerado e teste no FS20.<br><br>Este é um motor experimental. Ele não garante compatibilidade total de todos os mapas.</div>
+<label for="textureFormat" style="display:block;margin-top:14px;font-size:12px;font-weight:700">Formato das texturas</label>
+<select id="textureFormat" class="format"><option value="ast">AST — otimizado para o FS20</option><option value="png">PNG — compatibilidade e diagnóstico</option></select>
+<div class="info"><strong>Como vamos testar:</strong><br>1. Envie o ZIP original do mapa FS19.<br>2. Escolha PNG ou AST; o conversor tenta converter os formatos compatíveis e preserva os arquivos que falharem.<br>3. Baixe o ZIP gerado e teste no FS20.<br><br>Este é um motor experimental. Ele não garante compatibilidade total de todos os mapas.</div>
 <div class="progress" id="progress"><div class="bar" id="bar"></div></div>
 <p class="status" id="status">Aguardando o mapa.</p>
 <div class="logs" id="logs"></div>
@@ -59,7 +61,7 @@ html[data-theme=light] .card{box-shadow:0 10px 28px rgba(20,40,10,.07)}html[data
  const input=$('mapFile'),pick=$('pickBtn'),convert=$('convertBtn'),download=$('downloadBtn');
  let selected=null,worker=null,resultUrl=null,busy=false;
  const say=(s)=>{$('logs').textContent+=s+'\n';$('logs').scrollTop=$('logs').scrollHeight};
- function cleanup(){if(worker){worker.terminate();worker=null}if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null}}
+ function cleanup(revokeResult=true){if(worker){worker.terminate();worker=null}if(revokeResult&&resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null}}
  function setBusy(v){busy=v;pick.disabled=v;convert.disabled=v||!selected}
  pick.addEventListener('click',()=>input.click());
  input.addEventListener('change',()=>{
@@ -78,19 +80,19 @@ html[data-theme=light] .card{box-shadow:0 10px 28px rgba(20,40,10,.07)}html[data
     if(m.type==='progress'){$('status').textContent=m.label||'Processando…';$('bar').style.width=Math.max(0,Math.min(100,Math.round((m.value||0)*100)))+'%';return}
     if(m.type==='error'){cleanup();setBusy(false);$('status').textContent='Falha: '+(m.message||'Erro desconhecido');say('ERRO: '+(m.message||'Erro desconhecido'));return}
     if(m.type==='done'){
-     const r=m.result;const blob=new Blob([r.data],{type:'application/zip'});resultUrl=URL.createObjectURL(blob);
+     const r=m.result;if(!r||!r.data||!r.data.byteLength){cleanup();setBusy(false);$('status').textContent='Falha: o conversor não gerou um ZIP válido.';say('ERRO: resultado vazio; nenhum download foi disponibilizado.');return}const blob=new Blob([r.data],{type:'application/zip'});resultUrl=URL.createObjectURL(blob);
      download.dataset.name=r.name||'FS20_MAPA_CONVERSORFS.zip';download.style.display='block';$('bar').style.width='100%';$('status').textContent='Conversão concluída. Revise o relatório e teste no FS20.';
      (r.log||[]).forEach(say);
      if(r.analysis){say('');say('RESUMO DA ANÁLISE');say('Tipo: '+r.analysis.type);say('Arquivos analisados: '+r.analysis.totalFiles);say('Arquivos de mapa detectados: '+r.analysis.totalMaps);say('Texturas DDS restantes: '+r.analysis.remainingDDS.length);if(r.analysis.warnings.length)r.analysis.warnings.forEach(x=>say('AVISO: '+x))}
-     cleanup();setBusy(false);
+     cleanup(false);setBusy(false);
     }
    };
    worker.onerror=e=>{cleanup();setBusy(false);$('status').textContent='Erro no processamento. Verifique a memória disponível e tente novamente.';say(e.message||'Erro no Worker')};
    const buffer=await selected.arrayBuffer();
-   worker.postMessage({type:'convert',buffer,name:selected.name,format:'ast'},[buffer]);
+   worker.postMessage({type:'convert',buffer,name:selected.name,format:$('textureFormat').value},[buffer]);
   }catch(e){cleanup();setBusy(false);$('status').textContent='Falha: '+(e.message||e);say('ERRO: '+(e.message||e))}
  });
- download.addEventListener('click',()=>{if(!resultUrl)return;const a=document.createElement('a');a.href=resultUrl;a.download=download.dataset.name||'FS20_MAPA_CONVERSORFS.zip';document.body.appendChild(a);a.click();a.remove()});
+ download.addEventListener('click',()=>{if(!resultUrl){$('status').textContent='O arquivo de download expirou. Converta o mapa novamente.';download.style.display='none';return}const a=document.createElement('a');a.href=resultUrl;a.download=download.dataset.name||'FS20_MAPA_CONVERSORFS.zip';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);});
  window.addEventListener('beforeunload',cleanup);
 })();
 </script>

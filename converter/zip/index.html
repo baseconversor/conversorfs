@@ -465,6 +465,23 @@ html[data-theme="light"]{color-scheme:light}html[data-theme="dark"]{color-scheme
   <link rel="stylesheet" href="/theme.css">
   <script src="/theme.js"></script>
   <script src="/auth-storage.js"></script>
+  <style id="zip-theme-contrast-fixes">
+    html[data-theme="light"] #primaryActionBtn .text-white,
+    html[data-theme="light"] #primaryActionBtn .text-white *,
+    html[data-theme="light"] #quota-icon-box,
+    html[data-theme="light"] #quota-icon-box *,
+    html[data-theme="light"] #plan-modal-status-pill,
+    html[data-theme="light"] #plan-modal-benefits .bg-zinc-900,
+    html[data-theme="light"] #install-guide-card ol .bg-zinc-900,
+    html[data-theme="light"] #plan-details-modal button.text-white {
+      color:#fff!important;
+    }
+    html[data-theme="light"] [class~="bg-zinc-900"][class~="text-white"],
+    html[data-theme="light"] [class~="bg-zinc-900"] [class~="text-white"] {
+      color:#fff!important;
+    }
+    html[data-theme="light"] #primaryActionBtn {color:#fff!important}
+  </style>
   <script>(function(){const sync=()=>{const mode=document.documentElement.getAttribute('data-theme');document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.classList.toggle('light',mode==='light');};sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});})();</script>
 </head>
 <body class="flex flex-col items-center px-4 py-5 sm:py-8">

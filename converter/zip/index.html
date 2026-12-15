@@ -517,15 +517,15 @@ button,a{
   <style id="conversorfs-theme-page-fixes">
 
 html[data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-2:#f8f9fb;--border:#e1e4e8;--text:#202124;--muted:#626873;--lime:#ed6b12;--lime-hover:#ff8a33;--lime-glow:rgba(255,119,20,.13);--gold:#c65308}
-html[data-theme="light"] body{background-color:var(--bg)!important;background-image:linear-gradient(to right,rgba(40,70,25,.035) 1px,transparent 1px),linear-gradient(to bottom,rgba(40,70,25,.035) 1px,transparent 1px)!important;color:var(--text)!important}
+html[data-theme="light"] body{background-color:var(--bg)!important;background-image:linear-gradient(to right,rgba(255,119,20,.025) 1px,transparent 1px),linear-gradient(to bottom,rgba(40,70,25,.035) 1px,transparent 1px)!important;color:var(--text)!important}
 html[data-theme="light"] :where(.card,.panel,.result-card,.format-box,.file-item,.seg-control,.drop-zone,.upload-box,.summary-panel){background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
 html[data-theme="light"] :where(.back,.seg-opt,.format-label,.file-item-name,.result-name,.sub-note,.description){color:var(--text)!important}
-html[data-theme="light"] :where(input,select,textarea){background:#fff!important;color:var(--text)!important;border-color:#cbd7c3!important}
-html[data-theme="light"] .seg-opt.active{color:#9a3412!important}
-html[data-theme="light"] .seg-pill{background:#fff1e6!important;color:#9a3412!important}
+html[data-theme="light"] :where(input,select,textarea){background:#fff!important;color:var(--text)!important;border-color:#e8c7b3!important}
+html[data-theme="light"] .seg-opt.active{color:#c65308!important}
+html[data-theme="light"] .seg-pill{background:#fff1e6!important;color:#c65308!important}
 html[data-theme="light"] .download-main{background:#fff7ed!important;color:#9a3412!important;border-color:#fed7aa!important}
 html[data-theme="light"] .download-main.ready{background:#ffedd5!important;color:#9a3412!important}
-html[data-theme="light"] .progress{background:#e2e9dc!important}
+html[data-theme="light"] .progress{background:#f1e4da!important}
 html[data-theme="light"] .cancel{background:#fff1f1!important;color:#b42318!important;border-color:#f3c4c1!important}
 html[data-theme="light"] .success{color:#397d12!important}
 html[data-theme="light"] .warning{color:#946200!important}
@@ -535,7 +535,7 @@ html[data-theme="light"] .error{color:#b42318!important}
 <style id="site-control-contrast-fixes">
 
 /* Seletor segmentado e botões auxiliares no tema claro */
-html[data-theme="light"] .seg-control{background:#eef3ea!important;border-color:#d4dfcc!important}
+html[data-theme="light"] .seg-control{background:#fff7f0!important;border-color:#f2c5a5!important}
 html[data-theme="light"] .seg-glider{background:linear-gradient(90deg,rgba(255,119,20,.20),rgba(255,119,20,.08))!important;border-color:#ff7714!important;box-shadow:0 0 12px rgba(255,119,20,.12)!important}
 html[data-theme="light"] .seg-opt{color:#626873!important}
 html[data-theme="light"] .seg-opt.active{color:#9a3412!important}
@@ -543,7 +543,7 @@ html[data-theme="light"] .seg-pill{background:#fff1e6!important;color:#9a3412!im
 html[data-theme="light"] .seg-opt.active .seg-pill{background:#ff7714!important;color:#fff!important}
 html[data-theme="light"] .seg-check{color:#fff!important}
 html[data-theme="light"] .change-btn{background:#fff!important;color:#343a40!important;border-color:#d5d8de!important}
-html[data-theme="light"] .change-btn:hover{background:#edf7e7!important;color:#9a3412!important}
+html[data-theme="light"] .change-btn:hover{background:#fff1e6!important;color:#c65308!important}
 html[data-theme="light"] .upload-btn{color:#fff!important}
 .quota-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 8px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text)}
 .quota-status strong{color:var(--lime)}
@@ -642,7 +642,7 @@ html[data-theme="light"] .quota-status small{color:#626873!important}
     <div id="fileList" class="file-list">Nenhum arquivo selecionado.</div>
   </main>
 
-  <p class="sub-note">Precisa de mais limites ou recursos? Acesse a aba <a href="/?screen=plans">Assinatura</a>.</p>
+  <p class="sub-note" id="quotaUpsellNote">Precisa de mais limites ou recursos? Acesse a aba <a href="/?screen=plans">Assinatura</a>.</p>
 
   <section><div id="out"></div></section>
 </div>
@@ -1308,7 +1308,9 @@ async function refreshQuotaStatus(){
     const result=await supabaseClient.rpc('conversor_status_limite_gratuito',{p_conversion_type:'zip'});
     if(result.error)throw result.error;
     const data=result.data||{};
-    if(data.unlimited){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';return;}
+    const upsellNote=document.getElementById('quotaUpsellNote');
+    if(data.unlimited){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';if(upsellNote)upsellNote.hidden=true;return;}
+    if(upsellNote)upsellNote.hidden=false;
     if(data.cooldown_until){quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em '+formatRemainingTime(data.cooldown_until)+'</small>';return;}
     quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>'+(data.remaining==null?4:data.remaining)+' de 4</strong><small>Limite compartilhado entre ZIP e APK</small> ';
   }catch(error){quotaStatusEl.textContent=error.message||'Entre na sua conta para consultar o limite gratuito.';}

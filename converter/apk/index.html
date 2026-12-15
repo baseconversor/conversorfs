@@ -1856,6 +1856,8 @@ async function convertMod(){
   $("downloadBtn").disabled=true;outputFiles=[];outputBlob=null;
   let reservation=null,successCount=0;
   const completed=[];
+  const batchSnapshots=[];
+  const batchDiagnostics={errors:[],warnings:[],originalResources:[],information:[]};
   try{
     status("Verificando sua conta e reservando uma operação para o lote...","warning");
     reservation=await reservarConversaoAPK(requestedFiles);
@@ -1869,10 +1871,56 @@ async function convertMod(){
       $("fileName").textContent="Convertendo "+(index+1)+" de "+reservation.files.length+": "+selectedFile.name;
       $("conversionSummary").textContent="Processando "+selectedFile.name+"...";
       const ok=await convertSingleMod(reservation.account);
+      batchSnapshots.push({
+        name:selectedFile.name,
+        success:!!(ok&&outputBlob),
+        outputName:outputName||"",
+        report:conversionReport.slice()
+      });
+      for(const key of Object.keys(batchDiagnostics)){
+        batchDiagnostics[key].push(...diagnosticData[key].map(item=>({...item,arquivo:"["+selectedFile.name+"] "+(item.arquivo||"")})));
+      }
       if(ok&&outputBlob){
         completed.push({blob:outputBlob,name:outputName});
         successCount++;
       }
+    }
+    // Reunir os relatórios de todos os mods: o próximo item do lote não apaga o anterior.
+    clearReport();
+    for(const item of batchSnapshots){
+      addReport("===== "+item.name+" — "+(item.success?"CONVERTIDO":"FALHOU")+" =====");
+      if(item.outputName) addReport("Saída: "+item.outputName);
+      for(const line of item.report) addReport(line);
+    }
+    for(const key of Object.keys(batchDiagnostics)) diagnosticData[key]=batchDiagnostics[key];
+    const renderBatchGroup=(id,items)=>{
+      const container=$(id); if(!container)return;
+      container.innerHTML="";
+      if(!items.length){const empty=document.createElement("div");empty.className="diagnostic-card";empty.textContent="Nenhum registro nesta categoria.";container.appendChild(empty);return;}
+      for(const item of items){
+        const card=document.createElement("div");card.className="diagnostic-card";
+        const heading=document.createElement("strong");heading.textContent=item.arquivo||"Registro";
+        const msg=document.createElement("div");msg.textContent=item.mensagem||"";
+        card.append(heading,msg);
+        if(item.detalhe){const detail=document.createElement("small");detail.textContent=item.detalhe;card.appendChild(detail);}
+        container.appendChild(card);
+      }
+    };
+    $("countErrors").textContent=diagnosticData.errors.length;
+    $("countWarnings").textContent=diagnosticData.warnings.length;
+    $("countOriginalResources").textContent=diagnosticData.originalResources.length;
+    $("countInformation").textContent=diagnosticData.information.length;
+    renderBatchGroup("errorsList",diagnosticData.errors);
+    renderBatchGroup("warningsList",diagnosticData.warnings);
+    renderBatchGroup("originalResourcesList",diagnosticData.originalResources);
+    renderBatchGroup("informationList",diagnosticData.information);
+    const batchGrid=$("conversionStatsGrid");
+    batchGrid.innerHTML="";
+    for(const item of batchSnapshots){
+      const stat=document.createElement("div");stat.className="summary-stat";
+      const strong=document.createElement("strong");strong.textContent=item.success?"OK":"ERRO";
+      const label=document.createElement("span");label.textContent=item.name;
+      stat.append(strong,label);batchGrid.appendChild(stat);
     }
     outputFiles=completed;
     outputBlob=completed[0]?.blob||null;

@@ -1,653 +1,887 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
-<link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
-<title>CONVERSOR FS - Método ZIP</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{
-  --bg:#0b0b0c;
-  --surface:#141416;
-  --surface-2:#202024;
-  --border:#2b2b30;
-  --lime:#ff7714;
-  --lime-hover:#ff8a33;
-  --lime-glow:rgba(255,119,20,.22);
-  --text:#f4f6f2;
-  --muted:#8d9488;
-  --gold:#f5b82e;
-  --red:#ef4444;
-}
-*{box-sizing:border-box}
-html,body{min-height:100%;margin:0}
-body{
-  background-color:var(--bg);
-  background-image:
-    radial-gradient(circle at 50% 18%, rgba(255,119,20,.12) 0%, rgba(6,7,5,0) 48%),
-    linear-gradient(to right, rgba(255,255,255,.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,.03) 1px, transparent 1px);
-  background-size:100% 100%, 42px 42px, 42px 42px;
-  color:var(--text);
-  font-family:'Inter',Arial,Helvetica,sans-serif;
-  padding:22px 16px 36px;
-  -webkit-font-smoothing:antialiased;
-}
-.container{
-  max-width:460px;
-  margin:0 auto;
-}
-header{
-  position:relative;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:42px;
-  margin-bottom:22px;
-}
-.back{
-  position:absolute;
-  left:0;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  background:rgba(20,24,18,.9);
-  border:1px solid var(--border);
-  color:#d7ddd2;
-  padding:8px 15px;
-  border-radius:10px;
-  text-decoration:none;
-  font-size:12.5px;
-  font-weight:500;
-  transition:border-color .2s, background .2s, transform .15s;
-}
-.back:hover{
-  border-color:rgba(255,119,20,.45);
-  background:#191f16;
-}
-.back:active{transform:scale(.97)}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Método ZIP — Conversor FS19 para FS20</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet" />
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- JSZip para leitura e empacotamento real de arquivos ZIP no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-.hero-title{
-  margin:0;
-  font-size:21px;
-  font-weight:900;
-  font-style:italic;
-  letter-spacing:.4px;
-  text-transform:uppercase;
-  color:#fff;
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-}
-.zip-anim{
-  display:inline-flex;
-  align-items:center;
-  color:var(--lime);
-  animation:zipPulse 1.35s cubic-bezier(.22,1,.36,1) forwards;
-}
-.zip-anim span{
-  display:inline-block;
-}
-.zip-z{
-  opacity:0;
-  animation:letterFromTop .65s cubic-bezier(.22,1,.36,1) .05s forwards;
-}
-.zip-i{
-  opacity:0;
-  animation:letterCenter .65s cubic-bezier(.22,1,.36,1) .12s forwards;
-}
-.zip-p{
-  opacity:0;
-  animation:letterFromBottom .65s cubic-bezier(.22,1,.36,1) .05s forwards;
-}
-@keyframes letterFromTop{
-  0%{opacity:0;transform:translateY(-22px) scale(.85)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-@keyframes letterCenter{
-  0%{opacity:0;transform:scale(.4)}
-  100%{opacity:1;transform:scale(1)}
-}
-@keyframes letterFromBottom{
-  0%{opacity:0;transform:translateY(22px) scale(.85)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-@keyframes zipPulse{
-  0%,52%{transform:scale(1);text-shadow:0 0 12px rgba(255,119,20,.25)}
-  74%{transform:scale(1.18);text-shadow:0 0 24px rgba(255,119,20,.8)}
-  100%{transform:scale(1);text-shadow:0 0 18px rgba(255,119,20,.4)}
-}
+  <style>
+    /* ==========================================================================
+       TOKENS VISUAIS — PADRÃO CLARO + LARANJA (MÉTODO ZIP)
+       ========================================================================== */
+    :root {
+      --bg-page: #F5F6F8;
+      --bg-card: #FFFFFF;
+      --bg-subcard: #F3F4F6;
+      --bg-pill-track: #EFEFF1;
+      --brand-orange: #E9680E;
+      --brand-orange-hover: #D45B08;
+      --brand-orange-glow: rgba(233, 104, 14, 0.35);
+      --brand-green: #69C82B;
+      --brand-green-soft: #E5F5DC;
+      --text-dark: #18181B;
+      --text-body: #3F3F46;
+      --text-muted: #71717A;
+      --border-light: #E4E4E7;
+    }
 
-.hero-sub{
-  text-align:center;
-  color:#c5cbc0;
-  font-size:clamp(11px, 3.1vw, 13px);
-  line-height:1.55;
-  margin:0 0 22px;
-  padding:0 4px;
-}
-.hero-sub .nowrap{
-  display:block;
-  white-space:nowrap;
-}
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-.main-card{
-  background:linear-gradient(180deg, rgba(18,22,15,.94) 0%, rgba(12,15,10,.96) 100%);
-  border:1px solid var(--border);
-  border-radius:18px;
-  padding:18px;
-  box-shadow:0 18px 45px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04);
-}
-.card-head{
-  display:flex;
-  align-items:center;
-  gap:13px;
-  margin-bottom:18px;
-}
-.cube-box{
-  width:44px;
-  height:44px;
-  border-radius:11px;
-  background:#1c2515;
-  border:1px solid rgba(255,119,20,.28);
-  color:var(--lime);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-shrink:0;
-}
-.card-head-text h2{
-  margin:0 0 3px;
-  font-size:15.5px;
-  font-weight:700;
-  color:#fff;
-}
-.card-head-text p{
-  margin:0;
-  font-size:12px;
-  color:var(--muted);
-}
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      margin: 0;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
 
-.upload-btn{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:9px;
-  width:100%;
-  padding:14px 16px;
-  border-radius:11px;
-  border:0;
-  background:var(--lime);
-  color:#0a0e06;
-  font-family:inherit;
-  font-size:14px;
-  font-weight:800;
-  cursor:pointer;
-  box-shadow:0 0 24px var(--lime-glow), 0 4px 14px rgba(0,0,0,.35);
-  transition:background .2s, transform .15s, box-shadow .2s, opacity .2s;
-  position:relative;
-  user-select:none;
-}
-.upload-btn:hover{
-  background:var(--lime-hover);
-  box-shadow:0 0 30px rgba(255,119,20,.34), 0 6px 18px rgba(0,0,0,.4);
-}
-.upload-btn:active{transform:scale(.985)}
-.upload-btn.is-disabled{
-  opacity:.55;
-  pointer-events:none;
-}
-#f{
-  position:absolute;
-  width:1px;
-  height:1px;
-  opacity:0;
-  pointer-events:none;
-}
+    /* ==========================================================================
+       ADAPTAÇÃO AUTOMÁTICA E POR CLASSE (.dark) PARA TEMA ESCURO
+       Mantém 100% da interface original e inverte fundo, cartões e textos
+       ========================================================================== */
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --bg-page: #09090B;
+        --bg-card: #121215;
+        --bg-subcard: #18181B;
+        --bg-pill-track: #1F1F23;
+        --text-dark: #F4F4F5;
+        --text-body: #D4D4D8;
+        --text-muted: #A1A1AA;
+        --border-light: #27272A;
+      }
+    }
 
-.change-btn{
-  display:none;
-  width:100%;
-  margin-top:8px;
-  padding:9px 12px;
-  border-radius:9px;
-  border:1px solid #262e20;
-  background:rgba(20,24,18,.75);
-  color:#a8b2a0;
-  font-family:inherit;
-  font-size:12px;
-  font-weight:600;
-  cursor:pointer;
-  transition:border-color .2s, color .2s, background .2s;
-}
-.change-btn.visible{display:block}
-.change-btn:hover{
-  border-color:rgba(255,119,20,.4);
-  color:#fff;
-  background:#191f16;
-}
-.change-btn:disabled{opacity:.45;pointer-events:none}
+    html.dark,
+    body.dark {
+      --bg-page: #09090B;
+      --bg-card: #121215;
+      --bg-subcard: #18181B;
+      --bg-pill-track: #1F1F23;
+      --text-dark: #F4F4F5;
+      --text-body: #D4D4D8;
+      --text-muted: #A1A1AA;
+      --border-light: #27272A;
+    }
 
-.format-box{
-  margin-top:14px;
-  background:#0c0e0a;
-  border:1px solid #1d2318;
-  border-radius:14px;
-  padding:13px;
-}
-.format-label{
-  display:block;
-  font-size:12px;
-  font-weight:600;
-  color:#d9dfd4;
-  margin-bottom:10px;
-}
-.seg-control{
-  position:relative;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  background:#11140e;
-  border:1px solid #1e2419;
-  border-radius:999px;
-  padding:5px;
-}
-.seg-glider{
-  position:absolute;
-  top:5px;
-  bottom:5px;
-  left:5px;
-  width:calc(50% - 9px);
-  border-radius:999px;
-  border:1.5px solid var(--lime);
-  background:linear-gradient(90deg, rgba(255,119,20,.20), rgba(255,119,20,.07));
-  box-shadow:0 0 18px rgba(255,119,20,.22), inset 0 0 12px rgba(255,119,20,.10);
-  transition:transform .38s cubic-bezier(.22,1,.36,1);
-  pointer-events:none;
-}
-.seg-control[data-active="ast"] .seg-glider{
-  transform:translateX(calc(100% + 8px));
-}
-.seg-opt{
-  position:relative;
-  z-index:1;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:6px 10px 6px 7px;
-  border-radius:999px;
-  border:1.5px solid transparent;
-  background:transparent;
-  color:#8f968a;
-  font-family:inherit;
-  font-size:13px;
-  font-weight:700;
-  cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-  outline:none;
-  user-select:none;
-  transition:color .3s ease, transform .2s ease;
-}
-.seg-opt:focus,
-.seg-opt:focus-visible,
-button:focus,
-button:focus-visible,
-a:focus{
-  outline:none;
-}
-button,a{
-  -webkit-tap-highlight-color:transparent;
-}
-.seg-opt:active{transform:scale(.97)}
-.seg-left{
-  display:flex;
-  align-items:center;
-  gap:9px;
-}
-.seg-pill{
-  width:28px;
-  height:28px;
-  border-radius:50%;
-  background:#1e221b;
-  color:#9da498;
-  font-size:9.5px;
-  font-weight:800;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  letter-spacing:.2px;
-  transition:background .35s cubic-bezier(.22,1,.36,1), color .35s ease, transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease;
-}
-.seg-check{
-  width:20px;
-  height:20px;
-  border-radius:50%;
-  background:var(--lime);
-  color:#0a0e06;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  opacity:0;
-  transform:scale(.35) rotate(-35deg);
-  transition:opacity .28s ease, transform .38s cubic-bezier(.22,1,.36,1);
-}
-.seg-opt.active{
-  color:#fff;
-}
-.seg-opt.active .seg-pill{
-  background:var(--lime);
-  color:#0a0e06;
-  transform:scale(1.06);
-  box-shadow:0 0 12px rgba(255,119,20,.4);
-}
-.seg-opt.active .seg-check{
-  opacity:1;
-  transform:scale(1) rotate(0deg);
-}
+    /* Ajustes de superfície e contraste de letras no modo escuro */
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) .main-card,
+      :root:not(.light) .ios-settings-group,
+      :root:not(.light) .ios-settings-row,
+      :root:not(.light) #mods-queue-container > div,
+      :root:not(.light) #quota-card,
+      :root:not(.light) #plan-details-modal > div,
+      :root:not(.light) #tour-prompt-modal > div,
+      :root:not(.light) header button {
+        background-color: #121215 !important;
+        border-color: #27272A !important;
+      }
 
-.download-main{
-  margin-top:14px;
-  width:100%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:9px;
-  padding:13px 16px;
-  border-radius:11px;
-  border:1px solid #23291e;
-  background:#151813;
-  color:#7c8377;
-  font-family:inherit;
-  font-size:13.5px;
-  font-weight:700;
-  cursor:not-allowed;
-  transition:all .2s;
-}
-.download-main.ready{
-  background:#1b2414;
-  border-color:rgba(255,119,20,.48);
-  color:var(--lime);
-  cursor:pointer;
-  box-shadow:0 0 18px rgba(255,119,20,.14);
-}
-.download-main.ready:hover{
-  background:#222e19;
-  border-color:var(--lime);
-}
-.download-main.ready:active{transform:scale(.985)}
+      :root:not(.light) .ios-settings-row.selected {
+        background-color: rgba(233, 104, 14, 0.14) !important;
+      }
 
-.file-list{
-  margin-top:14px;
-  font-size:12px;
-  color:var(--muted);
-  line-height:1.5;
-  overflow-wrap:anywhere;
-  max-height:118px;
-  overflow-y:auto;
-}
-.file-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:7px 10px;
-  margin-top:6px;
-  border-radius:8px;
-  background:#0d100b;
-  border:1px solid #1d2318;
-}
-.file-item:first-child{margin-top:0}
-.file-item-name{
-  color:#e4e9e0;
-  font-weight:600;
-  font-size:12px;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  min-width:0;
-}
-.file-item-size{
-  flex-shrink:0;
-  font-size:11px;
-  font-weight:700;
-  color:var(--lime);
-  background:rgba(255,119,20,.1);
-  border:1px solid rgba(255,119,20,.22);
-  padding:2px 7px;
-  border-radius:6px;
-}
+      :root:not(.light) .ios-settings-divider {
+        background-color: #27272A !important;
+      }
 
-.sub-note{
-  text-align:center;
-  margin-top:20px;
-  font-size:12px;
-  color:#b6bdb0;
-}
-.sub-note a{
-  color:var(--gold);
-  font-weight:700;
-  text-decoration:none;
-}
-.sub-note a:hover{text-decoration:underline}
+      :root:not(.light) .ios-switch {
+        background-color: #27272A;
+      }
 
-#out{
-  margin-top:16px;
-}
-.result-card{
-  background:rgba(15,18,13,.95);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:15px;
-  margin-bottom:12px;
-  overflow:hidden;
-}
-.result-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
-.result-name{
-  font-size:13.5px;
-  font-weight:700;
-  color:#fff;
-  overflow-wrap:anywhere;
-  min-width:0;
-}
-.batch-counter{
-  flex-shrink:0;
-  font-size:11px;
-  font-weight:800;
-  color:var(--lime);
-  background:rgba(255,119,20,.12);
-  border:1px solid rgba(255,119,20,.32);
-  padding:3px 9px;
-  border-radius:999px;
-  letter-spacing:.2px;
-}
-.status{
-  color:var(--muted);
-  font-size:12px;
-  margin:8px 0 0;
-  line-height:1.5;
-}
-.progress{
-  height:6px;
-  background:#1d2219;
-  border-radius:20px;
-  margin-top:12px;
-  overflow:hidden;
-}
-.progress-fill{
-  height:100%;
-  width:0;
-  background:var(--lime);
-  transition:width .2s;
-}
-.cancel{
-  width:100%;
-  margin-top:12px;
-  padding:10px 12px;
-  border-radius:9px;
-  font-family:inherit;
-  font-size:12px;
-  font-weight:700;
-  cursor:pointer;
-  background:rgba(255,119,20,.12);
-  color:#fca5a5;
-  border:1px solid #572525;
-}
-.cancel:disabled{opacity:.5}
-.success{color:#ff7714}
-.warning{color:#fbbf24}
-.error{color:#f87171}
+      :root:not(.light) .bg-zinc-50,
+      :root:not(.light) .bg-zinc-100,
+      :root:not(.light) .bg-\[\#F8F9FA\] {
+        background-color: #18181B !important;
+        border-color: #27272A !important;
+      }
+
+      :root:not(.light) .text-zinc-900,
+      :root:not(.light) .text-zinc-800 {
+        color: #F4F4F5 !important;
+      }
+
+      :root:not(.light) .text-zinc-700,
+      :root:not(.light) .text-zinc-600 {
+        color: #D4D4D8 !important;
+      }
+
+      :root:not(.light) .text-zinc-500,
+      :root:not(.light) .text-zinc-400 {
+        color: #A1A1AA !important;
+      }
+
+      :root:not(.light) .border-zinc-200,
+      :root:not(.light) .border-zinc-200\/80,
+      :root:not(.light) .divide-zinc-200\/80 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #27272A !important;
+      }
+
+      :root:not(.light) #quota-icon-box,
+      :root:not(.light) #quota-badge,
+      :root:not(.light) #install-guide-card ol span.rounded-full,
+      :root:not(.light) #plan-modal-status-pill,
+      :root:not(.light) #plan-modal-progress-bar {
+        background-color: #F4F4F5 !important;
+        color: #09090B !important;
+      }
+
+      :root:not(.light) #plan-modal-benefits span.rounded-full {
+        background-color: #27272A !important;
+        color: #FFFFFF !important;
+      }
+
+      :root:not(.light) .tour-spotlight {
+        box-shadow: 0 0 0 4px #121215, 0 0 0 7px var(--brand-orange), 0 18px 36px rgba(0, 0, 0, 0.75) !important;
+      }
+    }
+
+    html.dark .main-card,
+    body.dark .main-card,
+    html.dark .ios-settings-group,
+    body.dark .ios-settings-group,
+    html.dark .ios-settings-row,
+    body.dark .ios-settings-row,
+    html.dark #mods-queue-container > div,
+    body.dark #mods-queue-container > div,
+    html.dark #quota-card,
+    body.dark #quota-card,
+    html.dark #plan-details-modal > div,
+    body.dark #plan-details-modal > div,
+    html.dark #tour-prompt-modal > div,
+    body.dark #tour-prompt-modal > div,
+    html.dark header button,
+    body.dark header button {
+      background-color: #121215 !important;
+      border-color: #27272A !important;
+    }
+
+    html.dark .ios-settings-row.selected,
+    body.dark .ios-settings-row.selected {
+      background-color: rgba(233, 104, 14, 0.14) !important;
+    }
+
+    html.dark .ios-settings-divider,
+    body.dark .ios-settings-divider {
+      background-color: #27272A !important;
+    }
+
+    html.dark .ios-switch,
+    body.dark .ios-switch {
+      background-color: #27272A;
+    }
+
+    html.dark .bg-zinc-50,
+    body.dark .bg-zinc-50,
+    html.dark .bg-zinc-100,
+    body.dark .bg-zinc-100,
+    html.dark .bg-\[\#F8F9FA\],
+    body.dark .bg-\[\#F8F9FA\] {
+      background-color: #18181B !important;
+      border-color: #27272A !important;
+    }
+
+    html.dark .text-zinc-900,
+    body.dark .text-zinc-900,
+    html.dark .text-zinc-800,
+    body.dark .text-zinc-800 {
+      color: #F4F4F5 !important;
+    }
+
+    html.dark .text-zinc-700,
+    body.dark .text-zinc-700,
+    html.dark .text-zinc-600,
+    body.dark .text-zinc-600 {
+      color: #D4D4D8 !important;
+    }
+
+    html.dark .text-zinc-500,
+    body.dark .text-zinc-500,
+    html.dark .text-zinc-400,
+    body.dark .text-zinc-400 {
+      color: #A1A1AA !important;
+    }
+
+    html.dark .border-zinc-200,
+    body.dark .border-zinc-200,
+    html.dark .border-zinc-200\/80,
+    body.dark .border-zinc-200\/80,
+    html.dark .divide-zinc-200\/80 > :not([hidden]) ~ :not([hidden]),
+    body.dark .divide-zinc-200\/80 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #27272A !important;
+    }
+
+    html.dark #quota-icon-box,
+    body.dark #quota-icon-box,
+    html.dark #quota-badge,
+    body.dark #quota-badge,
+    html.dark #install-guide-card ol span.rounded-full,
+    body.dark #install-guide-card ol span.rounded-full,
+    html.dark #plan-modal-status-pill,
+    body.dark #plan-modal-status-pill,
+    html.dark #plan-modal-progress-bar,
+    body.dark #plan-modal-progress-bar {
+      background-color: #F4F4F5 !important;
+      color: #09090B !important;
+    }
+
+    html.dark #plan-modal-benefits span.rounded-full,
+    body.dark #plan-modal-benefits span.rounded-full {
+      background-color: #27272A !important;
+      color: #FFFFFF !important;
+    }
+
+    html.dark .tour-spotlight,
+    body.dark .tour-spotlight {
+      box-shadow: 0 0 0 4px #121215, 0 0 0 7px var(--brand-orange), 0 18px 36px rgba(0, 0, 0, 0.75) !important;
+    }
+
+    /* Título em itálico com brilho laranja igual à referência */
+    .title-metodo {
+      font-style: italic;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .title-zip-glow {
+      color: var(--brand-orange);
+      text-shadow: 0 2px 12px var(--brand-orange-glow);
+    }
+
+    /* Card principal */
+    .main-card {
+      background-color: var(--bg-card);
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(228, 228, 231, 0.7);
+    }
+
+    /* Botão principal laranja moderno */
+    .btn-select-zip {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.45);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+    }
+
+    .btn-select-zip:hover:not(:disabled) {
+      background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -6px rgba(234, 88, 12, 0.55);
+    }
+
+    .btn-select-zip:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-select-zip.is-loading {
+      background: #27272A;
+      box-shadow: 0 8px 20px -6px rgba(24, 24, 27, 0.3);
+      cursor: wait;
+    }
+
+    .btn-select-zip.is-ready {
+      background: linear-gradient(135deg, #69C82B 0%, #52A81D 100%);
+      box-shadow: 0 8px 20px -6px rgba(105, 200, 43, 0.45);
+      cursor: pointer;
+    }
+
+    .btn-select-zip.is-ready:hover:not(:disabled) {
+      background: linear-gradient(135deg, #5EB823 0%, #489617 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -6px rgba(105, 200, 43, 0.55);
+    }
+
+    /* Preenchimento da barra de progresso dentro do botão */
+    .btn-progress-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 0;
+    }
+
+    /* Estilo Lista de Ajustes do iPhone (iOS Settings) */
+    .ios-settings-group {
+      background-color: #FFFFFF;
+      border-radius: 0.875rem;
+      border: 1px solid #E4E4E7;
+      overflow: hidden;
+    }
+
+    .ios-settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0.95rem;
+      background-color: #FFFFFF;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ios-settings-row.selected {
+      background-color: #FFF7ED;
+      box-shadow: inset 3px 0 0 var(--brand-orange);
+    }
+
+    .ios-settings-row.selected .option-title {
+      color: var(--brand-orange);
+      font-weight: 700;
+    }
+
+    .ios-settings-row:active {
+      background-color: #F4F4F5;
+    }
+
+    .ios-settings-divider {
+      height: 1px;
+      background-color: #E4E4E7;
+      margin-left: 0.95rem;
+    }
+
+    /* Switch deslizante estilo iOS */
+    .ios-switch {
+      position: relative;
+      width: 46px;
+      height: 28px;
+      background-color: #E4E4E7;
+      border-radius: 9999px;
+      transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+
+    .ios-switch.active {
+      background-color: var(--brand-orange);
+    }
+
+    .ios-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      background-color: #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .ios-switch.active .ios-switch-thumb {
+      transform: translateX(18px);
+    }
+
+    /* Destaque e bloqueio do tutorial interativo */
+    .tour-spotlight {
+      position: relative;
+      z-index: 60 !important;
+      box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 7px var(--brand-orange), 0 18px 36px rgba(0, 0, 0, 0.35) !important;
+      border-radius: 1rem;
+      pointer-events: auto !important;
+      transition: box-shadow 0.25s ease;
+    }
+
+    #tour-blocker {
+      z-index: 40;
+    }
+
+    #tour-tooltip {
+      z-index: 9999 !important;
+      pointer-events: auto !important;
+      background-color: #18181B;
+    }
+
+    #plan-details-modal {
+      z-index: 9998 !important;
+    }
+
+    body.modal-open {
+      overflow: hidden !important;
+      touch-action: none;
+    }
+
+    /* Barra de progresso animada */
+    @keyframes progressStripe {
+      0% { background-position: 1rem 0; }
+      100% { background-position: 0 0; }
+    }
+
+    .progress-animated {
+      background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.22) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(255, 255, 255, 0.22) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 1rem 1rem;
+      animation: progressStripe 0.8s linear infinite;
+    }
+  
+.visible{display:block!important}
+#quotaStatus{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11px;line-height:1.35}
+#quotaStatus strong{font-weight:900;color:var(--brand-orange)}
+#quotaStatus small{font-size:10px;color:var(--text-muted)}
+#fileList:not(.hidden){display:block}
+.file-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--bg-subcard);border-top:1px solid var(--border-light)}
+.file-item-name{font-size:11px;font-weight:700;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file-item-size{flex-shrink:0;font-size:10px;font-weight:800;color:var(--brand-orange)}
+.result-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:16px;padding:14px;overflow:hidden}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.result-name{font-size:12px;font-weight:800;color:var(--text-dark);overflow-wrap:anywhere}
+.batch-counter{font-size:10px;font-weight:800;color:var(--brand-orange)}
+.status{font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.5}
+.progress{height:6px;background:var(--bg-subcard);border-radius:20px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--brand-orange);transition:width .2s}
+.cancel{width:100%;margin-top:10px;padding:9px;border-radius:9px;background:#fff1f1;color:#b42318;border:1px solid #f3c4c1;font-size:11px;font-weight:800}
+.success{color:#24833b}.warning{color:#a66b00}.error{color:#c62828}
+#mainDownloadBtn.ready{background:var(--brand-orange);color:#fff;border-color:var(--brand-orange);cursor:pointer}
+html[data-theme="light"]{color-scheme:light}html[data-theme="dark"]{color-scheme:dark}
 </style>
-
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
   <script src="/auth-storage.js"></script>
-  
-  
-  <style id="conversorfs-theme-page-fixes">
-
-html[data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-2:#f8f9fb;--border:#e1e4e8;--text:#202124;--muted:#626873;--lime:#ed6b12;--lime-hover:#ff8a33;--lime-glow:rgba(255,119,20,.13);--gold:#c65308}
-html[data-theme="light"] body{background-color:var(--bg)!important;background-image:linear-gradient(to right,rgba(255,119,20,.025) 1px,transparent 1px),linear-gradient(to bottom,rgba(40,70,25,.035) 1px,transparent 1px)!important;color:var(--text)!important}
-html[data-theme="light"] :where(.card,.panel,.result-card,.format-box,.file-item,.seg-control,.drop-zone,.upload-box,.summary-panel){background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-theme="light"] :where(.back,.seg-opt,.format-label,.file-item-name,.result-name,.sub-note,.description){color:var(--text)!important}
-html[data-theme="light"] :where(input,select,textarea){background:#fff!important;color:var(--text)!important;border-color:#e8c7b3!important}
-html[data-theme="light"] .seg-opt.active{color:#c65308!important}
-html[data-theme="light"] .seg-pill{background:#fff1e6!important;color:#c65308!important}
-html[data-theme="light"] .download-main{background:#fff7ed!important;color:#9a3412!important;border-color:#fed7aa!important}
-html[data-theme="light"] .download-main.ready{background:#ffedd5!important;color:#9a3412!important}
-html[data-theme="light"] .progress{background:#f1e4da!important}
-html[data-theme="light"] .cancel{background:#fff1f1!important;color:#b42318!important;border-color:#f3c4c1!important}
-html[data-theme="light"] .success{color:#397d12!important}
-html[data-theme="light"] .warning{color:#946200!important}
-html[data-theme="light"] .error{color:#b42318!important}
-
-  </style>
-<style id="site-control-contrast-fixes">
-
-/* Seletor segmentado e botões auxiliares no tema claro */
-html[data-theme="light"] .seg-control{background:#fff7f0!important;border-color:#f2c5a5!important}
-html[data-theme="light"] .seg-glider{background:linear-gradient(90deg,rgba(255,119,20,.20),rgba(255,119,20,.08))!important;border-color:#ff7714!important;box-shadow:0 0 12px rgba(255,119,20,.12)!important}
-html[data-theme="light"] .seg-opt{color:#626873!important}
-html[data-theme="light"] .seg-opt.active{color:#9a3412!important}
-html[data-theme="light"] .seg-pill{background:#fff1e6!important;color:#9a3412!important}
-html[data-theme="light"] .seg-opt.active .seg-pill{background:#ff7714!important;color:#fff!important}
-html[data-theme="light"] .seg-check{color:#fff!important}
-html[data-theme="light"] .change-btn{background:#fff!important;color:#343a40!important;border-color:#d5d8de!important}
-html[data-theme="light"] .change-btn:hover{background:#fff1e6!important;color:#c65308!important}
-html[data-theme="light"] .upload-btn{color:#fff!important}
-.quota-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 8px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text)}
-.quota-status strong{color:var(--lime)}
-.quota-status small{color:var(--muted);font-weight:500;text-align:right}
-.selection-notice{display:block;margin:6px 0;color:var(--gold)}
-html[data-theme="light"] .quota-status{background:#fff!important;color:#202124!important}
-html[data-theme="light"] .quota-status small{color:#626873!important}
-
-</style>
+  <script>(function(){const sync=()=>{const mode=document.documentElement.getAttribute('data-theme');document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.classList.toggle('light',mode==='light');};sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});})();</script>
 </head>
-<body>
-<div class="container">
-  <header>
-    <a href="#" class="back" data-fs-back="true">Voltar</a>
-    <h1 class="hero-title">MÉTODO <span class="zip-anim"><span class="zip-z">Z</span><span class="zip-i">I</span><span class="zip-p">P</span></span></h1>
-  </header>
+<body class="flex flex-col items-center px-4 py-5 sm:py-8">
 
-  <p class="hero-sub">
-    <span class="nowrap">Converta mods do Farming Simulator 19 para o Farming Simulator 20.</span>
-    Selecione o arquivo original e aguarde a análise e conversão.
-  </p>
+  <!-- Container Mobile-First centralizado -->
+  <div class="w-full max-w-[440px] space-y-5">
 
-  <main class="main-card">
-    <div class="card-head">
-      <div class="cube-box" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-          <line x1="12" y1="22.08" x2="12" y2="12"/>
-        </svg>
+    <!-- ======================================================================
+         CABEÇALHO SUPERIOR: BOTÃO VOLTAR + LOGO MÉTODO ZIP
+         ====================================================================== -->
+    <header class="relative flex items-center justify-center py-2">
+      <button
+        type="button"
+        onclick="handleBack()"
+        class="absolute left-0 bg-white hover:bg-zinc-50 active:scale-95 text-zinc-900 font-bold text-xs px-4 py-2.5 rounded-xl border border-zinc-200/80 shadow-xs transition-all cursor-pointer"
+      >
+        Voltar
+      </button>
+
+      <!-- Logo MÉTODO ZIP -->
+      <div class="flex items-center gap-2.5 select-none">
+        <div class="w-9 h-9 rounded-xl bg-[#18181B] flex items-center justify-center shadow-xs">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 4C5 2.89543 5.89543 2 7 2H14L19 7V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V4Z" fill="#E9680E" fill-opacity="0.22" stroke="#E9680E" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M10 6H12M10 9H12M10 12H12" stroke="#E9680E" stroke-width="2" stroke-linecap="round"/>
+            <rect x="9.5" y="14.5" width="3" height="3.5" rx="0.8" fill="#E9680E"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <h1 class="title-metodo text-lg sm:text-xl text-zinc-900 tracking-tight">
+            MÉTODO <span class="title-zip-glow">ZIP</span>
+          </h1>
+          <span class="title-metodo text-[10px] text-zinc-500 mt-0.5">
+            CONVERSOR FS
+          </span>
+        </div>
       </div>
-      <div class="card-head-text">
-        <h2>Conversor FS19 para FS20</h2>
-        <p>Conversão automática em pacote compactado</p>
+
+      <button
+        type="button"
+        onclick="openTourPrompt(true)"
+        class="absolute right-0 bg-white hover:bg-zinc-50 active:scale-95 text-zinc-700 font-bold text-[11px] px-3 py-2 rounded-xl border border-zinc-200/80 shadow-xs transition-all flex items-center gap-1 cursor-pointer"
+        title="Ver tutorial de uso"
+      >
+        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-[#E9680E]"></i>
+        <span>Ajuda</span>
+      </button>
+    </header>
+
+    <!-- ======================================================================
+         SUBTÍTULO EXPLICATIVO
+         ====================================================================== -->
+    <p class="text-center text-[13px] leading-relaxed text-zinc-700 font-medium px-3">
+      Transforme mods do FS19 para FS20 diretamente em pacotes compactados <span class="font-bold text-zinc-900">.ZIP</span>.
+    </p>
+
+    <!-- ======================================================================
+         CARD CENTRAL DO CONVERSOR
+         ====================================================================== -->
+    <main
+      id="drop-card"
+      ondragover="handleDragOver(event)"
+      ondragleave="handleDragLeave(event)"
+      ondrop="handleDrop(event)"
+      class="main-card p-5 space-y-4 transition-all"
+    >
+      <!-- Cabeçalho do Card -->
+      <div class="text-center pt-1 pb-1">
+        <h2 class="font-extrabold text-xl sm:text-2xl text-zinc-900 tracking-tight leading-tight">
+          Conversor <span class="text-[#E9680E]">FS19</span> para <span class="text-[#E9680E]">FS20</span>
+        </h2>
+      </div>
+
+      <!-- Input oculto com suporte a múltiplos arquivos .ZIP -->
+      <input type="file" id="f" accept=".zip" multiple class="hidden" />
+
+      <!-- Botão Único Inteligente: Selecionar ZIP -> Carregamento -> Baixar -->
+      <div id="tour-step-button" class="space-y-2">
+        <button
+          type="button"
+          id="primaryActionBtn"
+          
+          class="btn-select-zip w-full p-3.5 flex items-center justify-between text-left group"
+        >
+          <!-- Camada interna de progresso -->
+          <div id="btn-progress-fill" class="btn-progress-fill progress-animated hidden"></div>
+
+          <div class="relative z-10 flex items-center gap-3.5 min-w-0 pr-2">
+            <div id="primaryActionIcon" class="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <i id="btn-select-icon" data-lucide="upload" class="w-5 h-5 text-white stroke-[2.5]"></i>
+            </div>
+            <div class="min-w-0">
+              <span id="primaryActionText" class="block font-extrabold text-[15px] text-white leading-tight truncate">
+                Selecionar arquivo(s) ZIP
+              </span>
+              <span id="btn-select-subtitle" class="block text-[11px] font-medium text-white/85 mt-0.5 truncate">
+                Escolha 1 ou vários mods .ZIP
+              </span>
+            </div>
+          </div>
+          <span id="btn-select-badge" class="relative z-10 px-2.5 py-1 rounded-lg bg-black/20 text-white font-extrabold text-[11px] tracking-wider uppercase shrink-0">
+            .ZIP
+          </span>
+        </button>
+
+        <!-- Lista individual de mods selecionados / convertidos (evita bloqueio do navegador) -->
+        <div id="fileList" class="hidden ios-settings-group divide-y divide-zinc-200/80">
+          <!-- Preenchido dinamicamente via JS -->
+        </div>
+
+        <!-- Ação secundária discreta para trocar arquivos -->
+        <button
+          type="button"
+          id="changeFilesBtn"
+          
+          class="hidden w-full text-center text-[11px] font-semibold text-zinc-500 hover:text-[#E9680E] py-1 transition-colors cursor-pointer"
+        >
+          Limpar e selecionar outros arquivos ZIP
+        </button>
+      </div>
+
+      <!-- Seletor Estilo Ajustes do iPhone (iOS Settings) -->
+      <div id="texture-menu" class="hidden space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+            Formato das texturas
+          </span>
+          <span id="format-tag" class="text-[11px] font-bold text-[#E9680E]">PNG</span>
+        </div>
+
+        <div id="segControl" data-active="png" class="ios-settings-group">
+          <!-- Linha 1: PNG -->
+          <button
+            type="button"
+            id="opt-png"
+            data-fmt="png"
+            class="ios-settings-row seg-opt selected active"
+          >
+            <div>
+              <span class="option-title block text-[14px] font-semibold text-zinc-900 leading-tight">PNG</span>
+            </div>
+            <div id="switch-png" class="ios-switch active" aria-hidden="true">
+              <span class="ios-switch-thumb"></span>
+            </div>
+          </button>
+
+          <!-- Linha divisória estilo iOS -->
+          <div class="ios-settings-divider"></div>
+
+          <!-- Linha 2: AST -->
+          <button
+            type="button"
+            id="opt-ast"
+            data-fmt="ast"
+            class="ios-settings-row seg-opt"
+          >
+            <div>
+              <span class="option-title block text-[14px] font-semibold text-zinc-900 leading-tight">AST</span>
+            </div>
+            <div id="switch-ast" class="ios-switch" aria-hidden="true">
+              <span class="ios-switch-thumb"></span>
+            </div>
+          </button>
+        </div>
+        <select id="textureFormat" hidden><option value="png" selected>PNG</option><option value="ast">AST</option></select>
+      </div>
+
+      <!-- Cartão Neutro (Preto / Branco / Cinza): Conversões disponíveis -->
+      <button
+        type="button"
+        id="quota-card"
+        onclick="openPlanDetailsModal()"
+        class="w-full text-left bg-white hover:bg-zinc-50 active:scale-[0.99] border border-zinc-200 rounded-2xl p-3 flex items-center justify-between shadow-2xs transition-all cursor-pointer group"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="quota-icon-box" class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+            <i id="quota-icon" data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-[12px] font-bold text-zinc-900 leading-tight">
+              Conversões disponíveis
+            </span>
+            <span id="quotaStatus" class="block text-[11px] text-zinc-500 font-medium mt-0.5 truncate">
+              Toque para ver detalhes do plano
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0 pl-2">
+          <span id="quota-badge" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[11px] tracking-wide">
+            5 / 5
+          </span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400 group-hover:text-zinc-700 transition-colors"></i>
+        </div>
+      </button>
+      <div id="selectionNotice" class="text-xs mt-2" role="status" aria-live="polite"></div>
+      <p id="quotaUpsellNote" class="text-center text-[11px] text-zinc-500">Consulte os <a href="/?screen=plans" class="font-bold text-[#E9680E]">planos e assinaturas</a> para ampliar seus recursos.</p>
+      <button type="button" id="mainDownloadBtn" disabled class="w-full mt-2 py-3 px-4 rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 font-extrabold text-xs transition-all disabled:opacity-60"><span id="mainDownloadText">Baixar arquivo convertido</span></button>
+    </main>
+    <section id="out" class="space-y-3" aria-live="polite"></section>
+
+    <!-- ======================================================================
+         AJUDA DE INSTALAÇÃO NO FINAL DA PÁGINA
+         ====================================================================== -->
+    <section id="install-guide-card" class="main-card p-5 space-y-3.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="folder-check" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-sm text-zinc-900 leading-tight">
+            Como instalar o mod .ZIP no jogo
+          </h3>
+          <p class="text-[11px] text-zinc-500 font-medium">
+            Passo a passo após baixar o arquivo convertido
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[#F8F9FA] border border-zinc-200/80 rounded-xl p-3 text-xs text-zinc-600 leading-relaxed">
+        O arquivo <span class="font-bold text-zinc-900">.ZIP</span> reúne todas as texturas e configurações do veículo ou implemento prontas para o FS20 ler direto sem precisar descompactar.
+      </div>
+
+      <ol class="space-y-2.5 text-xs text-zinc-700">
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>Abra o <strong>Gerenciador de Arquivos</strong> do seu celular e entre na pasta <strong class="text-zinc-900">Download</strong>.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>Dentro de <strong class="text-zinc-900">Download</strong>, crie uma nova pasta chamada <strong class="text-zinc-900">mods</strong> (se já existir, basta abri-la).</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>Pegue o arquivo <strong class="text-zinc-900">.ZIP convertido</strong> baixado e mova-o para dentro da pasta <strong class="text-zinc-900">mods</strong>.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+          <span>Abra o jogo normalmente e o mod já aparecerá na loja para compra.</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ======================================================================
+         RODAPÉ CONVERSOR FS
+         ====================================================================== -->
+    <footer class="pt-3 pb-2 border-t border-zinc-200/80 flex flex-col items-center justify-center gap-1.5 text-center select-none">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-md bg-zinc-900 flex items-center justify-center">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 4C5 2.89543 5.89543 2 7 2H14L19 7V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V4Z" fill="#E9680E" fill-opacity="0.25" stroke="#E9680E" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="9.5" y="14.5" width="3" height="3.5" rx="0.8" fill="#E9680E"/>
+          </svg>
+        </div>
+        <span class="title-metodo text-xs text-zinc-800 tracking-tight">
+          MÉTODO <span class="text-[#E9680E]">ZIP</span> • CONVERSOR FS
+        </span>
+      </div>
+      <p class="text-[11px] text-zinc-400 font-medium">
+        © 2026 Conversor FS — Todos os direitos reservados
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- ========================================================================
+       MODAL DE DETALHES DO PLANO ATUAL (AO CLICAR EM CONVERSÕES DISPONÍVEIS)
+       ======================================================================== -->
+  <div id="plan-details-modal" onclick="closePlanDetailsModal()" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4 my-auto">
+      <!-- Cabeçalho do Modal -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Seu plano atual</span>
+            <h3 id="plan-modal-title" class="font-extrabold text-base text-zinc-900 leading-tight truncate">Plano Gratuito</h3>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closePlanDetailsModal()"
+          class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          aria-label="Fechar"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Resumo de saldo com barra visual neutra -->
+      <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-[11px] font-semibold text-zinc-500">Saldo disponível hoje</span>
+            <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">5 de 5 conversões</span>
+          </div>
+          <span id="plan-modal-status-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
+            Ativo
+          </span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
+          <div id="plan-modal-progress-bar" class="h-full bg-zinc-900 rounded-full transition-all duration-300" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Lista de benefícios incluídos no plano -->
+      <div class="space-y-2">
+        <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+          O que este plano oferece
+        </span>
+        <ul id="plan-modal-benefits" class="space-y-2 text-xs text-zinc-700">
+          <!-- Preenchido via JS -->
+        </ul>
+      </div>
+
+      <!-- Botões de ação -->
+      <div class="space-y-2 pt-1">
+        <button
+          type="button"
+          onclick="closePlanDetailsModal(); showToast('Abrindo planos e assinatura...');"
+          class="w-full py-3 px-4 rounded-xl bg-[#E9680E] hover:bg-[#D45B08] text-white font-extrabold text-xs tracking-wide transition-colors cursor-pointer"
+        >
+          Liberar conversões ilimitadas
+        </button>
+        <button
+          type="button"
+          id="plan-modal-close-btn"
+          onclick="closePlanDetailsModal()"
+          class="w-full py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs transition-colors cursor-pointer"
+        >
+          Entendi, fechar
+        </button>
       </div>
     </div>
+  </div>
 
-    <input id="f" type="file" accept=".zip,application/zip" multiple>
-    <button type="button" id="primaryActionBtn" class="upload-btn">
-      <span id="primaryActionIcon" style="display:inline-flex;align-items:center">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
+  <!-- ========================================================================
+       MODAL DE PERGUNTA INICIAL DO TUTORIAL
+       ======================================================================== -->
+  <div id="tour-prompt-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-[360px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-zinc-900 text-white flex items-center justify-center mx-auto">
+        <i data-lucide="sparkles" class="w-6 h-6 text-[#E9680E]"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 class="font-extrabold text-lg text-zinc-900">Primeira vez por aqui?</h3>
+        <p class="text-xs text-zinc-600 leading-relaxed">
+          Deseja fazer um rápido tutorial interativo de 7 passos para aprender a converter, ver seu plano e instalar seu mod?
+        </p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button
+          type="button"
+          onclick="startInteractiveTour()"
+          class="w-full py-3 px-4 rounded-xl bg-[#E9680E] hover:bg-[#D45B08] text-white font-extrabold text-xs tracking-wide transition-colors cursor-pointer"
+        >
+          Sim, fazer tutorial
+        </button>
+        <button
+          type="button"
+          onclick="dismissTourPrompt()"
+          class="w-full py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs transition-colors cursor-pointer"
+        >
+          Não, já sei usar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BLOQUEADOR E CARTÃO FLUTUANTE DO TUTORIAL INTERATIVO (7 PASSOS)
+       ======================================================================== -->
+  <div id="tour-blocker" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] transition-opacity"></div>
+
+  <div id="tour-tooltip" style="z-index: 9999;" class="hidden fixed left-1/2 -translate-x-1/2 bottom-5 w-[calc(100%-2rem)] max-w-[400px] bg-zinc-900 text-white rounded-2xl p-4 shadow-2xl border border-zinc-700 space-y-3 transition-all duration-200">
+    <div class="flex items-center justify-between">
+      <span id="tour-step-badge" class="px-2.5 py-0.5 rounded-full bg-[#E9680E] text-white font-extrabold text-[10px] uppercase tracking-wider">
+        Passo 1 de 7
       </span>
-      <span id="primaryActionText">Selecionar arquivo ZIP</span>
-    </button>
-    <button type="button" id="changeFilesBtn" class="change-btn">Trocar arquivo(s) ZIP</button>
-
-    <div class="format-box">
-      <span class="format-label">Formato das texturas convertidas:</span>
-      <div class="seg-control" id="segControl" data-active="png" role="radiogroup" aria-label="Formato das texturas convertidas">
-        <div class="seg-glider" aria-hidden="true"></div>
-        <button type="button" class="seg-opt active" data-fmt="png" aria-checked="true">
-          <span class="seg-left">
-            <span class="seg-pill">PNG</span>
-            <span>PNG</span>
-          </span>
-          <span class="seg-check" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-          </span>
-        </button>
-
-        <button type="button" class="seg-opt" data-fmt="ast" aria-checked="false">
-          <span class="seg-left">
-            <span class="seg-pill">AST</span>
-            <span>AST</span>
-          </span>
-          <span class="seg-check" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-          </span>
-        </button>
-      </div>
-      <select id="textureFormat" hidden>
-        <option value="png" selected>PNG</option>
-        <option value="ast">AST</option>
-      </select>
+      <button type="button" onclick="endInteractiveTour()" class="text-[11px] text-zinc-400 hover:text-white font-semibold cursor-pointer">
+        Sair do guia
+      </button>
     </div>
+    <h4 id="tour-step-title" class="font-extrabold text-sm text-white leading-snug">
+      Selecione o arquivo ZIP
+    </h4>
+    <p id="tour-step-desc" class="text-xs text-zinc-200 leading-relaxed">
+      Toque no botão laranja destacado acima para escolher o mod .ZIP do seu celular.
+    </p>
+    <div id="tour-step-next-row" class="hidden pt-1">
+      <button
+        type="button"
+        id="tour-next-btn"
+        onclick="advanceTourToStep(7)"
+        class="w-full py-2.5 px-4 rounded-xl bg-[#E9680E] hover:bg-[#D45B08] active:scale-[0.99] text-white font-extrabold text-xs tracking-wide shadow-md transition-all cursor-pointer"
+      >
+        Próximo passo
+      </button>
+    </div>
+    <div id="tour-step-action-row" class="hidden pt-1">
+      <button
+        type="button"
+        onclick="endInteractiveTour()"
+        class="w-full py-3 px-4 rounded-xl bg-[#69C82B] hover:bg-[#5EB823] active:scale-[0.99] text-white font-extrabold text-xs tracking-wide shadow-lg transition-all cursor-pointer"
+      >
+        Concluir tutorial e liberar site
+      </button>
+    </div>
+  </div>
 
-    <button type="button" id="mainDownloadBtn" class="download-main" disabled>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      <span id="mainDownloadText">Baixar arquivo convertido</span>
-    </button>
+  <!-- Toast discreto para avisos -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-80 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-200">
+    Mensagem
+  </div>
 
-    <div id="quotaStatus" class="quota-status" role="status" aria-live="polite">Verificando seu limite de conversões...</div>
-    <div id="selectionNotice" class="status" role="status" aria-live="polite"></div>
-    <div id="fileList" class="file-list">Nenhum arquivo selecionado.</div>
-  </main>
-
-  <p class="sub-note" id="quotaUpsellNote">Precisa de mais limites ou recursos? Acesse a aba <a href="/?screen=plans">Assinatura</a>.</p>
-
-  <section><div id="out"></div></section>
-</div>
-
-<script id="worker-bundle" type="text/plain">
+  <script id="worker-bundle" type="text/plain">
 importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
 
 // ===== AST (GS2D + ASTC 6x6 LDR) engine =====
@@ -1250,7 +1484,6 @@ async function processZip(buffer,name,format){
 }
 onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const result=await processZip(m.buffer,m.name,m.format);postMessage({type:'done',result},[result.data.buffer]);}catch(e){postMessage({type:'error',message:e?.message||String(e)});}};
 </script>
-
 <script>
 const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co';
 const SUPABASE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
@@ -1308,11 +1541,13 @@ async function refreshQuotaStatus(){
     const result=await supabaseClient.rpc('conversor_status_limite_gratuito',{p_conversion_type:'zip'});
     if(result.error)throw result.error;
     const data=result.data||{};
+    quotaDataCache=data;
+    updateRealPlanDetails(account,data);
     const upsellNote=document.getElementById('quotaUpsellNote');
     if(data.unlimited){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';if(upsellNote)upsellNote.hidden=true;return;}
     if(upsellNote)upsellNote.hidden=false;
     if(data.cooldown_until){quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em '+formatRemainingTime(data.cooldown_until)+'</small>';return;}
-    quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>'+(data.remaining==null?4:data.remaining)+' de 4</strong><small>Limite compartilhado entre ZIP e APK</small> ';
+    quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>'+(data.remaining==null?4:data.remaining)+' de 4</strong><small>Tickets compartilhados entre ZIP e APK</small> ';
   }catch(error){quotaStatusEl.textContent=error.message||'Entre na sua conta para consultar o limite gratuito.';}
 }
 function showSelectionNotice(message){if(!selectionNoticeEl)return;selectionNoticeEl.textContent=message||'';selectionNoticeEl.className=message?'status warning selection-notice':'status';}
@@ -1325,6 +1560,7 @@ function formatBytes(bytes){
 }
 
 function renderSelectedFiles(files){
+  fileList.classList.toggle("hidden",!files||!files.length);
   fileList.replaceChildren();
   if(!files||!files.length){
     fileList.textContent='Nenhum arquivo selecionado.';
@@ -1659,7 +1895,30 @@ async function startConversion(){
 refreshQuotaStatus();
 quotaRefreshTimer=setInterval(refreshQuotaStatus,60000);
 </script>
-
+<script>
+let quotaDataCache=null;
+function showToast(message){const el=document.getElementById('toast');if(!el)return;el.textContent=message;el.classList.remove('opacity-0');el.classList.add('opacity-100');clearTimeout(window.__fsToastTimer);window.__fsToastTimer=setTimeout(()=>{el.classList.add('opacity-0');el.classList.remove('opacity-100');},2600);}
+function handleBack(){if(window.history.length>1)window.history.back();else window.location.href='/?screen=home';}
+function openTourPrompt(){document.getElementById('tour-prompt-modal')?.classList.remove('hidden');}
+function dismissTourPrompt(){localStorage.setItem('metodo_zip_tour_seen','1');document.getElementById('tour-prompt-modal')?.classList.add('hidden');}
+function startInteractiveTour(){localStorage.setItem('metodo_zip_tour_seen','1');document.getElementById('tour-prompt-modal')?.classList.add('hidden');showToast('Selecione os ZIPs, escolha PNG ou AST e inicie a conversão.');}
+function endInteractiveTour(){document.getElementById('tour-blocker')?.classList.add('hidden');document.getElementById('tour-tooltip')?.classList.add('hidden');document.getElementById('tour-prompt-modal')?.classList.add('hidden');}
+function closePlanDetailsModal(){document.getElementById('plan-details-modal')?.classList.add('hidden');document.body.classList.remove('modal-open');}
+function updateRealPlanDetails(account,data){
+ const plan=account?.plan||{},ids={free:'Gratuito',zip:'ZIP',apk:'APK',universal:'Universal'};
+ const title=document.getElementById('plan-modal-title');
+ if(title)title.textContent=account?.is_owner?'Proprietário':(plan.name||('Plano '+(ids[String(plan.id||'free').toLowerCase()]||'atual')));
+ const quota=document.getElementById('plan-modal-quota-text'),pill=document.getElementById('plan-modal-status-pill'),bar=document.getElementById('plan-modal-progress-bar'),badge=document.getElementById('quota-badge');
+ const unlimited=!!(account?.is_owner||data?.unlimited),remaining=Number.isFinite(Number(data?.remaining))?Math.max(0,Number(data.remaining)):4;
+ if(unlimited){if(quota)quota.textContent='Conversões ilimitadas';if(pill)pill.textContent='Ativo';if(bar)bar.style.width='100%';if(badge)badge.textContent='ILIMITADO';}
+ else{if(quota)quota.textContent=data?.cooldown_until?'0 de 4 tickets gratuitos':remaining+' de 4 tickets gratuitos';if(pill)pill.textContent=data?.cooldown_until?'Limite atingido':'Ativo';if(bar)bar.style.width=Math.max(0,Math.min(100,remaining/4*100))+'%';if(badge)badge.textContent=remaining+' / 4';}
+ const benefits=document.getElementById('plan-modal-benefits');
+ if(benefits){const max=account?.is_owner?'Ilimitado':(plan.max_mods_per_batch==null?'Conforme o plano':String(plan.max_mods_per_batch)+' mods por operação');const items=[account?.is_owner?'Acesso de proprietário, sem bloqueios de plano':'Acesso controlado pela assinatura ativa da conta','Método ZIP: conversão de mods FS19 para FS20','Texturas nos formatos PNG e AST','Limite por operação: '+max];if(String(plan.id||'free').toLowerCase()==='free'&&!account?.is_owner)items.push('Plano gratuito: até 70 MB por mod e 4 tickets compartilhados entre ZIP e APK');benefits.replaceChildren(...items.map(label=>{const li=document.createElement('li');li.className='flex items-start gap-2.5';const mark=document.createElement('span');mark.className='w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0 mt-0.5';mark.textContent='✓';const t=document.createElement('span');t.className='leading-snug';t.textContent=label;li.append(mark,t);return li;}));}
+ const upsell=document.getElementById('quotaUpsellNote');if(upsell)upsell.hidden=unlimited;
+}
+function openPlanDetailsModal(){const modal=document.getElementById('plan-details-modal');if(!modal)return;if(accountCache&&quotaDataCache)updateRealPlanDetails(accountCache,quotaDataCache);modal.classList.remove('hidden');document.body.classList.add('modal-open');}
+document.addEventListener('DOMContentLoaded',()=>{if(!localStorage.getItem('metodo_zip_tour_seen'))setTimeout(()=>openTourPrompt(false),350);const cta=document.querySelector('#plan-details-modal button.bg-\\[\\#E9680E\\]');if(cta)cta.onclick=()=>{closePlanDetailsModal();window.location.href='/?screen=plans';};});
+</script>
 <script src="/navigation.js" defer></script>
 </body>
 </html>

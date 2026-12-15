@@ -629,14 +629,14 @@ async function reservarConversaoAPK(files) {
   const response=await fetch("/api/account",{headers:{Authorization:"Bearer "+session.access_token}});
   const account=await response.json();
   if(!response.ok||!account.success)throw new Error("Não foi possível verificar seu plano.");
-  const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
-  const accepted=files.slice(0,max);
-  const excluded=files.slice(accepted.length);
-  if(!accepted.length)throw new Error("Nenhum arquivo permitido para conversão.");
   const ownerTag = await supabaseClient.from("user_tags").select("tag").eq("user_id", session.user.id).eq("tag", "dono").maybeSingle();
   if (ownerTag.error) throw new Error("Não foi possível confirmar a permissão do proprietário.");
   account.is_owner = !!ownerTag.data;
   accountCache = account;
+  const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
+  const accepted=files.slice(0,max);
+  const excluded=files.slice(accepted.length);
+  if(!accepted.length)throw new Error("Nenhum arquivo permitido para conversão.");
   const {data,error}=await supabaseClient.rpc("conversor_reservar_operacao",{
     p_conversion_type:"apk",
     p_file_sizes_mb:accepted.map(file=>file.size/(1024*1024))

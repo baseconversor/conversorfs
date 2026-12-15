@@ -1686,6 +1686,11 @@ async function convertSingleMod(account){
     conversionAudit.ddsConverted = textureResult.converted || 0;
     conversionAudit.ddsFailed = textureResult.failed || 0;
     conversionAudit.referencesUpdated += textureResult.refs || 0;
+    if (conversionAudit.ddsFailed) {
+      addDiagnostic("warnings", { arquivo: selectedFile.name, localizacao: "Texturas",
+        mensagem: conversionAudit.ddsFailed + " textura(s) não foram convertidas.",
+        detalhe: "Verifique os registros do motor de texturas; o pacote só é liberado quando o motor confirma a conversão completa." });
+    }
 
     // 95% — Auditoria Real Completa
     setProgress(95);

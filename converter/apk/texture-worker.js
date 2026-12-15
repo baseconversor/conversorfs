@@ -623,14 +623,16 @@ async function convertDDSZip(zipBytes){
 async function runConversion(buffer,format,scale){
   sendProgress('Abrindo pacote…',.04);
   if(format==='png'){
-    const result=await PNGJS.convertZip(new Uint8Array(buffer),{flip:true,rewriteAll:true,scale},()=>{},v=>sendProgress('Convertendo para PNG…',.12+v*.78));
-    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para PNG. O pacote final foi cancelado para evitar referências quebradas.');
-    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs};
+    const textureLogs=[];
+    const result=await PNGJS.convertZip(new Uint8Array(buffer),{flip:true,rewriteAll:true,scale},msg=>textureLogs.push(msg),v=>sendProgress('Convertendo para PNG…',.12+v*.78));
+    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para PNG. '+textureLogs.filter(x=>x.startsWith('ERRO')).join(' | ')+' O pacote final foi cancelado para evitar referências quebradas.');
+    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs,logs:textureLogs};
   }
   if(format==='ast'){
-    const result=await AST.convertZip(new Uint8Array(buffer),{scale,flip:true,skipModDesc:false},()=>{},v=>sendProgress('Convertendo para AST…',.12+v*.78));
-    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para AST. O pacote final foi cancelado para evitar referências quebradas.');
-    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs};
+    const textureLogs=[];
+    const result=await AST.convertZip(new Uint8Array(buffer),{scale,flip:true,skipModDesc:false},msg=>textureLogs.push(msg),v=>sendProgress('Convertendo para AST…',.12+v*.78));
+    if(result.failed) throw new Error('Falha ao converter '+result.failed+' textura(s) para AST. '+textureLogs.filter(x=>x.startsWith('ERRO')).join(' | ')+' O pacote final foi cancelado para evitar referências quebradas.');
+    return {zip:result.zip,converted:result.converted,failed:result.failed,refs:result.refs,logs:textureLogs};
   }
   throw new Error('Escolha PNG ou AST como formato de saída.');
 }

@@ -1268,8 +1268,75 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
   return { xml, referencesUpdated: referencesUpdatedCount, unresolved };
 }
 
+// Corrige materiais de pneus e aros no I3D sem destruir máscaras de pintura.
+function correctWheelMaterials(i3dXml, i3dPath) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(i3dXml, "application/xml");
+  if (doc.querySelector("parsererror")) {
+    throw new Error("I3D inválido após atualização de referências: " + i3dPath);
+  }
+
+  const result = { tires: 0, rims: 0, preservedColorMasks: 0 };
+  const materials = Array.from(doc.getElementsByTagName("Material"));
+
+  for (const material of materials) {
+    const name = (material.getAttribute("name") || "").toLowerCase();
+    const variation = (material.getAttribute("customShaderVariation") || "").toLowerCase();
+    const isColorMask = variation === "colormask";
+    const isTire = variation === "tirepressuredeformation" ||
+      /(^|[^a-z])(pneu|pneus|tire|tyre|lambert2)([^a-z]|$)/i.test(name);
+    const isRim = /(aro|rim|alcoa|hub|cubo|centro|wheel.?center)/i.test(name);
+
+    // colorMask pode conter canais e cores selecionáveis pelo jogador.
+    // Não alterar diffuseColor nem colorMat0..7 nesses materiais.
+    if (isColorMask) {
+      if (isTire || isRim) result.preservedColorMasks++;
+      continue;
+    }
+
+    const diffuse = (material.getAttribute("diffuseColor") || "").trim();
+    const params = Array.from(material.getElementsByTagName("CustomParameter"));
+    const colorMat0 = params.find(p => (p.getAttribute("name") || "").toLowerCase() === "colormat0");
+
+    if (isTire) {
+      material.setAttribute("diffuseColor", "0.06 0.06 0.06 1");
+      if (colorMat0) colorMat0.setAttribute("value", "0.03 0.03 0.03 1");
+      result.tires++;
+      continue;
+    }
+
+    if (isRim) {
+      const values = colorMat0 ? (colorMat0.getAttribute("value") || "").trim().split(/\s+/).map(Number) : [];
+      const rgb = values.slice(0, 3);
+      const invalidOrTooBright = rgb.length === 3 &&
+        (rgb.some(v => !Number.isFinite(v) || v < 0 || v > 1) ||
+         rgb.every(v => v === 0) || rgb.reduce((a, b) => a + b, 0) / 3 > 0.72);
+      const diffuseValues = diffuse.split(/\s+/).map(Number);
+      const diffuseTooBright = diffuseValues.length >= 3 &&
+        diffuseValues.slice(0, 3).every(v => Number.isFinite(v) && v > 0.72);
+
+      if (invalidOrTooBright && colorMat0) {
+        colorMat0.setAttribute("value", "0.4 0.4 0.4 1");
+      }
+      if (diffuseTooBright) {
+        material.setAttribute("diffuseColor", "0.55 0.55 0.55 1");
+      }
+      if (invalidOrTooBright || diffuseTooBright) result.rims++;
+    }
+  }
+
+  const serialized = new XMLSerializer().serializeToString(doc);
+  const declaration = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
+  const xml = serialized.startsWith("<?xml")
+    ? serialized.replace(/^<\?xml[^>]*\?>/, declaration)
+    : declaration + "\n" + serialized;
+  return { xml, ...result };
+}
+
 function rewriteI3DContent(i3dText, i3dPath, modRoot) {
-  return rewriteXMLContent(i3dText, i3dPath, modRoot);
+  const rewritten = rewriteXMLContent(i3dText, i3dPath, modRoot);
+  const corrected = correctWheelMaterials(rewritten.xml, i3dPath);
+  return { ...rewritten, ...corrected };
 }
 
 function reportUnresolved(unresolved, filePath, audit) {
@@ -1351,6 +1418,9 @@ async function convertSingleMod(account){
     ddsFailed: 0,
     xmlFilesModified: 0,
     i3dFilesModified: 0,
+    wheelTireMaterialsCorrected: 0,
+    wheelRimMaterialsCorrected: 0,
+    wheelColorMasksPreserved: 0,
     referencesUpdated: 0,
     referencesUnresolved: 0,
     brokenLocalReferences: 0,
@@ -1587,6 +1657,13 @@ async function convertSingleMod(account){
         modFolder.file(dest, rewritten.xml);
         conversionAudit.i3dFilesModified++;
         conversionAudit.referencesUpdated += rewritten.referencesUpdated;
+        conversionAudit.wheelTireMaterialsCorrected += rewritten.tires || 0;
+        conversionAudit.wheelRimMaterialsCorrected += rewritten.rims || 0;
+        conversionAudit.wheelColorMasksPreserved += rewritten.preservedColorMasks || 0;
+        if (rewritten.tires || rewritten.rims) {
+          add("Materiais de rodas corrigidos em " + e.relativePath +
+            " — pneus: " + rewritten.tires + ", aros fixos: " + rewritten.rims + ".");
+        }
         reportUnresolved(rewritten.unresolved, e.relativePath, conversionAudit);
       } catch(err) {
         modFolder.file(dest, await e.file.async("uint8array"));

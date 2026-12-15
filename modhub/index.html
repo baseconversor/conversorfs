@@ -204,6 +204,12 @@ html[data-theme="light"] #mod-modal #mod-gallery-counter {
 }
 </style>
 
+<style id="modhub-clear-photo-fix">
+/* Fotos sem camada escura: detalhes do mod e catálogo de categorias. */
+#mod-modal .mod-hero-gradient{background:none!important;opacity:0!important}
+#visual-category-catalog .category-card-shade{display:none!important;background:none!important;opacity:0!important}
+#visual-category-catalog .category-card-photo{filter:none!important;opacity:1!important}
+</style>
 <style id="modhub-dark-overlay-contrast-fix">
 /* Elementos com fundo preto continuam usando texto claro no tema claro.
    Evita ícones e rótulos pretos sobre botões/etiquetas de sobreposição escuros. */

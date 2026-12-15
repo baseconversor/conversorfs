@@ -1167,7 +1167,7 @@ async function convertExistingDDSToPNG(sourceArrayBuffer) {
 // =========================
 const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
 const PATH_ELEMENTS = new Set(["filename", "filepath", "model", "texture", "file", "image"]);
-const IMAGE_REF_RE = /\.(dds|png|jpg|jpeg|bmp|tga)$/i;
+const IMAGE_REF_RE = /\.(dds|png|jpg|jpeg|bmp|tga|ast)$/i;
 const LOCAL_FILE_RE = /\.(i3d|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast)$/i;
 
 function resolveReferencePath(reference, sourceFile) {
@@ -1213,8 +1213,10 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
       const reg = resolveConvertedPath(cand);
       if (reg) {
         referencesUpdatedCount++;
-        // Textura do mod: texturas/Arquivo.png  |  demais arquivos: $data/<pasta principal>/<mod>/<caminho>
-        return reg.texture ? reg.destination : `${GAME_PREFIX}/${modRoot}/${reg.destination}`;
+        // Toda referência de textura do mod deve apontar para seu caminho absoluto dentro de data/.
+        // Ex.: $data/ConversorFS/<mod>/texturas/store2.ast
+        // Nunca deixar apenas "store2.ast" ou "texturas/store2.ast".
+        return `${GAME_PREFIX}/${modRoot}/${reg.destination}`;
       }
     }
     if (IMAGE_REF_RE.test(originalValue)) {
@@ -1227,7 +1229,7 @@ function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
           mensagem: "Textura encontrada por nome: " + originalValue + " → " + loose.destination,
           detalhe: "O caminho exato não existia no mod (outra extensão ou outra pasta)."
         });
-        return loose.destination;
+        return `${GAME_PREFIX}/${modRoot}/${loose.destination}`;
       }
     }
     if (LOCAL_FILE_RE.test(originalValue)) unresolved.push(originalValue);

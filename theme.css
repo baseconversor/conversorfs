@@ -758,3 +758,102 @@ html[data-theme="light"] button[aria-label="Voltar"] i,
 html[data-theme="light"] button[title="Voltar"] i {
   color: #c65308 !important;
 }
+
+
+/* =========================================================
+   Identidade visual Conversor FS — preto, branco e laranja
+   Aplicação transversal a menus, cards e estados decorativos.
+   ========================================================= */
+:root {
+  --fs-orange-soft: rgba(255,119,20,.12);
+  --fs-card-shadow: 0 14px 34px rgba(0,0,0,.14);
+}
+html[data-theme="light"] {
+  --fs-orange-soft: #fff1e6;
+  --fs-card-shadow: 0 12px 30px rgba(25,25,25,.08);
+}
+html[data-theme] body :where(
+  .card,.panel,.plan-card,.deck-card,.converter-card,.tile,
+  .diagnostic-card,.result-card,.settings-card,.account-card,
+  .profile-card,.notification-card,.modal-content,.modal-box
+) {
+  border-radius: 20px;
+  box-shadow: var(--fs-card-shadow);
+}
+html[data-theme="dark"] body :where(
+  .card,.panel,.plan-card,.deck-card,.converter-card,.tile,
+  .diagnostic-card,.result-card,.settings-card,.account-card,
+  .profile-card,.notification-card,.modal-content,.modal-box
+) {
+  background-color: var(--fs-surface);
+  border-color: var(--fs-border);
+}
+html[data-theme="light"] body :where(
+  .card,.panel,.plan-card,.deck-card,.converter-card,.tile,
+  .diagnostic-card,.result-card,.settings-card,.account-card,
+  .profile-card,.notification-card,.modal-content,.modal-box
+) {
+  background-color: var(--fs-surface);
+  border-color: var(--fs-border);
+}
+
+/* Cores decorativas fora da paleta são convertidas para tons neutros/laranja. */
+html[data-theme] body :where(
+  [class*="bg-emerald-"],[class*="bg-green-"],[class*="bg-blue-"],
+  [class*="bg-sky-"],[class*="bg-cyan-"],[class*="bg-teal-"],
+  [class*="bg-indigo-"],[class*="bg-violet-"],[class*="bg-purple-"]
+):not(img):not(video) {
+  background-color: var(--fs-orange-soft) !important;
+}
+html[data-theme] body :where(
+  [class*="text-emerald-"],[class*="text-green-"],[class*="text-blue-"],
+  [class*="text-sky-"],[class*="text-cyan-"],[class*="text-teal-"],
+  [class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"]
+) {
+  color: var(--fs-orange) !important;
+}
+html[data-theme] body :where(
+  [class*="border-emerald-"],[class*="border-green-"],[class*="border-blue-"],
+  [class*="border-sky-"],[class*="border-cyan-"],[class*="border-teal-"],
+  [class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"]
+) {
+  border-color: color-mix(in srgb,var(--fs-orange) 32%,var(--fs-border)) !important;
+}
+
+/* Menu do Mod Hub: ações com aparência de card, sem bloco preto chapado. */
+#top-menu-dropdown {
+  background: var(--fs-surface) !important;
+  color: var(--fs-text) !important;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--fs-card-shadow) !important;
+  padding: 9px !important;
+}
+#top-menu-dropdown .menu-action-card {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 5px 0;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg,var(--fs-card),var(--fs-card-alt)) !important;
+  color: var(--fs-text) !important;
+  transition: border-color .18s ease,background .18s ease,transform .18s ease;
+}
+#top-menu-dropdown .menu-action-card:hover {
+  border-color: var(--fs-orange) !important;
+  background: var(--fs-orange-soft) !important;
+  transform: translateY(-1px);
+}
+#top-menu-dropdown #modhub-approve::before {
+  content: "✓";
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--fs-orange-soft);
+  color: var(--fs-orange);
+}

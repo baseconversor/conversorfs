@@ -21,8 +21,18 @@ async function convertTexture(bytes, path, options) {
   const o = Object.assign({}, DEFAULTS, options), type = FS.classify(path), warnings = [];
   const stem = path.replace(/\.[^.\/\\]*$/, '');
   const isPNG = bytes[0] === 137 && bytes[1] === 80;
-  let info = null;
-  if (!isPNG) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
+  const isAST = !isPNG && bytes.length >= 16 && bytes[0] === 0x13 && bytes[1] === 0xab && bytes[2] === 0xa1 && bytes[3] === 0x5c;
+  let info = null, astInfo = null;
+  if (isAST) {
+    const u24 = o => bytes[o] | bytes[o + 1] << 8 | bytes[o + 2] << 16;
+    astInfo = { blockWidth: bytes[4], blockHeight: bytes[5], width: u24(7), height: u24(10), depth: u24(13) };
+    if (!astInfo.width || !astInfo.height || astInfo.depth !== 1 || astInfo.width > 16384 || astInfo.height > 16384)
+      throw new Error('Cabeçalho AST/ASTC inválido ou textura 3D não suportada');
+    if (astInfo.blockWidth < 4 || astInfo.blockWidth > 12 || astInfo.blockHeight < 4 || astInfo.blockHeight > 12)
+      throw new Error('Tamanho de bloco ASTC inválido: ' + astInfo.blockWidth + 'x' + astInfo.blockHeight);
+    const expected = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
+    if (bytes.length - 16 < expected) throw new Error('AST truncado: faltam blocos ASTC');
+  } else if (!isPNG) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
   const surfaces = info ? info.surfaces.length : 1, outputs = [];
   let first = null;
   for (let s = 0; s < surfaces; s++) {
@@ -32,6 +42,15 @@ async function convertTexture(bytes, path, options) {
       // usa o mipmap original quando o tamanho pedido já existe no DDS
       const mip = Math.max(0, info.surfaces[s].findIndex(l => l.width === tw && l.height === th));
       img = FS.decodeDDS(bytes, info, mip, s, o);
+    } else if (astInfo) {
+      [tw, th] = targetSize(astInfo.width, astInfo.height, type, o);
+      if (typeof FS.decodeASTCBlocks !== 'function') throw new Error('Decodificador ASTC não inicializado. Verifique sua conexão e tente novamente.');
+      const count = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
+      const bgra = await FS.decodeASTCBlocks(bytes.subarray(16, 16 + count), astInfo.width, astInfo.height, astInfo.blockWidth, astInfo.blockHeight);
+      if (!bgra || bgra.length !== astInfo.width * astInfo.height * 4) throw new Error('Não foi possível decodificar os blocos ASTC');
+      const rgba = new Uint8Array(bgra.length);
+      for (let i = 0; i < bgra.length; i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = bgra[i + 3]; }
+      img = { width: astInfo.width, height: astInfo.height, data: rgba };
     } else {
       img = await FS.decodePNG(bytes);
       [tw, th] = targetSize(img.width, img.height, type, o);
@@ -61,7 +80,7 @@ async function convertTexture(bytes, path, options) {
   }
   return {
     outputs, type, warnings,
-    source: info ? `${info.header} ${info.format} ${info.width}x${info.height}, ${info.mipCount} mip(s)` : 'PNG',
+    source: info ? `${info.header} ${info.format} ${info.width}x${info.height}, ${info.mipCount} mip(s)` : astInfo ? `ASTC ${astInfo.blockWidth}x${astInfo.blockHeight}, ${astInfo.width}x${astInfo.height}` : 'PNG',
     width: first.width, height: first.height, block: first.block
   };
 }

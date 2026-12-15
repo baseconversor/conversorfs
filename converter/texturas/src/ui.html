@@ -155,15 +155,15 @@ $('go').onclick = async () => {
   try {
     let files = [];
     const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
-    const needsAST = picked.some(f => /\.(ast|astc)$/i.test(f.name));
+    for (const f of picked) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (/\.zip$/i.test(f.name)) files.push(...await FS.readZip(data)); else files.push({ name: f.name, data });
+    }
+    const needsAST = files.some(f => /\.(ast|astc)$/i.test(f.name));
     if (needsAST && !pool.convert) {
       const m = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
       await m.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
       FS.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
-    }
-    for (const f of picked) {
-      const data = new Uint8Array(await f.arrayBuffer());
-      if (/\.zip$/i.test(f.name)) files.push(...await FS.readZip(data)); else files.push({ name: f.name, data });
     }
     if (!files.some(f => /\.(dds|ast|astc)$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
       throw new Error('Nenhuma textura para converter neste modo (.dds; .png só no modo AST).');

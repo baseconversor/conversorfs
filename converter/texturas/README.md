@@ -11,7 +11,7 @@ Use `dist/conversor-fs20.html` (arquivo único, offline). Linha de comando (Node
 |---|---|
 | src/dds.js | cabeçalho clássico e DX10, mips, faces/camadas, BC1–BC5, descomprimidos |
 | src/bptc.js | BC6H e BC7 |
-| src/astc.js | codificador ASTC LDR 4x4/5x5/6x6/8x8 e contêiner .ast |
+| src/astc.js | codificador ASTC LDR 4x4/5x5/6x6/8x8 e contêiner .ast |\n| decoder ASTC | leitura .ast/.astc via WebAssembly, carregado sob demanda do jsDelivr |
 | src/image.js | tipo pelo nome, redimensionamento, Z do normal map, PNG (ler/gravar) |
 | src/pipeline.js | 1 textura → saída(s) |
 | src/mod.js | ZIP do mod e referências em .i3d/.xml/.lua |
@@ -27,7 +27,7 @@ Use `dist/conversor-fs20.html` (arquivo único, offline). Linha de comando (Node
 - Volume: só a primeira fatia. Cubemap/array: um arquivo por face, original mantido.
 
 ## Limites
-- **.ast** = contêiner ASTC padrão (magic 13 AB A1 5C). Não foi conferido contra um .ast real do FS20.
+- **.ast** = contêiner ASTC padrão (magic 13 AB A1 5C). Leitura .ast/.astc habilitada via decodificador ASTC WebAssembly; requer internet para carregar o módulo na primeira utilização.
 - O contêiner guarda um nível só; mipmaps saem como arquivos `_mipN` (opcional).
 - Não lê JPG, ZIP64 nem ZIP com senha.
 

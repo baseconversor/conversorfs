@@ -82,13 +82,13 @@ function rewriteReferences(bytes, filePath, modRoot, map) {
   for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
   const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/') + 1) : '';
   let count = 0;
-  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png))(?=["'<])/gi, (all, open, ref) => {
+  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png|ast|astc))(?=["'<])/gi, (all, open, ref) => {
     const rel = decodeName(Uint8Array.from(ref, c => c.charCodeAt(0))).trim().replace(/\\/g, '/').replace(/^\$moddir\$\/?/i, '');
     if (rel.startsWith('$')) return all; // arquivos do próprio jogo ($data/...)
     for (const base of [dir, modRoot]) {
       const ext = map.get(normalize(base + rel));
       if (ext) {
-        const next = ref.replace(/\.(dds|png)(\s*)$/i, ext + '$2');
+        const next = ref.replace(/\.(dds|png|astc?)(\s*)$/i, ext + '$2');
         if (next !== ref) count++;
         return open + next;
       }
@@ -107,14 +107,14 @@ async function convertMod(files, options) {
   const o = Object.assign({ references: 'auto', convertPNG: true, parallel: 1 }, FS.DEFAULTS, options);
   const convert = o.convert || FS.convertTexture;
   const ext = o.format === 'ast' ? '.ast' : '.png';
-  const hasDDS = new Set(files.filter(f => /\.dds$/i.test(f.name)).map(f => f.name.toLowerCase().slice(0, -4)));
+  const hasDDS = new Set(files.filter(f => /\.(dds|ast|astc)$/i.test(f.name)).map(f => f.name.toLowerCase().replace(/\.(dds|astc?)$/i, '')));
   const report = { textures: [], errors: [], warnings: [], references: 0 };
   const jobs = [], out = new Map(), map = new Map();
   for (const f of files) {
     const low = f.name.toLowerCase();
-    if (low.endsWith('.dds')) jobs.push(f);
+    if (/\.(dds|ast|astc)$/i.test(low)) jobs.push(f);
     else if (low.endsWith('.png') && o.format === 'ast' && o.convertPNG) {
-      if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe um .dds com o mesmo nome; o .dds foi usado');
+      if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
     }
   }

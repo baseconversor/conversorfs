@@ -1,6 +1,6 @@
 # Motor de conversão de texturas → FS20 (PNG / AST)
 
-Use `dist/conversor-fs20.html` (arquivo único, offline). Linha de comando (Node 22+):
+Use `dist/conversor-fs20.html` (interface em arquivo único; o decodificador ASTC é carregado sob demanda pela internet). Linha de comando (Node 22+):
 
     node cli.js mod.zip                       # → mod_FS20.zip em PNG
     node cli.js mod.zip --format ast --max 2048
@@ -27,9 +27,9 @@ Use `dist/conversor-fs20.html` (arquivo único, offline). Linha de comando (Node
 - Volume: só a primeira fatia. Cubemap/array: um arquivo por face, original mantido.
 
 ## Limites
-- **.ast** = contêiner ASTC padrão (magic 13 AB A1 5C). Leitura .ast/.astc habilitada via decodificador ASTC WebAssembly; requer internet para carregar o módulo na primeira utilização.
+- **.ast/.astc** = contêiner ASTC padrão (magic 13 AB A1 5C). Entrada AST/ASTC é decodificada via WebAssembly e requer internet para carregar o módulo na primeira utilização.
 - O contêiner guarda um nível só; mipmaps saem como arquivos `_mipN` (opcional).
-- Não lê JPG, ZIP64 nem ZIP com senha.
+- Não lê JPG, ZIP64 nem ZIP com senha. O suporte a DDS cobre os formatos de blocos BC1–BC7 (incluindo variantes signed, sRGB e aliases legados) e os formatos descomprimidos listados no código; não significa todos os DXGI_FORMAT existentes.
 
 ## Testes
     python3 test/dds.test.py     # decodificadores x Pillow (blocos aleatórios)

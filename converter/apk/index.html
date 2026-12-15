@@ -1611,6 +1611,15 @@ async function convertSingleMod(account){
       const reg = fileRegistry.get(e.relativePath);
       const dest = reg ? reg.destination : e.relativePath;
       modFolder.file(dest, await e.file.async("uint8array"));
+      const fileExt = ext(e.relativePath);
+      if (fileExt === "bmp" || fileExt === "tga") {
+        addDiagnostic("warnings", {
+          arquivo: e.relativePath.split("/").pop(),
+          localizacao: e.relativePath,
+          mensagem: "Imagem mantida no formato original (" + fileExt.toUpperCase() + ").",
+          detalhe: "O motor atual não converte BMP/TGA para " + $("textureFormat").value.toUpperCase() + "; o arquivo foi preservado sem alterar o caminho."
+        });
+      }
     }
 
     // 75% — Modificar conteúdo de XMLs e I3Ds
@@ -1684,15 +1693,27 @@ async function convertSingleMod(account){
     if(!auditKeys.length || !tempBlob || tempBlob.size === 0){
       throw new Error("Auditoria falhou: ZIP gerado vazio ou corrompido.");
     }
+    const auditPathSet = new Set(auditKeys.filter(path => !auditZip.files[path]?.dir).map(path => path.toLowerCase()));
     for(const [path, entry] of Object.entries(auditZip.files)){
       if(entry.dir) continue;
-      if(/\.dds$/i.test(path)){
-        throw new Error("Auditoria encontrou textura DDS não convertida: " + path);
-      }
+      if(/\.dds$/i.test(path)) throw new Error("Auditoria encontrou textura DDS não convertida: " + path);
       if(/\.(xml|i3d)$/i.test(path)){
         const content = await entry.async("string");
-        if(/\.dds\b/i.test(content)){
-          throw new Error("Auditoria encontrou referência DDS não atualizada em " + path);
+        if(/\.dds\b/i.test(content)) throw new Error("Auditoria encontrou referência DDS não atualizada em " + path);
+        const refs = content.match(/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|png|jpe?g|bmp|tga|ogg|wav|mp3|ast))["']/gi) || [];
+        for(const rawRef of refs){
+          const ref = rawRef.slice(1,-1).replace(/\\/g,"/");
+          if(!ref || ref.startsWith("$") || ref.startsWith("/") || /^[a-z]+:/i.test(ref)) continue;
+          const resolved = normalizeRelativePath(dirname(path) + "/" + ref).toLowerCase();
+          if(resolved && !auditPathSet.has(resolved)){
+            conversionAudit.brokenLocalReferences++;
+            addDiagnostic("warnings", {
+              arquivo: path.split("/").pop(),
+              localizacao: path,
+              mensagem: "Referência local não encontrada no ZIP final: " + ref,
+              detalhe: "Caminho resolvido: " + resolved
+            });
+          }
         }
       }
     }
@@ -1725,6 +1746,7 @@ async function convertSingleMod(account){
     addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
     addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);
     addConvStat("Referências $data/ atualizadas", conversionAudit.originalGameReferencesPreserved);
+    addConvStat("Referências locais quebradas", conversionAudit.brokenLocalReferences);
     addConvStat("Materiais de pneus corrigidos", conversionAudit.wheelTireMaterialsCorrected);
     addConvStat("Materiais de aros corrigidos", conversionAudit.wheelRimMaterialsCorrected);
     addConvStat("Máscaras de pintura preservadas", conversionAudit.wheelColorMasksPreserved);

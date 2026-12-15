@@ -2177,17 +2177,17 @@ async function processZip(buffer,name,format){
  // independentemente de o usuário ter escolhido AST ou PNG.
  if(modDescPath&&files.has(modDescPath)){
   let iconXml=dec.decode(files.get(modDescPath));
-  const iconMatch=iconXml.match(/<iconFilename\\b([^>]*)>\\s*([^<]+?)\\s*<\\/iconFilename>/i);
+  const iconMatch=iconXml.match(/<iconFilename\b([^>]*)>\s*([^<]+?)\s*<\/iconFilename>/i);
   if(iconMatch){
    const iconRef=iconMatch[2].trim();
    const parts=[];
-   for(const part of (modRoot+iconRef).replace(/\\\\/g,'/').split('/')){
+   for(const part of (modRoot+iconRef).replace(/\\/g,'/').split('/')){
     if(!part||part==='.')continue;
     if(part==='..')parts.pop();else parts.push(part);
    }
    const sourcePath=parts.join('/');
    let iconData=files.get(sourcePath);
-   if(iconData&&!/\\.png$/i.test(sourcePath)){
+   if(iconData&&!/\.png$/i.test(sourcePath)){
     try{
      if(typeof PNGJS==='undefined'||!PNGJS.toPNG)throw new Error('Motor PNG indisponível');
      iconData=(await PNGJS.toPNG(iconData,sourcePath,{flip:true})).png;
@@ -2196,11 +2196,11 @@ async function processZip(buffer,name,format){
    if(iconData){
     const rootIcon=(top||'')+'conversorfs.png';
     files.set(rootIcon,new Uint8Array(iconData));
-    iconXml=iconXml.replace(/(<iconFilename\\b[^>]*>)\\s*([^<]+?)\\s*(<\\/iconFilename>)/i,'$1conversorfs.png$3');
+    iconXml=iconXml.replace(/(<iconFilename\b[^>]*>)\s*([^<]+?)\s*(<\/iconFilename>)/i,'$1conversorfs.png$3');
     files.set(modDescPath,enc.encode(iconXml));
     changed.add(rootIcon);changed.add(modDescPath);
     say('• Ícone do mod convertido/ajustado para conversorfs.png na raiz');
-   }else if(iconRef&&!/^\\$|^https?:/i.test(iconRef)){
+   }else if(iconRef&&!/^\$|^https?:/i.test(iconRef)){
     say('⚠ Ícone declarado no modDesc não foi encontrado: '+iconRef);
    }
   }

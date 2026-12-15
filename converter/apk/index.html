@@ -1376,6 +1376,8 @@ async function convertSingleMod(account){
   }
 
   $("conversionResults").style.display="none";
+  outputBlob = null;
+  outputName = "";
   $("downloadBtn").disabled=true;
   $("progress").style.display="block";
   clearReport();
@@ -1681,7 +1683,9 @@ async function convertSingleMod(account){
     const textureFormat = $("textureFormat").value || "png";
     const textureResult = await convertTextureArchive(assembledBlob, textureFormat);
     const tempBlob = new Blob([textureResult.zip], {type:"application/zip"});
-    conversionAudit.ddsConverted = textureResult.converted;
+    conversionAudit.ddsConverted = textureResult.converted || 0;
+    conversionAudit.ddsFailed = textureResult.failed || 0;
+    conversionAudit.referencesUpdated += textureResult.refs || 0;
 
     // 95% — Auditoria Real Completa
     setProgress(95);

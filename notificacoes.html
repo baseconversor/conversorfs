@@ -143,7 +143,7 @@ html[data-theme="dark"] .pill.active{background:#2a1b12!important;color:#ff9a52!
   $('detailModal').classList.add('open');
  }
  function normalizeNotificationText(value){return String(value??'').replace(/\\n/g,'\n').replace(/\\r/g,'\r');}
- function normalizeNotificationUrl(value){const raw=String(value??'').trim();const mod=raw.match(/^\\/mod\\/(\\d+)\\/?$/);return mod?'/modhub?mod='+mod[1]:raw;}
+ function normalizeNotificationUrl(value){const raw=String(value??'').trim();const mod=raw.match(/^\/mod\/(\d+)\/?$/);return mod?'/modhub?mod='+mod[1]:raw;}
  function safeHref(v){try{const u=new URL(v,location.origin);return (u.origin===location.origin&&v.startsWith('/')&&!v.startsWith('//'))||(u.protocol==='https:'&&['conversorfs.com.br','www.conversorfs.com.br'].includes(u.hostname))}catch{return false}}
  async function removeOne(id){const {error}=await client.from('conversor_notifications').delete().eq('id',id).eq('user_id',user.id);if(error){toastStatus('Não foi possível excluir a notificação.',true);return;}items=items.filter(n=>n.id!==id);$('detailModal').classList.remove('open');render();}
  $('backBtn').onclick=()=>{if(history.length>1){history.back();return;}try{const previous=document.referrer?new URL(document.referrer):null;if(previous&&previous.origin===location.origin&&previous.href!==location.href)location.assign(previous.href);}catch(_){}};

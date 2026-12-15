@@ -14,6 +14,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- JSZip para leitura e empacotamento real de arquivos ZIP no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     /* ==========================================================================
@@ -1950,8 +1951,8 @@ function updateRealPlanDetails(account,data){
  const upsell=document.getElementById('quotaUpsellNote');if(upsell)upsell.hidden=unlimited;
 }
 function openPlanDetailsModal(){const modal=document.getElementById('plan-details-modal');if(!modal)return;if(accountCache&&quotaDataCache)updateRealPlanDetails(accountCache,quotaDataCache);modal.classList.remove('hidden');document.body.classList.add('modal-open');}
-document.addEventListener('DOMContentLoaded',()=>{if(!localStorage.getItem('metodo_zip_tour_seen'))setTimeout(()=>openTourPrompt(false),350);const modalButtons=document.querySelectorAll('#plan-details-modal button');const cta=modalButtons[1];if(cta)cta.onclick=()=>{closePlanDetailsModal();window.location.href='/?screen=plans';};});
+document.addEventListener('DOMContentLoaded',()=>{if(window.lucide?.createIcons)window.lucide.createIcons();if(!localStorage.getItem('metodo_zip_tour_seen'))setTimeout(()=>openTourPrompt(false),350);const modalButtons=document.querySelectorAll('#plan-details-modal button');const cta=modalButtons[1];if(cta)cta.onclick=()=>{closePlanDetailsModal();window.location.href='/?screen=plans';};});
 </script>
-<script src="/navigation.js" defer></script>
+
 </body>
 </html>

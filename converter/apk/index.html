@@ -1338,7 +1338,7 @@ async function convertTextureArchive(blob, format){
   return new Promise(async (resolve, reject) => {
     let worker;
     try {
-      worker = new Worker("/converter/shared/texture-worker.js");
+      worker = new Worker("/converter/apk/texture-worker.js");
       const buffer = await blob.arrayBuffer();
       worker.onmessage = (event) => {
         const message = event.data || {};

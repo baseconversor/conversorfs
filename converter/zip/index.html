@@ -679,9 +679,9 @@ html[data-theme="light"]{color-scheme:light}html[data-theme="dark"]{color-scheme
       </button>
       <div id="selectionNotice" class="text-xs mt-2" role="status" aria-live="polite"></div>
       <p id="quotaUpsellNote" class="text-center text-[11px] text-zinc-500">Consulte os <a href="/?screen=plans" class="font-bold text-[#E9680E]">planos e assinaturas</a> para ampliar seus recursos.</p>
+      <section id="out" class="space-y-3" aria-live="polite"></section>
       <button type="button" id="mainDownloadBtn" disabled class="w-full mt-2 py-3 px-4 rounded-xl bg-zinc-100 text-zinc-400 border border-zinc-200 font-extrabold text-xs transition-all disabled:opacity-60"><span id="mainDownloadText">Baixar arquivo convertido</span></button>
     </main>
-    <section id="out" class="space-y-3" aria-live="polite"></section>
 
     <!-- ======================================================================
          AJUDA DE INSTALAÇÃO NO FINAL DA PÁGINA
@@ -1764,7 +1764,6 @@ function download(r){
 function showSuccess(card,r){
   const st=card.querySelector('.status');
   if(st){st.className='status success';st.textContent='Conversão concluída: '+r.name;}
-  if(r.analysis){const details=document.createElement('details');details.style.marginTop='9px';const summary=document.createElement('summary');summary.textContent='Ver relatório desta conversão';summary.style.cursor='pointer';const body=document.createElement('div');body.className='status';const changed=r.analysis.changedFiles||[],removed=r.analysis.removedFiles||[];body.textContent='Alterados: '+changed.length+' | Removidos: '+removed.length+(changed.length?' — '+changed.slice(0,10).join(', '):'');details.append(summary,body);card.append(details);}
   card.querySelector('.progress')?.remove();
   card.querySelector('.cancel')?.remove();
 }

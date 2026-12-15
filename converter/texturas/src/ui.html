@@ -30,12 +30,12 @@ a:not(.btn){color:var(--acc)}ul{padding-left:18px;margin:8px 0 0;font-size:.85re
 <header><a href="/app">← Menu principal</a><div class="themes"><button type="button" data-fs-theme="dark" aria-label="Tema escuro">Escuro</button><button type="button" data-fs-theme="light" aria-label="Tema claro">Claro</button></div></header>
 <main>
 <h1>Conversor de texturas para FS20</h1>
-<p>Mods do FS19, FS22, FS25 e FS26: DDS → PNG ou AST. Tudo é processado no seu aparelho.</p>
+<p>Mods do FS19, FS22, FS25 e FS26: DDS / AST → PNG ou AST. Tudo é processado no seu aparelho.</p>
 
 <section>
   <label id="drop">
     <strong>Escolher ZIP do mod ou texturas</strong><br>
-    <span id="picked">.zip, .dds ou .png (pode arrastar para cá)</span>
+    <span id="picked">.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)</span>
     <input type="file" id="files" multiple>
   </label>
 </section>
@@ -97,8 +97,18 @@ $('format').onchange = () => { const ast = $('format').value === 'ast'; $('block
 /* Pool de Web Workers: cada worker converte uma textura por vez. */
 function makePool() {
   const code = $('engine').textContent + `
+    let astcModule;
+    async function ensureASTC() {
+      if (!astcModule) astcModule = import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs').then(async m => {
+        await m.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
+        FSConv.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
+        return m;
+      });
+      return astcModule;
+    }
     onmessage = async e => {
       try {
+        if (/\\.(ast|astc)$/i.test(e.data.name)) await ensureASTC();
         const r = await FSConv.convertTexture(e.data.data, e.data.name, e.data.options);
         postMessage({ ok: true, r }, r.outputs.map(o => o.data.buffer));
       } catch (err) { postMessage({ ok: false, message: err.message }); }
@@ -145,11 +155,17 @@ $('go').onclick = async () => {
   try {
     let files = [];
     const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
+    const needsAST = picked.some(f => /\.(ast|astc)$/i.test(f.name));
+    if (needsAST && !pool.convert) {
+      const m = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
+      await m.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
+      FS.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
+    }
     for (const f of picked) {
       const data = new Uint8Array(await f.arrayBuffer());
       if (/\.zip$/i.test(f.name)) files.push(...await FS.readZip(data)); else files.push({ name: f.name, data });
     }
-    if (!files.some(f => /\.dds$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
+    if (!files.some(f => /\.(dds|ast|astc)$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
       throw new Error('Nenhuma textura para converter neste modo (.dds; .png só no modo AST).');
     $('status').textContent = 'Convertendo…';
     const { files: out, report } = await FS.convertMod(files, Object.assign(options, {

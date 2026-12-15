@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
 <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
-<title>CONVERSOR FS - Método 2</title>
+<title>CONVERSOR FS - Conversor APK</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -311,7 +311,7 @@ html[data-theme="light"] .logo span{color:#fff!important}
 <section class="card">
   <h2>1. Selecionar mod original</h2>
   <div class="description">
-    Envie o ZIP original do mod FS19. O sistema fará a leitura automática da pasta raiz, análise IIVC, conversão, reescrita de caminhos e auditoria.
+    Envie o ZIP original do mod FS19. O sistema identifica veículos e componentes, converte os arquivos, atualiza os caminhos e confere o pacote final.
   </div>
 
   <label class="file-area" for="zipFile">
@@ -360,7 +360,7 @@ html[data-theme="light"] .logo span{color:#fff!important}
   <div id="defaultDestination" class="destination-note">Destino padrão: <strong>data/ConversorFS/NomeDoMod/</strong></div>
 
   <button class="main-btn" id="convertBtn" type="button" disabled>
-    CONVERTER PARA FS20 — MÉTODO 2
+    CONVERTER PARA FS20
   </button>
 
   <div class="progress" id="progress"><div id="progressBar"></div></div>
@@ -376,7 +376,7 @@ html[data-theme="light"] .logo span{color:#fff!important}
   </div>
 
   <div class="iivc-panel" id="iivcPanel" style="display:none;">
-    <h4>Identificação IIVC (Supabase)</h4>
+    <h4>Veículos e componentes identificados</h4>
     <div id="iivcContent">Nenhum componente confirmado.</div>
   </div>
 
@@ -417,8 +417,8 @@ html[data-theme="light"] .logo span{color:#fff!important}
 
 <footer class="engine-footer">
   <div>
-    <strong>IIVC Engine v2.4</strong><br>
-    Identificação Inteligente de Veículos e Componentes
+    <strong>Identificação automática v2.4</strong><br>
+    Identificação automática de veículos e componentes
   </div>
   <div class="version">v2.4.1 · texturas/</div>
 </footer>
@@ -766,9 +766,9 @@ function extractIIVCFunctionsFromVehicle(vehicleElement) {
 
 function resolveIIVCMapping(functionName, index) {
   const normalized = normalizeIIVCFunction(functionName);
-  if (!normalized) return { status: "unknown", function: functionName, message: "FUNÇÃO NÃO CADASTRADA NA IIVC — TYPE E CATEGORY ORIGINAIS PRESERVADOS." };
+  if (!normalized) return { status: "unknown", function: functionName, message: "Função não reconhecida; os dados originais foram preservados." };
   const matches = index.get(normalized) || [];
-  if (matches.length === 0) return { status: "unknown", function: functionName, message: "FUNÇÃO NÃO CADASTRADA NA IIVC — TYPE E CATEGORY ORIGINAIS PRESERVADOS." };
+  if (matches.length === 0) return { status: "unknown", function: functionName, message: "Função não reconhecida; os dados originais foram preservados." };
   if (matches.length > 1) return { status: "ambiguous", function: functionName, message: "Mapeamentos ambíguos encontrados — type e category originais preservados." };
   const record = matches[0];
   return { status: "approved", function: record.function, type: record.type, category: record.category };
@@ -803,7 +803,7 @@ function analyzeIIVCXML(xmlText, index) {
   for (const vehicleElement of vehicles) {
     const functions = extractIIVCFunctionsFromVehicle(vehicleElement);
     if (functions.length === 0) {
-      results.push({ status: "unknown", function: "", message: "FUNÇÃO NÃO CADASTRADA NA IIVC — TYPE E CATEGORY ORIGINAIS PRESERVADOS." });
+      results.push({ status: "unknown", function: "", message: "Função não reconhecida; os dados originais foram preservados." });
       continue;
     }
     if (functions.length > 1) {
@@ -1420,19 +1420,19 @@ async function convertSingleMod(account){
     // 5% — Inicialização
     setProgress(5);
     status("Inicializando conversor e detectando pasta raiz...", "warning");
-    add("Iniciando processo de conversão (Método 2)...");
+    add("Iniciando a conversão do mod...");
 
     // 10% — Conexão Supabase
     setProgress(10);
-    status("Conectando com o Supabase (IIVC Engine)...", "warning");
-    add("Conectando ao Supabase para IIVC Engine...");
+    status("Conectando à base de identificação de veículos e componentes...", "warning");
+    add("Consultando a base de veículos e componentes...");
     
     const iivcInit = await initializeIIVCForAnalysis();
     if (!iivcInit.success) {
-      addDiagnostic("warnings", { arquivo: selectedFile.name, localizacao: "IIVC Engine",
-        mensagem: "Base IIVC indisponível; conversão continuará sem remapear type/category.",
+      addDiagnostic("warnings", { arquivo: selectedFile.name, localizacao: "Base de identificação",
+        mensagem: "Base de identificação indisponível; a conversão continuará preservando os dados originais.",
         detalhe: iivcInit.error });
-      add("AVISO: IIVC indisponível. XMLs serão preservados sem alterar type/category.");
+      add("AVISO: a identificação automática está indisponível. Os dados originais dos XMLs serão preservados.");
     }
 
     // 20% — Leitura do ZIP e detecção automática de modRoot
@@ -1529,10 +1529,10 @@ async function convertSingleMod(account){
       });
     }
 
-    // 50% — Análise IIVC
+    // 50% — Identificação de veículos e componentes
     setProgress(50);
-    status("Executando análise IIVC Engine...", "warning");
-    add("Analisando componentes via Supabase...");
+    status("Identificando veículos e componentes...", "warning");
+    add("Conferindo os componentes do mod...");
 
     const identifiedComponentsList = [];
     const loadedXmlContents = new Map();
@@ -1580,7 +1580,7 @@ async function convertSingleMod(account){
                 arquivo: e.relativePath.split("/").pop(),
                 localizacao: e.relativePath,
                 mensagem: r.message,
-                detalhe: "Função não cadastrada na IIVC — type e category originais preservados."
+                detalhe: "Função não reconhecida; os dados originais foram preservados."
               });
             }
           }
@@ -1694,23 +1694,23 @@ async function convertSingleMod(account){
         detalhe: "Verifique os registros do motor de texturas; o pacote só é liberado quando o motor confirma a conversão completa." });
     }
 
-    // 95% — Auditoria Real Completa
+    // 95% — Verificação final do pacote
     setProgress(95);
-    status("Executando auditoria real do ZIP...", "warning");
-    add("Reabrindo e auditando o pacote gerado...");
+    status("Verificando o ZIP convertido...", "warning");
+    add("Abrindo novamente e conferindo os arquivos gerados...");
 
     const auditZip = await JSZip.loadAsync(tempBlob);
     const auditKeys = Object.keys(auditZip.files);
     if(!auditKeys.length || !tempBlob || tempBlob.size === 0){
-      throw new Error("Auditoria falhou: ZIP gerado vazio ou corrompido.");
+      throw new Error("A verificação final falhou: o ZIP está vazio ou corrompido.");
     }
     const auditPathSet = new Set(auditKeys.filter(path => !auditZip.files[path]?.dir).map(path => path.toLowerCase()));
     for(const [path, entry] of Object.entries(auditZip.files)){
       if(entry.dir) continue;
-      if(/\.dds$/i.test(path)) throw new Error("Auditoria encontrou textura DDS não convertida: " + path);
+      if(/\.dds$/i.test(path)) throw new Error("Foi encontrada uma textura DDS que não foi convertida: " + path);
       if(/\.(xml|i3d)$/i.test(path)){
         const content = await entry.async("string");
-        if(/\.dds\b/i.test(content)) throw new Error("Auditoria encontrou referência DDS não atualizada em " + path);
+        if(/\.dds\b/i.test(content)) throw new Error("Foi encontrado um caminho DDS que não foi atualizado em " + path);
         const refs = content.match(/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|png|jpe?g|bmp|tga|ogg|wav|mp3|ast))["']/gi) || [];
         for(const rawRef of refs){
           const ref = rawRef.slice(1,-1).replace(/\\/g,"/");
@@ -1753,7 +1753,7 @@ async function convertSingleMod(account){
     addConvStat("I3Ds modificados", conversionAudit.i3dFilesModified);
     addConvStat("Texturas convertidas", textureResult.converted);
     addConvStat("Formato das texturas", textureFormat.toUpperCase());
-    addConvStat("Componentes IIVC", conversionAudit.iivcIdentified);
+    addConvStat("Componentes identificados", conversionAudit.iivcIdentified);
     addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
     addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);
     addConvStat("Referências $data/ atualizadas", conversionAudit.originalGameReferencesPreserved);
@@ -1762,7 +1762,7 @@ async function convertSingleMod(account){
     addConvStat("Materiais de aros corrigidos", conversionAudit.wheelRimMaterialsCorrected);
     addConvStat("Máscaras de pintura preservadas", conversionAudit.wheelColorMasksPreserved);
 
-    // Painel IIVC Dinâmico
+    // Painel de veículos e componentes identificados
     const iivcPanel = $("iivcPanel");
     const iivcContent = $("iivcContent");
     iivcContent.innerHTML = "";
@@ -1784,7 +1784,7 @@ async function convertSingleMod(account){
     } else {
       iivcPanel.style.display = "block";
       const noneDiv = document.createElement("div");
-      noneDiv.textContent = "Nenhum componente confirmado pela IIVC.";
+      noneDiv.textContent = "Nenhum veículo ou componente foi identificado.";
       iivcContent.appendChild(noneDiv);
     }
 
@@ -1826,7 +1826,7 @@ async function convertSingleMod(account){
     renderGroupList("originalResourcesList", diagnosticData.originalResources);
     renderGroupList("informationList", diagnosticData.information);
 
-    add("CONVERSÃO, EDIÇÃO INTERNA E AUDITORIA CONCLUÍDAS COM SUCESSO.");
+    add("CONVERSÃO E VERIFICAÇÃO FINAL CONCLUÍDAS COM SUCESSO.");
     add("Arquivo gerado: " + outputName);
 
     $("conversionResults").style.display="block";

@@ -1989,6 +1989,14 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
   .account-menu { width:min(300px,calc(100vw - 28px)); }
 }
 </style>
+<style id="dashboard-quick-polish">
+.converter-card .converter-card-description{position:relative;z-index:1;margin-top:-14px;color:var(--muted);font-size:.86rem;line-height:1.45}
+.converter-card .btn-hero{background:#FF7714!important;color:#111!important;border:1px solid #FF7714!important;box-shadow:0 7px 18px rgba(255,119,20,.24)!important}
+.converter-card .btn-hero:hover{background:#FF8A33!important;border-color:#FF8A33!important;color:#111!important}
+.latest-mod-slide{position:relative}
+.latest-mod-caption{position:absolute;left:0;right:0;bottom:0;padding:28px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.86));color:#fff;text-align:left;font-size:.95rem;font-weight:800;letter-spacing:-.01em}
+@media(max-width:400px){.converter-card .converter-card-description{font-size:.8rem}.latest-mod-caption{font-size:.86rem}}
+</style>
 <style id="bottom-pill-nav-styles">
 /* Barra de navegação inferior estilo pílula */
 .main {
@@ -2008,9 +2016,11 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
   z-index: 55;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px;
-  border-radius: 999px;
+  gap: 3px;
+  width: calc(100vw - 24px);
+  justify-content: space-around;
+  padding: 6px;
+  border-radius: 20px;
   background: #070708;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
@@ -2019,11 +2029,14 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
 .pill-nav-item {
   position: relative;
   display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  height: 44px;
-  padding: 0 13px;
+  gap: 2px;
+  height: 52px;
+  padding: 4px 2px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -2051,15 +2064,20 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
   display: block;
 }
 .pill-nav-item .pill-label {
-  max-width: 0;
-  opacity: 0;
+  max-width: 100%;
+  opacity: 1;
   overflow: hidden;
-  display: inline-block;
-  transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin-left 0.25s ease;
+  display: block;
+  margin: 0;
+  font-size: 0.58rem;
+  line-height: 1.05;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pill-nav-item.active {
-  background: #232327;
-  padding: 0 18px 0 14px;
+  background: rgba(255, 119, 20, 0.22);
+  padding: 4px 2px;
   color: #FFFFFF;
 }
 .pill-nav-item.active .icon-outline {
@@ -2069,9 +2087,9 @@ html[data-theme="light"] .account-menu .menu-item { color:#202124 !important; mi
   display: block;
 }
 .pill-nav-item.active .pill-label {
-  max-width: 120px;
+  max-width: 100%;
   opacity: 1;
-  margin-left: 9px;
+  margin: 0;
 }
 .pill-nav-badge {
   position: absolute;
@@ -2193,6 +2211,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <div class="converter-head">
         <h2><span class="word-first">Conversor</span><span class="word-de">de</span><span class="word-mods">Mods</span></h2>
       </div>
+      <p class="converter-card-description">Converta FS19 → FS20 e FS22 → FS19.</p>
 
       <button type="button" class="btn btn-lime btn-hero" id="openConverterModalBtn">
         Converter Mod
@@ -2305,7 +2324,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <svg class="icon-filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M21.68 4.26a1 1 0 0 0-1.14-.2l-3.54 3.54-1.6-1.6 3.54-3.54a1 1 0 0 0-.2-1.14 6.5 6.5 0 0 0-8.17 8.43l-6.7 6.7a2.62 2.62 0 0 0 3.71 3.71l6.7-6.7a6.5 6.5 0 0 0 8.4-8.2zM5.5 19.25a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5z"/>
       </svg>
-      <span class="pill-label">Configurações</span>
+      <span class="pill-label">Config.</span>
     </button>
 
     <button type="button" class="pill-nav-item" data-pill-tab="tools">
@@ -2321,7 +2340,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
         <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
         <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
       </svg>
-      <span class="pill-label">Ferramentas</span>
+      <span class="pill-label">Conversor</span>
     </button>
 
     <button type="button" class="pill-nav-item" data-pill-tab="compras">
@@ -2332,7 +2351,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <svg class="icon-filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M8 7V5a4 4 0 0 1 8 0v2h2.2a1 1 0 0 1 1 .92l.95 12A1.5 1.5 0 0 1 18.65 21H5.35a1.5 1.5 0 0 1-1.5-1.58l.95-12a1 1 0 0 1 1-.92H8zm2 0h4V5a2 2 0 1 0-4 0v2z"/>
       </svg>
-      <span class="pill-label">Compras</span>
+      <span class="pill-label">Planos</span>
     </button>
 
     <button type="button" class="pill-nav-item" data-pill-tab="notifications">
@@ -2354,7 +2373,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <svg class="icon-filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2 4 5v6c0 6.5 5.1 10.1 8 11 2.9-.9 8-4.5 8-11V5l-8-3zm-1 14-3.2-3.2 1.4-1.4 1.8 1.8 4-4 1.4 1.4L11 16z"/>
       </svg>
-      <span class="pill-label">Painel ADM</span>
+      <span class="pill-label">ADM</span>
     </button>
 
     <button type="button" class="pill-nav-item" data-pill-tab="profile">
@@ -2958,6 +2977,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
               <div class="latest-mod-carousel" aria-label="Carrossel de novidades da Central de Mods">
                 <button type="button" class="latest-mod-slide" data-open-mod="${escaparHtml(mod.id)}" aria-label="Abrir ${title} na Central de Mods">
                   <img src="${escaparHtml(cover)}" alt="${title}" loading="lazy" />
+                  <span class="latest-mod-caption">${title}</span>
                 </button>
               </div>
             `;

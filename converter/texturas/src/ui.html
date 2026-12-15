@@ -83,7 +83,7 @@ let picked = [], urls = [];
 
 function setFiles(list) {
   picked = Array.from(list);
-  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds ou .png (pode arrastar para cá)';
+  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)';
   $('go').disabled = !picked.length;
   $('download').hidden = true;
 }
@@ -166,7 +166,7 @@ $('go').onclick = async () => {
       FS.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
     }
     if (!files.some(f => /\.(dds|ast|astc)$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
-      throw new Error('Nenhuma textura para converter neste modo (.dds; .png só no modo AST).');
+      throw new Error('Nenhuma textura compatível encontrada (.dds/.ast/.astc; .png só na saída AST).');
     $('status').textContent = 'Convertendo…';
     const { files: out, report } = await FS.convertMod(files, Object.assign(options, {
       convert: pool.convert, parallel: pool.size,

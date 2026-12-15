@@ -270,6 +270,7 @@ async function writeZip(files){
     cen.push(cat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm));
     off+=lh.length+cd.length; }
   const cs=cen.reduce((a,x)=>a+x.length,0);
+  if(cs>0xFFFFFFFF||off>0xFFFFFFFF) throw new Error('Diretório central ultrapassa o limite do ZIP clássico; ZIP64 não é suportado.');
   return cat(...parts,...cen,u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0));
 }
 const IMG=/\.(ast|dds|png|jpe?g)$/i, REF=/\.(dds|png|jpe?g)(?![A-Za-z0-9_])/gi, TXT=/\.(i3d|xml)$/i;
@@ -441,6 +442,7 @@ async function writeZip(files){
     cen.push(cat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm));
     off+=lh.length+cd.length; }
   const cs=cen.reduce((a,x)=>a+x.length,0);
+  if(cs>0xFFFFFFFF||off>0xFFFFFFFF) throw new Error('Diretório central ultrapassa o limite do ZIP clássico; ZIP64 não é suportado.');
   return cat(...parts,...cen,u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0));
 }
 

@@ -1781,7 +1781,7 @@ fInput.addEventListener('change',async e=>{
       if(oversized.length) showSelectionNotice('Cada mod do plano gratuito pode ter no máximo 70 MB: '+oversized.map(file=>file.name).join(', '));
     }
   }catch(error){showSelectionNotice(error.message);}
-  pendingFiles=files; convertedResults=[]; updateMainDownloadBtn(); out.replaceChildren();
+  pendingFiles=files; document.getElementById('texture-menu')?.classList.remove('hidden'); convertedResults=[]; updateMainDownloadBtn(); out.replaceChildren();
   renderSelectedFiles(pendingFiles); updatePrimaryButton(); fInput.value='';
   await refreshQuotaStatus();
 });
@@ -1917,7 +1917,7 @@ function updateRealPlanDetails(account,data){
  const upsell=document.getElementById('quotaUpsellNote');if(upsell)upsell.hidden=unlimited;
 }
 function openPlanDetailsModal(){const modal=document.getElementById('plan-details-modal');if(!modal)return;if(accountCache&&quotaDataCache)updateRealPlanDetails(accountCache,quotaDataCache);modal.classList.remove('hidden');document.body.classList.add('modal-open');}
-document.addEventListener('DOMContentLoaded',()=>{if(!localStorage.getItem('metodo_zip_tour_seen'))setTimeout(()=>openTourPrompt(false),350);const cta=document.querySelector('#plan-details-modal button.bg-\\[\\#E9680E\\]');if(cta)cta.onclick=()=>{closePlanDetailsModal();window.location.href='/?screen=plans';};});
+document.addEventListener('DOMContentLoaded',()=>{if(!localStorage.getItem('metodo_zip_tour_seen'))setTimeout(()=>openTourPrompt(false),350);const modalButtons=document.querySelectorAll('#plan-details-modal button');const cta=modalButtons[1];if(cta)cta.onclick=()=>{closePlanDetailsModal();window.location.href='/?screen=plans';};});
 </script>
 <script src="/navigation.js" defer></script>
 </body>

@@ -310,7 +310,7 @@ html[data-theme="light"] body :where(
   color: var(--fs-text) !important;
 }
 
-/* Método ZIP — identidade verde preservada nos dois temas */
+/* Conversor ZIP — superfícies neutras com destaque laranja */
 html[data-theme="light"] body:has(.main-card) {
   --bg:#f3f4f6;
   --surface:#ffffff;
@@ -323,10 +323,10 @@ html[data-theme="light"] body:has(.main-card) {
   color:#202124 !important;
 }
 html[data-theme="dark"] body:has(.main-card) {
-  --bg:#060705;
-  --surface:#0f120d;
-  --surface-2:#151912;
-  --border:#22281d;
+  --bg:#0b0b0c;
+  --surface:#141416;
+  --surface-2:#202024;
+  --border:#2b2b30;
   --text:#f4f6f2;
   --muted:#a1a1aa;
 }

@@ -197,13 +197,6 @@ html[data-theme="dark"] #toast { background: #19191c !important; color: #f5f5f5 
 html[data-theme="light"] .fs-theme-choice button[aria-pressed="false"] { background:#fff !important; color:#343434 !important; border-color:#d8dbe0 !important; }
 html[data-theme="dark"] .fs-theme-choice button[aria-pressed="false"] { background:#202024 !important; color:#f5f5f5 !important; border-color:#38383e !important; }
 .fs-theme-note { font-size:12px; line-height:1.5; color:var(--fs-muted); margin:8px 0 0; }
-
-/* O FS MOD MANAGER mantém sua identidade verde, inclusive no tema claro. */
-html[data-theme="light"] body:has(#fsmm-app) {
-  --bg:#f3f6f3; --panel:#ffffff; --line:#dce5dc; --text:#202820; --muted:#647264;
-}
-html[data-theme="light"] #fsmm-app :where(.card,.panel,.hero) { background:#fff !important; color:#202820 !important; border-color:#dce5dc !important; }
-html[data-theme="light"] #fsmm-app :where(button, .button) { color:#20301b; }
 /* Acessibilidade: reduz animações contínuas e transições em todo o site.
    Mantém o estado final dos componentes sem movimentos que possam incomodar. */
 @media (prefers-reduced-motion: reduce) {
@@ -857,3 +850,62 @@ html[data-theme] body :where(
   background: var(--fs-orange-soft);
   color: var(--fs-orange);
 }
+
+
+/* =========================================================
+   PADRÃO VISUAL FINAL — LARANJA, PRETO E BRANCO
+   Estados e acentos coloridos usam a cor da marca; tons neutros
+   continuam sendo variações de preto, branco e cinza.
+   ========================================================= */
+html[data-theme] {
+  --green: var(--fs-orange);
+  --lime: var(--fs-orange);
+  --good: var(--fs-orange);
+  --success: var(--fs-orange);
+  --accent: var(--fs-orange);
+  --gold: var(--fs-orange);
+  --yellow: var(--fs-orange);
+  --warn: var(--fs-orange);
+  --bad: var(--fs-orange);
+  --danger: var(--fs-orange);
+  --red: var(--fs-orange);
+  --n-success: var(--fs-orange);
+  --n-warning: var(--fs-orange);
+}
+html[data-theme] body :where(
+  [class*="text-emerald-"],[class*="text-green-"],[class*="text-blue-"],
+  [class*="text-sky-"],[class*="text-cyan-"],[class*="text-teal-"],
+  [class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"],
+  [class*="text-red-"],[class*="text-rose-"],[class*="text-pink-"],
+  [class*="text-yellow-"],[class*="text-amber-"]
+) { color: var(--fs-orange) !important; }
+html[data-theme] body :where(
+  [class*="bg-emerald-"],[class*="bg-green-"],[class*="bg-blue-"],
+  [class*="bg-sky-"],[class*="bg-cyan-"],[class*="bg-teal-"],
+  [class*="bg-indigo-"],[class*="bg-violet-"],[class*="bg-purple-"],
+  [class*="bg-red-"],[class*="bg-rose-"],[class*="bg-pink-"],
+  [class*="bg-yellow-"],[class*="bg-amber-"]
+):not(img):not(video) { background-color: var(--fs-orange-soft) !important; }
+html[data-theme] body :where(
+  [class*="border-emerald-"],[class*="border-green-"],[class*="border-blue-"],
+  [class*="border-sky-"],[class*="border-cyan-"],[class*="border-teal-"],
+  [class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"],
+  [class*="border-red-"],[class*="border-rose-"],[class*="border-pink-"],
+  [class*="border-yellow-"],[class*="border-amber-"]
+) { border-color: color-mix(in srgb,var(--fs-orange) 34%,var(--fs-border)) !important; }
+html[data-theme] body :where(.success,.ok,.status.success,.error,.danger,.warning,.bad,.status.error) {
+  color: var(--fs-orange) !important;
+  border-color: color-mix(in srgb,var(--fs-orange) 38%,var(--fs-border));
+}
+html[data-theme] body :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]) {
+  transition: background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+html[data-theme] body :where(button,.button,.btn,[role="button"],a):focus-visible,
+html[data-theme] body :where(input,select,textarea):focus-visible {
+  outline: 2px solid var(--fs-orange) !important;
+  outline-offset: 3px;
+}
+html[data-theme] body :where(input,select,textarea) { border-radius: 12px; }
+html[data-theme] body :where(button,.button,.btn,[role="button"]):not(:disabled):active { transform: translateY(1px); }
+html[data-theme] ::selection { background: var(--fs-orange); color: #fff; }
+html[data-theme] body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }

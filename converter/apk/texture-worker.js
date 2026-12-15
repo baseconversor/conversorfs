@@ -277,7 +277,7 @@ const base=n=>n.slice(n.lastIndexOf('/')+1), astName=n=>n.replace(IMG,'')+'.ast'
 async function convertImage(bytes,name,opts,progress){
   let layers,dds=null,alpha=false;
   if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){ dds=AST.parseDDS(bytes); layers=[]; for(let k=0;k<dds.arr;k++) layers.push({rgba:AST.ddsDecode(dds,k),w:dds.width,h:dds.height}); alpha=true; }
-  else if(/\.ast$/i.test(name)){ const im=PNGJS.astDecode(bytes,opts.flip); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=false; for(let i=3;i<im.rgba.length;i+=4){if(im.rgba[i]!==255){alpha=true;break;}} }
+  else if(/\.ast$/i.test(name)){ const im=PNGJS.astDecode(bytes,opts.flip); if(im.layers>1) throw new Error('AST em array ('+im.layers+' camadas) não pode ser achatado para AST sem perda.'); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=false; for(let i=3;i<im.rgba.length;i+=4){if(im.rgba[i]!==255){alpha=true;break;}} }
   else{ const im=await AST.decodeImage(bytes); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=im.alpha; }
   return AST.convert(layers,{name,scale:opts.scale,flip:opts.flip,hasAlpha:alpha,dds},progress);
 }
@@ -469,7 +469,7 @@ function resizePixels(src,sw,sh,dw,dh){
 }
 async function toPNG(bytes,name,opts){
   let rgba,w,h,note='';
-  if(/\.ast$/i.test(name)){const r=astDecode(bytes,opts.flip);rgba=r.rgba;w=r.w;h=r.h;note=(r.layers>1?' [array de '+r.layers+' camadas: só a 1ª]':'')+(r.bad?' ['+r.bad+' bloco(s) inválido(s)]':'');}
+  if(/\.ast$/i.test(name)){const r=astDecode(bytes,opts.flip);if(r.layers>1)throw new Error('AST em array ('+r.layers+' camadas) não pode ser achatado em PNG sem perda.');rgba=r.rgba;w=r.w;h=r.h;note=r.bad?' ['+r.bad+' bloco(s) inválido(s)]':'';}
   else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=AST.parseDDS(bytes);if(d.arr>1)throw new Error('DDS em array ('+d.arr+' camadas) não pode ser achatado em PNG sem perda. Escolha AST para preservar as camadas.');rgba=AST.ddsDecode(d,0);w=d.width;h=d.height;}
   else{const im=await AST.decodeImage(bytes);rgba=im.rgba;w=im.w;h=im.h;}
   const scale=Math.max(.05,Math.min(1,Number(opts.scale)||1));

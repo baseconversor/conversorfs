@@ -998,3 +998,338 @@ async function convertTexture(bytes, path, options) {
     if (info) {
       [tw, th] = targetSize(info.width, info.height, type, o);
       // usa o mipmap original quando o tamanho pedido já existe no DDS
+      const mip = Math.max(0, info.surfaces[s].findIndex(l => l.width === tw && l.height === th));
+      img = FS.decodeDDS(bytes, info, mip, s, o);
+    } else {
+      img = await FS.decodePNG(bytes);
+      [tw, th] = targetSize(img.width, img.height, type, o);
+    }
+    const twoChannel = info && /^BC5/.test(info.format);
+    const rebuild = o.normalZ === 'always' ? type === 'normal' || twoChannel : o.normalZ === 'auto' && twoChannel && (type === 'normal' || type === 'outro');
+    if (rebuild) FS.reconstructZ(img);
+    const alphaWeight = FS.COLOR_TYPES.includes(type);
+    if (img.width !== tw || img.height !== th) {
+      img = FS.resize(img, tw, th, alphaWeight);
+      if (type === 'normal') FS.renormalize(img);
+    }
+    const suffix = surfaces > 1 ? (info.faces === 6 ? '_face' : '_camada') + s : '';
+    const block = o.block === 'auto' ? AUTO_BLOCK[type] : o.block;
+    for (let level = 0; ; level++) {
+      const name = stem + suffix + (level ? '_mip' + level : '') + (o.format === 'ast' ? '.ast' : '.png');
+      const data = o.format === 'ast'
+        ? FS.astcFile(FS.encodeASTC(img, { block, quality: o.quality }))
+        : await FS.encodePNG(img);
+      outputs.push({ name, data });
+      if (!first) first = { width: img.width, height: img.height };
+      if (!o.mipmaps || (img.width === 1 && img.height === 1)) break;
+      img = FS.resize(img, Math.max(1, img.width >> 1), Math.max(1, img.height >> 1), alphaWeight);
+      if (type === 'normal') FS.renormalize(img);
+    }
+    if (s === 0) first.block = o.format === 'ast' ? block : null;
+  }
+  return {
+    outputs, type, warnings,
+    source: info ? `${info.header} ${info.format} ${info.width}x${info.height}, ${info.mipCount} mip(s)` : 'PNG',
+    width: first.width, height: first.height, block: first.block
+  };
+}
+Object.assign(FS, { convertTexture, DEFAULTS });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* mod.js — ZIP do mod inteiro e atualização de referências em .i3d/.xml/.lua. */
+(function (G) {
+'use strict';
+const FS = G.FSConv || (G.FSConv = {});
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+const LIMIT = 1024 * 1024 * 1024; // proteção contra ZIP malicioso
+
+function decodeName(raw) { try { return utf8.decode(raw); } catch (e) { return Array.from(raw, c => String.fromCharCode(c)).join(''); } }
+
+async function readZip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('ZIP inválido (diretório central não encontrado)');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true), total = 0;
+  if (count === 0xffff || p === 0xffffffff) throw new Error('ZIP64 não suportado');
+  const files = [];
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP corrompido');
+    const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), crc = dv.getUint32(p + 16, true);
+    const csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+    const rawName = u8.slice(p + 46, p + 46 + nlen), name = decodeName(rawName).replace(/\\/g, '/');
+    p += 46 + nlen + elen + clen;
+    if (name.endsWith('/')) continue;
+    if (flags & 1) throw new Error('ZIP com senha não suportado');
+    if (/^\/|(^|\/)\.\.(\/|$)/.test(name)) throw new Error('Caminho inseguro no ZIP: ' + name);
+    total += usize;
+    if (total > LIMIT) throw new Error('Conteúdo do ZIP passa de 1 GB');
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const comp = u8.subarray(start, start + csize);
+    let data;
+    if (method === 0) data = comp.slice();
+    else if (method === 8) data = await FS.inflate(comp, 'deflate-raw');
+    else throw new Error('Compressão ZIP ' + method + ' não suportada: ' + name);
+    if (data.length !== usize || FS.crc32(data) !== crc) throw new Error('Arquivo corrompido no ZIP: ' + name);
+    files.push({ name, data });
+  }
+  return files;
+}
+
+async function writeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  if (files.length > 65534) throw new Error('Arquivos demais para um ZIP');
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = FS.crc32(f.data);
+    let body = f.data, method = 0;
+    if (!/\.(png|ogg|jpg|zip)$/i.test(f.name)) { const c = await FS.deflate(f.data, 'deflate-raw'); if (c.length < f.data.length) { body = c; method = 8; } }
+    const head = (sig, size) => {
+      const h = new Uint8Array(size), dv = new DataView(h.buffer);
+      let o = sig === 0x04034b50 ? 4 : 6;
+      dv.setUint32(0, sig, true);
+      if (o === 6) dv.setUint16(4, 20, true);
+      dv.setUint16(o, 20, true); dv.setUint16(o + 2, 0x800, true); dv.setUint16(o + 4, method, true); dv.setUint16(o + 8, 0x21, true);
+      dv.setUint32(o + 10, crc, true); dv.setUint32(o + 14, body.length, true); dv.setUint32(o + 18, f.data.length, true); dv.setUint16(o + 22, name.length, true);
+      return h;
+    };
+    const local = head(0x04034b50, 30), cd = head(0x02014b50, 46);
+    new DataView(cd.buffer).setUint32(42, offset, true);
+    parts.push(local, name, body); central.push(cd, name);
+    offset += 30 + name.length + body.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0), end = new Uint8Array(22), dv = new DataView(end.buffer);
+  dv.setUint32(0, 0x06054b50, true); dv.setUint16(8, files.length, true); dv.setUint16(10, files.length, true);
+  dv.setUint32(12, size, true); dv.setUint32(16, offset, true);
+  return new Uint8Array(await new Blob([...parts, ...central, end]).arrayBuffer());
+}
+
+function normalize(p) {
+  const out = [];
+  for (const s of p.split('/')) if (s === '..') out.pop(); else if (s && s !== '.') out.push(s);
+  return out.join('/').toLowerCase();
+}
+
+/* map: caminho antigo em minúsculas → nova extensão. Só troca a extensão do que foi convertido. */
+function rewriteReferences(bytes, filePath, modRoot, map) {
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) return { data: bytes, count: 0, utf16: true };
+  // latin1: cada byte vira um caractere, então o restante do arquivo fica idêntico
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/') + 1) : '';
+  let count = 0;
+  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png))(?=["'<])/gi, (all, open, ref) => {
+    const rel = decodeName(Uint8Array.from(ref, c => c.charCodeAt(0))).trim().replace(/\\/g, '/').replace(/^\$moddir\$\/?/i, '');
+    if (rel.startsWith('$')) return all; // arquivos do próprio jogo ($data/...)
+    for (const base of [dir, modRoot]) {
+      const ext = map.get(normalize(base + rel));
+      if (ext) {
+        const next = ref.replace(/\.(dds|png)(\s*)$/i, ext + '$2');
+        if (next !== ref) count++;
+        return open + next;
+      }
+    }
+    return all;
+  });
+  if (!count) return { data: bytes, count };
+  return { data: Uint8Array.from(result, c => c.charCodeAt(0)), count };
+}
+
+/*
+ * files: [{name, data}]. options.convert(data, name, options) permite rodar em Web Workers.
+ * options.references: 'auto' (aponta para a extensão gerada) | 'png' | 'ast' | 'keep'
+ */
+async function convertMod(files, options) {
+  const o = Object.assign({ references: 'auto', convertPNG: true, parallel: 1 }, FS.DEFAULTS, options);
+  const convert = o.convert || FS.convertTexture;
+  const ext = o.format === 'ast' ? '.ast' : '.png';
+  const hasDDS = new Set(files.filter(f => /\.dds$/i.test(f.name)).map(f => f.name.toLowerCase().slice(0, -4)));
+  const report = { textures: [], errors: [], warnings: [], references: 0 };
+  const jobs = [], out = new Map(), map = new Map();
+  for (const f of files) {
+    const low = f.name.toLowerCase();
+    if (low.endsWith('.dds')) jobs.push(f);
+    else if (low.endsWith('.png') && o.format === 'ast' && o.convertPNG) {
+      if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe um .dds com o mesmo nome; o .dds foi usado');
+      else jobs.push(f);
+    }
+  }
+  const realPNG = new Set(files.filter(f => /\.png$/i.test(f.name)).map(f => f.name.toLowerCase()));
+  let next = 0, done = 0;
+  const run = async () => {
+    while (next < jobs.length) {
+      const f = jobs[next++], low = f.name.toLowerCase();
+      try {
+        const r = await convert(f.data, f.name, o);
+        r.name = f.name;
+        for (const x of r.outputs) out.set(x.name.toLowerCase(), x);
+        report.textures.push(r);
+        for (const w of r.warnings) report.warnings.push(f.name + ': ' + w);
+        // cubemaps/arrays viram vários arquivos: não há um único destino para a referência
+        if (!r.outputs.some(x => x.name.slice(0, -4).toLowerCase() === low.slice(0, -4))) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
+        else {
+          map.set(normalize(f.name), ext);
+          // convenção GIANTS: o .i3d cita .png mesmo quando o arquivo é .dds
+          const png = low.slice(0, -4) + '.png';
+          if (low.endsWith('.dds') && !realPNG.has(png)) map.set(normalize(png), ext);
+        }
+      } catch (e) {
+        report.errors.push({ name: f.name, message: e.message });
+      }
+      if (o.onProgress) o.onProgress(++done, jobs.length, f.name);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, o.parallel) }, run));
+
+  const converted = new Set(report.textures.filter(r => map.has(normalize(r.name))).map(r => r.name));
+  const refExt = o.references === 'auto' ? ext : o.references === 'keep' ? null : '.' + o.references;
+  if (refExt) for (const k of map.keys()) map.set(k, refExt);
+  const desc = files.find(f => /(^|\/)moddesc\.xml$/i.test(f.name));
+  const root = desc ? desc.name.slice(0, desc.name.lastIndexOf('/') + 1) : '';
+  const result = new Map();
+  for (const f of files) {
+    if (converted.has(f.name)) continue;                 // substituído pela saída
+    let data = f.data;
+    if (refExt && /\.(i3d|xml|lua)$/i.test(f.name)) {
+      const r = rewriteReferences(data, f.name, root, map);
+      data = r.data; report.references += r.count;
+      if (r.utf16) report.warnings.push(f.name + ': UTF-16, referências não alteradas');
+    }
+    result.set(f.name.toLowerCase(), { name: f.name, data });
+  }
+  for (const [k, v] of out) {
+    if (result.has(k)) report.warnings.push(v.name + ': já existia no mod e foi substituído pela versão convertida');
+    result.set(k, v);
+  }
+  report.textures.sort((a, b) => a.name.localeCompare(b.name));
+  return { files: [...result.values()], report };
+}
+Object.assign(FS, { readZip, writeZip, rewriteReferences, convertMod });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+(function () {
+'use strict';
+const FS = self.FSConv, $ = id => document.getElementById(id);
+let picked = [], urls = [];
+
+function setFiles(list) {
+  picked = Array.from(list);
+  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds ou .png (pode arrastar para cá)';
+  $('go').disabled = !picked.length;
+  $('download').hidden = true;
+}
+$('files').onchange = e => setFiles(e.target.files);
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFiles(e.dataTransfer.files); };
+$('format').onchange = () => { const ast = $('format').value === 'ast'; $('block').disabled = $('quality').disabled = !ast; };
+
+/* Pool de Web Workers: cada worker converte uma textura por vez. */
+function makePool() {
+  const code = $('engine').textContent + `
+    onmessage = async e => {
+      try {
+        const r = await FSConv.convertTexture(e.data.data, e.data.name, e.data.options);
+        postMessage({ ok: true, r }, r.outputs.map(o => o.data.buffer));
+      } catch (err) { postMessage({ ok: false, message: err.message }); }
+    };`;
+  let url;
+  const spawn = () => new Worker(url);
+  const idle = [], waiting = [];
+  const size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+  try {
+    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    for (let i = 0; i < size; i++) idle.push(spawn());
+  } catch (e) { return { size: 1, convert: undefined, close() {} }; } // sem Worker: roda na própria página
+  const all = new Set(idle);
+  const release = w => waiting.length ? waiting.shift()(w) : idle.push(w);
+  return {
+    size,
+    async convert(data, name, options) {
+      const w = idle.pop() || await new Promise(r => waiting.push(r));
+      const copy = data.slice();
+      const clean = {};
+      for (const k in options) if (typeof options[k] !== 'function') clean[k] = options[k];
+      return new Promise((resolve, reject) => {
+        w.onmessage = e => { release(w); e.data.ok ? resolve(e.data.r) : reject(new Error(e.data.message)); };
+        w.onerror = e => { w.terminate(); all.delete(w); const n = spawn(); all.add(n); release(n); reject(new Error(e.message || 'Falha no processamento (memória insuficiente?)')); };
+        w.postMessage({ data: copy, name, options: clean }, [copy.buffer]);
+      });
+    },
+    close() { all.forEach(w => w.terminate()); URL.revokeObjectURL(url); }
+  };
+}
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const link = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB';
+
+$('go').onclick = async () => {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  $('go').disabled = true; $('download').hidden = true; $('out').hidden = false;
+  $('msgs').textContent = ''; $('table').textContent = ''; $('bar').value = 0; $('status').textContent = 'Lendo arquivos…';
+  const options = { format: $('format').value, block: $('block').value, maxSize: +$('maxSize').value, quality: $('quality').value,
+    normalZ: $('normalZ').value, references: $('references').value, powerOfTwo: $('powerOfTwo').checked,
+    mipmaps: $('mipmaps').checked, convertPNG: $('convertPNG').checked };
+  const pool = makePool(), started = Date.now();
+  try {
+    let files = [];
+    const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
+    for (const f of picked) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (/\.zip$/i.test(f.name)) files.push(...await FS.readZip(data)); else files.push({ name: f.name, data });
+    }
+    if (!files.some(f => /\.dds$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
+      throw new Error('Nenhuma textura para converter neste modo (.dds; .png só no modo AST).');
+    $('status').textContent = 'Convertendo…';
+    const { files: out, report } = await FS.convertMod(files, Object.assign(options, {
+      convert: pool.convert, parallel: pool.size,
+      onProgress: (d, t, n) => { $('bar').value = d / t; $('status').textContent = d + ' de ' + t + ': ' + n; }
+    }));
+    const made = report.textures.flatMap(t => t.outputs);
+    if (!made.length) throw Object.assign(new Error('Nenhuma textura foi convertida.'), { report });
+    let blob, name;
+    if (!zipIn && picked.length === 1 && made.length === 1) { blob = new Blob([made[0].data]); name = made[0].name; }
+    else {
+      $('status').textContent = 'Montando o ZIP…';
+      blob = new Blob([await FS.writeZip(out)], { type: 'application/zip' });
+      name = zipIn ? picked[0].name.replace(/\.zip$/i, '') + '_FS20.zip' : 'texturas_FS20.zip';
+    }
+    const a = $('download'); a.href = link(blob); a.download = name; a.textContent = 'Baixar ' + name + ' (' + size(blob.size) + ')'; a.hidden = false;
+    $('bar').value = 1;
+    $('status').textContent = `${report.textures.length} textura(s) convertida(s), ${report.references} referência(s) atualizada(s), ${report.errors.length} erro(s) em ${((Date.now() - started) / 1000).toFixed(1)} s.`;
+    show(report);
+  } catch (e) {
+    $('status').textContent = e.message;
+    if (e.report) show(e.report);
+  }
+  pool.close();
+  $('go').disabled = false;
+};
+
+function show(report) {
+  const msgs = $('msgs');
+  for (const e of report.errors) msgs.append(el('li', e.name + ': ' + e.message + ' (original mantido)', 'bad'));
+  for (const w of report.warnings) msgs.append(el('li', w, 'warn'));
+  if (!report.textures.length) return;
+  const table = $('table'), head = table.insertRow();
+  ['', 'Textura', 'Origem', 'Saída'].forEach(t => head.append(el('th', t)));
+  for (const t of report.textures) {
+    const row = table.insertRow(), first = t.outputs[0], cell = row.insertCell();
+    if (/\.png$/i.test(first.name)) { const i = el('img', undefined, 'th'); i.loading = 'lazy'; i.alt = ''; i.src = link(new Blob([first.data], { type: 'image/png' })); cell.append(i); }
+    const n = row.insertCell(); n.className = 'n';
+    const a = el('a', t.name); a.href = link(new Blob([first.data])); a.download = first.name.replace(/^.*\//, ''); n.append(a, el('br'), el('small', t.type));
+    row.insertCell().textContent = t.source;
+    row.insertCell().textContent = `${first.name.split('.').pop().toUpperCase()} ${t.width}x${t.height}${t.block ? ' ' + t.block : ''}, ${size(first.data.length)}`;
+  }
+}
+})();
+</script>
+<script src="/theme.js"></script>
+<script src="/navigation.js"></script>
+</body>
+</html>

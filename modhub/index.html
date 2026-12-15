@@ -1389,7 +1389,7 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
                                         <i data-lucide="star" class="w-3.5 h-3.5 fill-orange-400"></i> ${mod.rating}
                                     </span>
                                     <span class="flex items-center gap-1">
-                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> ${formatDownloads(mod.downloads)}
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> ${formatDownloads(mod.downloads)} ${Number(mod.downloads) === 1 ? "download" : "downloads"}
                                     </span>
                                 </div>
 

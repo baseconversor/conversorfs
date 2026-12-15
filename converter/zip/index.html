@@ -1544,7 +1544,7 @@ async function refreshQuotaStatus(){
     quotaDataCache=data;
     updateRealPlanDetails(account,data);
     const upsellNote=document.getElementById('quotaUpsellNote');
-    if(data.unlimited){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';if(upsellNote)upsellNote.hidden=true;return;}
+    if(data.unlimited||account.is_owner){quotaStatusEl.innerHTML='<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>';if(upsellNote)upsellNote.hidden=true;return;}
     if(upsellNote)upsellNote.hidden=false;
     if(data.cooldown_until){quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em '+formatRemainingTime(data.cooldown_until)+'</small>';return;}
     quotaStatusEl.innerHTML='<span>Conversões gratuitas restantes</span><strong>'+(data.remaining==null?4:data.remaining)+' de 4</strong><small>Tickets compartilhados entre ZIP e APK</small> ';
@@ -1601,7 +1601,7 @@ segBtns.forEach(btn=>{
     segControl.dataset.active=fmt;
     segBtns.forEach(b=>{
       const active=b.dataset.fmt===fmt;
-      b.classList.toggle('active',active);
+      b.classList.toggle('active',active);b.classList.toggle('selected',active);
       b.setAttribute('aria-checked',active?'true':'false');
     });
   });

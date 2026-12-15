@@ -1913,7 +1913,23 @@ function updateRealPlanDetails(account,data){
  if(unlimited){if(quota)quota.textContent='Conversões ilimitadas';if(pill)pill.textContent='Ativo';if(bar)bar.style.width='100%';if(badge)badge.textContent='ILIMITADO';}
  else{if(quota)quota.textContent=data?.cooldown_until?'0 de 4 tickets gratuitos':remaining+' de 4 tickets gratuitos';if(pill)pill.textContent=data?.cooldown_until?'Limite atingido':'Ativo';if(bar)bar.style.width=Math.max(0,Math.min(100,remaining/4*100))+'%';if(badge)badge.textContent=remaining+' / 4';}
  const benefits=document.getElementById('plan-modal-benefits');
- if(benefits){const max=account?.is_owner?'Ilimitado':(plan.max_mods_per_batch==null?'Conforme o plano':String(plan.max_mods_per_batch)+' mods por operação');const items=[account?.is_owner?'Acesso de proprietário, sem bloqueios de plano':'Acesso controlado pela assinatura ativa da conta','Método ZIP: conversão de mods FS19 para FS20','Texturas nos formatos PNG e AST','Limite por operação: '+max];if(String(plan.id||'free').toLowerCase()==='free'&&!account?.is_owner)items.push('Plano gratuito: até 70 MB por mod e 4 tickets compartilhados entre ZIP e APK');benefits.replaceChildren(...items.map(label=>{const li=document.createElement('li');li.className='flex items-start gap-2.5';const mark=document.createElement('span');mark.className='w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0 mt-0.5';mark.textContent='✓';const t=document.createElement('span');t.className='leading-snug';t.textContent=label;li.append(mark,t);return li;}));}
+ if(benefits){
+  const id=String(plan.id||'free').toLowerCase();
+  const max=account?.is_owner?'Ilimitado':(plan.max_mods_per_batch==null?'Conforme o plano':String(plan.max_mods_per_batch)+' mods por operação');
+  let items=[];
+  if(account?.is_owner){
+   items=['Acesso de proprietário, sem bloqueios de plano','Conversões ZIP ilimitadas','Texturas nos formatos PNG e AST','Sem limite de mods por operação'];
+  }else if(id==='zip'){
+   items=['Conversões ZIP ilimitadas','Conversor APK com os limites do plano gratuito','Texturas nos formatos PNG e AST','Limite por operação: '+max];
+  }else if(id==='apk'){
+   items=['Conversões APK ilimitadas','Conversor ZIP com os limites do plano gratuito','No Método ZIP: até 4 tickets compartilhados entre ZIP e APK','Texturas nos formatos PNG e AST'];
+  }else if(id==='universal'){
+   items=['Conversões ZIP ilimitadas','Conversões APK ilimitadas','Texturas nos formatos PNG e AST','Acesso completo aos dois métodos'];
+  }else{
+   items=['Plano gratuito: 4 tickets compartilhados entre ZIP e APK','Até 70 MB por mod','Limite por operação: '+max,'Texturas nos formatos PNG e AST'];
+  }
+  benefits.replaceChildren(...items.map(label=>{const li=document.createElement('li');li.className='flex items-start gap-2.5';const mark=document.createElement('span');mark.className='w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0 mt-0.5';mark.textContent='✓';const t=document.createElement('span');t.className='leading-snug';t.textContent=label;li.append(mark,t);return li;}));
+ }
  const upsell=document.getElementById('quotaUpsellNote');if(upsell)upsell.hidden=unlimited;
 }
 function openPlanDetailsModal(){const modal=document.getElementById('plan-details-modal');if(!modal)return;if(accountCache&&quotaDataCache)updateRealPlanDetails(accountCache,quotaDataCache);modal.classList.remove('hidden');document.body.classList.add('modal-open');}

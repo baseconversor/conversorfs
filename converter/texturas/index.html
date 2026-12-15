@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conversor de Texturas — Conversor FS</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#0b0b0d;--card:#151518;--ink:#f5f5f5;--mute:#a8a8ad;--line:#303036;--acc:#ff7714;--accink:#111;--bad:#ff8a75;--warn:#e8bd55}
-:root[data-theme="light"]{color-scheme:light;--bg:#f5f5f6;--card:#fff;--ink:#171719;--mute:#66666d;--line:#dedee2;--acc:#ff7714;--accink:#111;--bad:#a8321f;--warn:#855b00}
+:root{color-scheme:dark;--bg:var(--fs-bg);--card:var(--fs-surface);--ink:var(--fs-text);--mute:var(--fs-muted);--line:var(--fs-border);--acc:var(--fs-orange);--accink:#111;--bad:var(--fs-orange);--warn:var(--fs-orange)}
+:root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
-header{max-width:760px;margin:0 auto;padding:14px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:var(--ink);text-decoration:none;font-weight:700}header .themes{display:flex;gap:6px}header button{padding:7px 10px;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+header{max-width:760px;margin:0 auto;padding:16px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:var(--ink);text-decoration:none;font-weight:700}header .brand{font:800 13px Inter,sans-serif;letter-spacing:.12em;color:var(--ink)}header .brand span{color:var(--acc)}main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.45rem;margin:0 0 4px}p{margin:0 0 12px;color:var(--mute)}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
 #drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer}
@@ -27,7 +29,7 @@ a:not(.btn){color:var(--acc)}ul{padding-left:18px;margin:8px 0 0;font-size:.85re
 </style>
 </head>
 <body>
-<header><a href="/app">← Menu principal</a><div class="themes"><button type="button" data-fs-theme="dark" aria-label="Tema escuro">Escuro</button><button type="button" data-fs-theme="light" aria-label="Tema claro">Claro</button></div></header>
+<header><a href="/app">← Menu principal</a><strong class="brand">CONVERSOR <span>FS</span></strong></header>
 <main>
 <h1>Conversor de texturas para FS20</h1>
 <p>Mods do FS19, FS22, FS25 e FS26: DDS / AST → PNG ou AST. Tudo é processado no seu aparelho.</p>

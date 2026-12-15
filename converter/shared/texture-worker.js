@@ -114,38 +114,18 @@ function parseDDS(b){
   const height=dv.getInt32(12,true), width=dv.getInt32(16,true), mips=Math.max(1,dv.getInt32(28,true));
   const cc=String.fromCharCode(b[84],b[85],b[86],b[87]); let fmt=0,arr=1,off=128,raw=0;
   if(cc==='DX10'){ if(b.length<148) throw new Error('DDS DX10 incompleto'); const f=dv.getInt32(128,true); arr=Math.max(1,dv.getInt32(140,true)); off=148;
-    fmt=(f>=70&&f<=72)?1:(f>=73&&f<=75)?2:(f>=76&&f<=78)?3:(f>=97&&f<=99)?4:(f===80)?5:(f===83)?6:0; if(f===28||f===87) raw=f;
-    if(f===81||f===84) throw new Error('DX10 BC4/BC5 signed não suportado (DXGI '+f+').'); }
+    fmt=(f>=70&&f<=72)?1:(f>=73&&f<=75)?2:(f>=76&&f<=78)?3:(f>=97&&f<=99)?4:0; if(f===28||f===87) raw=f; }
   else if(cc==='DXT1')fmt=1; else if(cc==='DXT3')fmt=2; else if(cc==='DXT5')fmt=3;
   else if(dv.getUint32(88,true)===32 && (dv.getUint32(80,true)&0x40)) raw=dv.getUint32(92,true)===0xFF?87:28;
   if(!fmt&&!raw) throw new Error('formato DDS não suportado: '+cc);
   return {width,height,mips,fmt,arr,off,raw,b};
 }
-function ddsLevel(d,w,h){ if(d.raw) return w*h*4; return Math.max(1,(w+3)>>2)*Math.max(1,(h+3)>>2)*((d.fmt===1||d.fmt===5)?8:16); }
-function decodeBC4Block(b,p){
-  const a0=b[p],a1=b[p+1],table=[a0,a1];
-  if(a0>a1){for(let i=2;i<8;i++)table[i]=Math.round(((8-i)*a0+(i-1)*a1)/7);}
-  else{for(let i=2;i<6;i++)table[i]=Math.round(((6-i)*a0+(i-1)*a1)/5);table[6]=0;table[7]=255;}
-  let bits=0n;for(let i=0;i<6;i++)bits|=BigInt(b[p+2+i])<<BigInt(i*8);
-  return Array.from({length:16},(_,i)=>table[Number((bits>>BigInt(i*3))&7n)]);
-}
+function ddsLevel(d,w,h){ if(d.raw) return w*h*4; return Math.max(1,(w+3)>>2)*Math.max(1,(h+3)>>2)*(d.fmt===1?8:16); }
 function ddsDecode(d,layer){
   const {width:w,height:h,b}=d; let stride=0,mw=w,mh=h; for(let i=0;i<d.mips;i++){ stride+=ddsLevel(d,mw,mh); mw=Math.max(1,mw>>1); mh=Math.max(1,mh>>1); }
   let p=d.off+stride*layer; if(p+ddsLevel(d,w,h)>b.length) throw new Error('dados DDS truncados');
   const out=new Uint8ClampedArray(w*h*4);
   if(d.raw){ for(let i=0;i<w*h;i++){ const s=p+i*4; if(d.raw===87){out[i*4]=b[s+2];out[i*4+1]=b[s+1];out[i*4+2]=b[s];} else {out[i*4]=b[s];out[i*4+1]=b[s+1];out[i*4+2]=b[s+2];} out[i*4+3]=b[s+3]; } return out; }
-  if(d.fmt===5||d.fmt===6){
-    const blocksX=Math.ceil(w/4),blocksY=Math.ceil(h/4),blockBytes=d.fmt===5?8:16;
-    for(let by=0;by<blocksY;by++)for(let bx=0;bx<blocksX;bx++){
-      const bp=p+(by*blocksX+bx)*blockBytes, red=decodeBC4Block(b,bp), green=d.fmt===6?decodeBC4Block(b,bp+8):red;
-      for(let y=0;y<4;y++)for(let x=0;x<4;x++){const px=bx*4+x,py=by*4+y;if(px>=w||py>=h)continue;
-        const k=y*4+x,o=(py*w+px)*4,r=red[k],g=green[k];out[o]=r;out[o+1]=g;
-        if(d.fmt===5)out[o+2]=r;else{const nx=r/127.5-1,ny=g/127.5-1;out[o+2]=Math.round((Math.sqrt(Math.max(0,1-nx*nx-ny*ny))*0.5+0.5)*255);}
-        out[o+3]=255;
-      }
-    }
-    return out;
-  }
   if(d.fmt===4){ for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4,p+=16) bc7Block(b,p,out,x,y,w,h); return out; }
   const e5=v=>((v*255+15)/31)|0, e6=v=>((v*255+31)/63)|0, u16=i=>b[i]|(b[i+1]<<8);
   const bs=d.fmt===1?8:16;
@@ -239,32 +219,26 @@ function readZip(b){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength); let e=-1;
   for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--) if(dv.getUint32(i,true)===0x06054b50){e=i;break}
   if(e<0) throw new Error('não foi possível abrir o ZIP');
-  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); if(n===0xFFFF||p===0xFFFFFFFF) throw new Error('Este ZIP usa ZIP64, ainda não compatível com o conversor de texturas. O arquivo original foi preservado.');
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); if(p===0xFFFFFFFF) throw new Error('ZIP64 não suportado');
   const list=[];
   for(let i=0;i<n;i++){ if(dv.getUint32(p,true)!==0x02014b50) throw new Error('ZIP corrompido');
     const method=dv.getUint16(p+10,true), time=dv.getUint16(p+12,true), date=dv.getUint16(p+14,true),
-      crc=dv.getUint32(p+16,true), csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
-    if(csize===0xFFFFFFFF||usize===0xFFFFFFFF||lo===0xFFFFFFFF) throw new Error('Entrada ZIP64 não suportada: '+td.decode(b.subarray(p+46,p+46+nl)));
+      csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
     const name=td.decode(b.subarray(p+46,p+46+nl));
-    list.push({name,method,time,date,crc,csize,usize,lo,dir:name.endsWith('/')}); p+=46+nl+el+cl; }
+    list.push({name,method,time,date,csize,usize,lo,dir:name.endsWith('/')}); p+=46+nl+el+cl; }
   return list;
 }
 async function entryData(b,en){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength), s=en.lo+30+dv.getUint16(en.lo+26,true)+dv.getUint16(en.lo+28,true);
   const raw=b.subarray(s,s+en.csize);
-  let data;
-  if(en.method===0) data=raw.slice(); else if(en.method===8) data=await inflate(raw); else throw new Error('compressão ZIP não suportada: '+en.name);
-  if(en.crc!==undefined&&crc32(data)!==en.crc) throw new Error('CRC inválido: '+en.name+' (arquivo ZIP pode estar corrompido).');
-  return data;
+  if(en.method===0) return raw.slice(); if(en.method===8) return inflate(raw); throw new Error('compressão ZIP não suportada: '+en.name);
 }
 async function writeZip(files){
-  if(files.length>65534) throw new Error('O pacote contém mais de 65.534 arquivos; ZIP64 ainda não é suportado pelo motor.');
   const parts=[],cen=[]; let off=0;
   const u16=(v)=>new Uint8Array([v&255,v>>8&255]), u32=(v)=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>>24]);
   const cat=(...a)=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let q=0;a.forEach(x=>{o.set(x,q);q+=x.length});return o};
   for(const f of files){ const nm=te.encode(f.name), crc=crc32(f.data); let cd=f.data,m=0;
     if(!f.name.endsWith('/')&&f.data.length>64){ const z=await deflate(f.data); if(z.length<f.data.length){cd=z;m=8} }
-    if(nm.length>65535||f.data.length>0xFFFFFFFF||cd.length>0xFFFFFFFF||off+30+nm.length+cd.length>0xFFFFFFFF) throw new Error('O pacote ultrapassa os limites do ZIP clássico; ZIP64 não é suportado.');
     const lh=cat(u32(0x04034b50),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),nm);
     parts.push(lh,cd);
     cen.push(cat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm));
@@ -410,32 +384,26 @@ function readZip(b){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength); let e=-1;
   for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--) if(dv.getUint32(i,true)===0x06054b50){e=i;break}
   if(e<0) throw new Error('não foi possível abrir o ZIP');
-  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); if(n===0xFFFF||p===0xFFFFFFFF) throw new Error('Este ZIP usa ZIP64, ainda não compatível com o conversor de texturas. O arquivo original foi preservado.');
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); if(p===0xFFFFFFFF) throw new Error('ZIP64 não suportado');
   const list=[];
   for(let i=0;i<n;i++){ if(dv.getUint32(p,true)!==0x02014b50) throw new Error('ZIP corrompido');
     const method=dv.getUint16(p+10,true), time=dv.getUint16(p+12,true), date=dv.getUint16(p+14,true),
-      crc=dv.getUint32(p+16,true), csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
-    if(csize===0xFFFFFFFF||usize===0xFFFFFFFF||lo===0xFFFFFFFF) throw new Error('Entrada ZIP64 não suportada: '+td.decode(b.subarray(p+46,p+46+nl)));
+      csize=dv.getUint32(p+20,true), usize=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
     const name=td.decode(b.subarray(p+46,p+46+nl));
-    list.push({name,method,time,date,crc,csize,usize,lo,dir:name.endsWith('/')}); p+=46+nl+el+cl; }
+    list.push({name,method,time,date,csize,usize,lo,dir:name.endsWith('/')}); p+=46+nl+el+cl; }
   return list;
 }
 async function entryData(b,en){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength), s=en.lo+30+dv.getUint16(en.lo+26,true)+dv.getUint16(en.lo+28,true);
   const raw=b.subarray(s,s+en.csize);
-  let data;
-  if(en.method===0) data=raw.slice(); else if(en.method===8) data=await inflate(raw); else throw new Error('compressão ZIP não suportada: '+en.name);
-  if(en.crc!==undefined&&crc32(data)!==en.crc) throw new Error('CRC inválido: '+en.name+' (arquivo ZIP pode estar corrompido).');
-  return data;
+  if(en.method===0) return raw.slice(); if(en.method===8) return inflate(raw); throw new Error('compressão ZIP não suportada: '+en.name);
 }
 async function writeZip(files){
-  if(files.length>65534) throw new Error('O pacote contém mais de 65.534 arquivos; ZIP64 ainda não é suportado pelo motor.');
   const parts=[],cen=[]; let off=0;
   const u16=(v)=>new Uint8Array([v&255,v>>8&255]), u32=(v)=>new Uint8Array([v&255,v>>8&255,v>>16&255,v>>>24]);
   const cat=(...a)=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let q=0;a.forEach(x=>{o.set(x,q);q+=x.length});return o};
   for(const f of files){ const nm=te.encode(f.name), crc=crc32(f.data); let cd=f.data,m=0;
     if(!f.name.endsWith('/')&&f.data.length>64){ const z=await deflate(f.data); if(z.length<f.data.length){cd=z;m=8} }
-    if(nm.length>65535||f.data.length>0xFFFFFFFF||cd.length>0xFFFFFFFF||off+30+nm.length+cd.length>0xFFFFFFFF) throw new Error('O pacote ultrapassa os limites do ZIP clássico; ZIP64 não é suportado.');
     const lh=cat(u32(0x04034b50),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),nm);
     parts.push(lh,cd);
     cen.push(cat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(m),u16(f.time),u16(f.date),u32(crc),u32(cd.length),u32(f.data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off),nm));
@@ -470,7 +438,7 @@ function resizePixels(src,sw,sh,dw,dh){
 async function toPNG(bytes,name,opts){
   let rgba,w,h,note='';
   if(/\.ast$/i.test(name)){const r=astDecode(bytes,opts.flip);rgba=r.rgba;w=r.w;h=r.h;note=(r.layers>1?' [array de '+r.layers+' camadas: só a 1ª]':'')+(r.bad?' ['+r.bad+' bloco(s) inválido(s)]':'');}
-  else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=AST.parseDDS(bytes);if(d.arr>1)throw new Error('DDS em array ('+d.arr+' camadas) não pode ser achatado em PNG sem perda. Escolha AST para preservar as camadas.');rgba=AST.ddsDecode(d,0);w=d.width;h=d.height;}
+  else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=AST.parseDDS(bytes);rgba=AST.ddsDecode(d,0);w=d.width;h=d.height;note=d.arr>1?' [array: só a 1ª camada]':'';}
   else{const im=await AST.decodeImage(bytes);rgba=im.rgba;w=im.w;h=im.h;}
   const scale=Math.max(.05,Math.min(1,Number(opts.scale)||1));
   if(scale<1){const nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale));rgba=resizePixels(rgba,w,h,nw,nh);w=nw;h=nh;}

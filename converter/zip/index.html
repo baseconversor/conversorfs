@@ -2145,6 +2145,18 @@ async function processZip(buffer,name,format){
  // Localiza o modDesc original para a análise da lista de itens da loja.
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
+ let originalIconRef=null,originalIconData=null;
+ if(modDescPath&&files.has(modDescPath)){
+  const originalIconXml=dec.decode(files.get(modDescPath));
+  const originalIconMatch=originalIconXml.match(/<iconFilename\b[^>]*>\s*([^<]+?)\s*<\/iconFilename>/i);
+  if(originalIconMatch){
+   originalIconRef=originalIconMatch[1].trim();
+   if(originalIconRef&&!/^\$|^https?:/i.test(originalIconRef)){
+    const parts=[];for(const part of (modRoot+originalIconRef).replace(/\\/g,'/').split('/')){if(!part||part==='.')continue;if(part==='..')parts.pop();else parts.push(part);}
+    originalIconData=files.get(parts.join('/'))||null;
+   }
+  }
+ }
  const changed=new Set();let removedFiles=[];let wav=0,xmlFix=0;
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;
@@ -2178,36 +2190,30 @@ async function processZip(buffer,name,format){
   engineLog.slice(0,100).forEach(say);
   converted=null; await new Promise(r=>setTimeout(r,0));
  }
- // Garante que o ícone declarado no modDesc fique em PNG na raiz do mod,
- // independentemente de o usuário ter escolhido AST ou PNG.
+ // Mantém o ícone na pasta original e aponta para PNG, sem criar conversorfs.png na raiz.
  if(modDescPath&&files.has(modDescPath)){
   let iconXml=dec.decode(files.get(modDescPath));
-  const iconMatch=iconXml.match(/<iconFilename\b([^>]*)>\s*([^<]+?)\s*<\/iconFilename>/i);
-  if(iconMatch){
-   const iconRef=iconMatch[2].trim();
-   const parts=[];
-   for(const part of (modRoot+iconRef).replace(/\\/g,'/').split('/')){
-    if(!part||part==='.')continue;
-    if(part==='..')parts.pop();else parts.push(part);
-   }
-   const sourcePath=parts.join('/');
-   let iconData=files.get(sourcePath);
-   if(iconData&&!/\.png$/i.test(sourcePath)){
+  const iconMatch=iconXml.match(/(<iconFilename\b[^>]*>)\s*([^<]+?)\s*(<\/iconFilename>)/i);
+  const iconRef=originalIconRef||(iconMatch&&iconMatch[2].trim());
+  if(iconRef&&!/^\$|^https?:/i.test(iconRef)){
+   const resolveIconPath=ref=>{const parts=[];for(const part of (modRoot+ref).replace(/\\/g,'/').split('/')){if(!part||part==='.')continue;if(part==='..')parts.pop();else parts.push(part);}return parts.join('/');};
+   const sourcePath=resolveIconPath(iconRef);
+   const pngRef=iconRef.replace(/\.(?:dds|ast|jpe?g|webp)$/i,'.png');
+   const pngPath=resolveIconPath(pngRef);
+   let iconData=files.get(pngPath)||files.get(sourcePath)||originalIconData;
+   if(iconData&&!/\.png$/i.test(pngPath)){
     try{
      if(typeof PNGJS==='undefined'||!PNGJS.toPNG)throw new Error('Motor PNG indisponível');
-     iconData=(await PNGJS.toPNG(iconData,sourcePath,{flip:true})).png;
+     iconData=(await PNGJS.toPNG(iconData,pngPath,{flip:true})).png;
     }catch(error){say('⚠ Ícone do mod não pôde ser convertido para PNG: '+error.message);iconData=null;}
    }
    if(iconData){
-    const rootIcon=(top||'')+'conversorfs.png';
-    files.set(rootIcon,new Uint8Array(iconData));
-    iconXml=iconXml.replace(/(<iconFilename\b[^>]*>)\s*([^<]+?)\s*(<\/iconFilename>)/i,'$1conversorfs.png$3');
-    files.set(modDescPath,enc.encode(iconXml));
-    changed.add(rootIcon);changed.add(modDescPath);
-    say('• Ícone do mod convertido/ajustado para conversorfs.png na raiz');
-   }else if(iconRef&&!/^\$|^https?:/i.test(iconRef)){
-    say('⚠ Ícone declarado no modDesc não foi encontrado: '+iconRef);
-   }
+    files.set(pngPath,new Uint8Array(iconData));
+    if(sourcePath!==pngPath)files.delete(sourcePath);
+    if(iconMatch)iconXml=iconXml.replace(/(<iconFilename\b[^>]*>)\s*([^<]+?)\s*(<\/iconFilename>)/i,(_,open,old,close)=>open+pngRef+close);
+    files.set(modDescPath,enc.encode(iconXml));changed.add(pngPath);changed.add(modDescPath);
+    say('• Ícone convertido para PNG mantendo a pasta original: '+pngRef);
+   }else say('⚠ Ícone declarado no modDesc não foi encontrado: '+iconRef);
   }
  }
  progress('Analisando veículos e loja…',.68);
@@ -2220,6 +2226,13 @@ async function processZip(buffer,name,format){
  let dup=0;for(const p of vehicles){const s=dec.decode(files.get(p)),m=s.match(nameRx);if(m&&counts[m[2].trim()]>1){dup++;files.set(p,enc.encode(s.replace(nameRx,(x,a,t)=>a+t.trim()+' ['+p.replace(/\.xml$/i,'')+']')));}}
  if(dup)say('• '+dup+' nomes repetidos ajustados para diferenciar itens da loja');
  let md=modDescPath&&files.has(modDescPath)?dec.decode(files.get(modDescPath)):null;
+ if(md){
+  const beforeDesc=md;
+  if(/<modDesc\b[^>]*\bdescVersion\s*=\s*["'][^"']+["']/i.test(md))
+   md=md.replace(/(<modDesc\b[^>]*\bdescVersion\s*=\s*["'])[^"']+(["'])/i,'$153$2');
+  else md=md.replace(/<modDesc\b/i,'<modDesc descVersion="53"');
+  if(md!==beforeDesc){files.set(modDescPath,enc.encode(md));changed.add(modDescPath);say('• modDesc.xml: descVersion ajustado para 53 (FS20)');}
+ }
  const storeItems=vehicles.map(p=>'<storeItem xmlFilename="'+(p.startsWith(modRoot)?p.slice(modRoot.length):p)+'"/>').join('\n        ');
  if(md){const block='<storeItems>\n        '+storeItems+'\n    </storeItems>';if(/<storeItems>[\s\S]*?<\/storeItems>/i.test(md))md=md.replace(/<storeItems>[\s\S]*?<\/storeItems>/i,block);else if(!isMap){md=md.replace(/<\/modDesc>/i,'    '+block+'\n</modDesc>');}files.set(modDescPath,enc.encode(md));say('• modDesc.xml: lista de itens da loja sincronizada');}
  else if(vehicles.length&&!isMap){const base=name.replace(/\.zip$/i,'').replace(/^FS19_|^FS20_/i,'');const title=esc(base);md='<?xml version="1.0" encoding="utf-8"?>\n<modDesc descVersion="53">\n <author>Desconhecido</author>\n <version>1.0.0.0</version>\n <title><en>'+title+'</en></title>\n <description><en>'+title+'</en></description>\n <storeItems>\n        '+storeItems+'\n </storeItems>\n</modDesc>';files.set((top||'')+'modDesc.xml',enc.encode(md));say('• modDesc.xml criado com '+vehicles.length+' item(ns)');}
@@ -2420,6 +2433,7 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
     }
   };
   window.fsSupabaseClient=db;
+  window.__FS20ZipEngine=Object.freeze({reserve,finalize,runWorker,refreshQuota});
   window.refreshRealQuota=refreshQuota;
   refreshQuota();setInterval(refreshQuota,60000);
   db.auth.onAuthStateChange(()=>{accountCache=null;setTimeout(refreshQuota,0);});

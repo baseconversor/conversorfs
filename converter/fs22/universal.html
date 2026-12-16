@@ -232,6 +232,8 @@
   async function validateArchiveRoot(file){
     const zip=await JSZip.loadAsync(file,{checkCRC32:true});
     const names=Object.keys(zip.files).filter(name=>!zip.files[name].dir);
+    const mapFiles=names.filter(name=>/(^|\/)(map|map01|map02)\.(i3d|xml)$/i.test(name)||/(^|\/)maps?\//i.test(name)||/(^|\/)(defaultItems|farmlands|densityMap|mapUS|mapDE)\.xml$/i.test(name));
+    if(mapFiles.length)throw new Error("Este conversor universal é para mods de veículos e implementos. Mapas não são convertidos neste método.");
     const modDescs=names.filter(name=>/(^|\/)modDesc\.xml$/i.test(name));
     if(modDescs.length!==1)throw new Error("O ZIP precisa conter exatamente um modDesc.xml. Encontrados: "+modDescs.length+".");
     const path=modDescs[0],prefix=path.slice(0,path.length-"modDesc.xml".length);
@@ -318,6 +320,7 @@
       if(!reservation.files||!reservation.files.length)throw new Error("O plano não autorizou este arquivo.");
       let current=reservation.files[0];
       const versions=await readShapeVersions(current);
+      if(source==="FS19")for(const v of versions)if(v!==5)throw new Error("A origem foi marcada como FS19, mas foi encontrado Shapes "+v+". O FS19 espera Shapes 5.");
       if(source==="FS25"){
         if(versions.has(5))throw new Error("O mod indicado como FS25 contém Shapes 5. Confira a versão de origem.");
         for(const v of versions)if(v!==10&&v!==7)throw new Error("Shapes "+v+" não é compatível com a entrada FS25.");

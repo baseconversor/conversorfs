@@ -15,7 +15,7 @@
     }return {byBase,byStem};
   }
   function findTarget(ref,from,paths,lower,idx){
-    const raw=clean(ref);if(!raw||raw.startsWith('$')||/^[a-z]+:\\/\\//i.test(raw))return {status:'externo'};
+    const raw=clean(ref);if(!raw||raw.startsWith('$')||raw.includes('://'))return {status:'externo'};
     const r=FS.scanner.resolve(paths,lower,raw,['',FS.zip.dirname(from)]);
     if(r.status==='ok')return {status:'ok',path:r.path};
     if(r.status==='caixa')return {status:'corrigivel',path:r.path,reason:'Maiúsculas/minúsculas'};

@@ -23,5 +23,40 @@
       }catch(e){status.textContent='Falha na análise: '+e.message;say(e.message)}
     };
   }
-  FS.directoryUI={render};
+
+  async function renderSmart(ws,container,say,onApplied){
+    const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    container.innerHTML='<section class="hero"><span class="pill">FS MANAGER · PERSONALIZAÇÃO</span><h2>Editor Inteligente de Mods</h2><p class="muted">Identifica marcas, referências de rodas e parâmetros de cor editáveis. Escolha uma ação para alterar somente a cópia em memória.</p><button class="primary" id="smart-scan">Analisar componentes</button><div id="smart-status" class="muted">Pronto para analisar '+esc(ws.name)+'</div></section><div id="smart-report"></div>';
+    const status=container.querySelector('#smart-status'),report=container.querySelector('#smart-report');
+    async function scan(){
+      status.textContent='Lendo XMLs, I3Ds, rodas e materiais...';
+      try{
+        const r=await FS.smartEditor.inspect(ws);window.__fsSmartReport=r;
+        const wheelCards=r.wheels.map((w,i)=>'<article class="panel"><b>'+esc(w.brand.toUpperCase())+' · '+esc(w.config)+'</b><p class="muted">'+esc(w.file)+' → '+esc(w.ref)+'</p><p>Arquivo identificado: '+esc(w.target)+'</p><button class="danger" data-remove-wheel="'+i+'">Retirar esta roda do veículo</button></article>').join('');
+        const colorCards=r.colors.map((c,i)=>'<article class="panel"><b>'+esc(c.material)+'</b><p class="muted">'+esc(c.file)+' · '+esc(c.attr)+' · '+esc(c.value)+'</p><label>Nova cor</label><input type="color" value="#808080" data-color="'+i+'"><button data-recolor="'+i+'">Aplicar cor</button></article>').join('');
+        report.innerHTML='<div class="grid"><article class="panel"><div class="stat">'+r.wheels.length+'</div>Rodas com marca identificada</article><article class="panel"><div class="stat">'+r.colors.length+'</div>Parâmetros de cor editáveis</article><article class="panel"><div class="stat">'+r.brands.length+'</div>Marcas encontradas</article><article class="panel"><div class="stat">'+r.errors.length+'</div>Arquivos com erro de leitura</article></div><h3>Marcas e componentes</h3>'+(r.brands.map(b=>'<span class="pill">'+esc(b.name)+' · '+b.count+'</span> ').join('')||'<p class="muted">Nenhuma marca conhecida identificada.</p>')+'<h3>Rodas identificadas</h3><div class="grid">'+(wheelCards||'<p class="muted">Nenhuma referência de roda com marca identificada.</p>')+'</div><h3>Cores dos materiais</h3><div class="grid">'+(colorCards||'<p class="muted">Nenhum parâmetro de cor compatível encontrado nos I3Ds.</p>')+'</div><h3>Erros de leitura</h3>'+r.errors.map(e=>'<div class="file danger">'+esc(e.file)+' · '+esc(e.message)+'</div>').join('')+'<div class="actions"><button class="primary" id="smart-export" '+(ws.changes.size?'':'disabled')+'>Validar e baixar ZIP personalizado</button></div><p class="muted">Retirar uma roda remove sua referência XML do veículo; não apaga arquivos do ZIP. A cor só pode ser alterada quando existe um atributo de cor reconhecido no material.</p>';
+        report.querySelectorAll('[data-remove-wheel]').forEach(b=>b.onclick=async()=>{
+          const w=r.wheels[+b.dataset.removeWheel];
+          if(!confirm('Retirar a referência '+w.ref+' de '+w.file+'? O arquivo original não será alterado.'))return;
+          try{await FS.smartEditor.removeWheel(ws,w);say('Referência da roda retirada da cópia em memória.');await scan();if(onApplied)await onApplied()}catch(e){say(e.message)}
+        });
+        report.querySelectorAll('[data-recolor]').forEach(b=>b.onclick=async()=>{
+          const c=r.colors[+b.dataset.recolor],hex=report.querySelector('[data-color="'+b.dataset.recolor+'"]').value;
+          try{await FS.smartEditor.recolorMaterial(ws,c,hex);say('Cor aplicada à cópia em memória.');await scan();if(onApplied)await onApplied()}catch(e){say(e.message)}
+        });
+        const exp=report.querySelector('#smart-export');if(exp)exp.onclick=async()=>{
+          exp.disabled=true;status.textContent='Validando alterações...';
+          try{const v=await FS.exporter.validate(ws);if(v.introduced.length)throw Error('A validação encontrou '+v.introduced.length+' problema(s) novo(s). Revise as alterações antes de exportar.');
+            const bytes=await ws.build(),blob=new Blob([bytes],{type:'application/zip'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+            a.href=url;a.download=ws.name.replace(/\.zip$/i,'')+'_PERSONALIZADO.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='ZIP personalizado gerado e validado.';say('ZIP personalizado baixado.');
+          }catch(e){status.textContent=e.message;say(e.message);exp.disabled=false}
+        };
+        status.textContent='Análise concluída.';
+      }catch(e){status.textContent='Falha na análise: '+e.message;say(e.message)}
+    }
+    container.querySelector('#smart-scan').onclick=scan;
+    await scan();
+  }
+
+  FS.directoryUI={render,renderSmart};
 })(globalThis.FS=globalThis.FS||{});

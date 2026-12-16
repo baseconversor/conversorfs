@@ -1,7 +1,7 @@
 /* DIRECTORY FIXER: corrige referências locais quebradas sem mover, renomear ou apagar arquivos. */
 (function(FS){
-  const REF=/\\.(i3d|xml|dds|png|jpe?g|ast|ogg|wav|lua|shapes|gls)$/i;
-  const clean=s=>String(s||'').trim().replace(/\\\\/g,'/');
+  const REF=/\.(i3d|xml|dds|png|jpe?g|ast|ogg|wav|lua|shapes|gls)$/i;
+  const clean=s=>String(s||'').trim().replace(/\\/g,'/');
   const rel=(fromDir,target)=>{
     const a=fromDir?fromDir.split('/').filter(Boolean):[], b=target.split('/').filter(Boolean);let i=0;
     while(i<a.length&&i<b.length&&a[i].toLowerCase()===b[i].toLowerCase())i++;
@@ -9,13 +9,13 @@
   };
   function indexFiles(paths){
     const byBase=new Map(), byStem=new Map();
-    for(const p of paths){const b=FS.zip.basename(p).toLowerCase(),s=p.replace(/\\.[^.]+$/,'').toLowerCase();
+    for(const p of paths){const b=FS.zip.basename(p).toLowerCase(),s=p.replace(/\.[^.]+$/,'').toLowerCase();
       if(!byBase.has(b))byBase.set(b,[]);byBase.get(b).push(p);
       if(!byStem.has(s))byStem.set(s,[]);byStem.get(s).push(p);
     }return {byBase,byStem};
   }
   function wheelSizeFromName(ref){
-    const m=FS.zip.basename(ref).match(/^(\\d{3})_(\\d{2})R(\\d{2})_(\\d)$/i);
+    const m=FS.zip.basename(ref).match(/^(\d{3})_(\d{2})R(\d{2})_(\d)$/i);
     if(!m)return null;
     const width=Number(m[1])/1000, aspect=Number(m[2])/100, rim=(Number(m[3])+Number(m[4])/10)*0.0254;
     return {width,radius:(rim+2*width*aspect)/2};
@@ -57,9 +57,9 @@
       if(wheelMatch)return wheelMatch;
       if(wheelFiles.length)return {status:'ambiguo',candidates:wheelFiles.map(w=>w.path),reason:'Referência de roda sem medidas suficientes para escolher com segurança'};
     }
-    if(/\\.(dds|png|jpe?g|ast)$/i.test(raw)){
-      const stem=raw.replace(/\\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
-      const compatible=alts.filter(p=>/\\.(dds|png|jpe?g|ast)$/i.test(p));
+    if(/\.(dds|png|jpe?g|ast)$/i.test(raw)){
+      const stem=raw.replace(/\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
+      const compatible=alts.filter(p=>/\.(dds|png|jpe?g|ast)$/i.test(p));
       if(compatible.length===1)return {status:'corrigivel',path:compatible[0],reason:'Textura encontrada com outra extensão'};
       if(compatible.length>1)return {status:'ambiguo',candidates:compatible};
     }
@@ -79,7 +79,7 @@
             if(n.name==='Shapes'&&n.attrs.some(a=>a.name==='externalShapesFile')){const a=n.attrs.find(a=>a.name==='externalShapesFile');refs.push({attr:'externalShapesFile',value:a.value,node:n,shapes:true});}
           }else{
             for(const a of n.attrs)if(REF.test(a.value.trim()))refs.push({attr:a.name,value:a.value,node:n});
-            if(n.text!==null&&REF.test(n.text.trim())&&!/[\\n<]/.test(n.text.trim()))refs.push({text:true,value:n.text.trim(),node:n});
+            if(n.text!==null&&REF.test(n.text.trim())&&!/[\n<]/.test(n.text.trim()))refs.push({text:true,value:n.text.trim(),node:n});
           }
           for(const ref of refs){
             const isWheelRef=ext==='xml'&&/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name)&&ref.attr==='filename';

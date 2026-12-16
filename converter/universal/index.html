@@ -150,9 +150,19 @@
   }
   async function loadShapesEngine(){
     if(!("DecompressionStream" in window))throw new Error("Seu navegador não oferece suporte à descompactação do motor Shapes 10 → 7.");
-    const response=await fetch("/converter/universal/shapes10to7-engine.js.gz",{cache:"force-cache"});
-    if(!response.ok)throw new Error("Não foi possível carregar o motor Shapes 10 → 7.");
-    const compressed=await response.arrayBuffer();
+    const keyResponse=await fetch("https://raw.githubusercontent.com/Gunreben/farm_sim/b91394d7bc6e534dca7634a8b77dcdc25f082bbf/farm_sim/i3d_keytable.b64",{cache:"force-cache"});
+    if(!keyResponse.ok)throw new Error("Não foi possível carregar a tabela de chaves do motor Shapes.");
+    const keyText=(await keyResponse.text()).trim();
+    const keyBinary=atob(keyText),keyBytes=new Uint8Array(keyBinary.length);
+    for(let i=0;i<keyBinary.length;i++)keyBytes[i]=keyBinary.charCodeAt(i);
+    const keyStream=new Blob([keyBytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+    const keyBuffer=await new Response(keyStream).arrayBuffer();
+    window.Shapes10to7=window.Shapes10to7||{};
+    window.Shapes10to7.KEY_TABLE=new Uint32Array(keyBuffer);
+    const response=await fetch("/converter/universal/shapes10to7-modules.js.gz.b64",{cache:"force-cache"});
+    if(!response.ok)throw new Error("Não foi possível carregar os módulos do motor Shapes 10 → 7.");
+    const encoded=(await response.text()).trim(),binary=atob(encoded),compressed=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
     const source=await new Response(stream).text();
     const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));

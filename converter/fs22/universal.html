@@ -240,7 +240,18 @@
     const ignored=/^__MACOSX\//i.test(path)||/(^|\/)(?:\.DS_Store|Thumbs\.db)$/i.test(path);
     const outside=names.filter(name=>!name.startsWith(prefix)&&!/^__MACOSX\//i.test(name)&&!/(^|\/)(?:\.DS_Store|Thumbs\.db)$/i.test(name));
     if(outside.length)throw new Error("O ZIP contém arquivos fora da pasta principal do mod. Para evitar perder dependências, organize todos os arquivos junto do modDesc.xml. Exemplo: "+outside.slice(0,3).join(", "));
-    return true;
+    return prefix;
+  }
+  async function flattenModRoot(file,prefix){
+    if(!prefix)return file;
+    const source=await JSZip.loadAsync(file,{checkCRC32:true}),output=new JSZip();
+    for(const [name,entry] of Object.entries(source.files)){
+      if(entry.dir||/^__MACOSX\\//i.test(name)||/(^|\\/)(?:\\.DS_Store|Thumbs\\.db)$/i.test(name))continue;
+      if(!name.startsWith(prefix))throw new Error(\"Arquivo fora da raiz principal do mod: \"+name);
+      output.file(name.slice(prefix.length),await entry.async(\"uint8array\"));
+    }
+    const bytes=await output.generateAsync({type:\"uint8array\",compression:\"DEFLATE\",compressionOptions:{level:6}});
+    return new File([bytes],file.name,{type:\"application/zip\"});
   }
   async function readShapeVersions(file){
     const zip=await JSZip.loadAsync(file,{checkCRC32:true}),versions=new Set();
@@ -314,11 +325,12 @@
     $("convertBtn").disabled=true;setProgress(1,"Validando a estrutura do ZIP…");
     let reservation=null,successCount=0;
     try{
-      await validateArchiveRoot(selectedFile);
+      const rootPrefix=await validateArchiveRoot(selectedFile);
       setProgress(2,"Reservando uma conversão no seu plano…");
       reservation=await engines.zip.reserve([selectedFile]);
       if(!reservation.files||!reservation.files.length)throw new Error("O plano não autorizou este arquivo.");
       let current=reservation.files[0];
+      if(source==="FS19"&&rootPrefix)current=await flattenModRoot(current,rootPrefix);
       const versions=await readShapeVersions(current);
       if(source==="FS19")for(const v of versions)if(v!==5)throw new Error("A origem foi marcada como FS19, mas foi encontrado Shapes "+v+". O FS19 espera Shapes 5.");
       if(source==="FS25"){

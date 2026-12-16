@@ -36,3 +36,11 @@ texturas; ajuste de cubos, bitola e para-lamas; imagens das rodas.
 ## Limites do navegador / Android
 Sem acesso livre às pastas do jogo; mods grandes podem esgotar a memória; o backup some se os dados do
 navegador forem limpos. Guarde sempre o ZIP original.
+
+
+## Corrigir Diretórios
+- Ferramenta isolada para analisar referências locais de XML e I3D.
+- Localiza arquivos por caminho, caixa, extensão e nome-base único.
+- Aplica somente referências com destino inequívoco; não move, renomeia nem apaga arquivos.
+- Referências externas do jogo (`$data`) são preservadas.
+- Gera um novo ZIP com sufixo `_DIRETORIOS_CORRIGIDOS`.

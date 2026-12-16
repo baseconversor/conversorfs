@@ -161,22 +161,26 @@
     if(!Array.isArray(items)||!items.length)throw new Error('Nenhuma roda selecionada.');
     const byFile=new Map();
     for(const item of items){if(!byFile.has(item.file))byFile.set(item.file,[]);byFile.get(item.file).push(item);}
-    let removed=0,filesChanged=0;
+    let removed=0,configsRemoved=0,filesChanged=0;
     for(const [file,group] of byFile){
-      const src=await ws.text(file),doc=FS.xml.parse(src),nodes=[];
+      const src=await ws.text(file),doc=FS.xml.parse(src),targets=[];
       for(const item of group){
         const n=doc.nodes[item.nodeId];
         if(!n||!/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))continue;
         const a=n.attrs.find(x=>x.name==='filename');
         if(!a||a.value!==item.ref)continue;
-        if(!Number.isInteger(n.start)||!Number.isInteger(n.end)||n.start<0||n.end<=n.start||n.end>src.length)continue;
-        nodes.push(n);
+        // Remove the complete selectable configuration, not just the wheel node.
+        // The game builds its shop options from wheelConfiguration entries.
+        let target=n;
+        for(let q=n.parent;q;q=q.parent){
+          if(/^wheelConfiguration$/i.test(q.name)){target=q;break;}
+        }
+        if(!Number.isInteger(target.start)||!Number.isInteger(target.end)||target.start<0||target.end<=target.start||target.end>src.length)continue;
+        targets.push({node:target,wheel:n});
       }
-      const unique=[...new Map(nodes.map(n=>[n.id,n])).values()];
-      if(!unique.length)continue;
-      // Wheel elements can contain nested additionalWheel elements. Merge overlapping
-      // ranges first so a child is never sliced out before its parent's stale offsets.
-      const ranges=unique.map(n=>({start:n.start,end:n.end})).sort((a,b)=>a.start-b.start);
+      const uniqueConfigs=[...new Map(targets.map(x=>[x.node.id,x.node])).values()];
+      if(!uniqueConfigs.length)continue;
+      const ranges=uniqueConfigs.map(n=>({start:n.start,end:n.end})).sort((a,b)=>a.start-b.start);
       const merged=[];
       for(const range of ranges){
         const last=merged[merged.length-1];
@@ -184,17 +188,16 @@
         else merged.push({...range});
       }
       let out=src;
-      for(const range of merged.sort((a,b)=>b.start-a.start)){
-        out=out.slice(0,range.start)+out.slice(range.end);
-      }
-      // Never write a partially edited or malformed XML document.
+      for(const range of merged.sort((a,b)=>b.start-a.start))out=out.slice(0,range.start)+out.slice(range.end);
+      // Parse before writing: malformed XML is never saved to the workspace.
       FS.xml.parse(out);
       ws.write(file,out);
-      removed+=unique.length;
+      removed+=targets.length;
+      configsRemoved+=uniqueConfigs.length;
       filesChanged++;
     }
-    if(!removed)throw new Error('Nenhuma referência de roda foi removida. Analise o mod novamente.');
-    return {removed,files:filesChanged};
+    if(!removed)throw new Error('Nenhuma configuração de roda foi removida. Analise o mod novamente.');
+    return {removed,configsRemoved,files:filesChanged};
   }
   async function recolorMaterial(ws,item,hex){
     if(!/^#[0-9a-f]{6}$/i.test(hex))throw new Error('Cor inválida.');

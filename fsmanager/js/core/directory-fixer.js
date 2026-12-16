@@ -1,7 +1,7 @@
 /* DIRECTORY FIXER: corrige referências locais quebradas sem mover, renomear ou apagar arquivos. */
 (function(FS){
   const REF=/\\.(i3d|xml|dds|png|jpe?g|ast|ogg|wav|lua|shapes|gls)$/i;
-  const clean=s=>String(s||'').trim().replace(/\\\\/g,'/');
+  const clean=s=>String(s||'').trim().replace(/\\/g,'/');
   const rel=(fromDir,target)=>{
     const a=fromDir?fromDir.split('/').filter(Boolean):[], b=target.split('/').filter(Boolean);let i=0;
     while(i<a.length&&i<b.length&&a[i].toLowerCase()===b[i].toLowerCase())i++;

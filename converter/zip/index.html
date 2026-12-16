@@ -1602,7 +1602,7 @@
 <script id="worker-bundle" type="text/plain">
 
 importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
-importScripts('/converter/texturas/src/bptc.js','/converter/texturas/src/dds.js');
+importScripts('__FS_CONVERSOR_BPTC_URL__','__FS_CONVERSOR_DDS_URL__');
 const FSConv=self.FSConv||(self.FSConv={});
 
 // ===== AST (GS2D + ASTC 6x6 LDR) engine =====
@@ -2353,8 +2353,11 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
   }
   function runWorker(file,format,onProgress){
     return new Promise((resolve,reject)=>{
-      const source=$('worker-bundle')?.textContent;
+      let source=$('worker-bundle')?.textContent;
       if(!source)return reject(Error('Motor de conversão não carregado.'));
+      // Workers criados por Blob não resolvem caminhos iniciados por "/"; injeta URLs absolutas da origem atual.
+      source=source.replace('__FS_CONVERSOR_BPTC_URL__',new URL('/converter/texturas/src/bptc.js',window.location.href).href)
+                   .replace('__FS_CONVERSOR_DDS_URL__',new URL('/converter/texturas/src/dds.js',window.location.href).href);
       if(!window.Worker)return reject(Error('Seu navegador não suporta Web Worker.'));
       const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'})),worker=new Worker(url);
       activeWorker=worker;let settled=false;

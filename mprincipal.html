@@ -2210,7 +2210,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <div class="converter-head">
         <h2><span class="word-first">Conversor</span><span class="word-de">de</span><span class="word-mods">Mods</span></h2>
       </div>
-      <p class="converter-card-description">Converta FS19 → FS20 e FS22 → FS19.</p>
+      <p class="converter-card-description">Converta FS25, FS22 e FS19 → FS20 em uma única etapa.</p>
 
       <button type="button" class="btn btn-lime btn-hero" id="openConverterModalBtn">
         Converter Mod
@@ -2434,7 +2434,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
     <div class="wheel-wrapper" id="wheelWrapper">
       <svg class="wheel-svg" viewBox="0 0 340 340">
         <!-- Fatia Topo: ZIP -->
-        <g class="wheel-wedge active" data-mode="zip" data-title="ZIP" data-sub="FS19 > FS20">
+        <g class="wheel-wedge active" data-mode="zip" data-title="ZIP" data-sub="FS25/22/19 > FS20">
           <path d="M 118.04 140 L 31.44 90 A 160 160 0 0 1 308.56 90 L 221.96 140 A 60 60 0 0 0 118.04 140 Z" />
           <g class="wheel-node" transform="translate(170, 56)">
             <rect x="-13" y="-18" width="26" height="22" rx="5" fill="rgba(255,119,20,0.16)" stroke="#FF7714" stroke-width="1.8"/>
@@ -2496,7 +2496,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       let selectedMode = 'zip';
 
       const modeRoutes = {
-        zip: '/?screen=zip',
+        zip: '/conversor/universal',
         apk: '/?screen=apk',
         fs22: '/conversor/fs22'
       };

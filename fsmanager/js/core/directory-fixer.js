@@ -131,9 +131,10 @@
             if(!/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))continue;
             const a=n.attrs.find(x=>x.name==='filename');if(!a||! /\.xml$/i.test(a.value))continue;
             const target=FS.zip.norm(FS.zip.dirname(file)+'/'+clean(a.value));
-            const candidates=[target,...files.filter(x=>FS.zip.basename(x).toLowerCase()===FS.zip.basename(a.value).toLowerCase())];
+            const sameBase=files.filter(x=>FS.zip.basename(x).toLowerCase()===FS.zip.basename(a.value).toLowerCase());
+            const candidates=files.includes(target)?[target]:(sameBase.length===1?sameBase:[]);
             let found=null,content='';
-            for(const candidate of [...new Set(candidates)])if(files.includes(candidate)){try{content=await ws.text(candidate);found=candidate;break;}catch(_){}}
+            for(const candidate of candidates){try{content=await ws.text(candidate);found=candidate;break;}catch(_){}}
             const label=(content.match(BRAND_RE)||a.value.match(BRAND_RE)||[])[0];
             if(label)wheels.push({file,ref:a.value,target:found||a.value,brand:label.toLowerCase(),nodeId:n.id,tag:n.name,config:(()=>{for(let q=n.parent;q;q=q.parent)if(/^wheelConfiguration$/i.test(q.name))return FS.xml.attr(q,'name')||FS.xml.attr(q,'saveId')||'Configuração';return 'Configuração não identificada';})()});
           }
@@ -162,8 +163,8 @@
     if(!n||!/^material$/i.test(n.name))throw new Error('Material não encontrado; analise o mod novamente.');
     const a=n.attrs.find(x=>x.name===item.attr);if(!a)throw new Error('Parâmetro de cor não encontrado.');
     const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-    const alpha=(a.value.trim().split(/\s+/)[3]||'1');
-    const value=[...rgb,alpha].join(' ');
+    const parts=a.value.trim().split(/\s+/);
+    const value=(parts.length>=4?[...rgb,parts[3]]:rgb).join(' ');
     ws.write(item.file,FS.xml.apply(src,[{id:item.id,attr:item.attr,value}]));
     return {file:item.file,material:item.material,color:value};
   }

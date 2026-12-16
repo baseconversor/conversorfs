@@ -1,5 +1,7 @@
 
 importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+importScripts('/converter/texturas/src/bptc.js','/converter/texturas/src/dds.js');
+const FSConv=self.FSConv||(self.FSConv={});
 
 // ===== AST (GS2D + ASTC 6x6 LDR) engine =====
 const AST = (() => {
@@ -250,7 +252,7 @@ const IMG=/\.(ast|dds|png|jpe?g)$/i, REF=/\.(dds|png|jpe?g)(?![A-Za-z0-9_])/gi, 
 const base=n=>n.slice(n.lastIndexOf('/')+1), astName=n=>n.replace(IMG,'')+'.ast';
 async function convertImage(bytes,name,opts,progress){
   let layers,dds=null,alpha=false;
-  if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){ dds=AST.parseDDS(bytes); layers=[]; for(let k=0;k<dds.arr;k++) layers.push({rgba:AST.ddsDecode(dds,k),w:dds.width,h:dds.height}); alpha=true; }
+  if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){ dds=FSConv.parseDDS(bytes); dds.arr=dds.surfaces.length; dds.fmt=dds.format==='BC1'?1:dds.format==='BC2'?2:dds.format==='BC3'?3:dds.format==='BC7'?4:0; layers=[]; for(let k=0;k<dds.surfaces.length;k++){ const decoded=FSConv.decodeDDS(bytes,dds,0,k,{}); layers.push({rgba:decoded.data,w:decoded.width,h:decoded.height}); } alpha=true; }
   else if(/\.ast$/i.test(name)){ const im=PNGJS.astDecode(bytes,opts.flip); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=false; for(let i=3;i<im.rgba.length;i+=4){if(im.rgba[i]!==255){alpha=true;break;}} }
   else{ const im=await AST.decodeImage(bytes); layers=[{rgba:im.rgba,w:im.w,h:im.h}]; alpha=im.alpha; }
   return AST.convert(layers,{name,scale:opts.scale,flip:opts.flip,hasAlpha:alpha,dds},progress);
@@ -265,6 +267,9 @@ AST.convertZip=async function(zipBytes,opts={},log=()=>{},progress=()=>{}){
     if(e.dir){ out.push({name:e.name,data:new Uint8Array(0),...meta}); continue; }
     const data=await entryData(zipBytes,e);
     if(imgs.includes(e)){
+      if(/\.ast$/i.test(e.name) && data.length>=60 && new DataView(data.buffer,data.byteOffset,data.byteLength).getInt32(40,true)===5){
+        out.push({name:e.name,data,...meta}); log('PRESERVADO  '+e.name+': AST de detalhe nativo'); progress(++done/Math.max(1,imgs.length)); await new Promise(r=>setTimeout(r)); continue;
+      }
       const an=astName(e.name), key=an.toLowerCase();
       if(converted.has(key)){ log('IGNORADO  '+e.name+': nome AST duplicado'); out.push({name:e.name,data,...meta}); }
       else{ try{ const r=await convertImage(data,base(e.name),opts); converted.set(key,e.name); out.push({name:an,data:r,...meta}); ok++; log('OK  '+e.name+' → '+base(an)); }
@@ -438,7 +443,7 @@ function resizePixels(src,sw,sh,dw,dh){
 async function toPNG(bytes,name,opts){
   let rgba,w,h,note='';
   if(/\.ast$/i.test(name)){const r=astDecode(bytes,opts.flip);rgba=r.rgba;w=r.w;h=r.h;note=(r.layers>1?' [array de '+r.layers+' camadas: só a 1ª]':'')+(r.bad?' ['+r.bad+' bloco(s) inválido(s)]':'');}
-  else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=AST.parseDDS(bytes);rgba=AST.ddsDecode(d,0);w=d.width;h=d.height;note=d.arr>1?' [array: só a 1ª camada]':'';}
+  else if(bytes[0]===68&&bytes[1]===68&&bytes[2]===83&&bytes[3]===32){const d=FSConv.parseDDS(bytes),decoded=FSConv.decodeDDS(bytes,d,0,0,{});rgba=decoded.data;w=decoded.width;h=decoded.height;note=d.surfaces.length>1?' [array: só a 1ª camada]':'';}
   else{const im=await AST.decodeImage(bytes);rgba=im.rgba;w=im.w;h=im.h;}
   const scale=Math.max(.05,Math.min(1,Number(opts.scale)||1));
   if(scale<1){const nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale));rgba=resizePixels(rgba,w,h,nw,nh);w=nw;h=nh;}

@@ -40,7 +40,7 @@
     if(!wanted||!wheelFiles.length)return null;
     const ranked=wheelFiles.map(w=>({...w,score:Math.hypot((w.radius-wanted.radius)/0.08,(w.width-wanted.width)/0.15)})).sort((a,b)=>a.score-b.score);
     const best=ranked[0],next=ranked[1];
-    if(best.score>1.15||(next&&next.score-best.score<0.18))return {status:'ambiguo',candidates:ranked.map(w=>w.path)};
+    if(best.score>0.85||(next&&next.score-best.score<0.18))return {status:'ambiguo',candidates:ranked.map(w=>w.path)};
     return {status:'corrigivel',path:best.path,reason:'Medidas do pneu compatíveis (raio e largura)',match:{requested:wanted,found:{radius:best.radius,width:best.width},score:Number(best.score.toFixed(3))}};
   }
   function findTarget(ref,from,paths,lower,idx,wheelFiles,isWheelRef){

@@ -42,6 +42,10 @@
       "destination": "/planos.html"
     },
     {
+      "source": "/conversor/universal",
+      "destination": "/converter/universal/index.html"
+    },
+    {
       "source": "/conversor/zip",
       "destination": "/converter/zip/index.html"
     },

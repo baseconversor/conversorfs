@@ -169,6 +169,9 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
 <style id="fs22-access-guard">body{visibility:hidden!important}</style>
 <script id="fs22-owner-access">
 (async function(){
+  const bridgeRef = (() => { try { return new URL(document.referrer).pathname; } catch (e) { return ""; } })();
+  const bridgeMode = window.parent !== window && new URLSearchParams(window.location.search).get("engine") === "1" && bridgeRef === "/conversor/universal";
+  if (bridgeMode) { document.getElementById("fs22-access-guard")?.remove(); return; }
   try {
     const client = window.supabase.createClient(
       "https://piskplionlvgrthmpzai.supabase.co",
@@ -2211,6 +2214,7 @@ const ConversionEngine = (() => {
 
   return {register, listConverters, convert, analyze, verify, compare};
 })();
+window.__FS22ConversionEngine = ConversionEngine;
 
 </script>
 <script>

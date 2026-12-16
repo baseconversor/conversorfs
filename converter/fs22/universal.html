@@ -229,6 +229,17 @@
   $("formatAst").addEventListener("click",()=>{textureFormat="ast";$("formatAst").classList.add("active");$("formatPng").classList.remove("active");});
   $("sourceVersion").addEventListener("change",()=>{if(selectedFile)setStatus("Origem selecionada: "+$("sourceVersion").value+".");});
 
+  async function validateArchiveRoot(file){
+    const zip=await JSZip.loadAsync(file,{checkCRC32:true});
+    const names=Object.keys(zip.files).filter(name=>!zip.files[name].dir);
+    const modDescs=names.filter(name=>/(^|\/)modDesc\.xml$/i.test(name));
+    if(modDescs.length!==1)throw new Error("O ZIP precisa conter exatamente um modDesc.xml. Encontrados: "+modDescs.length+".");
+    const path=modDescs[0],prefix=path.slice(0,path.length-"modDesc.xml".length);
+    const ignored=/^__MACOSX\//i.test(path)||/(^|\/)(?:\.DS_Store|Thumbs\.db)$/i.test(path);
+    const outside=names.filter(name=>!name.startsWith(prefix)&&!/^__MACOSX\//i.test(name)&&!/(^|\/)(?:\.DS_Store|Thumbs\.db)$/i.test(name));
+    if(outside.length)throw new Error("O ZIP contém arquivos fora da pasta principal do mod. Para evitar perder dependências, organize todos os arquivos junto do modDesc.xml. Exemplo: "+outside.slice(0,3).join(", "));
+    return true;
+  }
   async function readShapeVersions(file){
     const zip=await JSZip.loadAsync(file,{checkCRC32:true}),versions=new Set();
     for(const [name,entry] of Object.entries(zip.files)){
@@ -298,9 +309,11 @@
     const source=$("sourceVersion").value==="auto"?detectedSource:$("sourceVersion").value;
     if(!source){setStatus("Selecione FS25, FS22 ou FS19. A versão não foi identificada automaticamente.","error");return;}
     busy=true;finalBlob=null;finalName="";logLines.length=0;$("log").textContent="";$("log").classList.remove("show");$("downloadBtn").classList.remove("show");
-    $("convertBtn").disabled=true;setProgress(1,"Reservando uma conversão no seu plano…");
+    $("convertBtn").disabled=true;setProgress(1,"Validando a estrutura do ZIP…");
     let reservation=null,successCount=0;
     try{
+      await validateArchiveRoot(selectedFile);
+      setProgress(2,"Reservando uma conversão no seu plano…");
       reservation=await engines.zip.reserve([selectedFile]);
       if(!reservation.files||!reservation.files.length)throw new Error("O plano não autorizou este arquivo.");
       let current=reservation.files[0];

@@ -1,6 +1,6 @@
 /* DIRECTORY FIXER: corrige referências locais quebradas sem mover, renomear ou apagar arquivos. */
 (function(FS){
-  const REF=/\\.(i3d|xml|dds|png|jpe?g|ast|ogg|wav|lua|shapes|gls)$/i;
+  const REF=/\.(i3d|xml|dds|png|jpe?g|ast|ogg|wav|lua|shapes|gls)$/i;
   const clean=s=>String(s||'').trim().replace(/\\/g,'/');
   const rel=(fromDir,target)=>{
     const a=fromDir?fromDir.split('/').filter(Boolean):[], b=target.split('/').filter(Boolean);let i=0;
@@ -9,7 +9,7 @@
   };
   function indexFiles(paths){
     const byBase=new Map(), byStem=new Map();
-    for(const p of paths){const b=FS.zip.basename(p).toLowerCase(),s=p.replace(/\\.[^.]+$/,'').toLowerCase();
+    for(const p of paths){const b=FS.zip.basename(p).toLowerCase(),s=p.replace(/\.[^.]+$/,'').toLowerCase();
       if(!byBase.has(b))byBase.set(b,[]);byBase.get(b).push(p);
       if(!byStem.has(s))byStem.set(s,[]);byStem.get(s).push(p);
     }return {byBase,byStem};
@@ -23,9 +23,9 @@
     const base=FS.zip.basename(raw).toLowerCase(), exact=idx.byBase.get(base)||[];
     if(exact.length===1)return {status:'corrigivel',path:exact[0],reason:'Arquivo localizado em outra pasta'};
     if(exact.length>1)return {status:'ambiguo',candidates:exact};
-    if(/\\.(dds|png|jpe?g|ast)$/i.test(raw)){
-      const stem=raw.replace(/\\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
-      const compatible=alts.filter(p=>/\\.(dds|png|jpe?g|ast)$/i.test(p));
+    if(/\.(dds|png|jpe?g|ast)$/i.test(raw)){
+      const stem=raw.replace(/\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
+      const compatible=alts.filter(p=>/\.(dds|png|jpe?g|ast)$/i.test(p));
       if(compatible.length===1)return {status:'corrigivel',path:compatible[0],reason:'Textura encontrada com outra extensão'};
       if(compatible.length>1)return {status:'ambiguo',candidates:compatible};
     }

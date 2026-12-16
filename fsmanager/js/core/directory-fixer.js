@@ -157,6 +157,28 @@
     FS.xml.parse(out);ws.write(item.file,out);
     return {file:item.file,removed:item.ref};
   }
+  async function removeWheels(ws,items){
+    if(!Array.isArray(items)||!items.length)throw new Error('Nenhuma roda selecionada.');
+    const byFile=new Map();
+    for(const item of items){if(!byFile.has(item.file))byFile.set(item.file,[]);byFile.get(item.file).push(item);}
+    let removed=0;
+    for(const [file,group] of byFile){
+      const src=await ws.text(file),doc=FS.xml.parse(src),nodes=[];
+      for(const item of group){
+        const n=doc.nodes[item.nodeId];
+        if(!n||!/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))continue;
+        const a=n.attrs.find(x=>x.name==='filename');
+        if(!a||a.value!==item.ref)continue;
+        nodes.push(n);
+      }
+      const unique=[...new Map(nodes.map(n=>[n.id,n])).values()].sort((a,b)=>b.start-a.start);
+      let out=src;
+      for(const n of unique){out=out.slice(0,n.start)+out.slice(n.end);removed++;}
+      if(unique.length){FS.xml.parse(out);ws.write(file,out);}
+    }
+    if(!removed)throw new Error('Nenhuma referência de roda foi removida. Analise o mod novamente.');
+    return {removed,files:byFile.size};
+  }
   async function recolorMaterial(ws,item,hex){
     if(!/^#[0-9a-f]{6}$/i.test(hex))throw new Error('Cor inválida.');
     const src=await ws.text(item.file),doc=FS.xml.parse(src),n=doc.nodes[item.id];
@@ -168,7 +190,7 @@
     ws.write(item.file,FS.xml.apply(src,[{id:item.id,attr:item.attr,value}]));
     return {file:item.file,material:item.material,color:value};
   }
-  FS.smartEditor={inspect:inspectCustom,removeWheel,recolorMaterial};
+  FS.smartEditor={inspect:inspectCustom,removeWheel,removeWheels,recolorMaterial};
 
   FS.directoryFixer={analyze,apply};
 })(globalThis.FS=globalThis.FS||{});

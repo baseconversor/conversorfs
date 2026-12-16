@@ -2190,7 +2190,7 @@ async function processZip(buffer,name,format){
   engineLog.slice(0,100).forEach(say);
   converted=null; await new Promise(r=>setTimeout(r,0));
  }
- // Mantém o ícone na pasta original e aponta para PNG, sem criar conversorfs.png na raiz.
+ // Mantém o ícone na pasta original e aponta para PNG.
  if(modDescPath&&files.has(modDescPath)){
   let iconXml=dec.decode(files.get(modDescPath));
   const iconMatch=iconXml.match(/(<iconFilename\b[^>]*>)\s*([^<]+?)\s*(<\/iconFilename>)/i);

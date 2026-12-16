@@ -114,5 +114,60 @@
     const validation=await FS.exporter.validate(ws);
     return {changed,validation};
   }
+
+  /* EDITOR INTELIGENTE: detecta componentes identificáveis e oferece ações conservadoras. */
+  const BRAND_RE=/michelin|lizard|trelleborg|continental|firestone|bkt|nokian|bridgestone|goodyear|mitas|pirelli/i;
+  async function inspectCustom(ws){
+    const files=ws.list(), wheels=[], colors=[], brands=new Map(), errors=[];
+    for(const file of files){
+      const ext=FS.zip.ext(file);
+      if(ext!=='xml'&&ext!=='i3d')continue;
+      try{
+        const src=await ws.text(file),doc=FS.xml.parse(src);
+        const hits=[...src.matchAll(/michelin|lizard|trelleborg|continental|firestone|bkt|nokian|bridgestone|goodyear|mitas|pirelli/ig)];
+        for(const h of hits){const key=h[0].toLowerCase();brands.set(key,(brands.get(key)||0)+1);}
+        if(ext==='xml'){
+          for(const n of doc.nodes){
+            if(!/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))continue;
+            const a=n.attrs.find(x=>x.name==='filename');if(!a||! /\.xml$/i.test(a.value))continue;
+            const target=FS.zip.norm(FS.zip.dirname(file)+'/'+clean(a.value));
+            const candidates=[target,...files.filter(x=>FS.zip.basename(x).toLowerCase()===FS.zip.basename(a.value).toLowerCase())];
+            let found=null,content='';
+            for(const candidate of [...new Set(candidates)])if(files.includes(candidate)){try{content=await ws.text(candidate);found=candidate;break;}catch(_){}}
+            const label=(content.match(BRAND_RE)||a.value.match(BRAND_RE)||[])[0];
+            if(label)wheels.push({file,ref:a.value,target:found||a.value,brand:label.toLowerCase(),nodeId:n.id,tag:n.name,config:(()=>{for(let q=n.parent;q;q=q.parent)if(/^wheelConfiguration$/i.test(q.name))return FS.xml.attr(q,'name')||FS.xml.attr(q,'saveId')||'Configuração';return 'Configuração não identificada';})()});
+          }
+        }else{
+          for(const n of doc.nodes){
+            if(!/^material$/i.test(n.name))continue;
+            for(const a of n.attrs)if(/^(diffuseColor|specularColor|emissiveColor|ambientColor)$/i.test(a.name)&&/^[\d.\s+-]+$/.test(a.value.trim())){
+              colors.push({file,id:n.id,material:FS.xml.attr(n,'name')||'Material sem nome',materialId:FS.xml.attr(n,'materialId')||'',attr:a.name,value:a.value});
+            }
+          }
+        }
+      }catch(e){errors.push({file,message:e.message});}
+    }
+    return {wheels,colors,brands:[...brands].map(([name,count])=>({name,count})),errors};
+  }
+  async function removeWheel(ws,item){
+    const src=await ws.text(item.file),doc=FS.xml.parse(src),n=doc.nodes[item.nodeId];
+    if(!n||! /^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))throw new Error('A referência da roda mudou; analise o mod novamente.');
+    const out=src.slice(0,n.start)+src.slice(n.end);
+    FS.xml.parse(out);ws.write(item.file,out);
+    return {file:item.file,removed:item.ref};
+  }
+  async function recolorMaterial(ws,item,hex){
+    if(!/^#[0-9a-f]{6}$/i.test(hex))throw new Error('Cor inválida.');
+    const src=await ws.text(item.file),doc=FS.xml.parse(src),n=doc.nodes[item.id];
+    if(!n||!/^material$/i.test(n.name))throw new Error('Material não encontrado; analise o mod novamente.');
+    const a=n.attrs.find(x=>x.name===item.attr);if(!a)throw new Error('Parâmetro de cor não encontrado.');
+    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+    const alpha=(a.value.trim().split(/\s+/)[3]||'1');
+    const value=[...rgb,alpha].join(' ');
+    ws.write(item.file,FS.xml.apply(src,[{id:item.id,attr:item.attr,value}]));
+    return {file:item.file,material:item.material,color:value};
+  }
+  FS.smartEditor={inspect:inspectCustom,removeWheel,recolorMaterial};
+
   FS.directoryFixer={analyze,apply};
 })(globalThis.FS=globalThis.FS||{});

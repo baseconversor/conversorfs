@@ -96,4 +96,6 @@ Deno.serve(async (req: Request) => {
     if (result.error) return json({ error: result.error.message }, 400);
     return json({ success: true, is_active: true, plan_id: "universal", expires_at: result.data.expires_at });
   }
-;
+
+  return json({ error: "Ação desconhecida." }, 400);
+});

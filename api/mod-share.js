@@ -49,7 +49,7 @@ export default async function handler(req, res) {
 
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("X-Robots-Tag", "index, follow");
+    res.setHeader("X-Robots-Tag", "noindex, follow");
 
     return res.status(200).send(`<!doctype html>
 <html lang="pt-BR">
@@ -72,12 +72,15 @@ export default async function handler(req, res) {
 <meta name="twitter:title" content="${safeTitle}">
 <meta name="twitter:description" content="${safeDescription}">
 <meta name="twitter:image" content="${safeImage}">
-<meta http-equiv="refresh" content="1;url=${safeDestination}">
+
 </head>
 <body>
-<p>Abrindo ${safeTitle} na Central de Mods...</p>
-<p><a href="${safeDestination}">Abrir mod</a></p>
-<script>location.replace(${JSON.stringify(destination)});</script>
+<main style="max-width:720px;margin:12vh auto;padding:24px;font:16px/1.6 system-ui;color:#222">
+<h1>${safeTitle}</h1>
+<p>${safeDescription}</p>
+<p>Esta é uma prévia de compartilhamento do Mod Hub. Confira os detalhes e as informações da publicação antes de baixar.</p>
+<p><a href="${safeDestination}" rel="nofollow">Ver publicação no Mod Hub</a></p>
+</main>
 </body>
 </html>`);
   } catch (error) {

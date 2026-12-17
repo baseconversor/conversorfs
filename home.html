@@ -228,7 +228,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
         
         <!-- Coluna Esquerda: Conteúdo Hero -->
-        <div class="lg:col-span-6 flex flex-col items-start">
+        <div class="lg:col-span-12 flex flex-col items-start max-w-4xl">
           
           <!-- Eyebrow / Tag Superior -->
           <div class="flex items-center gap-3 mb-4">
@@ -246,7 +246,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
           <!-- Subtítulo -->
           <p class="text-[#A1A1AA] text-[15px] sm:text-lg leading-relaxed max-w-xl mb-8">
-            Uma nova forma de converter, organizar e descobrir conteúdos para Farming Simulator. Tudo em um só lugar, com ferramentas pensadas para quem vive o universo FS.
+            Uma plataforma independente dedicada a ferramentas próprias para trabalhar com arquivos, mods e conteúdos de Farming Simulator. Conheça os recursos desenvolvidos para facilitar o seu trabalho.
           </p>
 
           <!-- Botões de Ação (Empilhados no mobile como na imagem, lado a lado em telas maiores) -->
@@ -260,8 +260,8 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
               </svg>
             </a>
 
-            <a href="#workspace" onclick="focusDropzone(event)" class="w-full sm:w-auto justify-center bg-[#161618] hover:bg-[#1E1E22] active:scale-[0.99] text-white font-semibold text-[15px] px-7 py-4 rounded-2xl border border-[#27272B] hover:border-zinc-700 inline-flex items-center gap-2.5 transition-all">
-              <span>Explorar plataforma</span>
+            <a href="#recursos" class="w-full sm:w-auto justify-center bg-[#161618] hover:bg-[#1E1E22] active:scale-[0.99] text-white font-semibold text-[15px] px-7 py-4 rounded-2xl border border-[#27272B] hover:border-zinc-700 inline-flex items-center gap-2.5 transition-all">
+              <span>Explorar ferramentas</span>
               <svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
@@ -288,176 +288,8 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
         </div>
 
-        <!-- Coluna Direita: Interface Inteligente — MÉTODO ZIP (Conversor FS19 para FS20) -->
-        <div id="workspace" class="lg:col-span-6 relative pt-4 pb-6">
-          
-          <!-- Badge Flutuante Superior Direito: "✦ Interface inteligente" -->
-          <div class="flex justify-end mb-[-14px] mr-2 sm:mr-4 relative z-20">
-            <div class="inline-flex items-center gap-2 bg-[#161619]/95 backdrop-blur-md border border-[#2D2D33] px-3.5 py-2 rounded-xl shadow-xl">
-              <svg class="w-3.5 h-3.5 text-[#FF7714]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"></path>
-              </svg>
-              <span class="text-xs font-medium text-zinc-200">Interface inteligente</span>
-            </div>
-          </div>
-
-          <div class="mb-3 rounded-xl border border-[#FF7714]/40 bg-[#241912] px-4 py-3 text-xs leading-relaxed text-[#FFD2AE]"><strong>Prévia ilustrativa:</strong> os nomes de arquivos e a barra de progresso abaixo são exemplos visuais. Nenhum arquivo é convertido ou baixado nesta página. <a href="/conversor/zip" class="font-bold underline">Abrir o conversor ZIP real</a>.</div>
-          <!-- Janela Principal do Conversor Método ZIP -->
-          <div id="dropzoneArea" class="relative z-10 bg-[#131316]/95 backdrop-blur-xl border border-[#29292E] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden p-4 sm:p-6 transition-all">
-            
-            <!-- Input File Oculto -->
-            <input type="file" id="modFileInput" accept=".zip,.rar,.7z" class="hidden" disabled />
-
-            <!-- Topo Interno: Botão Voltar + Título MÉTODO ZIP -->
-            <div class="relative flex items-center justify-center mb-3 pt-1">
-              <a href="#" onclick="resetWorkspaceState(event)" class="absolute left-0 px-3.5 py-1.5 rounded-xl bg-[#1B1B1F] hover:bg-[#242429] border border-[#2D2D33] text-zinc-200 text-xs font-medium transition-colors">
-                Voltar
-              </a>
-              <h2 class="font-display font-black italic text-xl sm:text-2xl tracking-wide uppercase">
-                <span class="text-white">MÉTODO</span>
-                <span class="text-[#FF7714] ml-1">ZIP</span>
-              </h2>
-            </div>
-
-            <!-- Descrição -->
-            <p class="text-center text-zinc-300 text-xs sm:text-[13px] leading-relaxed max-w-md mx-auto mb-5">
-              Prévia ilustrativa da interface. Esta demonstração não recebe arquivos, não executa conversões e não gera downloads. Para converter um mod de verdade, abra a ferramenta Método ZIP.
-            </p>
-
-            <!-- Card Principal do Conversor -->
-            <div class="bg-[#18181C] border border-[#28282E] rounded-2xl p-4 sm:p-5 space-y-4">
-              
-              <!-- Cabeçalho do Conversor -->
-              <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-xl bg-[#271A12] border border-[#FF7714]/35 text-[#FF7714] flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="font-bold text-base sm:text-lg text-white leading-tight">
-                    Conversor FS19 para FS20
-                  </h3>
-                  <p class="text-zinc-400 text-xs mt-0.5">
-                    Conversão automática em pacote compactado
-                  </p>
-                </div>
-              </div>
-
-              <!-- Botão Principal Laranja: Converter -->
-              <button id="convertActionBtn" type="button" disabled aria-disabled="true" class="w-full py-3.5 rounded-xl bg-[#FF7714] hover:bg-[#FF8A33] active:scale-[0.99] text-[#111111] font-extrabold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_rgba(255,119,20,0.3)]">
-                <svg id="convertBtnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <polyline points="1 20 1 14 7 14"></polyline>
-                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                </svg>
-                <span id="convertBtnText">Converter</span>
-              </button>
-
-              <!-- Botão Secundário: Trocar arquivo(s) ZIP -->
-              <a href="/conversor/zip" class="w-full py-2.5 rounded-xl bg-[#1E1E23] hover:bg-[#25252B] border border-[#2D2D34] text-zinc-300 font-semibold text-xs sm:text-[13px] transition-colors inline-flex items-center justify-center">Abrir conversor ZIP real</a>
-
-              <!-- Seletor de Formato das Texturas Convertidas -->
-              <div class="bg-[#131316] border border-[#25252B] rounded-xl p-3.5">
-                <span class="block text-xs font-semibold text-zinc-300 mb-2.5">
-                  Formato das texturas convertidas:
-                </span>
-                <div class="grid grid-cols-2 gap-2.5 bg-[#0F0F12] p-1.5 rounded-full border border-[#222227]">
-                  <!-- Opção PNG -->
-                  <button type="button" id="formatBtnPNG" onclick="selectTextureFormat('PNG')" class="flex items-center justify-between px-2.5 py-1.5 rounded-full bg-[#241912] border border-[#FF7714] text-white transition-all">
-                    <span class="flex items-center gap-2">
-                      <span id="badgePNG" class="w-6 h-6 rounded-full bg-[#FF7714] text-[#111111] font-extrabold text-[9px] flex items-center justify-center">
-                        PNG
-                      </span>
-                      <span class="text-xs font-bold">PNG</span>
-                    </span>
-                    <span id="checkPNG" class="w-4 h-4 rounded-full bg-[#FF7714] text-[#111111] flex items-center justify-center">
-                      <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </span>
-                  </button>
-
-                  <!-- Opção AST -->
-                  <button type="button" id="formatBtnAST" onclick="selectTextureFormat('AST')" class="flex items-center justify-between px-2.5 py-1.5 rounded-full border border-transparent text-zinc-400 hover:text-zinc-200 transition-all">
-                    <span class="flex items-center gap-2">
-                      <span id="badgeAST" class="w-6 h-6 rounded-full bg-[#26262C] text-zinc-400 font-extrabold text-[9px] flex items-center justify-center">
-                        AST
-                      </span>
-                      <span class="text-xs font-bold">AST</span>
-                    </span>
-                    <span id="checkAST" class="w-4 h-4 rounded-full bg-[#FF7714] text-[#111111] hidden items-center justify-center">
-                      <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Botão Baixar Arquivo Convertido -->
-              <button id="downloadConvertedBtn" type="button" disabled aria-disabled="true" class="w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                <span>Baixar arquivo convertido</span>
-              </button>
-
-              <!-- Item do Arquivo Selecionado + Tamanho -->
-              <div class="bg-[#131316] border border-[#24242A] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span id="fileNameDisplay" class="text-white font-semibold text-xs truncate">
-                  FS19_Fazenda_Barra_Mansa.zip
-                </span>
-                <span id="fileSizeBadge" class="px-2.5 py-0.5 rounded-full bg-[#291B12] border border-[#FF7714]/35 text-[#FF7714] font-bold text-[11px] shrink-0">
-                  237 MB
-                </span>
-              </div>
-
-            </div>
-
-            <!-- Aviso Assinatura (apenas texto) -->
-            <p class="text-center text-zinc-400 text-[11px] sm:text-xs my-3.5">
-              Precisa de mais limites ou recursos? Acesse a aba
-              <span class="text-[#FF7714] font-semibold">Assinatura.</span>
-            </p>
-
-            <!-- Card Inferior de Progresso + Cancelar Conversão -->
-            <div id="progressPanel" aria-label="Prévia ilustrativa, sem processamento real" class="bg-[#18181C] border border-[#28282E] rounded-2xl p-4 space-y-3">
-              <div>
-                <p id="progressFileName" class="text-white font-bold text-xs sm:text-[13px] truncate">
-                  FS19_Fazenda_Barra_Mansa.zip
-                </p>
-                <p id="progressStatusText" class="text-zinc-400 text-[11px] mt-0.5">
-                  PNG: 7%
-                </p>
-              </div>
-
-              <!-- Barra de Progresso Laranja com Brilho Animado -->
-              <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden relative">
-                <div id="fileProgressBar" class="relative overflow-hidden h-full bg-gradient-to-r from-[#FF7714] to-[#FFA04D] rounded-full transition-all duration-150 ease-out progress-shimmer shadow-[0_0_12px_rgba(255,119,20,0.55)]" style="width: 7%;"></div>
-              </div>
-
-              <!-- Botão Cancelar Conversão -->
-              <button type="button" onclick="cancelZipConversion()" class="w-full py-2.5 rounded-xl bg-[#2B1517] hover:bg-[#381A1D] border border-[#5A2428] text-[#F87171] font-semibold text-xs transition-colors">
-                Cancelar conversão
-              </button>
-            </div>
-
-          </div>
-
-          <!-- Badge Flutuante Inferior Esquerdo: "+ Tudo em um só lugar" -->
-          <div class="mt-[-16px] ml-2 sm:ml-4 relative z-20 inline-block">
-            <div class="inline-flex items-center gap-2 bg-[#161619]/95 backdrop-blur-md border border-[#2D2D33] px-3.5 py-2 rounded-xl shadow-xl">
-              <span class="text-[#FF7714] font-bold text-sm leading-none">+</span>
-              <span class="text-xs font-medium text-zinc-200">Tudo em um só lugar</span>
-            </div>
-          </div>
-
-        </div>
+        <!-- A apresentação inicial agora prioriza as ferramentas reais da plataforma. -->
+        <div class="lg:col-span-6 hidden lg:block" aria-hidden="true"></div>
       </div>
 
       <!-- ==================== SEÇÃO: CONHEÇA AS FERRAMENTAS QUE DISPONIBILIZAMOS ==================== -->
@@ -775,9 +607,9 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
           </span>
         </div>
         <div class="text-center sm:text-right">
-          <p class="text-zinc-500 text-xs">© 2026 Conversor FS · Sua Central de Mods para Farming Simulator 20.</p>
+          <p class="text-zinc-500 text-xs">© 2026 Conversor FS · Ferramentas independentes para a comunidade Farming Simulator.</p>
           
-          <nav aria-label="Links legais" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:12px;font-size:12px"><a href="/privacidade" style="color:#a1a1aa">Privacidade</a><a href="/termos" style="color:#a1a1aa">Termos de uso</a><a href="/cookies" style="color:#a1a1aa">Política de cookies</a><a href="/ajuda" style="color:#a1a1aa">Central de ajuda</a><a href="mailto:conversorfs@gmail.com" style="color:#a1a1aa">Contato</a></nav>
+          <nav aria-label="Links legais" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:12px;font-size:12px"><a href="/privacidade" style="color:#a1a1aa">Privacidade</a><a href="/termos" style="color:#a1a1aa">Termos de uso</a><a href="/cookies" style="color:#a1a1aa">Política de cookies</a><a href="/ajuda" style="color:#a1a1aa">Central de ajuda</a><a href="/sobre" style="color:#a1a1aa">Sobre nós</a><a href="mailto:conversorfs@gmail.com" style="color:#a1a1aa">Contato</a></nav>
         </div>
       </div>
     </footer>

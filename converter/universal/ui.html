@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor SHAPES 10 → 7</title>
+<style>
+:root{--bg:#f4f5ef;--card:#fff;--ink:#1d241c;--mute:#5d6859;--line:#d9ddd1;--acc:#2f6b2a;--accink:#fff;--bad:#a8321f;--warn:#855b00}
+@media (prefers-color-scheme:dark){:root{--bg:#12160f;--card:#1a2017;--ink:#e8ece2;--mute:#9aa592;--line:#2e3728;--acc:#8fd16a;--accink:#10180c;--bad:#ff8a75;--warn:#e8bd55}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}h1{font-size:1.45rem;margin:0 0 4px}h2{font-size:1rem;margin:0 0 6px;word-break:break-all}p{margin:0 0 12px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer}
+#drop:focus-within,#drop.over{border-color:var(--acc)}#drop input{position:absolute;opacity:0;width:1px;height:1px}
+button,a.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:var(--acc);color:var(--accink);cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+ul{padding-left:18px;margin:8px 0 0;font-size:.85rem;word-break:break-word}.bloqueio,.no{color:var(--bad)}.atenção,.perda{color:var(--warn)}.yes{color:var(--acc)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>SHAPES 10 → 7</h1>
+<p>Geometria de mods do FS25 para o FS22. Tudo é processado no seu aparelho.</p>
+<section>
+  <label id="drop"><strong>Escolher ZIP do mod, ou .i3d.shapes + .i3d</strong><br>
+    <span id="picked">Malhas mescladas precisam do .i3d</span><input type="file" id="files" multiple></label>
+  <div class="actions"><button id="go" disabled>Converter</button><a class="btn" id="download" hidden></a><a class="btn" id="report" hidden>Baixar relatório</a></div>
+</section>
+<section id="status" hidden role="status"></section>
+<div id="results"></div>
+</main>
+<script id="engine">/*ENGINE*/</script>
+<script>
+(function () {
+'use strict';
+const S = self.Shapes10to7, $ = id => document.getElementById(id);
+let picked = [], urls = [];
+function setFiles(list) {
+  picked = Array.from(list);
+  $('picked').textContent = picked.length ? picked.map(f => f.name).join(', ') : 'Malhas mescladas precisam do .i3d';
+  $('go').disabled = !picked.length;
+}
+$('files').onchange = e => setFiles(e.target.files);
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFiles(e.dataTransfer.files); };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const offer = (a, parts, name, type) => { const u = URL.createObjectURL(new Blob(parts, { type })); urls.push(u); a.href = u; a.download = name; a.hidden = false; };
+
+/* a conversão roda em um Web Worker para a página não travar em arquivos grandes */
+function run(files) {
+  const code = $('engine').textContent + '\nonmessage = e => { try { postMessage(Shapes10to7.convertMod(e.data)); } catch (err) { postMessage({ error: err.message }); } };';
+  let worker;
+  try { worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); }
+  catch (e) { return Promise.resolve(S.convertMod(files)); }
+  return new Promise((resolve, reject) => {
+    worker.onmessage = e => { worker.terminate(); e.data.error ? reject(new Error(e.data.error)) : resolve(e.data); };
+    worker.onerror = e => { worker.terminate(); reject(new Error(e.message || 'Falha no processamento (memória insuficiente?)')); };
+    worker.postMessage(files);
+  });
+}
+
+$('go').onclick = async () => {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  $('go').disabled = true; $('download').hidden = $('report').hidden = true; $('results').textContent = '';
+  const status = $('status'); status.hidden = false; status.className = ''; status.textContent = 'Convertendo…';
+  try {
+    const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
+    let files = [];
+    for (const f of picked) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (/\.zip$/i.test(f.name)) files.push(...await S.readZip(data)); else files.push({ name: f.name, data });
+    }
+    if (!files.some(f => /\.shapes$/i.test(f.name))) throw new Error('Nenhum arquivo .shapes encontrado.');
+    const out = await run(files);
+    const ok = out.results.filter(r => r.ok), bad = out.results.length - ok.length;
+    status.textContent = ok.length + ' convertido(s), ' + bad + ' bloqueado(s).' +
+      (bad && zipIn ? ' Atenção: os bloqueados continuam em versão 10 dentro do ZIP e não vão abrir no FS22.' : '');
+    status.className = bad ? 'no' : 'yes';
+    for (const r of out.results) {
+      const box = el('section');
+      box.append(el('h2', r.name), el('div', (r.ok ? 'Convertido' : 'Bloqueado') + ' · ' + r.report.shapes + ' malhas · ' +
+        r.report.moved.length + ' reposicionadas' + (r.i3d ? ' · cena: ' + r.i3d : ' · sem .i3d'), r.ok ? 'yes' : 'no'));
+      const ul = el('ul');
+      for (const i of r.report.issues) ul.append(el('li', (i.entity ? i.entity + ': ' : '') + i.message, i.level));
+      box.append(ul); $('results').append(box);
+    }
+    offer($('report'), [out.results.map(r => S.formatReport(r.name, r)).join('\n\n')], 'relatorio-shapes.md', 'text/markdown');
+    if (ok.length) {
+      const a = $('download');
+      if (zipIn) { const name = picked[0].name.replace(/\.zip$/i, '') + '_v7.zip'; offer(a, [await S.writeZip(out.files)], name, 'application/zip'); a.textContent = 'Baixar ' + name; }
+      else if (ok.length === 1) { const f = out.files.find(x => x.name === ok[0].name); offer(a, [f.data], f.name); a.textContent = 'Baixar ' + f.name + ' (v7)'; }
+      else { const made = out.files.filter(f => ok.some(r => f.name.startsWith(r.name))); offer(a, [await S.writeZip(made)], 'shapes_v7.zip', 'application/zip'); a.textContent = 'Baixar shapes_v7.zip'; }
+    }
+  } catch (e) { status.textContent = e.message; status.className = 'no'; }
+  $('go').disabled = false;
+};
+})();
+</script>
+</body>
+</html>

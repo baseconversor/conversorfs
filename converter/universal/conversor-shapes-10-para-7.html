@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor SHAPES 10 → 7</title>
+<style>
+:root{--bg:#f4f5ef;--card:#fff;--ink:#1d241c;--mute:#5d6859;--line:#d9ddd1;--acc:#2f6b2a;--accink:#fff;--bad:#a8321f;--warn:#855b00}
+@media (prefers-color-scheme:dark){:root{--bg:#12160f;--card:#1a2017;--ink:#e8ece2;--mute:#9aa592;--line:#2e3728;--acc:#8fd16a;--accink:#10180c;--bad:#ff8a75;--warn:#e8bd55}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}h1{font-size:1.45rem;margin:0 0 4px}h2{font-size:1rem;margin:0 0 6px;word-break:break-all}p{margin:0 0 12px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer}
+#drop:focus-within,#drop.over{border-color:var(--acc)}#drop input{position:absolute;opacity:0;width:1px;height:1px}
+button,a.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:var(--acc);color:var(--accink);cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+ul{padding-left:18px;margin:8px 0 0;font-size:.85rem;word-break:break-word}.bloqueio,.no{color:var(--bad)}.atenção,.perda{color:var(--warn)}.yes{color:var(--acc)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>SHAPES 10 → 7</h1>
+<p>Geometria de mods do FS25 para o FS22. Tudo é processado no seu aparelho.</p>
+<section>
+  <label id="drop"><strong>Escolher ZIP do mod, ou .i3d.shapes + .i3d</strong><br>
+    <span id="picked">Malhas mescladas precisam do .i3d</span><input type="file" id="files" multiple></label>
+  <div class="actions"><button id="go" disabled>Converter</button><a class="btn" id="download" hidden></a><a class="btn" id="report" hidden>Baixar relatório</a></div>
+</section>
+<section id="status" hidden role="status"></section>
+<div id="results"></div>
+</main>
+<script id="engine">/* Tabela de chaves do cifrador .i3d.shapes.
+ * Copiada de Donkie/I3DShapesTool (Container/Cipher/I3DCipher.cs), licença MIT, (c) 2017 Daniel Hultgren. */
+(function (G) {
+  const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+  S.KEY_TABLE = Uint32Array.from([
+    0xe3e4e5e3,0xe3e3e3e4,0xe1e2e3e3,0xe2e2e1e1,0xe1e2e1e2,0xe1e1e2e1,0xe1e2e4e3,0xe1e1e2e1,
+    0xdedfe2e2,0xdedfdfde,0xe0dfe0e0,0xe1e1e0e1,0xe0dcdde1,0xdedfdde0,0xdfe0e0df,0xdedfdfdf,
+    0xdedcddde,0xdfdfe0e0,0xe0dedddf,0xdededddf,0xdedddde0,0xdbdcdedc,0xdbdddddb,0xdfdddddc,
+    0xdbdddddd,0xdcdddede,0xdedddddd,0xddddddde,0xdedcdbdd,0xdbdedfdc,0xdcdcdddd,0xdadadadc,
+    0xe4e4e4e5,0xe5e3e2e4,0xe0e2e4e3,0xe1e2e2e1,0xe2e1e2e0,0xe2e1e1e2,0xe1e1e2e3,0xdfe0e1e1,
+    0xe1e0e1df,0xe1e4e1df,0xe1e1e1e2,0xe2e1e1e2,0xdedfdfe2,0xdedcdedf,0xdddfdfe0,0xdfdee1e0,
+    0xdedfdddd,0xdee1e0e1,0xdedfdfdb,0xe0dfdedf,0xdcdedfde,0xdddddfdd,0xdddddede,0xdddedfde,
+    0xdcdcddde,0xdddddfde,0xdddddddd,0xdcdedddc,0xdbdcdbdb,0xdadcdddb,0xdcdcdbdb,0xdddbdbdb,
+    0xe3e4e4e4,0xe4e4e3e2,0xe0dfe0e1,0xe1e2e4e3,0xe0e1e1e2,0xe3e2e4e1,0xe1e0e1e3,0xe0dfdfe0,
+    0xe2e2e1e0,0xe1e2e2e2,0xe0e1e0e1,0xe2e1e2e2,0xe0dfe1e1,0xe0e1e2e1,0xe0e1e3e2,0xdee0e4df,
+    0xe1dfddde,0xdfdee0e1,0xdddedfdf,0xe0e0e0e1,0xdddddede,0xdee0dfdd,0xdfddddde,0xdddde0e2,
+    0xdddddddc,0xdcdddddd,0xdededdde,0xdbdfdddd,0xdbdddddd,0xdbdad9da,0xdcdadbdb,0xdcdadbdc,
+    0xe3e4e4e4,0xe5e3e4e3,0xe3e2dfe0,0xe1e3e2e3,0xe2e2e3e1,0xe2e0e1e1,0xe0e0e3e2,0xe1e2e1e0,
+    0xe1dfdfe1,0xe3e0e1e2,0xe1dfe1e2,0xdfdfe0e2,0xe1e1e1df,0xc8cedae2,0xe2dcd3ca,0xe2d9d2e1,
+    0xdfe1e2e5,0xe0dddcdd,0xdddfdfdf,0xdeddddde,0xdddddbdf,0xdcdcdcde,0xe0dfdfe0,0xdddde0e0,
+    0xdddddede,0xdbdbdbdd,0xdddddfdd,0xdcdcddde,0xdddeddda,0xdbdad9da,0xdddddcdb,0xddddddde,
+    0xe4e4e4e5,0xe4e2e1e4,0xe4e4e1e2,0xe1e2e2e5,0xe1e1e2e2,0xe2e2e2e3,0xe2e1e2e3,0xdfe1e2e2,
+    0xe0dce1df,0xe1e2e1e2,0xe0e1e2e2,0xdfe1e0e0,0xdee0e2e0,0x9cb6c4d6,0x56647082,0x8f675857,
+    0xe3e7d4ac,0xe1e1dee0,0xdddfe0de,0xdfdcdddc,0xdededdde,0xdedddcde,0xdddfdfdf,0xdbdbdcdb,
+    0xdddedddd,0xdfdddedc,0xdadcdedf,0xd9d9dbda,0xdddcdddd,0xdddedddb,0xdedcdddc,0xdddddcde,
+    0xe4e4e4e6,0xe4e2e4e5,0xe4e4e1e3,0xe1e2e2e3,0xe5e4e3e3,0xe4e3e1e3,0xe2e2e2e2,0xdfe1e3e1,
+    0xdcdee1e1,0xe0e2e1e1,0xe1e1e1e1,0xe2e0dfde,0xdbdee0e2,0x82b3bfd0,0x2b313f5a,0x271f2122,
+    0xbe8d4f3b,0xdcdfdbc6,0xe3e0e0de,0xe0dedee4,0xdcdddede,0xdfdfddde,0xdbdcddde,0xdbdcdedb,
+    0xdddddedd,0xdee0dfdc,0xd9dcdedf,0xddd9dada,0xdcdbdcdd,0xdddcdadc,0xdcdbdddd,0xddddd9da,
+    0xe5e4e3e5,0xe5e4e4e3,0xe3e4e2e5,0xe3e0e2e2,0xe0e3e5e4,0xe3e3e2e0,0xe3e4e3e1,0xdedfe0e2,
+    0xdddfe0e0,0xe1e1e1dc,0xe1e0e0e0,0xdedee0e0,0xbfcdd0d7,0x283d5c90,0x23232324,0x1e222525,
+    0x4a2e211e,0x6e939d74,0x88686364,0xd2d2cfb1,0xdee0e1dd,0xdddfdddb,0xdcdcddde,0xdddedede,
+    0xdcdadcdd,0xdddcdede,0xdbdbdcdd,0xdddbdddc,0xdcdddddc,0xdedddddc,0xdadbdcdd,0xdbdedad9,
+    0xe2e3e2e4,0xe4e2e2e1,0xe3e3e0e4,0xe3e3e2e2,0xdfe2e5e2,0xe2e3e2e1,0xe3e3e4e2,0xe1e2e2e2,
+    0xe1e1e1e0,0xe2e2dddc,0xdfe0e0df,0xd8e1e0de,0x4776abc7,0x21252633,0x211f1d1f,0x1e211e1e,
+    0x25201d19,0x2b322f2a,0x2b292825,0x674a3d32,0xd7b2a88e,0xdddddee0,0xdeddddde,0xdedededf,
+    0xdddbdcde,0xddddddde,0xdddcdbdb,0xdddcdede,0xdcdddedf,0xdddedede,0xdbdcdcdc,0xdbdcdddc,
+    0xe1e3e3e4,0xe3e4e6e3,0xe3e2e1e2,0xe2e2e2e4,0xe2e2e2e0,0xe2e5e3e1,0xe1e2e2e3,0xdfe1e2e2,
+    0xe3e2e1e0,0xe1e1dbdf,0xdddfe1df,0xcbd5dbda,0x2730559d,0x1e222227,0x19181b1c,0x1c1a1918,
+    0x1d1c1b1c,0x21201e1c,0x23212122,0x27242326,0x64574b31,0xdfe5dca6,0xe0deddde,0xdddddddf,
+    0xdddcddde,0xdcdbdedc,0xdedcdddd,0xdedcdedf,0xdcdcdbdd,0xdcdadbdd,0xdbdbdbdc,0xdcdcdedc,
+    0xe4e3e4e5,0xe4e2e3e5,0xe2e2e3e2,0xe3e2e0e1,0xe2e1e3e2,0xe0e3e3e1,0xe0e2e3e2,0xdfdedede,
+    0xe0e1e3e2,0xe2dcdce2,0xe4e1e3e2,0x70aed2e1,0x2a292832,0x20212326,0x18191c1d,0x19151515,
+    0x1c1b1d1d,0x1c1c1e22,0x201f1b1e,0x2223201c,0x2d2b2626,0xd3aa673c,0xdbdad8d9,0xdddedfde,
+    0xdcdfdddd,0xdbdbdcdb,0xdedddddd,0xdddeddde,0xdadddbdb,0xdbdcdcda,0xdcdcdcdb,0xdddddcdd,
+    0xe5e3e5e4,0xe3e2e2e5,0xe2e4e3e1,0xe2e3e2e0,0xe2e2e4e3,0xe0e1e5e3,0xe2e2e2e1,0xe0e1e2e0,
+    0xe0dfe2e2,0xe0d9e0e1,0x93c5d6db,0x2e3d566d,0x282c2e2a,0x25242528,0x1d1e2121,0x1e1c1b1b,
+    0x231f1e1d,0x20202024,0x1d1d1f1f,0x1c1d1c1c,0x2e24221e,0x7c513a35,0xdbd7d0ab,0xdddededb,
+    0xdcdddddd,0xdddeddda,0xdbdcdddd,0xdedddddc,0xdddcddde,0xdcdedcdc,0xdedbdcdb,0xdcdcdbde,
+    0xe5e3e4e5,0xe4e4e3e6,0xe0e2e2e2,0xe2dfe2e1,0xe3e2e1e2,0xe0e1e3e3,0xe3e2e2e1,0xe2e1e3e2,
+    0xe1dfe1e3,0xdedde0e1,0x34548fd4,0x282a2d2a,0x2c272b2d,0x3131342f,0x2221282f,0x25222021,
+    0x30292520,0x2924252e,0x1f212428,0x1d1c1b1c,0x23201c19,0x4d382f2c,0xddddb55f,0xdddddddc,
+    0xdddee0dd,0xdddfdedc,0xdcdddedf,0xdcdcdcdd,0xdedcdcdc,0xdddedddc,0xdcdcdcdc,0xdcdddcdd,
+    0xe4e5e6e5,0xe1e4e4e3,0xe2e2e4e2,0xe2e2e3e3,0xe3e1e2e4,0xdfe0e2e2,0xe2e3e5e2,0xe1e0e0e2,
+    0xdfdedee0,0x93cedfe1,0x29232a45,0x2f2b292b,0x3a30292d,0x39444443,0x292f393b,0x2d2a2929,
+    0x3f36302e,0x2d2f353b,0x2627292c,0x1c1d1e23,0x1e1f1b1b,0x452f2722,0xdfa87865,0xdedddee0,
+    0xdedddedf,0xdcdde0de,0xdddcdddc,0xdddcdbdc,0xdededede,0xdcdcdcdd,0xdddddcda,0xdcdddddd,
+    0xe2e3e5e5,0xe5e5e5e3,0xe5e4e5e4,0xe3e5e3e1,0xe2e2e3e3,0xe3e1e0e1,0xe2e2e3e5,0xdee1dfe1,
+    0xe1e1e0de,0x2579c0da,0x2b291f1a,0x2f2e2b2a,0x4d453c31,0x4d4e5458,0x3b424647,0x413a3f3b,
+    0x4f513d41,0x333a3d41,0x252a2f30,0x23232222,0x1c1b1e21,0x2826221f,0x8f504c33,0xdddcdcd6,
+    0xdcdcdddd,0xdbdddede,0xdddddedb,0xdfdedcdd,0xdbdddddd,0xdcdbdbda,0xdcdbdbdd,0xdcdcddde,
+    0xe4e5e6e6,0xe6e3e6e5,0xe2e3e4e6,0xe4e5e2e3,0xe2e2e1e2,0xe3e2e0e1,0xe1e1e2e1,0xe0e2e1e1,
+    0xd6dae2e1,0x1f234db0,0x27232a23,0x3a2e2c2d,0x6267614a,0x57626765,0x52535256,0x524e4c4a,
+    0x56655c4c,0x3a40444a,0x2a2c2c31,0x27232428,0x1f21292a,0x27211b1f,0x31352a2a,0xdbe1cd6d,
+    0xdedddcdd,0xdcdedede,0xdfdededd,0xdcdedfdd,0xdcdcdddd,0xdddededc,0xdddcdcdc,0xdcdadbdb,
+    0xe5e5e5e6,0xe7e5e6e6,0xe3e3e2e6,0xe3e5e3e3,0xe1e2e2e3,0xe2e0e2e2,0xe2e2e2e1,0xe3e3e2e2,
+    0xa1d7dddf,0x241c1b3e,0x29212128,0x58433128,0x7a857b66,0x5e6c7573,0x625f6a60,0x64635860,
+    0x5f636f66,0x424e5a5f,0x2b2f383d,0x26272729,0x272a2726,0x281f1f22,0x3a2b272c,0xe7ba5342,
+    0xdddfdfde,0xdddeddde,0xdfdededd,0xdddddedd,0xdcdededd,0xdcdedddf,0xdbdcddda,0xdbdadbdc,
+    0xe5e3e7e6,0xe5e6e5e5,0xe3e2e0e1,0xe2e4e2e1,0xe4e1e1e3,0xe3e1e1e4,0xe3e3e2e3,0xdde1e2e2,
+    0x2e98e7de,0x25231e20,0x28221f23,0x79684831,0x7f85817e,0x6a6e747d,0x6e6c746b,0x7a80726e,
+    0x6f72787c,0x4e5c6f6f,0x2c374246,0x272b2e28,0x2b2b2424,0x20272928,0x2a292723,0xca422d31,
+    0xdddfdfe8,0xdcdededd,0xdddcdede,0xdddedcdd,0xdddcdddd,0xdbdddcdc,0xdddddcda,0xdcdadcdd,
+    0xe5e5e7e5,0xe2e1e2e2,0xe3e2e2e1,0xe2e4e3e2,0xe5e2e1e1,0xe4e3e1e3,0xe3e2e2e3,0xe2dfe1e2,
+    0x202c92ea,0x211f1f20,0x33272025,0x76715a41,0x6e6c7573,0x69687371,0x6e6f6864,0x8e8f816a,
+    0x80858a89,0x5965707a,0x39474b54,0x2e2f2f2b,0x2a24242b,0x2b312b2a,0x28252220,0x4122292a,
+    0xdbdae4bf,0xdcdedede,0xdedddedd,0xdcd9dddf,0xdddddfdf,0xdddcdbdc,0xdedfdcdb,0xdbdbdadc,
+    0xe2e2e6e6,0xe2e2e3e2,0xe3e3e3e2,0xe2e3e4e2,0xe4e4e4e1,0xe1e1e1e2,0xe0e3e2e2,0xe1e3e2e0,
+    0x1c202889,0x231a1e1b,0x49342326,0x7b79705c,0x91868383,0x8c8f9493,0x70737d88,0x837e706f,
+    0x8d919588,0x73747b85,0x42475364,0x342d2e3a,0x272d3231,0x383a322d,0x24232029,0x1b2b2c28,
+    0xd9dfcb43,0xdddddedd,0xdddededd,0xdcdbdcdd,0xd9dbdddd,0xdcdddede,0xdbdedcdb,0xdbdcdbdb,
+    0xe3e4e4e3,0xe3e4e4e3,0xe3e5e5e5,0xdfe2e0e2,0xe6e4e5e4,0xe4e4e3e3,0xe2e2e3e4,0x80dfe3e1,
+    0x1f232027,0x26201f1d,0x66432a24,0x9492887e,0x97968f97,0x909a9a98,0x77828e8c,0x7e7b837a,
+    0x888a8581,0x7983878a,0x48535a68,0x3e393f42,0x363d383c,0x443a3130,0x1e1f2c37,0x2a2c2521,
+    0xdcce4d1a,0xdcdddedd,0xdddcdedc,0xdbdbdddd,0xdcdbddde,0xdcdedbdd,0xdbdddfdc,0xdedddddc,
+    0xe5e6e3e3,0xe3e5e6e5,0xe3e1e6e6,0xe2e4e4e1,0xe5e6e5e4,0xe4e4e2e1,0xe2e2e2e3,0x2578d9e6,
+    0x1f21221b,0x1f222323,0x7b654028,0x9e9c9281,0x9e9c9ea0,0x9599979e,0x98a09e9a,0x848f8081,
+    0x7c78808b,0x7e8a8983,0x626c7077,0x41445056,0x3a3f4b49,0x4a33353d,0x1b283d4d,0x2725211f,
+    0xc54e1f26,0xdedddee3,0xdddcdddd,0xdcdbdede,0xdededddd,0xdddddddc,0xdbdcdcdc,0xdedcdddd,
+    0xe5e4e6e5,0xe2e1e6e6,0xe3e2e2e4,0xe2e1e6e5,0xe1e4e4e4,0xe2e4e3e2,0xe6e3e2df,0x181c66d2,
+    0x1e1e261f,0x251a1b20,0x8a846035,0xa4a3a291,0x9fa7a5a2,0xaeab9c97,0xa5a3a8aa,0x8f898da3,
+    0x8f84878a,0x918f908d,0x6a76838b,0x4b575f63,0x47524844,0x3e333f3b,0x2234444c,0x22211c18,
+    0xad3d2121,0xddddddda,0xdedddedd,0xdddcdcde,0xdcdcdedc,0xdcdbdbdd,0xdcdcdcdc,0xdddcdddd,
+    0xe4e5e2e5,0xe5e5e4e3,0xe3e3e3e2,0xe2e3e4e6,0xe0e2e3e3,0xe2e3e2e3,0xdde5e2e0,0x1e1c2064,
+    0x1d202224,0x31201a1a,0x9a8f7a51,0xaaadaba6,0xacaaacac,0xb0b1aaa9,0xadb0aeae,0x888fa8ab,
+    0x9b948f90,0x9a9a9a9e,0x7f848d97,0x4f606f72,0x56453e49,0x3b43424e,0x313f4d4c,0x241f1921,
+    0x94281f1f,0xdcdedcd7,0xdcdddcdb,0xdddededc,0xdcdcdddd,0xdddbdbdc,0xdbdddcdd,0xdcdedcdb,
+    0xe4e4e2e4,0xe2e4e5e5,0xe4e4e4e2,0xe4e4e3e4,0xe2e1e3e3,0xe2e3e2e4,0x77d8e3e1,0x211c1821,
+    0x1824231f,0x492d1e1a,0xa6988e73,0xacaeafae,0xb0b0aeaf,0xb7bcb8b2,0xb1b0b1b2,0x94a5abae,
+    0x9f9d9b94,0x9b9b9fa0,0x8b8d979a,0x65797580,0x4a435d5e,0x43485a62,0x3c52584f,0x20181e2a,
+    0x381f1f21,0xdddee4b0,0xd9dbdbdd,0xdbdadcdb,0xdddddddc,0xdbdcdbdc,0xdedededc,0xdddddcdc,
+    0xe3e3e5e7,0xe3e2e3e4,0xe5e7e4e4,0xe2e4e5e4,0xe3e1e4e2,0xdde0e2e3,0x26a6e1e1,0x201e1a15,
+    0x1c1e2d23,0x683e231f,0xafa29992,0xaeb0b1b1,0xb4b3b1b0,0xc1c3c2ba,0xafb2b6be,0xa7abafab,
+    0xa39f9da0,0x9ea4a5a6,0x979b9f9f,0x84867f93,0x5472787a,0x45535b49,0x48545a57,0x191c2736,
+    0x21201e1c,0xdce2c142,0xdadddcdc,0xd9d9dada,0xdbd9dadb,0xdcdedbda,0xdcdddede,0xdadbdeda,
+    0xe5e5e6e7,0xe5e4e4e6,0xe2e5e4e4,0xe1e1e3e2,0xe5e1dee2,0xe2e1e3e2,0x1146c1e0,0x20231f19,
+    0x1f1d2629,0x88582f1e,0xafaea29d,0xafafb2b1,0xbab4b5b1,0xc4c5ccc8,0xb6b8bec2,0xafabb2b4,
+    0xa5a1a1ab,0xa4a7a9a3,0xa2a4a5a2,0x8d8a8e9c,0x70797f8b,0x52545562,0x505a675f,0x1f212f40,
+    0x201c1b19,0xdfd85a23,0xdddededd,0xdbdededd,0xdbdcdcdd,0xdcdddcdc,0xdbdcdcdc,0xdbdddddb,
+    0xe7e7e5e5,0xe3e6e4e4,0xe2e2e3e1,0xdfe1e3e3,0xe2e1e1e1,0xe4e2e0e1,0x12155bd9,0x23201d1d,
+    0x1c1c222c,0x9d834d2a,0xb2b4ac9f,0xb0b2b2b1,0xc5b8b5b3,0xc5ccd3cf,0xc4c5c1bf,0xb2aeb3bb,
+    0xa6a1acb1,0xa5a9a7a4,0xa5a6a6a2,0x999497a4,0x787a8290,0x55637679,0x5d67655f,0x21213449,
+    0x1b1d1e1f,0xe2942a21,0xd9dbdcdd,0xdddadcdb,0xdcdddcdb,0xdbdcdddd,0xdedbdbdd,0xdcdcdede,
+    0xe3e4e5e6,0xe1e5e3e1,0xe3e3e3e2,0xe1e1e2e3,0xe4e3e3e3,0xece2e0e4,0x15132ebf,0x201a1d1c,
+    0x281c2026,0xa099713e,0xb3b2b2a9,0xb2b2b4b4,0xc7b9b5b3,0xcac9c9cc,0xc4c4bfc4,0xb6b2b7be,
+    0xa6a6adb2,0xa7a9a9a8,0xaaa7a6a6,0x9d9e9ea5,0x81848c9b,0x64797a82,0x63707268,0x1f284354,
+    0x1f201d23,0xc744201d,0xdbdcdee0,0xdbdbdcdc,0xdddbdada,0xdddcdcda,0xdddcdcdc,0xdddbdddc,
+    0xe3e2e3e5,0xe2e3e2e3,0xe3e5e6e4,0xe3e1e2e3,0xe3e3e4e4,0xe3e3dfe2,0x19182080,0x201a1b18,
+    0x35241d24,0xa4a49262,0xb2b2b1af,0xb1b3b3b1,0xbfb9b5b3,0xc6c5c7c4,0xc1bdc0c6,0xb4b5b6bc,
+    0xaaadaeb2,0xaca9a9aa,0xaaa9aaad,0xa0a3a1a6,0x838c949d,0x7d85888a,0x747a7d77,0x2135526a,
+    0x1e202022,0x9425211b,0xdcdcdde1,0xdbdbdcdc,0xdadadbdb,0xdddcdcd9,0xdededcdc,0xdddcdddf,
+    0xe2e4e2e3,0xe3e3e5e4,0xe2e4e6e4,0xe2e0e3e2,0xe2e2e3e3,0xd1dfe1e1,0x161d2371,0x22161b14,
+    0x4f2e1f21,0xaaa6a388,0xb1b1b1b0,0xb1b3b1b1,0xbeb7b2b1,0xc3c3c9c4,0xbdbcc1c5,0xb5b8b8bb,
+    0xaaadb0b3,0xaba6a6a6,0xa6a9acad,0xa0a3a4a6,0x8c8f9a9e,0x8b8e8e8d,0x797e7e82,0x283e5e72,
+    0x1f1f2221,0x7d1c1b1c,0xdbdadcde,0xdddcdfde,0xdbdadadb,0xdbdddedb,0xdededcda,0xdddcdadb,
+    0xe3e5e4e4,0xe3e3e3e3,0xe3e3e6e5,0xe3e1e2e2,0xe4e4e2e3,0xc7e0e2e2,0x171d2060,0x24171916,
+    0x69412825,0xaca7a599,0xb0b0b2b1,0xb1b2b0af,0xb9b5b3b0,0xbfc6c8c0,0xb8bdc0bf,0xb8b8b8b6,
+    0xaaabb0b4,0xa7a7a5a8,0xa8aaaba9,0xa1a2a0a1,0x94989ca0,0x8d909294,0x8088888b,0x3357717a,
+    0x1d202323,0x441b1b1c,0xdddbdfcd,0xdadfdedf,0xdcdddcdc,0xdddddedd,0xdedddcdc,0xdcdedddb,
+    0xe3e4e5e4,0xe3e5e5e5,0xe2e4e5e3,0xe2e1e2e4,0xe4e4e2e3,0x8bd7e0e2,0x171c2031,0x271d1b17,
+    0x8755362a,0xa9a7a7a1,0xafaeadad,0xaeaeaeae,0xb4b2b1b2,0xc3c6c2b9,0xb6bbbebe,0xb4b3b2b3,
+    0xa9adb0b3,0xa7a7a7a8,0xa7a8a9aa,0x9f9e9ea1,0x9a9d9ea0,0x8e939597,0x898d8e8f,0x4670797d,
+    0x1e202728,0x1d1c181b,0xdddbde7a,0xdadddedd,0xdddddbda,0xdededddc,0xdedddddd,0xdddbdcdd,
+    0xe3e3e4e6,0xe4e4e4e4,0xe1e1e2e5,0xe2e2e4e3,0xdfe2e3e3,0x72c3dde0,0x181d2139,0x281f1e1b,
+    0x92684330,0xa7a5a7a6,0xaeafafad,0xaba9acaf,0xb0b0b0ad,0xbebfb8b3,0xb5b5b7ba,0xb3b2b2b4,
+    0xa7acafb1,0xa6a7a7a6,0xa6a9a9a7,0x9e9ea1a2,0x9c9d9c9f,0x8e929297,0x8a8f918e,0x5b777a80,
+    0x2025282d,0x1b18171d,0xdddbcd5c,0xdbdbdcdd,0xdddedcdb,0xdedcdddb,0xdedddadd,0xdbdadcdc,
+    0xe5e6e6e6,0xe7e3e3e3,0xe2e1e2e3,0xe2e1e1e3,0xe2e2e2e2,0x85cddee1,0x1920242f,0x28221f1f,
+    0x9e7c5638,0xa9a9a8a9,0xafadafae,0xa9ababaf,0xababaca8,0xb6b5b0ac,0xb5b1b3b7,0xafaeaeb4,
+    0xa9abaeaf,0xa7a6a2a5,0xa2a6a6a4,0x9e9ea1a0,0x9a9b999d,0x8d929597,0x8c93948e,0x6d7c7f86,
+    0x1e21233b,0x13191720,0xdddbc54a,0xdddbdadc,0xdbdbdadb,0xddd9dadc,0xdcdcdddc,0xdcdadedd,
+    0xe7e4e5e5,0xe3e5e6e5,0xe3e3e2e2,0xe2e2e4e3,0xe4e5e2e3,0x41b5e0e2,0x1a202622,0x2b241f1c,
+    0xa58f6743,0xa7a6a9aa,0xacaaabaa,0xa6a8a9ab,0xa4a6a5a6,0xb5b5b2a4,0xb2b1b5b6,0xa9aaaeb1,
+    0xa8aaaaac,0xa7a4a5a5,0xa2a2a5a5,0x9b9d9a9e,0x989b9a9d,0x8e909395,0x8f929391,0x7b83838a,
+    0x1e1f274f,0x1717191f,0xdcda8d23,0xdbdadbde,0xdddbdadb,0xdad9dadc,0xdcdadbda,0xdedcdcdb,
+    0xe3e3e2e4,0xe3e5e6e6,0xe3e4e2e3,0xe1e1e1e3,0xe4e4e4e3,0x3b90d5dd,0x1c1d2127,0x2f262119,
+    0xa69c7b4e,0xa8a5a8a7,0xaba8a8a8,0xa7a7a7a7,0xafa9a4a5,0xafb3b2ae,0xacaeb1af,0xa8a9aaac,
+    0xa4a7a9a7,0xa5a5a2a3,0x9ea0a0a2,0x9b999a9c,0x9496989a,0x90939392,0x90939391,0x7e85878b,
+    0x1b1d3668,0x18151820,0xddcf5318,0xdbd9dadb,0xdcdddbda,0xdcdadbda,0xdedbdada,0xdddfdedc,
+    0xe4e4e4e3,0xe3e5e2e4,0xe5e5e4e4,0xe1e1e1e5,0xe0e1e2e2,0x3e92d7e1,0x1c1d1f25,0x382a241b,
+    0xa7a2895e,0xa8a4a6a6,0xa8a7aaa7,0xa4a2a7a9,0xa4a4a4a4,0xa8aaaaa6,0xaaacadaa,0xa2a6a8a8,
+    0x9da4a39f,0xa4a19f9f,0x9d9e9fa1,0x97969c9a,0x8f929798,0x93929090,0x92939695,0x82888a8c,
+    0x1a204874,0x16131721,0xdcac311a,0xdadad9da,0xdbdbdbdb,0xdcdcdadb,0xdddcdbdb,0xdedededd,
+    0xe5e6e5e5,0xe3e2e4e5,0xe5e5e5e4,0xe1e1dfe2,0xe2e2e2e0,0x3192e0e0,0x191c1d24,0x412a251d,
+    0xa8a59269,0xa4a4a3a5,0xa6a3a5a6,0xa3a3a7a7,0xa4a4a3a3,0xa6a6a6a4,0xa9a6a9a9,0xa6a7a8a7,
+    0xa0a3a4a5,0xa09ea0a0,0x9da09ea0,0x9897989d,0x8e909296,0x90908f8f,0x90929290,0x878b8b8e,
+    0x1a28537e,0x16131a20,0xdb8b2c18,0xdddbd9dc,0xdadadadb,0xdbdbdcdb,0xd9dadcda,0xdcdbdad9,
+    0xe4e7e5e5,0xe4e3e2e4,0xe2e3e3e4,0xe1e3e2df,0xe1e3e3e4,0x317ed3e0,0x1b1d1c21,0x4b2e251f,
+    0xaaa99673,0xa2a3a4a5,0xa3a1a3a4,0xa2a4a6a5,0xa4a3a2a0,0xa7a3a1a2,0xa7a6a9a8,0xa5a2a4a7,
+    0x9fa3a6a5,0x9c9da2a2,0x9a9d9b9c,0x97969494,0x8e8f8f94,0x8f90908f,0x9190908e,0x8b8d8e8e,
+    0x19336082,0x18151c1e,0xdc8b241b,0xdad9dbde,0xdbdbd9d6,0xdcdad9d8,0xdadadcdb,0xdddddbdc,
+    0xe6e3e3e4,0xe3e4e2e3,0xe2e3e3e2,0xe3e5e3e1,0xe1e4e2e3,0x3594d7e0,0x1b1e1f24,0x5431241c,
+    0xa7a99a7f,0xa3a5a7a4,0xa3a4a4a4,0xa2a3a3a2,0xa1a2a4a1,0xa59f9da1,0xa6a5a4a4,0xa4a1a4a6,
+    0x9fa3a3a2,0x9a9c9f9d,0x9696969a,0x95969292,0x8d8e9092,0x908e8e91,0x93949191,0x8c8f8d8d,
+    0x1f3b6b87,0x1a171c1b,0xdf9e291a,0xdadadadd,0xdcdbdada,0xdbdbdcda,0xdddcdcdb,0xdedddcdc,
+    0xe3e5e7e6,0xe3e5e4e3,0xe0e1e4e3,0xe0e1e2e3,0xdfe1e2e2,0x4895d6de,0x1b1e2125,0x5934231b,
+    0xa3a39c84,0xa2a2a4a4,0xa2a5a3a1,0xa1a4a3a3,0x9d9ba0a2,0x9d9d9b9b,0xa2a2a09d,0xa2a0a1a2,
+    0x9a9f9da0,0x96979a9a,0x93959598,0x92939490,0x8c8c8d90,0x8e8f928f,0x9394938f,0x8c8a898e,
+    0x24437189,0x18161a1b,0xe0a1261b,0xdcdcd9d9,0xd9d9d9da,0xdbdcdcd9,0xdcdcdcdc,0xdbdbd9da,
+    0xe2e2e3e4,0xe3e3e4e3,0xe0dee0e5,0xe0e0e0e3,0xdfdfe1e0,0x41a0d1df,0x1b1d2328,0x5e35221a,
+    0xa4a29b8c,0xa1a1a3a6,0xa4a5a3a0,0xa1a2a0a2,0xa5a3a4a6,0xacaaa8a3,0x979ba0a5,0x9ea0a09a,
+    0x979d9e9e,0x938e9295,0x94959694,0x908e9194,0x8d8c8b8f,0x8e8e928e,0x91959490,0x8c8c8c8f,
+    0x2a497588,0x1816191c,0xe0972a1c,0xdadad9da,0xd8d9d9d9,0xdddddcda,0xdadddddb,0xdbdad9d8,
+    0xe3e2e2e4,0xe4e4e3e5,0xe1e0e2e3,0xe4e1dfe0,0xe2e1e3e3,0x3699dde1,0x191c2023,0x68342219,
+    0xa6a2948a,0xa3a5a3a5,0xa5a3a19f,0xa2a19fa3,0xaba8a7a8,0xaeada9ac,0x9ca3a7a8,0x9c9c9b99,
+    0x979a9c9b,0x96989797,0x91919392,0x8f8f8d90,0x8d8b898c,0x8f8e8b8c,0x91959591,0x8b8c8c8d,
+    0x29487987,0x1a16181c,0xdfa0331d,0xd8d9d9db,0xdadad9d8,0xdadbdada,0xdcdadcdb,0xdedcdddd,
+    0xe4e3e4e3,0xe3e4e3e6,0xe2dfdfe1,0xe4e2e1e1,0xe1e2e1e1,0x308dddde,0x1c1b1d21,0x6938231a,
+    0xa6a49882,0xa2a1a4a6,0xa3a1a2a3,0xa2a2a2a3,0xaaaaa3a3,0xada9a8a7,0xa3a6a7ab,0x93959c9e,
+    0x979b9994,0x96999b9a,0x92939190,0x9193918f,0x8c8a8d91,0x8e8e8b8b,0x90929291,0x8a8b8b8c,
+    0x29487587,0x1816181e,0xe194271d,0xd9d8d6d9,0xdbdadad9,0xdbdbdddc,0xdadadcde,0xdddddddb,
+    0xe5e2e4e4,0xe3e3e1e3,0xe2e2e1e2,0xe0e1e2e1,0xdbe0e2e1,0x3595e0de,0x201d1c23,0x623b231c,
+    0xa5a59d87,0x9f9aa0a5,0xa19fa0a1,0xa2a4a3a2,0xaca9a2a1,0xabadadab,0xa4a7a9ae,0x989aa0a4,
+    0x93949796,0x95989b97,0x97949192,0x92969795,0x8b8c8c8e,0x8d8c8b8d,0x8c8f9190,0x8a8a898a,
+    0x2b457084,0x1918191f,0xddad2c20,0xdbd9d8d7,0xdbd9dad9,0xdcdbdcdb,0xdbdcd9dc,0xdcdcdadc,
+    0xe3e4e3e4,0xe2e1e2e0,0xe2e1e0e2,0xe2e1e2e2,0xdcdde2e3,0x42b7e5e0,0x231e1c21,0x6239261c,
+    0xa6a7a497,0xa09d9fa5,0x9f9d9fa0,0xa0a3a39f,0xa7a7a2a1,0xaeadacaa,0xa1a8abaf,0x9d9b9fa0,
+    0x979b9d9e,0x94989794,0x96969393,0x94999896,0x8c8c8d8f,0x908b8d8f,0x898e8f91,0x8b8a8486,
+    0x2c436580,0x191a1b20,0xdba42e22,0xd9d9d7d7,0xd9d9dad8,0xd8dad9db,0xdadcdbd9,0xdddbdad9,
+    0xe1e3e1e4,0xe2e1e1e0,0xe2e2e1e0,0xe0e0e1e0,0xdcdbdede,0x3cc1e6dd,0x20211c1e,0x7037261e,
+    0xa4a6a99f,0x9d9da1a5,0x999c9f9d,0xa1a3a09c,0xa6a7a5a2,0xacabaaa6,0xa5a8aaac,0x9e9d9ea2,
+    0x9ca09d9c,0x9c9b9c9d,0x9a949497,0x96999699,0x8d8e8f92,0x908d8f91,0x86898d90,0x89878786,
+    0x283c577c,0x1b1b191e,0xd7c6451f,0xd9d9d6d7,0xd9d8d9da,0xd8d9d9da,0xd9d9dbda,0xdad8dad8,
+    0xe4e4e3e3,0xe4e2e2e3,0xe3e2e1e1,0xe0e1dfe0,0xdededfdf,0x4ac3e4e1,0x1c211f20,0x7c422a21,
+    0xa2a4a6a2,0x9a9da0a3,0x9a989c99,0xa1a3a29e,0xa5a5a5a4,0xaaacaaa7,0xa3a5a8ab,0x9d9da2a4,
+    0x9e9d9d9e,0x9c9b999d,0x9895969a,0x9a97979a,0x90929795,0x8d8c8f90,0x868b8d8f,0x88898583,
+    0x26354e75,0x1b1a191c,0xd9cb4a1f,0xd8dad8d6,0xd9d9d7d7,0xd9d8d8d9,0xd9d9d9da,0xd9dad9d9,
+    0xe4e5e2e4,0xe3e3e2e3,0xe3e2e0e4,0xe1dfdee1,0xdedddfe0,0x63cfe1e2,0x1c202121,0x87512b21,
+    0xa1a2a2a0,0x9c9d9d9f,0x9d989c9c,0xa0a0a09e,0xa4a3a09f,0xa9abadaa,0x9fa1a4a7,0x9d9fa2a1,
+    0x9f9b9a9c,0x9d9a9a9d,0x9797999b,0x9a979697,0x93969998,0x8a898c8f,0x87898a8c,0x88858487,
+    0x24324573,0x191e191e,0xd6d8691e,0xd7d8d9d8,0xdad8d8d7,0xdad9d8d9,0xdbdbd8d9,0xdcdcdbda,
+    0xe2e3e3e2,0xe4e2e1e3,0xe3e1dde1,0xdee0dee1,0xe1dfdedb,0x7bdbe1e1,0x1f202225,0x91592c20,
+    0x9da09fa1,0x9d9b9b9d,0x9b9a9a9f,0xa19e9f9d,0x9b9d9da1,0xa4a6aaa1,0x9ea0a6a3,0x9a9c9e9f,
+    0x9e9c9b9b,0x989c9e9e,0x97999698,0x93969693,0x91959795,0x8b898d8e,0x84868889,0x8a848786,
+    0x232e4374,0x1a201b1c,0xd6dc902a,0xd7d6d8d8,0xd7d7d5d6,0xd9d9d9d7,0xdadadad8,0xdbdadbda,
+    0xe0e0e3e4,0xe1e2e3e3,0xdfe1dfdf,0xdee0e1e0,0xe0e0dede,0x90e1e1e1,0x211f1f2c,0x9a693322,
+    0x9c9da0a2,0x9c9b999a,0x9897969d,0x9c989b9f,0x9c979ca1,0x9a9e989b,0xa2a1a19a,0x97979e9f,
+    0x9a989a9b,0x979c9e9c,0x96969495,0x92919092,0x91949293,0x898a898d,0x84868688,0x8a838585,
+    0x212b487a,0x1d1f1e1d,0xd6d6c355,0xd5d6d6d5,0xd7d6d6d4,0xd7d7d8d7,0xd9d8d9d7,0xd9d8dadb,
+    0xe3e2e3e5,0xe0e2e2e2,0xdfdfe2e1,0xe0e1e1e0,0xdfdfdfe0,0xa3e0dcde,0x22211e34,0xa07d3b1e,
+    0x9b9ba0a1,0x9c9a989a,0x9794969a,0x90848592,0x96918e8e,0x8f8b8791,0x9e9b9991,0x9696999d,
+    0x95929695,0x979c9a95,0x91949594,0x908b8e90,0x90908f90,0x85878a8c,0x84848384,0x88848686,
+    0x1d2c4f7e,0x221c1e1e,0xd7d6d57c,0xd6d7d4d3,0xd6d6d7d5,0xd7d9d8d7,0xd8d7d7d8,0xd9d9d9da,
+    0xe2e3e3e4,0xe1e2e4e2,0xe0dfe3e3,0xdedfe2e2,0xdcdddcdd,0xb7dfdbdd,0x1f221e35,0xa288491f,
+    0x989aa1a2,0x9c9b9a96,0x8788919b,0x5963707b,0x736f675c,0x7d6e676c,0x96948f87,0x92929595,
+    0x92868e94,0x93989b98,0x8d8e9091,0x8c8a8d8f,0x8c898b8d,0x888a8c8d,0x83838488,0x88848382,
+    0x1b2f5f83,0x1e1b1f1f,0xd3d2da98,0xd5d6d6d4,0xd8d6d7d7,0xd8dadad8,0xd8d8d9d5,0xd9d9d8d9,
+    0xe1e3e3e3,0xe1e0e0df,0xdee2e2e2,0xdfdedfe1,0xdde0e0df,0xa3e7dede,0x1f212128,0xa694582c,
+    0x969aa0a4,0x8a999e96,0x586b6c79,0x3d424e4f,0x2f3b4442,0x533f3730,0x89857865,0x8c878b8c,
+    0x937e838e,0x8b909295,0x88888787,0x87888a89,0x83858485,0x83848481,0x83838384,0x83838482,
+    0x19377185,0x1c1d1c1d,0xd3d3dc7b,0xd3d2d3d5,0xd6d5d3d4,0xd8d8d9d6,0xd8d7dad9,0xd9dad8d8,
+    0xe1e2e3e2,0xe0dde0e1,0xdddfe0df,0xe0dedade,0xdfdededd,0x95d7e0de,0x221e1e2e,0xa49b6d3b,
+    0x969ca1a2,0x6d8b9c99,0x40415560,0x363b3a3b,0x1a1d242d,0x291f1c1a,0x73624c37,0x88817f7c,
+    0x907b7b88,0x7f84858b,0x7c7f7f7b,0x70717576,0x696c6b6e,0x79726c69,0x8382807f,0x82818383,
+    0x1f467587,0x251f1d1c,0xd4d4d15d,0xd4d2d4d3,0xd7d4d3d4,0xdad4d6d5,0xd7d6d7d8,0xdbdadad6,
+    0xe1e0e0e1,0xe0e1e0e2,0xe0dfdfde,0xdfe0dede,0xdededddd,0xa2abcfdf,0x271e236c,0xa2a08352,
+    0x9a9ea1a4,0x6383999b,0x474a4a51,0x40474441,0x3038423e,0x2129302f,0x4e382b24,0x82796b5c,
+    0x8c7f7483,0x71707984,0x57656f74,0x43424046,0x423d4141,0x6253544c,0x8381807a,0x80818080,
+    0x29517d88,0x2f1c1f1d,0xd2d4c774,0xd3d2d3d4,0xd7d6d6d5,0xd9dad9d8,0xd9d8d6d6,0xdcdbd9d8,
+    0xe2e2e4e3,0xdee1e2e2,0xdfdfe1de,0xdee0ddde,0xdddcdcdd,0xa98d9cdc,0x2f214a9c,0xa5a29168,
+    0x9c9da0a3,0x6677989f,0x716c6161,0x73736968,0x6e797470,0x44505d63,0x433e3c3a,0x7c6e594e,
+    0x8a83787f,0x6c686f80,0x2f3e5064,0x211e1e25,0x2d24201f,0x4a493e36,0x80756c59,0x80807f82,
+    0x3a5a8387,0x251f1d21,0xd3d1d493,0xd4d2d1d3,0xd7d5d4d4,0xd4d5d6d6,0xd9dad9d6,0xd8d8dada,
+    0xe3e2e2e2,0xdfe0e1e3,0xdddee0e2,0xdedddddc,0xdcdcdede,0x967280d4,0x482f73a2,0xa7a39a80,
+    0x9d9e9fa1,0x6b6f899d,0x7873656b,0x847e7979,0x7f808184,0x5d68707b,0x4a4b4e55,0x7c6b564a,
+    0x8b8b8382,0x5b616d7f,0x2d344052,0x24232528,0x21222323,0x3c392d28,0x6e624b3b,0x817f7e7b,
+    0x4c658685,0x251f1d2d,0xd1cfd882,0xd7d4d4d2,0xd5d3d3d2,0xd5d5d6d6,0xd8d9d8d6,0xd7d7d7d8,
+    0xe1e1e1e1,0xe1e0e0e0,0xdededde1,0xdedfdedf,0xdedcdddf,0x8c7a80c5,0x6a5d8ca0,0xa6a6a08d,
+    0xa19da1a6,0x72778199,0x7c7c7370,0x6e777b7d,0x5d62666a,0x625d5456,0x50535c62,0x836c5a51,
+    0x8c918e89,0x4e59707f,0x3c3b3c48,0x57524a41,0x45515d5d,0x39383538,0x57433437,0x807f7b69,
+    0x69788785,0x291b1d3d,0xcfd2d28d,0xd2d4d2cf,0xd5d3d4d2,0xd5d5d7d7,0xd8d8d5d5,0xd8d5d6d7,
+    0xe0e0e2e1,0xe0e1e0de,0xddddddde,0xdddfe0de,0xe1dcdcdc,0x9f837bab,0x86989e9a,0xa8a6a296,
+    0xa19da2a6,0x79808693,0x72777b78,0x4047515e,0x2e2b3138,0x3d33322e,0x555b5b53,0x886e5552,
+    0x89949591,0x49546e81,0x51463e40,0x706b635c,0x70717371,0x595f666b,0x443d4b58,0x827e7357,
+    0x7a7e8786,0x34171d54,0xd1d5ac7e,0xd2d3d0cf,0xd3d2d3d1,0xd5d2d3d5,0xd7d6d4d5,0xd9d6d7d8,
+    0xe0e1e0e3,0xdfe2e2e1,0xdfdfdfdf,0xdedbdede,0xd8dfdcdd,0xa6977b92,0x95a09c94,0xa6a3a199,
+    0x9d9da1a5,0x787a7c8d,0x425f7177,0x20304343,0x10121217,0x2f2e2413,0x55514033,0x886e5052,
+    0x89949a94,0x3f4b6a81,0x4d4e473f,0x55484549,0x7771695e,0x67707579,0x4d505962,0x817e6e5a,
+    0x82838886,0x5b262564,0xd3c58287,0xd1d1d3d1,0xd4d3d3d3,0xd7d3d1d4,0xd7d6d5d8,0xd8d8d7d7,
+    0xe0e1dfe1,0xe0e0e1e0,0xdfe1e0e1,0xdedddedd,0xcce1dddd,0xa29f7f89,0x9d9d9e94,0xa3a3a19a,
+    0x9ba0a0a3,0x6f707284,0x3b355468,0x40271d3b,0x2e30141b,0x2b472412,0x44393735,0x896c524b,
+    0x92999c9b,0x3b42617d,0x303c4240,0x25252b30,0x4d3f332b,0x6e6c675e,0x5c5f676c,0x817e7463,
+    0x87898985,0x82653f68,0xd3cc686e,0xd1d0d1d1,0xd6d3d1d1,0xd8d3d4d5,0xd7d6d7d8,0xd8d8d6d6,
+    0xe2e2e2e1,0xdee0e1e0,0xdde1dfde,0xdee0dedd,0xcddfdede,0xa1a38b8e,0x9c99a6a5,0xa0a2a39f,
+    0x959da5a4,0x68748191,0x2c343a52,0x64471e17,0x1c1c1c2c,0x4b7a3915,0x3e3f3d31,0x8f6f5245,
+    0x959d9fa0,0x373d5978,0x3235383a,0x1710182e,0x241c1112,0x66503e33,0x6663676a,0x827c6f6a,
+    0x878a8b86,0x7b846768,0xcfd57354,0xd2d2d0cf,0xd5d5d4d3,0xd9d6d6d4,0xd8d7d7d9,0xd7d9d8d8,
+    0xe2e1e2e3,0xdee0e0e1,0xdbdcdedf,0xe0dfdddb,0xd1dedcdf,0xa6a59796,0x9995aab4,0xa0a0a0a2,
+    0x96a39e9f,0x6b818584,0x2c36505e,0x54463e33,0x19191f45,0x4c685c25,0x52473840,0x97775a4b,
+    0x909da4a3,0x3d3d5876,0x3d333c47,0x3e181950,0x221a131f,0x3a33251a,0x63646051,0x837c6e69,
+    0x878b8b85,0x7b818174,0xd1d17457,0xd3d1d1d2,0xd3d3d4d1,0xd7d7d5d5,0xd6d7d6d7,0xd9d6d7d9,
+    0xe1dfe2e1,0xe1e1e0e3,0xdddddfe0,0xe0e0dfdd,0xd0dfdbdc,0xa9a19d9c,0x968a8cac,0xa39fa1a4,
+    0x8e969e9f,0x6c7b8488,0x686c736c,0x4f576a6b,0x4b4a5558,0x4a505354,0x624b4748,0x9d846757,
+    0x8b9ca4a4,0x48455a79,0x4c373546,0x1615285e,0x44301312,0x2c1e1524,0x5f614e31,0x827e6d62,
+    0x848c8a85,0x7a6e847d,0xd4b96362,0xd2d0d1d0,0xd3d3d3d1,0xd3d5d4d4,0xd7d6d5d4,0xd8d7d7d8,
+    0xe2e1e1e0,0xe1e0dfe0,0xdddedfe0,0xdcdfdedf,0xcde0ddda,0x989c9fa4,0x97785582,0xa5a4a3a4,
+    0xa1a2a3a4,0x8e93999d,0x86868a8e,0x79808284,0x5a5a606d,0x5150575a,0x61656158,0x9d8f7a62,
+    0x8a98a2a3,0x50515e7b,0x46484d4e,0x3338494b,0x41422d2b,0x1d1f2a34,0x5f553c2d,0x807b6c5f,
+    0x818b8785,0x7f6c807b,0xd599586c,0xcfd1d3d0,0xd4d3d3d0,0xd4d5d3d4,0xd7d7d6d5,0xd7d8d7d6,
+    0xe2e2e1df,0xe1e1dee0,0xdcdedee0,0xdddcdedd,0xcbdfdddf,0x88929ea4,0x9b684971,0xa6a3a0a3,
+    0x9ca1a7a8,0x9aa0a1a0,0x767d8796,0x78767271,0x5e656e74,0x4f515658,0x685f544f,0x9a908271,
+    0x8d97a1a1,0x5158687c,0x545d6059,0x53524d4e,0x4946474d,0x3d50514d,0x63554032,0x85857468,
+    0x7f8a8586,0x847c817d,0xd07e5a75,0xd0cfced1,0xd5d3d2d2,0xd7d6d2d2,0xd7d6d5d6,0xd9d6d6d7,
+    0xdfe2e3e1,0xe0e0dfde,0xdedfdcde,0xded9dbdb,0xc4dfdddf,0x848f9aa0,0xaa614d70,0xa6a29ca5,
+    0x9c9ea6a8,0x98979d9f,0x7a858d96,0x5a5d5f68,0x5455595a,0x4e525559,0x7168594c,0xa094897c,
+    0x8e999ea1,0x5f64727d,0x4c4e484a,0x4e4d4b4c,0x5d57524f,0x5f646b69,0x6751545d,0x857b6c6d,
+    0x7c878686,0x83898679,0xce7e617c,0xd0cececf,0xd4d2d0d1,0xd6d5d1d2,0xd6d7d6d4,0xd9d7d6d6,
+    0xdddfe2e1,0xe0e2e1e0,0xdeddddde,0xdcdbdedf,0xb9dedbdc,0x7689989e,0xb9975864,0xa8a29ca0,
+    0xa1a1a5a8,0xa8a7a1a3,0x91999f9e,0x5e687884,0x5453575d,0x5b535354,0x7b7d796a,0xa79d8e82,
+    0x8e9a9fa3,0x666a727d,0x4a4e505c,0x4c494647,0x5b55524d,0x66675d5c,0x6d6f756b,0x86807a76,
+    0x7c888585,0x8089786f,0xcd84667d,0xd2d0cfce,0xd5d4d2d2,0xd4d3d2d3,0xd7d7d3d4,0xd9d7d8d7,
+    0xe0e2e2e1,0xe0e3e2e1,0xdfdfdedd,0xdddddddf,0xb3ddd9da,0x6c81939c,0xb5bc7862,0xa6a29c9c,
+    0xa1a3a5a6,0xa9a7a8a5,0x9d9ea2a8,0x84878f97,0x6e6d737c,0x857c726d,0x85878884,0xa6a79988,
+    0x8c999da3,0x6a6c727f,0x585f6a6a,0x4a4b5054,0x4a4c4948,0x7163574f,0x83837e78,0x88807b7e,
+    0x788b8686,0x7d714b55,0xd4956b7b,0xd2d2cece,0xd4d3d2d2,0xd6d4d3d3,0xd9d7d5d4,0xd9d9d7d8,
+    0xe2e3e2e1,0xdedee0e0,0xdfe1dedd,0xdfdddddf,0xacdedddd,0x707d8b97,0xadbc9c6d,0xa2a19a97,
+    0xa3a4a5a4,0xaba7a6a6,0xaeadb0b2,0xa1a1a4aa,0x999799a0,0x908e8b92,0x8a898d8e,0xababa28e,
+    0x8b979da4,0x706e757f,0x70767774,0x5b5d5f63,0x5b5c5a59,0x73716c64,0x8888877b,0x86828385,
+    0x708b8885,0x77694a41,0xd3a8717b,0xcfd0d0cd,0xd2d0cfcf,0xd7d4d2d1,0xd8d9d7d6,0xd9dbd9d7,
+    0xe0e2e3e1,0xdfdddfe0,0xdadedfde,0xdfdddddd,0xa7dfdddc,0x7479879a,0xa5b0a87f,0xa19e9694,
+    0xa79f9ba6,0xada8a8a6,0xb8bbbaaf,0xabaeb4b6,0x9ba1aaad,0x9494969b,0x8b909392,0xaaaea693,
+    0x8e9598a1,0x73707880,0x7d7c7c7c,0x7475767b,0x75777271,0x85807f7c,0x8c8d8b89,0x87858a88,
+    0x738c8887,0x72624f3f,0xd4b1767a,0xced2d3d1,0xd2d1d2d0,0xd5d6d5d4,0xd5d9d8d6,0xd5d6d8d5,
+    0xe2e2e2e2,0xe0e0dfdf,0xdedededf,0xdbdfdfdd,0xa7dfdedb,0x7f7d919c,0x9ea79c84,0x9f9a9191,
+    0xa8a29da8,0xaea9aaa6,0xb9bdbab0,0xaab1b8b9,0x9ea4a6a8,0x939c9e9d,0x8d8c9592,0xa6aaa89b,
+    0x8e949ba1,0x73707a86,0x87827e7e,0x86838588,0x8e8e8c87,0x91918d8e,0x91908f90,0x86878b8c,
+    0x918b8884,0x755b4855,0xd5b3787d,0xcdced2d0,0xd2d2d2d1,0xd5d5d4d3,0xd8d7d6d5,0xd5d5d7d6,
+    0xe1e0e0e0,0xe1dfe2df,0xdfe0dddd,0xdadcdede,0xade0dddb,0x9fa6a297,0x98a1877d,0x9e978f8a,
+    0xa6a6a8a7,0xafa9a9a8,0xb7b7b4b3,0xa4b1b7b9,0x9f9e9c9e,0x8c969d9d,0x92888a88,0xa4acafa2,
+    0x93979ba0,0x6f6e7d8b,0x89837d74,0x8f8d8c88,0x9a98938d,0x97969c9b,0x8f8f9096,0x888b8c91,
+    0x92888784,0x765a4c7d,0xd3b4767e,0xcfcecdcd,0xd2d1d2d1,0xd7d7d4d3,0xd6d7d7d8,0xd8d6d5d5,
+    0xdfdddfe0,0xdcdee0df,0xe0dfdfdc,0xdddddde0,0xbee2d9dc,0xa2ae9883,0x939a7d87,0x9d989089,
+    0xa4a3a6a6,0xaeaaa9a7,0xb3b2abac,0x9aa5aeb2,0x9c96959a,0x858b929b,0x978a8684,0xa1acaba1,
+    0x959b9f9f,0x6a727f8b,0x8679726e,0x96928b8a,0x9d9a9596,0x999d9fa0,0x8d929496,0x86898b8c,
+    0x8c888988,0x745e5e98,0xd4b6787c,0xd0d1d0cf,0xd3d1d1d0,0xd6d7d4d5,0xd7d6d6d8,0xd8d6d4d7,
+    0xe0dfe1e1,0xdfdfdedf,0xdfdfe1df,0xdededddd,0xd1dddbdb,0x9f9e808d,0x9298939f,0x9c978e86,
+    0xa6a6a8a4,0xaaaba8a9,0xa9a8a8a8,0x9aa1a7aa,0x9093949a,0x8c827d87,0x98928e8c,0xa0a7a09c,
+    0x94999d9c,0x6e79808a,0x79707672,0x908c8581,0x9e999492,0x9da3a3a2,0x92969292,0x86848b8e,
+    0x88848487,0x6c5b6090,0xd5ba7a79,0xd2d2d2d2,0xd4d3d2d2,0xd3d1d2d2,0xd6d7d6d5,0xd8d7d6d6,
+    0xe1e1e0df,0xe1dededf,0xdddcdee0,0xdcdededd,0xdedcdddb,0x929285a2,0x8f96a1a1,0x9c978b85,
+    0xa8a3a5a2,0xa3a3a6a8,0xa3a2a2a2,0x9a9d9fa4,0x79848c93,0x9a866d75,0x99999d9b,0x9c9d9795,
+    0x90969899,0x767c8087,0x6d727d7a,0x8680786e,0x9e99918a,0xa1a2a2a1,0x9299999a,0x86858e90,
+    0x84838387,0x685d5d82,0xd4bd7c7a,0xd3d2d1d1,0xd6d5d1d4,0xd3d2d2d2,0xd9d7d7d5,0xd9d9d8d8,
+    0xe0e1e2e1,0xdfe0e0df,0xdddcdddf,0xdadadddd,0xe1dfdeda,0x8a9c97bc,0x8a939b99,0x9f998e84,
+    0xa5a2a1a2,0x9a9aa0a2,0x9fa09d9c,0x8d94999c,0x70727d85,0xa1916c70,0x93959fa2,0x9999938f,
+    0x8c919292,0x797c7e82,0x697d807b,0x7169645b,0x968e857b,0x9d9c9f9b,0x8f979c9d,0x84878b8c,
+    0x83808186,0x7e7a6275,0xd1c5807f,0xcfcfd0d0,0xd3d4d3d1,0xd6d4d3d3,0xd8d7d7d9,0xd8d9d9d7,
+    0xe0e1e1e0,0xdee0e0e1,0xdfdfdedf,0xdbdbdbdd,0xdfdfdedc,0x979fadd7,0x869ca2a1,0xa19b9487,
+    0xa1a59fa1,0x9496989e,0x95989795,0x818a9094,0x6c6b6e76,0x918f706c,0x8d8d9195,0x99978e8a,
+    0x878f9195,0x7576777b,0x647e8179,0x625b5a52,0x8c83766a,0x97939292,0x90919396,0x82838888,
+    0x807e7f85,0x8f826f70,0xd0d18374,0xd0cfcecf,0xd5d4d4cf,0xd5d3d2d2,0xd8d7d6d9,0xd7d8d8d8,
+    0xe1dfe0e1,0xdedee0e0,0xdedfdddd,0xdcdddddd,0xdcdddedd,0xa5a1aedf,0x879eaea7,0xa09f9989,
+    0x9e9fa0a2,0x8f8f929a,0x8d8e9292,0x727f8589,0x6a61636a,0x89826d71,0x7e7f8487,0x8b898781,
+    0x7b848288,0x696b6d71,0x5e787770,0x55575a50,0x867a6c5e,0x8d8a8b8b,0x8c8d9190,0x85818486,
+    0x7b7a7d81,0x88898a7e,0xd0d6976e,0xd2cfcece,0xd5d4d3d1,0xd6d5d3d4,0xd7d7d6d6,0xd6d7d4d7,
+    0xdfe1e1e0,0xdfdededf,0xdddeddde,0xdbdddddc,0xdadadedd,0xaaa1a6dc,0x8890afad,0x9e9c9f92,
+    0x969c9b9b,0x8c8a8c92,0x8387898a,0x5e6d7a7f,0x71665e5a,0x716d7075,0x6e676468,0x73716970,
+    0x6a747471,0x635f6261,0x57666866,0x545e6258,0x7b6d5c53,0x88888682,0x86898987,0x80808787,
+    0x78777c7f,0x88838e86,0xcfd4ad76,0xcfceced0,0xd1d3d1d0,0xd5d5d6d3,0xd6d6d5d2,0xd7d6d5d7,
+    0xdfe1e1df,0xe1dededd,0xdddfdee0,0xdfdcdcdb,0xdcdadedd,0xada5acdd,0x887da5ad,0x989ca198,
+    0x90999b97,0x8688878c,0x7b7d8183,0x4d596a74,0x736d6558,0x59727876,0x403f3c40,0x6a666053,
+    0x63656264,0x3f46545f,0x554f473e,0x5f68665c,0x6c594f53,0x86827b78,0x84848583,0x7e7f8483,
+    0x73757d7f,0x8882847f,0xcfd3bb82,0xced0cfd0,0xd1cfd1d1,0xd6d5d5d2,0xd8d6d4d5,0xd6d6d8d7,
+    0xdfdfe0e1,0xdfe0e0e0,0xdfdedfe0,0xdbdeddde,0xdedddddb,0xa8a1bce0,0x8d7886a1,0x999e9f97,
+    0x8e929994,0x82827f88,0x71777a7d,0x524e5765,0x7268655a,0x6c837a78,0x3f48454d,0x66654933,
+    0x5a5a585f,0x2d2f3442,0x5d564532,0x66666060,0x5a4e5460,0x7e79736c,0x807d8081,0x7f7f8280,
+    0x77707d80,0x848a8985,0xced0cb90,0xcfcfd0cf,0xd2cfd0cf,0xd5d4d3d3,0xd8d7d7d7,0xd8d6d7d8,
+    0xdfdddfe1,0xdedfe1e0,0xdfe0e0de,0xdddcdce0,0xdddcdbdc,0x8ea2d6de,0x8cb37d82,0x959d9e98,
+    0x8b8d9992,0x7e7f838e,0x616d7479,0x584c4752,0x6d696763,0x767d7975,0x524b4a5a,0x6050404c,
+    0x42525158,0x3b3a3935,0x65605243,0x61615e62,0x4b536263,0x76716657,0x7b797779,0x7f807f7b,
+    0x7f6b7b81,0x898c8b8e,0xcdd0c58c,0xd0d0cfcd,0xd2d2d0d0,0xd3d3d2d2,0xd4d5d7d5,0xd8d7d8d7,
+    0xdfe0e0e1,0xdedfe0de,0xdddfe1e0,0xdcdddbdb,0xdcdddddb,0xafd1dedb,0x90ccd5ab,0x96999799,
+    0x868c9590,0x79808591,0x50606c71,0x60504442,0x6f696c6c,0x76787c78,0x4b464c66,0x564b5151,
+    0x4145474f,0x4b454443,0x63605950,0x5b5a5c62,0x4f58615c,0x72695c4f,0x77747373,0x7e7d7e78,
+    0x7b647a7f,0x888c8d8d,0xced0bb84,0xcdcfcdcd,0xd3d1d0d0,0xd5d5d6d4,0xd7d7d8d6,0xd7d8d7d8,
+    0xe0e0e1e0,0xe0dfdfdf,0xdddddee0,0xdcdfdedb,0xdddddedb,0xe3dedddf,0x94c7e2e3,0x989a989c,
+    0x82899292,0x78818792,0x4e53626e,0x62584f4d,0x6f6d6e6b,0x73767c78,0x54546374,0x474b4f55,
+    0x4d454243,0x594e4f4e,0x5d606258,0x5658585c,0x55525557,0x6b614f4f,0x7370716f,0x797a7976,
+    0x6e5c7980,0x88888784,0xced0c085,0xd2d0cece,0xd5d2d2d2,0xd8d7d7d5,0xd8d7d7d7,0xdad7d5d6,
+    0xdddfe1e2,0xdedfe0e0,0xdedddddf,0xddddddde,0xdedddddd,0xdedddadc,0x92cadfdc,0x999c9b9c,
+    0x78889198,0x78828a8f,0x56515767,0x6461595a,0x77746c65,0x727a7879,0x5b627776,0x4b525859,
+    0x534f4b48,0x605b5552,0x5e64665d,0x5c5b5759,0x53515458,0x6253454c,0x736e6d69,0x76757574,
+    0x61968180,0x787a7a72,0xd1d2d093,0xd0d0cfd0,0xd2d3d1d2,0xd8d7d5d4,0xd8d7d8d7,0xdadadada,
+    0xdddde0e1,0xe0e0e0de,0xdedfdfe1,0xdbdededd,0xdbdddedd,0xdbdbdcdb,0x93cddfda,0x97989899,
+    0x73899497,0x76818688,0x5e535266,0x68646562,0x7b75746f,0x77817f7b,0x65707173,0x535b5859,
+    0x56565951,0x64635d56,0x666a6366,0x6361605d,0x5055575c,0x5948454b,0x716e6a63,0x77737072,
+    0xa2d4897c,0x7d656467,0xccced2c1,0xcfcfd0cc,0xd3d4d3cf,0xd6d6d4d3,0xdad7d7d9,0xd7d6dada,
+    0xdedddde0,0xdfdfdfdd,0xdcdde1e1,0xdddde0de,0xd8dbdede,0xdbdadcdc,0x95d1dedc,0x99999895,
+    0x77889199,0x7b848a83,0x59555568,0x635e5a5b,0x7f76736e,0x86868481,0x707b7d7c,0x59605e64,
+    0x5e5b5958,0x65676862,0x72716667,0x5f61626a,0x4c53565a,0x5844444a,0x6e6c6a65,0x7b726f70,
+    0xd7d3947c,0xccb6b3c4,0xceced0d5,0xd1d3d0cf,0xd5d3d4d2,0xd2d2d3d4,0xd9d9d7d6,0xd9d7d7d8,
+    0xdedee0e1,0xdee1e3e1,0xdddbdede,0xdcdbdddd,0xdddcd9db,0xdcdbdbdd,0x96d5dedc,0x98969594,
+    0x7c8d9598,0x7e888c80,0x57555a6a,0x5a534d4d,0x7d766f63,0x8c8a8882,0x7e82878a,0x656e7476,
+    0x6d696867,0x726f7170,0x73767370,0x5e5f626a,0x4f4e5459,0x5e4b454d,0x6f6f6e6a,0x7a767271,
+    0xcfd5a77a,0xd2d7d7d3,0xcfd1cfcf,0xd2d3d2cf,0xd0cfd2d1,0xd5d4d5d1,0xd7d7d3d2,0xd8d8d9da,
+    0xdddddfdf,0xdfdddee1,0xdddcdedf,0xdbdedddc,0xddddddda,0xdbdcdbdc,0x98d7deda,0x93919296,
+    0x7f919493,0x7a828477,0x575f6471,0x3f484d4d,0x58524b43,0x746b675e,0x81837e7e,0x7c807f7c,
+    0x797a7a79,0x6c737474,0x65666b6b,0x59595c5e,0x504b4f57,0x69575050,0x736d6d6b,0x7a79726e,
+    0xcfd5b67b,0xd0cecfd1,0xcfcfcecf,0xd2d1d1d0,0xd4d1d2d0,0xd5d5d5d4,0xd9d8d4d3,0xd8d8dadb,
+    0xdfdee0e0,0xe0e0dee1,0xdcdcdedf,0xdddedfdd,0xdcdedddd,0xdbdbdadc,0xa4dcdadc,0x94919293,
+    0x818f9094,0x7a7f7d76,0x5d656c75,0x32615f57,0x3621191a,0x49484746,0x55545450,0x625f5b55,
+    0x545c6567,0x454d4f53,0x3f3e4044,0x53443738,0x504e5055,0x73655654,0x716d6a6f,0x7979736f,
+    0xcfd1c880,0xceccced0,0xd0cecdce,0xcfcfcfcf,0xd4d3d3d1,0xd2d2d3d3,0xd7d6d7d6,0xd8d9d6d6,
+    0xe1e0e0e1,0xdfdfe0e1,0xdedbdddd,0xdfdbdedf,0xdadddfdf,0xdbdbdcdc,0xa7e0dddd,0x928f8f91,
+    0x878e9391,0x7d817c77,0x6767767c,0x6773696a,0x3c191a3a,0x71646a61,0x4a545561,0x44434446,
+    0x3f404244,0x484b493e,0x2f43575f,0x281c1622,0x58564e42,0x77756859,0x6a6c6c70,0x7776746d,
+    0xcfcfd699,0xcecdcecd,0xd0d0cece,0xd0cfcfcf,0xd1d4d3d1,0xd6d7d6d2,0xd9d7d8d6,0xd8d8d8da,
+    0xdedfdfdf,0xdddfe0e0,0xdcdddcdb,0xdcdcdddd,0xdadadbdc,0xdddddddd,0xa8e0dcdd,0x8c8c8c8e,
+    0x8a92918e,0x7d81807c,0x696c7f81,0x77767472,0x1e22436f,0x957a6c5c,0x788c7c84,0x5c748180,
+    0x74706252,0x78757d66,0x355a738e,0x32191b21,0x5a5d5e5b,0x78817765,0x6c696b6f,0x76787673,
+    0xcfced3aa,0xcfd1cfce,0xd2d2cecc,0xcececfcf,0xd3d2d2d2,0xd7d5d6d6,0xd8d6d6d6,0xd8d8d7d6,
+    0xdedfe0e1,0xdedfdede,0xdddfdcdc,0xdddddedd,0xdcdbdad9,0xdcdddede,0xafdfdfde,0x898b8c89,
+    0x8a908b89,0x81828284,0x6e758387,0x7d7f7c73,0x2e57707b,0xa861373e,0x92957159,0x899ca4a1,
+    0x8f9b9886,0x7a6d8380,0x1d586f91,0x643f2612,0x65626469,0x78847f6f,0x706a6c6d,0x7a787675,
+    0xcfcdcfbb,0xcfd1cfcf,0xcfcfcfd0,0xcececfd0,0xd5d1d2d0,0xd5d3d6d7,0xd9d7d6d6,0xd8d7d5d7,
+    0xdfdfe0e0,0xdddcdede,0xe0e0dfdf,0xdbdcdde0,0xdcdbdbdb,0xdadbdbdd,0xb9e0dcdd,0x86868986,
+    0x918d8682,0x8382858b,0x73768587,0x80817e72,0x697a7f7f,0x5f3d3753,0x8280683d,0x8c98a4a5,
+    0x8c99988d,0x5b5c7d7c,0x1d2d458c,0x6f67482b,0x6c6a6c6a,0x75868679,0x6f6d6d6b,0x89767870,
+    0xcfcfced0,0xcfd0cece,0xcdd0d2d1,0xcfcfcdce,0xd4d0cfd1,0xd6d2d2d4,0xd9d9d6d6,0xd8d7d6d8,
+    0xe0e0e0df,0xdfdfdfdd,0xdfdddede,0xdcdadbde,0xdddddbda,0xdbdadcde,0xc4e1dbdb,0x83878587,
+    0x8d8c887f,0x8385898b,0x76798183,0x807d7772,0x7b7b7e82,0x485a6a75,0x50444745,0x77858c7c,
+    0x7c888d7c,0x405c6759,0x46362948,0x6f6e6852,0x756e6f71,0x717d7f7e,0x6f706d6d,0xa673756d,
+    0xceced0d3,0xcbcecfd0,0xd0d0cecc,0xd1d2cecf,0xd1d2d0d2,0xd5d5d1d1,0xd8d7d8d5,0xd7d8d8d7,
+    0xdfdfdfe0,0xe0dfdfe0,0xdedddede,0xdddedddd,0xdededede,0xdddadbde,0xd4dddcdb,0x8686818d,
+    0x838b847e,0x83848680,0x787e8284,0x807b7977,0x7b7e8182,0x7874747b,0x5a5d616d,0x4246464f,
+    0x574d564d,0x3e4f524a,0x5c555143,0x75736d68,0x786e6f71,0x6d747c7c,0x70716f6a,0xbf757071,
+    0xcfcccdd1,0xcdcdcdce,0xcecfcecc,0xd1d1d0d0,0xd3d3d2d0,0xd7d4d3d2,0xd8dad7d6,0xdadcd8d8,
+    0xe0e1e0e0,0xdedddfe0,0xdcdcdee0,0xe0dedfde,0xdadddee0,0xdbdcdadb,0xdddddedc,0x88838299,
+    0x88827e82,0x7f828a89,0x75777b7d,0x807c7e79,0x7f818383,0x74767e80,0x7a807e78,0x5b65636a,
+    0x5850555a,0x5d595756,0x695f6361,0x73727070,0x736b6a6a,0x676d7072,0x6f6f6f6b,0xd28b6d73,
+    0xcccecdcf,0xcdcdcecd,0xcececece,0xcfcecfcf,0xd2cfd0d1,0xd7d7d5d4,0xd7d7d7d5,0xd9dad9d9,
+    0xdedddddd,0xdfdfe0de,0xdbdddfdf,0xdfdddcdf,0xdbdcdedd,0xdcdedadb,0xdfdedbdc,0x858387a6,
+    0x807d7c84,0x81838989,0x747b7e7d,0x827f7c77,0x83848681,0x7f808183,0x7e7e7b7d,0x696b6e76,
+    0x6e696d6d,0x5c636d70,0x706a625e,0x72737370,0x73726c6b,0x696a6b70,0x6d706f6c,0xd6ae7072,
+    0xcccececf,0xcecdcecf,0xcfcecfcf,0xcfcdced0,0xd4d1d0cf,0xd7d8d5d4,0xd9d7d8d6,0xd8d7dbda,
+    0xdcdddfde,0xdee1e2e0,0xdddddede,0xdddddbdd,0xdbdcdadb,0xdcdbdcdd,0xe0dddcdc,0x827e80ac,
+    0x807e7b80,0x81838685,0x7c817f7c,0x84817a7a,0x83858583,0x87867f82,0x787a7e81,0x76757476,
+    0x696b7675,0x62616266,0x716f6a64,0x71747572,0x73716f6e,0x6c696c70,0x7070706c,0xcfcb806f,
+    0xced0cecd,0xd2d0d0ce,0xcccfcfd2,0xcfcfcccd,0xd5d3d2d0,0xd4d5d3d3,0xd9d9d8d6,0xd8d8d7da,
+    0xdfe1e1e1,0xdedfdee0,0xdddddede,0xdddcddde,0xdddbdbdd,0xdbdcdddd,0xe1dbdcdc,0x7e8586b3,
+    0x7a787a7b,0x8583817f,0x7e838182,0x83837b77,0x83878585,0x84827e80,0x7a7c807f,0x77777672,
+    0x6b6f7576,0x6d6a6869,0x73736f71,0x70737473,0x6f71716b,0x6c6e6c6d,0x726d6d6c,0xcdd6a26a,
+    0xcdcececd,0xd2d3d1cf,0xcbcccdce,0xd1d0cecd,0xd2d3d2d2,0xd3d3d5d4,0xd8d5d3d3,0xdad7d6d7,
+    0xdfdedfe0,0xdfdddddf,0xdededede,0xdddddddd,0xdddddddf,0xdcdcddde,0xe1dcdadb,0x7f888eb9,
+    0x7673727d,0x84817a78,0x7e7d7f81,0x8582817c,0x86888787,0x7d808183,0x757b7d7c,0x6c6c6c6d,
+    0x6c6b6a6d,0x756f6b6a,0x72707170,0x6c6e7170,0x6c6d6b64,0x706f6c6c,0x6c66686d,0xced1c676,
+    0xceced0cd,0xcdcecece,0xcecdcecc,0xd2d0d0cf,0xd2d1d0d1,0xd9d4d4d4,0xd9d8d6d7,0xdadad7d8,
+    0xdcdedfde,0xdfdcdddf,0xdedddfde,0xdddddede,0xdbdddedd,0xdbdcdedd,0xe5e1e1df,0x808890c1,
+    0x7370757f,0x847f7e76,0x74798284,0x8982807d,0x8785888b,0x8083848a,0x71777b81,0x6d696368,
+    0x6c636268,0x716a6468,0x75757170,0x6c6c7474,0x6d6f6f6e,0x6c6d6c6f,0x6763676b,0xcdcfd7a1,
+    0xcecfd0d0,0xd0cecdce,0xd0cfccce,0xd0d2d2d2,0xd3d1d2d4,0xd6d4d5d6,0xd9d9d9d5,0xdcdad9da,
+    0xdfe0e0dd,0xe0dedede,0xdcdcdfde,0xdbdbdedc,0xdbdcdcdb,0xe1dbdedd,0x859fbed8,0x8187998d,
+    0x726f767e,0x7f7b7d75,0x77798283,0x88867e7d,0x8b8b8d8d,0x8685868c,0x7175767c,0x65646467,
+    0x64606868,0x706b696a,0x79787472,0x686a767a,0x6e6a676b,0x68696d6f,0x7f656768,0xcfced2cd,
+    0xd0cecfd0,0xd3d1cfd1,0xd0d3d0cf,0xd2cfcfd0,0xd2d2d4d5,0xd6d6d4d4,0xd9d9d7d6,0xdad9d8d8,
+    0xdfdfe1e0,0xdddedfde,0xdcdddfde,0xdddbdadc,0xdbdbdcdb,0xc8dbdbdd,0x5555608f,0x85899e7d,
+    0x706a7783,0x7e7e7a76,0x807e817e,0x8985807b,0x8f909291,0x88888a8e,0x737a8084,0x66666b72,
+    0x64636567,0x75706c68,0x7c7a7878,0x6b707378,0x70686665,0x6b6a6d71,0xb2686768,0xcecdcdd6,
+    0xcfcecece,0xcfcecfcf,0xd0d1d1cf,0xd0cfcfd0,0xd5d2d1d3,0xd6d8d4d4,0xd9d7d6d7,0xd8d7d8d7,
+    0xdfe0e0e0,0xdddfdfe0,0xdddcddde,0xdedddbdc,0xdddbdddd,0x8acbdcdc,0x555e574a,0x888ba177,
+    0x6b707e86,0x7a7b766f,0x7e7d7c7c,0x87837c7e,0x9292918c,0x90908e90,0x7e85898b,0x74767d7a,
+    0x736f6e71,0x7a767572,0x7d7f7a7a,0x6f717475,0x6c676b6e,0x6a6a686c,0xce8d6268,0xcccecccb,
+    0xced0d0d0,0xcecfd1cf,0xced0d1d0,0xd1d2d0cf,0xd5d2d0d0,0xd6d6d4d4,0xd9d8d6d6,0xd9d9d8d8,
+    0xe1dcdedd,0xdfdddde0,0xdedddbde,0xdcdcdddd,0xdbdcdcda,0x80c1d9de,0x454f5b5b,0x8a8ca46a,
+    0x6f798285,0x74757067,0x74717171,0x8a887d76,0x94949088,0x94999592,0x8b92928f,0x82848984,
+    0x82807c7c,0x7e7b7b81,0x797e7d7f,0x6f727572,0x6866696a,0x69696466,0xcec77064,0xcbccccca,
+    0xcfcfcecd,0xd1cecece,0xd2cecfd2,0xd1d1d1d1,0xd6d5d2d2,0xd5d5d4d4,0xd6d7d6d7,0xdadbdad9,
+    0xdfdddddd,0xdedcddde,0xdcdcdddf,0xdddddddd,0xdadbdddb,0x9fb6cede,0x42464a4d,0x8a89a460,
+    0x717a7e86,0x6f706c69,0x6e6c7171,0x8b86796f,0x91928f88,0x8e969794,0x8c8e8a8b,0x878c8d87,
+    0x82858081,0x83828283,0x787d7e82,0x6d707072,0x67686969,0x676a6565,0xccd5aa62,0xcdcfcfcc,
+    0xcbcccdcb,0xd0d0cecf,0xd0cecccd,0xd3d4d0d1,0xd3d2d3d3,0xd7d5d5d5,0xd8d8d7d7,0xdbdbdbda,
+    0xdfe0e1df,0xdfdfe0df,0xdcdde0de,0xdfe0e0dd,0xdedbdddd,0xc1a6c3dd,0x3a3f3e56,0x888fa560,
+    0x77798188,0x6f6d6567,0x6d71706e,0x857c716b,0x908f8d85,0x8e919694,0x8d89888a,0x8687848b,
+    0x84858080,0x8181807f,0x787e7c7e,0x68696b73,0x65686b69,0x64696665,0xd0ced589,0xcecfcfcf,
+    0xcbcbcece,0xd2d3d2ce,0xcfcfcece,0xd2d3d1d0,0xd3d4d3d0,0xd9d5d4d4,0xdad9d8d9,0xdadbdbdb,
+    0xe0e1e2e1,0xdde0e1e0,0xdedfdfdd,0xdededfdf,0xdfdcdbdc,0xc9a2b6d4,0x3f403f89,0x8795a271,
+    0x78818587,0x69696a69,0x6c6b6d69,0x806f646a,0x8b8b8c89,0x8d898886,0x928c8c8b,0x8384868b,
+    0x81828580,0x797a797c,0x75787878,0x67646c73,0x62656766,0x77626163,0xcecbcfcb,0xcececfce,
+    0xcccdcfd0,0xd0cecfcf,0xcfd0cfcf,0xd3d0d3d3,0xd5d4d4d5,0xd7d6d5d3,0xdadbd6d5,0xdbd9d7d8,
+    0xdddddfe0,0xdddedfde,0xdededcdd,0xdcdbdade,0xdedcdadc,0xabb3a9c2,0x493761c1,0x8c999c7c,
+    0x7c818a88,0x605d6371,0x5c676a63,0x79625d60,0x837f8283,0x8a857f7f,0x8c8e8c8b,0x86888a89,
+    0x7d808a89,0x73777679,0x75757476,0x625e6770,0x5e656163,0xac5f625d,0xcdcccdd6,0xd0cecece,
+    0xcececdcf,0xcdcbcbce,0xd1d2d0cd,0xd2d0d0d2,0xd4d4d2d1,0xd5d6d5d3,0xdad9d8d5,0xd9d9d8d7,
+    0xdedfdfdf,0xdfdcdddf,0xdddcdbdc,0xdbdbdddc,0xd1dddbdb,0x99bba5b3,0x616198cb,0x8d9d957e,
+    0x7b828b8b,0x615c6a79,0x67696560,0x64515a5d,0x7d767c7a,0x88827b7b,0x8a918c89,0x848a8784,
+    0x76788285,0x6f6f7072,0x71726f70,0x54575f6b,0x5f655e5d,0xcd72565b,0xcccdcdcf,0xcccececb,
+    0xcecdccca,0xd1cecbcd,0xd2d3d3d0,0xd0d0cfd1,0xd5d3d2d0,0xd7d6d5d5,0xd7d9d9d8,0xdad8d8d6,
+    0xdee0dfe1,0xdededdde,0xdfdededd,0xdcdcdddc,0xbfd9dbdd,0xb6a2b6a7,0x8e89c5a0,0x8ba08f72,
+    0x7e878888,0x5d67747c,0x67665f5b,0x54565c61,0x76787a6c,0x7b797676,0x84858381,0x7e807f7f,
+    0x73737981,0x69666875,0x696d736a,0x56585562,0x5c605d5b,0xd2a45656,0xceccccc9,0xc9cacccc,
+    0xcecccccb,0xcfcfcccc,0xcfd0d0d0,0xd2cfcfce,0xd5d3d4d4,0xd8d7d7d6,0xd9dad6d6,0xdbd9d8d8,
+    0xe0e2dfe0,0xdddededf,0xdedcdede,0xdadcdddd,0xb0d4dfde,0xbf9cb9a5,0xa0a2c697,0x919f808e,
+    0x84878488,0x626e7a7b,0x63615e59,0x4e5b6168,0x70746f55,0x70707274,0x7d7c7d78,0x7572767e,
+    0x73767b7b,0x6c65646a,0x5f636a6b,0x57545351,0x5a5c5a5b,0xcdc17458,0xcdcdcacc,0xcccccdcc,
+    0xcccdcccc,0xd1cfcecc,0xd0cfcbcd,0xd3d2d1d2,0xd3d5d4d2,0xd4d5d5d4,0xd9d9d8d7,0xdcdadad9,
+    0xdee1e1de,0xdededede,0xdcdedddd,0xdbdedcdb,0xa6c4ddde,0xa1b4a4b8,0x8ecd96bc,0x958f8cb8,
+    0x8286888a,0x71787c80,0x62615c5f,0x575b6468,0x706d574a,0x6f717171,0x73757771,0x706c6d72,
+    0x686e7371,0x6a6b6763,0x555c5b61,0x59555250,0x59585a5b,0xcbd29764,0xcacccbcc,0xcdcdcecb,
+    0xced0d0cd,0xd0d1cfcf,0xd1d0d0ce,0xd3d3d2d1,0xd4d5d2d4,0xd5d5d4d4,0xdad8d6d6,0xdcdcdcda,
+    0xdddde0e0,0xdddededd,0xdededddd,0xdcdbdedd,0xa6b3d2e2,0x95c196be,0xacb69dc5,0x8e85bba1,
+    0x8585878a,0x74787f82,0x61615e69,0x5e5f6262,0x61574d57,0x686f7069,0x63656563,0x726d6866,
+    0x61606469,0x64686661,0x534d535d,0x57565550,0x5a575858,0xcec98a70,0xcacbcbcb,0xcdcecccb,
+    0xced1cdce,0xcdcfd1cf,0xd0d1d1ce,0xd1d1d1d2,0xd5d5d3d1,0xd5d6d5d5,0xd9dad8d5,0xdadbdbd9,
+    0xe0e1dfde,0xdddcdedd,0xdededddd,0xdfdbddde,0xb9a7c5dc,0xc199baa1,0xcf8dcb93,0x75a5c68c,
+    0x86898484,0x747a8180,0x625f6671,0x5f60645e,0x554f5660,0x6266655e,0x5c615e5e,0x6d6b6459,
+    0x5b5e6268,0x555f5e5b,0x534b4d52,0x54535453,0x6a5c5653,0xcc9b6477,0xcbcbccce,0xcbced0cc,
+    0xcdccccce,0xcdcccecd,0xd0cfd0d0,0xd1d1d3d2,0xd5d4d3d3,0xd5d7d5d6,0xd8dadbd9,0xd9d8d7d8,
+    0xdfdfe1e0,0xdfdedfdf,0xdfdedddf,0xdbdedbdc,0xbea6b8cb,0xbe9dbf95,0x98b2b29c,0x8ae27ccf,
+    0x84868271,0x77767e80,0x61646a6a,0x5e61615b,0x4d535e60,0x5a58544f,0x4e555557,0x5851514d,
+    0x4b555256,0x464b4d4b,0x58554f47,0x52505558,0x755d5659,0xba6b2b6f,0xccccccce,0xcacdcecc,
+    0xcecccdcc,0xcfced0d0,0xd2d1d1d1,0xd0d0cecf,0xd7d4d2d2,0xd9d7d7d6,0xd9d7d8d8,0xdcdadad9,
+    0xdddddee0,0xdfdddfdf,0xdcdddedf,0xd9dedbdd,0xa6b4a9c2,0x99c2a6b6,0x98ca8ec9,0xd395bab2,
+    0x87838485,0x75787e81,0x646c6c6d,0x595d5d5d,0x55595f5e,0x4c4a4f53,0x4b505151,0x4a494a48,
+    0x464c4749,0x49414245,0x5c5c574d,0x5d595a59,0x776c5e5b,0x7e313d6e,0xcecfcdc8,0xcac9cdcc,
+    0xcdcdcecd,0xd0cfcdce,0xd1cfd0cf,0xd1d2d1d0,0xd5d5d4d2,0xd8d7d7d6,0xd8d8d8d7,0xdededed9,
+    0xdddedbdc,0xdcdfe0dc,0xe1dedddc,0xcadfdee0,0x97c09fb6,0x9cc897cb,0xbea6acbb,0xbf98c39a,
+    0x7f9590a7,0x777b7f87,0x636c7078,0x5c5d5d62,0x5b58595b,0x4f535758,0x4a4b4c4d,0x49474746,
+    0x45464448,0x534a4543,0x5557594f,0x5e5d5b53,0x7f70655e,0x41465651,0xcecdd298,0xcccacacd,
+    0xcbcccdcd,0xd0d1cfcd,0xd2d1d1d1,0xd2d2d3d3,0xd5d5d4d3,0xd8d9d9d6,0xd8d8d8d6,0xdcdcdbdb,
+    0xdfdfdede,0xdddfdedc,0xdddddddd,0xbed5dbdd,0xb2a9acaa,0xc59eb4ae,0xce8ed494,0x88bbb099,
+    0x9ba086e0,0x7e7d827b,0x6a6e747d,0x585b6169,0x5a5d5656,0x58585758,0x4b505155,0x50484649,
+    0x4a4d4848,0x524f5050,0x56565452,0x57585a57,0x767b6b5c,0x5651563b,0xc9d4b457,0xcccbcacc,
+    0xcecccccc,0xcfcdcdcd,0xd0d0d0cf,0xd3d4d4d2,0xd6d6d4d4,0xd7d6d8d7,0xdad9d7d8,0xdadadada,
+    0xdfdfdfde,0xdddedfde,0xdbdbdcdc,0xbfc8dbdb,0xcc9bbfa2,0xcb8bd196,0x85ccaba3,0xabc682e2,
+    0xaf87dc92,0x7d817789,0x71747a7a,0x545a606b,0x53595353,0x5e5c5756,0x59595b57,0x58595d60,
+    0x54535555,0x5554575a,0x57525252,0x5b5b5558,0x65827264,0x4d5f4b35,0xcec77173,0xcbcacbcb,
+    0xd0cececc,0xcececcce,0xd0d0d0d0,0xd5d4d3d2,0xd5d4d5d5,0xd7d5d5d6,0xd7d5d6d6,0xdadbdcdc,
+    0xdfdeddde,0xdededdde,0xdcddddde,0xb9bbc4d6,0xb2acb3ab,0x8dc7a3b1,0xb0c38ed7,0xc990c8a0,
+    0xa4adb79c,0x82796cb8,0x70778080,0x5b616b6c,0x52575c57,0x5d5b5554,0x635d5655,0x5b626362,
+    0x56555c5a,0x58595757,0x55525956,0x6361595a,0x5586766b,0x46744737,0xd1928362,0xcccccdcb,
+    0xcfcfcecd,0xd1cdcdcc,0xd0d0d0d0,0xd1d2d4d2,0xd6d6d5d4,0xd5d7d6d7,0xd9d7d8d7,0xdbdcdbda,
+    0xdededede,0xdfdedddd,0xc5d8e1e0,0xabbca0b5,0x97c499c7,0xa6c598cc,0xc3a1b7a9,0xb89ec698,
+    0x85d898b4,0x7d64adc0,0x767c7c81,0x61676e73,0x5758625a,0x5654525b,0x5e5f5a56,0x5f605e5e,
+    0x575a5d5b,0x53565655,0x5853585a,0x6864605e,0x4c857b70,0x806b4a39,0xb38a7538,0xcbccccd2,
+    0xcecfcdcb,0xd0cfcecc,0xd1d3d3d0,0xd2d2d5d3,0xd5d6d6d4,0xd7d9d7d7,0xd9dad9d8,0xdcdcdada,
+    0xdbdbdede,0xdee0dfdd,0xadb0c6d7,0xafa896ae,0xa1baa6be,0xc3a6b1b9,0xc393d194,0x7fde9dac,
+    0xd79b99da,0x6e97ca83,0x7f7a7e7b,0x696e7179,0x575c6164,0x574f545e,0x60605959,0x5d5a5e5e,
+    0x585c5c5d,0x5c585555,0x5f5c595a,0x706b6560,0x437c8072,0x9062503d,0x9b823e79,0xcacaccc9,
+    0xcbcbcbcb,0xcfd1cecd,0xd2d2d2d1,0xd5d2d3d5,0xd5d5d5d5,0xdad9d7d5,0xd9d8d8da,0xdedddddc,
+    0xdbdcdede,0xc9d8dfde,0xa6acabb6,0xbc8ba7a7,0xc994c99d,0xc98dd888,0x83d9a3a8,0xcbad98e2,
+    0xb093d087,0x76bda4b8,0x7c797b83,0x6a737c7d,0x5a63676b,0x58565859,0x5a5f5957,0x59595a59,
+    0x545c5e5c,0x5c595251,0x63615c5b,0x726c6c65,0x3b708376,0x7d695641,0x8c4f689d,0xcbcbd0b3,
+    0xcccccccb,0xd0d0cecd,0xd2d0cdd1,0xd4d2d1d0,0xd7d3d3d6,0xdad9d8d7,0xdadadad9,0xdbdadadc,
+    0xdedcddde,0xb6bbc9dc,0x939bb8b3,0xbfa3a5ad,0xb3a5bd9f,0x86cf9db0,0xc3b692df,0xc0a0ca93,
+    0xa0a6b59e,0xb5cf7ecb,0x7a778e71,0x6e737b7d,0x5e6c6f70,0x5a5a5c54,0x585c5d5e,0x5e5d5b5a,
+    0x575a5b5c,0x5e615855,0x64666160,0x766f6a6d,0x3768877b,0x776e5c3f,0x5f6c809b,0xcccdc6a0,
+    0xcecdcfce,0xcfcfd0cf,0xd4d2d1ce,0xd5d3d2d4,0xd6d6d4d6,0xd6d6d7d8,0xdcdad9d8,0xd9dad9d9
+  ]);
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* container.js — cabeçalho, cifra e lista de entidades do .i3d.shapes (versões 7 e 10).
+ * Cifra portada de Donkie/I3DShapesTool (MIT). */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+
+/* Cada chamada é uma "leitura" própria: começa em um bloco de 64 bytes novo do fluxo de chave. */
+function cipher(data, seed, block) {
+  const key = S.KEY_TABLE.slice(seed * 16, seed * 16 + 16);
+  const out = new Uint8Array(data.length), k = new Uint32Array(16), t = new Uint32Array(16);
+  const rol = (v, n) => (v << n | v >>> (32 - n)) >>> 0;
+  const a = (i1, i2, i3, i4) => {
+    t[i3] ^= rol(t[i2] + t[i1] >>> 0, 7); t[i4] ^= rol(t[i3] + t[i1] >>> 0, 9);
+    t[i2] ^= rol(t[i3] + t[i4] >>> 0, 13); t[i1] ^= rol(t[i2] + t[i4] >>> 0, 18);
+  };
+  const b = (i1, i2, i3, i4) => {
+    t[i3] ^= rol(t[i2] + t[i1] >>> 0, 7); t[i4] ^= rol(t[i2] + t[i3] >>> 0, 9);
+    t[i1] ^= rol(t[i3] + t[i4] >>> 0, 13); t[i2] ^= rol(t[i4] + t[i1] >>> 0, 18);
+  };
+  for (let o = 0; o < data.length; o += 64, block++) {
+    k.set(key); k[8] = block >>> 0; k[9] = Math.floor(block / 4294967296) >>> 0;
+    t.set(k);
+    for (let r = 0; r < 10; r++) {
+      a(0, 12, 4, 8); a(5, 1, 9, 13); a(10, 6, 14, 2); a(15, 11, 3, 7);
+      b(3, 0, 1, 2); b(4, 5, 6, 7); a(10, 9, 11, 8); b(14, 15, 12, 13);
+    }
+    for (let j = 0; j < 16; j++) k[j] = k[j] + t[j] >>> 0;
+    for (let i = 0, n = Math.min(64, data.length - o); i < n; i++) out[o + i] = data[o + i] ^ (k[i >> 2] >>> ((i & 3) * 8));
+  }
+  return out;
+}
+
+function readContainer(u8) {
+  if (u8.length < 8) throw new Error('Arquivo curto demais para ser .i3d.shapes');
+  const version = u8[0], seed = u8[2];
+  if (version < 4 || u8[1] !== 0 || u8[3] !== 0) throw new Error('Cabeçalho .i3d.shapes não reconhecido');
+  let pos = 4, block = 0;
+  const read = n => {
+    if (n < 0 || pos + n > u8.length) throw new Error('Arquivo truncado na posição ' + pos);
+    const d = cipher(u8.subarray(pos, pos + n), seed, block);
+    pos += n; block += Math.ceil(n / 64);
+    return d;
+  };
+  const i32 = () => new DataView(read(4).buffer).getInt32(0, true);
+  const count = i32();
+  if (count < 0 || count > 1e6) throw new Error('Contagem de entidades inválida (cifra ou versão diferente)');
+  const entities = [];
+  for (let i = 0; i < count; i++) {
+    const type = i32(), size = i32();
+    entities.push({ type, data: read(size) });
+  }
+  if (pos !== u8.length) throw new Error((u8.length - pos) + ' bytes sobrando depois da última entidade');
+  return { version, seed, entities };
+}
+
+function writeContainer({ version, seed, entities }) {
+  const total = 8 + entities.reduce((n, e) => n + 8 + e.data.length, 0);
+  const out = new Uint8Array(total);
+  out.set([version, 0, seed, 0]);
+  let pos = 4, block = 0;
+  const write = d => { out.set(cipher(d, seed, block), pos); pos += d.length; block += Math.ceil(d.length / 64); };
+  const i32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, v, true); write(b); };
+  i32(entities.length);
+  for (const e of entities) { i32(e.type); i32(e.data.length); write(e.data); }
+  return out;
+}
+Object.assign(S, { cipher, readContainer, writeContainer });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* shape.js — interpreta e regrava o conteúdo de uma entidade Shape (versões 7 e 10).
+ * O layout v7 segue Donkie/I3DShapesTool (MIT). Os dois campos extras da v10 foram descritos por leitores
+ * públicos de FS25 e conferidos aqui: o modelo consome todos os bytes das amostras reais (docs/FORMATO.md). */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+
+const OPT = { NORMALS: 1, UV1: 2, UV2: 4, UV3: 8, UV4: 16, COLOR: 32, SKIN: 64, TANGENTS: 128, SINGLE_WEIGHT: 256, GENERIC: 512, KNOWN: 1023 };
+
+function parseShape(data, version) {
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let p = 0;
+  const need = n => { if (n < 0 || p + n > data.length) throw new Error('Entidade truncada na posição ' + p); };
+  const take = n => { need(n); const r = data.slice(p, p + n); p += n; return r; };
+  const u16 = () => { need(2); const v = dv.getUint16(p, true); p += 2; return v; };
+  const u32 = () => { need(4); const v = dv.getUint32(p, true); p += 4; return v; };
+  // o preenchimento é guardado para que a regravação seja fiel mesmo se não for zero
+  const pads = [];
+  const align = n => { pads.push(take((n - p % n) % n)); };
+
+  const s = { pads };
+  s.name = take(u32()); align(4); s.id = u32();
+  s.bounds = take(16);
+  const corners = u32(), nsub = u32(), nv = u32();
+  s.options = u32();
+  s.vertexCount = nv;
+  if (version >= 10) s.vtxCompression = take(4);
+  if (corners % 3 || nsub > 65535 || corners > data.length || nv > data.length) throw new Error('Contagens inválidas');
+  const o = s.options, nuv = [OPT.UV1, OPT.UV2, OPT.UV3, OPT.UV4].filter(b => o & b).length;
+  s.subsets = [];
+  for (let i = 0; i < nsub; i++) s.subsets.push({ range: [u32(), u32(), u32(), u32()], density: take(4 * nuv) });
+  if (version >= 10) {
+    s.slotNames = [];
+    for (let i = 0; i < nsub; i++) { s.slotNames.push(take(u16())); align(2); }
+    align(4);
+  }
+  s.indexSize = nv > 65536 ? 4 : 2;
+  s.indices = take(corners * s.indexSize); align(4);
+  s.positions = take(nv * 12);
+  if (o & OPT.NORMALS) s.normals = take(nv * 12);
+  if (o & OPT.TANGENTS) s.tangents = take(nv * 16);
+  s.uvs = [OPT.UV1, OPT.UV2, OPT.UV3, OPT.UV4].map(b => o & b ? take(nv * 8) : null);
+  if (o & OPT.COLOR) s.colors = take(nv * 16);
+  if (o & OPT.SKIN) {
+    if (!(o & OPT.SINGLE_WEIGHT)) s.blendWeights = take(nv * 16);
+    s.blendIndices = take(nv * (o & OPT.SINGLE_WEIGHT ? 1 : 4));
+  }
+  if (o & OPT.GENERIC) s.generic = take(nv * 4);
+  const na = u32();
+  if (na > data.length) throw new Error('Quantidade de anexos inválida');
+  s.attachments = [];
+  for (let i = 0; i < na; i++) {
+    const flags = u32(), position = flags & 4 ? take(12) : null;
+    s.attachments.push({ flags, position, data: take(u32()) });
+  }
+  if (p !== data.length) throw new Error((data.length - p) + ' bytes não reconhecidos no fim da entidade');
+  return s;
+}
+
+function buildShape(s, version) {
+  const parts = [];
+  let size = 0;
+  const put = b => { parts.push(b); size += b.length; };
+  const u32 = (...v) => { const b = new Uint8Array(4 * v.length), d = new DataView(b.buffer); v.forEach((x, i) => d.setUint32(4 * i, x >>> 0, true)); put(b); };
+  const align = n => { const k = (n - size % n) % n; if (k) put(new Uint8Array(k)); };
+
+  u32(s.name.length); put(s.name); align(4); u32(s.id);
+  put(s.bounds);
+  u32(s.indices.length / s.indexSize, s.subsets.length, s.vertexCount, s.options);
+  if (version >= 10) put(s.vtxCompression || new Uint8Array(4));
+  for (const sub of s.subsets) { u32(...sub.range); put(sub.density); }
+  if (version >= 10) {
+    for (let i = 0; i < s.subsets.length; i++) {
+      const n = (s.slotNames && s.slotNames[i]) || new Uint8Array(0);
+      put(Uint8Array.of(n.length & 255, n.length >> 8)); put(n); align(2);
+    }
+    align(4);
+  }
+  put(s.indices); align(4);
+  for (const k of ['positions', 'normals', 'tangents']) if (s[k]) put(s[k]);
+  for (const uv of s.uvs) if (uv) put(uv);
+  for (const k of ['colors', 'blendWeights', 'blendIndices', 'generic']) if (s[k]) put(s[k]);
+  u32(s.attachments.length);
+  for (const a of s.attachments) { u32(a.flags); if (a.position) put(a.position); u32(a.data.length); put(a.data); }
+
+  const out = new Uint8Array(size);
+  let p = 0;
+  for (const b of parts) { out.set(b, p); p += b.length; }
+  return out;
+}
+
+/* Spline: v7 = flags, n, pontos; a v10 acrescenta um uint32 no fim (atributos por ponto). */
+function parseSpline(data, version) {
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let p = 0;
+  const u32 = () => { const v = dv.getUint32(p, true); p += 4; return v; };
+  const nameLength = u32(), name = data.slice(p, p + nameLength);
+  p = Math.ceil((p + nameLength) / 4) * 4;
+  const id = u32(), flags = u32(), count = u32();
+  if (p + count * 12 > data.length) throw new Error('Spline truncada');
+  const points = data.slice(p, p + count * 12); p += count * 12;
+  const attributes = version >= 10 ? u32() : 0;
+  if (p !== data.length) throw new Error((data.length - p) + ' bytes não reconhecidos no fim da spline');
+  return { name, id, flags, points, attributes };
+}
+function buildSpline(s, version) {
+  const head = Math.ceil((4 + s.name.length) / 4) * 4;
+  const out = new Uint8Array(head + 12 + s.points.length + (version >= 10 ? 4 : 0)), d = new DataView(out.buffer);
+  d.setUint32(0, s.name.length, true); out.set(s.name, 4);
+  d.setUint32(head, s.id, true); d.setUint32(head + 4, s.flags, true); d.setUint32(head + 8, s.points.length / 12, true);
+  out.set(s.points, head + 12);
+  if (version >= 10) d.setUint32(head + 12 + s.points.length, s.attributes, true);
+  return out;
+}
+Object.assign(S, { OPT, parseShape, buildShape, parseSpline, buildSpline });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* scene.js — lê a hierarquia <Scene> do .i3d e calcula a matriz de mundo de cada nó.
+ * Matrizes 4x4 por linhas; vetores coluna. Rotação em graus, aplicada X, depois Y, depois Z. */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+
+function mul(a, b) {
+  const r = new Array(16).fill(0);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[i * 4 + j] += a[i * 4 + k] * b[k * 4 + j];
+  return r;
+}
+function compose(t, rot, s) {
+  const [x, y, z] = rot.map(v => v * Math.PI / 180);
+  const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+  return [
+    cz * cy * s[0], (cz * sy * sx - sz * cx) * s[1], (cz * sy * cx + sz * sx) * s[2], t[0],
+    sz * cy * s[0], (sz * sy * sx + cz * cx) * s[1], (sz * sy * cx - cz * sx) * s[2], t[1],
+    -sy * s[0], cy * sx * s[1], cy * cx * s[2], t[2],
+    0, 0, 0, 1];
+}
+/* inversa de uma matriz afim */
+function invert(m) {
+  const [a, b, c, d, e, f, g, h, i] = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (Math.abs(det) < 1e-12) throw new Error('Nó com escala zero: matriz sem inversa');
+  const r = [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det,
+             (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det,
+             (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
+  const t = [m[3], m[7], m[11]];
+  return [r[0], r[1], r[2], -(r[0] * t[0] + r[1] * t[1] + r[2] * t[2]),
+          r[3], r[4], r[5], -(r[3] * t[0] + r[4] * t[1] + r[5] * t[2]),
+          r[6], r[7], r[8], -(r[6] * t[0] + r[7] * t[1] + r[8] * t[2]), 0, 0, 0, 1];
+}
+
+const unescapeXml = v => v.replace(/&(lt|gt|quot|apos|amp);/g, (_, n) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[n]);
+
+/* Devolve { nodes: Map(nodeId → {name, world, attrs}), shapes: Map(shapeId → [nós]) } */
+function parseScene(xml) {
+  const nodes = new Map(), shapes = new Map(), stack = [];
+  let inScene = false;
+  const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+  for (let m; (m = re.exec(xml));) {
+    const [, close, tag, rawAttrs, self] = m;
+    if (!tag) continue;
+    if (tag === 'Scene') { inScene = !close && !self; continue; }
+    if (!inScene) continue;
+    if (close) { stack.pop(); continue; }
+    const attrs = {};
+    for (const a of rawAttrs.matchAll(/([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = unescapeXml(a[2] !== undefined ? a[2] : a[3]);
+    const vec = (s, d) => s ? s.trim().split(/\s+/).map(Number) : d;
+    const local = compose(vec(attrs.translation, [0, 0, 0]), vec(attrs.rotation, [0, 0, 0]), vec(attrs.scale, [1, 1, 1]));
+    const parent = stack.length ? stack[stack.length - 1] : null;
+    const node = { tag, name: attrs.name, attrs, world: parent ? mul(parent.world, local) : local };
+    if (attrs.nodeId !== undefined) nodes.set(attrs.nodeId, node);
+    if (tag === 'Shape' && attrs.shapeId !== undefined) {
+      const id = Number(attrs.shapeId);
+      if (!shapes.has(id)) shapes.set(id, []);
+      shapes.get(id).push(node);
+    }
+    if (!self) stack.push(node);
+  }
+  return { nodes, shapes };
+}
+Object.assign(S, { mul, compose, invert, parseScene });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* converter.js — SHAPES 10 → 7. Entrada e saída em memória; sem dependência de ambiente.
+ * Regra: se alguma entidade não puder ser convertida corretamente, o arquivo inteiro é bloqueado. */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+
+const NO_BIND_POSE = 0x80000000;
+// bits altos vistos em arquivos v7 reais (amostras FS22)
+const SEEN_IN_V7 = [0x01000000, 0x02000000];
+const text = b => new TextDecoder().decode(b);
+const f32 = (b) => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+const u8 = f => new Uint8Array(f.buffer);
+
+/* Vértices do espaço local de cada peça (FS25) → espaço da malha raiz (FS22). */
+function toRootSpace(shape, scene, warn) {
+  if (!(shape.options & S.OPT.SINGLE_WEIGHT))
+    throw new Error('bit noBindPose em malha com skin de 4 pesos por vértice (não é MergeGroup): nenhuma amostra explica esse caso, então não há conversão segura');
+  if (!scene) throw new Error('é uma malha mesclada com vértices em espaço local (FS25): envie também o .i3d para reposicionar as peças');
+  const users = (scene.shapes.get(shape.id) || []).filter(n => n.attrs.skinBindNodeIds);
+  if (!users.length) throw new Error('o .i3d não tem um <Shape shapeId="' + shape.id + '"> com skinBindNodeIds');
+  const matricesFor = node => {
+    const inv = S.invert(node.world);
+    return node.attrs.skinBindNodeIds.trim().split(/\s+/).map(id => {
+      const bone = scene.nodes.get(id);
+      if (!bone) throw new Error('nodeId ' + id + ' de skinBindNodeIds não existe no .i3d');
+      return S.mul(inv, bone.world);
+    });
+  };
+  const mats = matricesFor(users[0]);
+  for (const other of users.slice(1)) {
+    const m = matricesFor(other);
+    if (m.length !== mats.length || m.some((x, i) => x.some((v, j) => Math.abs(v - mats[i][j]) > 1e-4)))
+      throw new Error('a mesma geometria é usada por nós com peças em posições diferentes; não há um único resultado correto');
+  }
+  // cofatores = det × inversa transposta (vale também para peças com escala zero)
+  const extra = mats.map(m => {
+    const [a, b, c, d, e, f, g, h, i] = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+    const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g), s = det < 0 ? -1 : 1;
+    return { flip: det < 0, n: [(e * i - f * h) * s, (f * g - d * i) * s, (d * h - e * g) * s, (c * h - b * i) * s,
+      (a * i - c * g) * s, (b * g - a * h) * s, (b * f - c * e) * s, (c * d - a * f) * s, (a * e - b * d) * s] };
+  });
+  const nv = shape.vertexCount, bone = shape.blendIndices;
+  const P = f32(shape.positions), N = shape.normals && f32(shape.normals), T = shape.tangents && f32(shape.tangents);
+  const unit = (arr, o, m, x, y, z) => {
+    const a = m[0] * x + m[1] * y + m[2] * z, b = m[3] * x + m[4] * y + m[5] * z, c = m[6] * x + m[7] * y + m[8] * z;
+    const l = Math.hypot(a, b, c);
+    if (l > 1e-12) { arr[o] = a / l; arr[o + 1] = b / l; arr[o + 2] = c / l; }
+  };
+  for (let v = 0; v < nv; v++) {
+    const k = bone[v], m = mats[k];
+    if (!m) throw new Error('índice de peça ' + k + ' fora de skinBindNodeIds');
+    const o = 3 * v, x = P[o], y = P[o + 1], z = P[o + 2];
+    for (let r = 0; r < 3; r++) P[o + r] = m[4 * r] * x + m[4 * r + 1] * y + m[4 * r + 2] * z + m[4 * r + 3];
+    if (N) unit(N, o, extra[k].n, N[o], N[o + 1], N[o + 2]);
+    if (T) {
+      const q = 4 * v;
+      unit(T, q, [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]], T[q], T[q + 1], T[q + 2]);
+      if (extra[k].flip) T[q + 3] = -T[q + 3];
+    }
+  }
+  // peça espelhada: inverte a ordem dos vértices do triângulo para a face não virar do avesso
+  if (extra.some(e => e.flip)) {
+    const I = shape.indexSize === 4 ? new Uint32Array(shape.indices.slice().buffer) : new Uint16Array(shape.indices.slice().buffer);
+    for (let t = 0; t < I.length; t += 3) if (extra[bone[I[t]]].flip) { const x = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = x; }
+    shape.indices = u8(I);
+  }
+  shape.positions = u8(P);
+  if (N) shape.normals = u8(N);
+  if (T) shape.tangents = u8(T);
+  // A esfera gravada em malhas locais está no espaço da raiz: o centro dela serve para conferir o .i3d usado.
+  const old = f32(shape.bounds), box = sphereOf(P);
+  const off = Math.hypot(box[0] - old[0], box[1] - old[1], box[2] - old[2]);
+  const agrees = off <= 0.005 * old[3] + 0.002;
+  let inside = true;
+  for (let i = 0; i < P.length && inside; i += 3) inside = Math.hypot(P[i] - old[0], P[i + 1] - old[1], P[i + 2] - old[2]) <= old[3] * 1.001 + 1e-4;
+  if (off > Math.max(1, 0.25 * old[3])) throw new Error('este .i3d não corresponde ao .shapes: as peças movidas ficariam a ' + off.toFixed(1) + ' m de onde o arquivo indica');
+  if (!agrees) warn('as peças movidas não coincidem com a esfera gravada no arquivo (diferença de ' + off.toFixed(3) + ' m); confira se este .i3d é o mesmo que gerou o .shapes e verifique a posição das peças');
+  if (!(agrees && inside)) shape.bounds = u8(Float32Array.from(box));
+  shape.options = (shape.options & ~NO_BIND_POSE) >>> 0;
+}
+
+/* Malha SEM skin com o bit noBindPose: não há índice de peça nem matriz de osso, logo nada a reposicionar.
+ * Os vértices já estão no espaço do próprio nó (igual ao v7). Confere pela esfera gravada no arquivo. */
+function clearBitOnStatic(shape) {
+  const P = f32(shape.positions), B = f32(shape.bounds);
+  let far = 0;
+  for (let i = 0; i < P.length; i += 3) far = Math.max(far, Math.hypot(P[i] - B[0], P[i + 1] - B[1], P[i + 2] - B[2]));
+  if (shape.vertexCount && Math.abs(far - B[3]) > B[3] * 0.002 + 2e-4)
+    throw new Error('bit noBindPose em malha sem skin, mas a esfera gravada não abraça os vértices como estão (raio gravado ' + B[3].toFixed(4) + ', vértices ' + far.toFixed(4) + '): espaço dos vértices incerto');
+  shape.options = (shape.options & ~NO_BIND_POSE) >>> 0;
+}
+
+/* Centro da caixa envolvente e raio até o vértice mais distante. */
+function sphereOf(P) {
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], P[i + k]); mx[k] = Math.max(mx[k], P[i + k]); }
+  const c = [0, 1, 2].map(k => (mn[k] + mx[k]) / 2);
+  let r = 0;
+  for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i] - c[0], P[i + 1] - c[1], P[i + 2] - c[2]));
+  return [c[0], c[1], c[2], r * 1.000001];
+}
+
+function convertShapes(bytes, options) {
+  const opts = options || {};
+  const report = { sourceVersion: null, shapes: 0, splines: 0, vertices: 0, triangles: 0, moved: [], issues: [] };
+  const issue = (level, entity, message) => report.issues.push({ level, entity, message });
+  const sidecar = { materialSlotNames: {} };
+  const fail = () => ({ ok: false, data: null, report, sidecar });
+  let container, scene = null;
+  try { container = S.readContainer(bytes); } catch (e) { issue('bloqueio', '', e.message); return fail(); }
+  report.sourceVersion = container.version;
+  if (container.version !== 10) {
+    issue('bloqueio', '', 'este módulo converte somente SHAPES 10; o arquivo é versão ' + container.version);
+    return fail();
+  }
+  if (opts.i3d) scene = S.parseScene(opts.i3d);
+
+  const out = [];
+  for (let index = 0; index < container.entities.length; index++) {
+    const e = container.entities[index];
+    let label = 'entidade ' + index;
+    try {
+      if (e.type === 1) {
+        const s = S.parseShape(e.data, 10);
+        label = text(s.name) + ' (shapeId ' + s.id + ')';
+        if (s.vtxCompression.some(x => x)) throw new Error('usa compressão de vértices, que não existe na v7 e cujo formato é desconhecido');
+        const names = s.slotNames.map(text);
+        if (names.some(n => n)) sidecar.materialSlotNames[s.id] = { shape: text(s.name), subsets: names };
+        if ((s.options & NO_BIND_POSE) && !(s.options & S.OPT.SKIN)) {
+          clearBitOnStatic(s);
+          report.bitCleared = (report.bitCleared || 0) + 1;
+        } else if (s.options & NO_BIND_POSE) {
+          toRootSpace(s, scene, m => issue('atenção', label, m));
+          report.moved.push(label);
+          if (s.attachments.length) issue('atenção', label, 'tem dados de colisão junto de peças reposicionadas; confira a colisão');
+        }
+        const high = (s.options & ~S.OPT.KNOWN) >>> 0;
+        const unknown = SEEN_IN_V7.reduce((h, b) => (h & ~b) >>> 0, high);
+        if (unknown) issue('atenção', label, 'sinalizador 0x' + unknown.toString(16).padStart(8, '0') + ' mantido; não aparece nas amostras v7 e o efeito no FS22 é desconhecido');
+        if (s.options & S.OPT.GENERIC) issue('atenção', label, 'tem canal de dados genérico, não visto em nenhuma amostra; copiado sem alteração');
+        report.shapes++; report.vertices += s.vertexCount; report.triangles += s.indices.length / s.indexSize / 3;
+        out.push({ type: 1, data: S.buildShape(s, 7) });
+      } else if (e.type === 2 || e.type === 6) {
+        const sp = S.parseSpline(e.data, 10);
+        label = text(sp.name) + ' (shapeId ' + sp.id + ')';
+        if (sp.attributes) throw new Error('spline com atributos por ponto, que a v7 não comporta');
+        issue('atenção', label, 'spline convertida sem amostra real para conferência; verifique no editor');
+        report.splines++;
+        out.push({ type: e.type, data: S.buildSpline(sp, 7) });
+      } else throw new Error('tipo de entidade ' + e.type + ' não reconhecido');
+    } catch (err) {
+      issue('bloqueio', label, err.message);
+    }
+  }
+  const slots = Object.keys(sidecar.materialSlotNames).length;
+  if (slots) issue('perda', '', 'nomes de slot de material de ' + slots + ' malha(s) não existem na v7; salvos no arquivo .slots.json');
+  if (report.issues.some(i => i.level === 'bloqueio')) return fail();
+
+  const data = S.writeContainer({ version: 7, seed: container.seed, entities: out });
+  // autoconferência: o resultado precisa ser lido de volta como v7 sem sobras
+  const back = S.readContainer(data);
+  for (const e of back.entities) e.type === 1 ? S.parseShape(e.data, 7) : S.parseSpline(e.data, 7);
+  return { ok: true, data, report, sidecar };
+}
+
+function formatReport(name, r) {
+  const rep = r.report;
+  const lines = [`# ${name}: ${r.ok ? 'CONVERTIDO (v10 → v7)' : 'BLOQUEADO'}`,
+    `malhas: ${rep.shapes} | splines: ${rep.splines} | vértices: ${rep.vertices} | triângulos: ${rep.triangles} | malhas reposicionadas: ${rep.moved.length}`];
+  for (const i of rep.issues) lines.push(`- [${i.level}] ${i.entity ? i.entity + ': ' : ''}${i.message}`);
+  return lines.join('\n');
+}
+Object.assign(S, { convertShapes, formatReport });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* mod.js — converte todos os .shapes de um conjunto de arquivos (mod em pasta ou ZIP). */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+
+function normalize(p) {
+  const out = [];
+  for (const s of p.replace(/\\/g, '/').split('/')) if (s === '..') out.pop(); else if (s && s !== '.') out.push(s);
+  return out.join('/').toLowerCase();
+}
+
+/* files: [{name, data}] → { files (cópia com os convertidos), results: [{name, i3d, ...convertShapes}] } */
+function convertMod(files, onProgress) {
+  const byName = new Map(files.map(f => [normalize(f.name), f]));
+  const text = f => new TextDecoder().decode(f.data);
+  const scenes = new Map(); // .shapes → cenas que o declaram
+  for (const f of files) {
+    if (!/\.i3d$/i.test(f.name)) continue;
+    const m = text(f).match(/externalShapesFile\s*=\s*"([^"]+)"/);
+    if (!m) continue;
+    const dir = f.name.includes('/') ? f.name.slice(0, f.name.lastIndexOf('/') + 1) : '';
+    const key = normalize(dir + m[1]);
+    if (!scenes.has(key)) scenes.set(key, []);
+    scenes.get(key).push(f);
+  }
+  const targets = files.filter(f => /\.shapes$/i.test(f.name)), results = [], replaced = new Map(), extra = [];
+  targets.forEach((f, n) => {
+    if (onProgress) onProgress(n, targets.length, f.name);
+    const same = byName.get(normalize(f.name.replace(/\.shapes$/i, '')));
+    const candidates = same ? [same] : scenes.get(normalize(f.name)) || [];
+    // um .shapes e um .i3d escolhidos à mão podem não ter nomes combinando
+    const loose = files.filter(x => /\.i3d$/i.test(x.name));
+    const i3d = candidates[0] || (targets.length === 1 && loose.length === 1 ? loose[0] : null);
+    const r = S.convertShapes(f.data, { i3d: i3d ? text(i3d) : undefined });
+    results.push(Object.assign({ name: f.name, i3d: i3d && i3d.name }, r));
+    if (!r.ok) return;
+    replaced.set(f.name, r.data);
+    if (Object.keys(r.sidecar.materialSlotNames).length)
+      extra.push({ name: f.name + '.slots.json', data: new TextEncoder().encode(JSON.stringify(r.sidecar, null, 2)) });
+  });
+  return { files: files.map(f => replaced.has(f.name) ? { name: f.name, data: replaced.get(f.name) } : f).concat(extra), results };
+}
+Object.assign(S, { convertMod });
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* zip.js — leitura e gravação de ZIP (usa os streams de compressão do navegador / Node 18+). */
+(function (G) {
+'use strict';
+const S = G.Shapes10to7 || (G.Shapes10to7 = {});
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+const LIMIT = 1024 * 1024 * 1024; // proteção contra ZIP malicioso
+
+/* ---------- streams zlib nativos (navegador e Node 18+) ---------- */
+async function pipe(bytes, stream) {
+  const res = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+  return new Uint8Array(await res.arrayBuffer());
+}
+const deflate = (b, fmt) => pipe(b, new CompressionStream(fmt || 'deflate'));
+const inflate = (b, fmt) => pipe(b, new DecompressionStream(fmt || 'deflate'));
+
+const CRC = new Uint32Array(256);
+for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+function decodeName(raw) { try { return utf8.decode(raw); } catch (e) { return Array.from(raw, c => String.fromCharCode(c)).join(''); } }
+
+async function readZip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('ZIP inválido (diretório central não encontrado)');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true), total = 0;
+  if (count === 0xffff || p === 0xffffffff) throw new Error('ZIP64 não suportado');
+  const files = [];
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP corrompido');
+    const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), crc = dv.getUint32(p + 16, true);
+    const csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+    const rawName = u8.slice(p + 46, p + 46 + nlen), name = decodeName(rawName).replace(/\\/g, '/');
+    p += 46 + nlen + elen + clen;
+    if (name.endsWith('/')) continue;
+    if (flags & 1) throw new Error('ZIP com senha não suportado');
+    if (/^\/|(^|\/)\.\.(\/|$)/.test(name)) throw new Error('Caminho inseguro no ZIP: ' + name);
+    total += usize;
+    if (total > LIMIT) throw new Error('Conteúdo do ZIP passa de 1 GB');
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const comp = u8.subarray(start, start + csize);
+    let data;
+    if (method === 0) data = comp.slice();
+    else if (method === 8) data = await S.inflate(comp, 'deflate-raw');
+    else throw new Error('Compressão ZIP ' + method + ' não suportada: ' + name);
+    if (data.length !== usize || S.crc32(data) !== crc) throw new Error('Arquivo corrompido no ZIP: ' + name);
+    files.push({ name, data });
+  }
+  return files;
+}
+
+async function writeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  if (files.length > 65534) throw new Error('Arquivos demais para um ZIP');
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = S.crc32(f.data);
+    let body = f.data, method = 0;
+    if (!/\.(png|ogg|jpg|zip)$/i.test(f.name)) { const c = await S.deflate(f.data, 'deflate-raw'); if (c.length < f.data.length) { body = c; method = 8; } }
+    const head = (sig, size) => {
+      const h = new Uint8Array(size), dv = new DataView(h.buffer);
+      let o = sig === 0x04034b50 ? 4 : 6;
+      dv.setUint32(0, sig, true);
+      if (o === 6) dv.setUint16(4, 20, true);
+      dv.setUint16(o, 20, true); dv.setUint16(o + 2, 0x800, true); dv.setUint16(o + 4, method, true); dv.setUint16(o + 8, 0x21, true);
+      dv.setUint32(o + 10, crc, true); dv.setUint32(o + 14, body.length, true); dv.setUint32(o + 18, f.data.length, true); dv.setUint16(o + 22, name.length, true);
+      return h;
+    };
+    const local = head(0x04034b50, 30), cd = head(0x02014b50, 46);
+    new DataView(cd.buffer).setUint32(42, offset, true);
+    parts.push(local, name, body); central.push(cd, name);
+    offset += 30 + name.length + body.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0), end = new Uint8Array(22), dv = new DataView(end.buffer);
+  dv.setUint32(0, 0x06054b50, true); dv.setUint16(8, files.length, true); dv.setUint16(10, files.length, true);
+  dv.setUint32(12, size, true); dv.setUint32(16, offset, true);
+  return new Uint8Array(await new Blob([...parts, ...central, end]).arrayBuffer());
+}
+
+Object.assign(S, { readZip, writeZip, deflate, inflate, crc32 });
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+(function () {
+'use strict';
+const S = self.Shapes10to7, $ = id => document.getElementById(id);
+let picked = [], urls = [];
+function setFiles(list) {
+  picked = Array.from(list);
+  $('picked').textContent = picked.length ? picked.map(f => f.name).join(', ') : 'Malhas mescladas precisam do .i3d';
+  $('go').disabled = !picked.length;
+}
+$('files').onchange = e => setFiles(e.target.files);
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFiles(e.dataTransfer.files); };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const offer = (a, parts, name, type) => { const u = URL.createObjectURL(new Blob(parts, { type })); urls.push(u); a.href = u; a.download = name; a.hidden = false; };
+
+/* a conversão roda em um Web Worker para a página não travar em arquivos grandes */
+function run(files) {
+  const code = $('engine').textContent + '\nonmessage = e => { try { postMessage(Shapes10to7.convertMod(e.data)); } catch (err) { postMessage({ error: err.message }); } };';
+  let worker;
+  try { worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); }
+  catch (e) { return Promise.resolve(S.convertMod(files)); }
+  return new Promise((resolve, reject) => {
+    worker.onmessage = e => { worker.terminate(); e.data.error ? reject(new Error(e.data.error)) : resolve(e.data); };
+    worker.onerror = e => { worker.terminate(); reject(new Error(e.message || 'Falha no processamento (memória insuficiente?)')); };
+    worker.postMessage(files);
+  });
+}
+
+$('go').onclick = async () => {
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  $('go').disabled = true; $('download').hidden = $('report').hidden = true; $('results').textContent = '';
+  const status = $('status'); status.hidden = false; status.className = ''; status.textContent = 'Convertendo…';
+  try {
+    const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
+    let files = [];
+    for (const f of picked) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      if (/\.zip$/i.test(f.name)) files.push(...await S.readZip(data)); else files.push({ name: f.name, data });
+    }
+    if (!files.some(f => /\.shapes$/i.test(f.name))) throw new Error('Nenhum arquivo .shapes encontrado.');
+    const out = await run(files);
+    const ok = out.results.filter(r => r.ok), bad = out.results.length - ok.length;
+    status.textContent = ok.length + ' convertido(s), ' + bad + ' bloqueado(s).' +
+      (bad && zipIn ? ' Atenção: os bloqueados continuam em versão 10 dentro do ZIP e não vão abrir no FS22.' : '');
+    status.className = bad ? 'no' : 'yes';
+    for (const r of out.results) {
+      const box = el('section');
+      box.append(el('h2', r.name), el('div', (r.ok ? 'Convertido' : 'Bloqueado') + ' · ' + r.report.shapes + ' malhas · ' +
+        r.report.moved.length + ' reposicionadas' + (r.i3d ? ' · cena: ' + r.i3d : ' · sem .i3d'), r.ok ? 'yes' : 'no'));
+      const ul = el('ul');
+      for (const i of r.report.issues) ul.append(el('li', (i.entity ? i.entity + ': ' : '') + i.message, i.level));
+      box.append(ul); $('results').append(box);
+    }
+    offer($('report'), [out.results.map(r => S.formatReport(r.name, r)).join('\n\n')], 'relatorio-shapes.md', 'text/markdown');
+    if (ok.length) {
+      const a = $('download');
+      if (zipIn) { const name = picked[0].name.replace(/\.zip$/i, '') + '_v7.zip'; offer(a, [await S.writeZip(out.files)], name, 'application/zip'); a.textContent = 'Baixar ' + name; }
+      else if (ok.length === 1) { const f = out.files.find(x => x.name === ok[0].name); offer(a, [f.data], f.name); a.textContent = 'Baixar ' + f.name + ' (v7)'; }
+      else { const made = out.files.filter(f => ok.some(r => f.name.startsWith(r.name))); offer(a, [await S.writeZip(made)], 'shapes_v7.zip', 'application/zip'); a.textContent = 'Baixar shapes_v7.zip'; }
+    }
+  } catch (e) { status.textContent = e.message; status.className = 'no'; }
+  $('go').disabled = false;
+};
+})();
+</script>
+</body>
+</html>

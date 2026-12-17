@@ -82,7 +82,7 @@ html[data-theme="dark"] .pill.active{background:#2a1b12!important;color:#ff9a52!
    const auth=await withTimeout(client.auth.getSession(),12000,'A sessão demorou para responder. Tente novamente.');
    const session=auth?.data?.session;
    if(auth?.error)throw auth.error;
-   if(!session){location.href='/cadastro.html';return;}
+   if(!session){location.href='/login';return;}
    user=session.user;
    $('pushBtn').addEventListener('click',togglePush);
    // A configuração de push não pode bloquear a listagem de notificações.

@@ -2,6 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/atendimento",
+      "destination": "/ADM/atendimentos/Indexusuário.html"
+    },
+    {
+      "source": "/admin/atendimentos",
+      "destination": "/ADM/atendimentos/indexadm.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/ADM/paineladm/index.html"
+    },
+    {
       "source": "/privacidade",
       "destination": "/privacidade.html"
     },
@@ -207,6 +219,41 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/ADM/paineladm/index.html",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/paineladm/",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/paineladm",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/atendimentos/",
+      "destination": "/admin/atendimentos",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/atendimentos/Indexusuário.html",
+      "destination": "/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/atendimentos/indexadm.html",
+      "destination": "/admin/atendimentos",
+      "permanent": true
+    },
+    {
+      "source": "/atendimento.html",
+      "destination": "/atendimento",
+      "permanent": true
+    },
     {
       "source": "/ModHub/modhub.js",
       "destination": "/modhub/modhub.js",

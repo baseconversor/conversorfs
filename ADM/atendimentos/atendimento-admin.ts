@@ -57,18 +57,26 @@ Deno.serve(async (req: Request) => {
     return json({ success: true, is_banned: !currentlyBanned, banned_until: changed.user?.banned_until || null });
   }
 
-  if (body.action === "activate_universal") {
+  if (body.action === "toggle_universal") {
     const now = new Date();
     const { data: current, error: findError } = await admin
       .from("conversor_subscriptions")
-      .select("id,expires_at")
+      .select("id,status,expires_at")
       .eq("user_id", body.user_id)
       .eq("plan_id", "universal")
-      .eq("status", "active")
-      .order("expires_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
     if (findError) return json({ error: findError.message }, 400);
+
+    if (current?.status === "active" && (!current.expires_at || Date.parse(current.expires_at) > now.getTime())) {
+      const cancelled = await admin.from("conversor_subscriptions")
+        .update({ status: "cancelled", updated_at: now.toISOString() })
+        .eq("id", current.id);
+      if (cancelled.error) return json({ error: cancelled.error.message }, 400);
+      return json({ success: true, is_active: false });
+    }
+
     const base = current?.expires_at && Date.parse(current.expires_at) > now.getTime()
       ? new Date(current.expires_at)
       : now;
@@ -86,8 +94,6 @@ Deno.serve(async (req: Request) => {
       ? await admin.from("conversor_subscriptions").update(values).eq("id", current.id).select("id,expires_at").single()
       : await admin.from("conversor_subscriptions").insert(values).select("id,expires_at").single();
     if (result.error) return json({ error: result.error.message }, 400);
-    return json({ success: true, plan_id: "universal", expires_at: result.data.expires_at });
+    return json({ success: true, is_active: true, plan_id: "universal", expires_at: result.data.expires_at });
   }
-
-  return json({ error: "Ação desconhecida." }, 400);
-});
+;

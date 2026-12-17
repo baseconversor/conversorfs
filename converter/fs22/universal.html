@@ -208,12 +208,12 @@
         if(entry.dir||!/\.shapes$/i.test(name))continue;
         const data=await entry.async("uint8array");
         const v=data[0];
-        if([4,5,6,7,10].includes(v))versions.add(v);else unknown.push(name+" (cabeçalho "+v+")");
+        if([5,6,7,10].includes(v))versions.add(v);else unknown.push(name+" (cabeçalho "+v+")");
       }
       if(unknown.length)throw new Error("Há arquivo(s) Shapes com versão não reconhecida: "+unknown.slice(0,3).join(", "));
       if(versions.has(10)&&versions.has(5))throw new Error("O ZIP mistura Shapes 10 e 5. Separe os arquivos de versões diferentes antes de converter.");
       if(versions.has(10)){detectedSource="FS25";if(versions.has(7))log("Foram encontrados Shapes 10 e 7. Os Shapes 10 serão convertidos; os Shapes 7 serão preservados.","warn");}
-      else if((versions.has(6)||versions.has(7))&&[...versions].every(v=>[4,5,6,7].includes(v)))detectedSource="FS22";
+      else if((versions.has(6)||versions.has(7))&&[...versions].every(v=>[5,6,7].includes(v)))detectedSource="FS22";
       else if(versions.has(5)&&!versions.has(7))detectedSource="FS19";
       else if(versions.size===0)detectedSource=null;
       else detectedSource=null;
@@ -300,7 +300,7 @@
   }
   async function runFs22ToFs19(file){
     const versions=await readShapeVersions(file);
-    for(const v of versions)if(![4,5,6,7].includes(v))throw new Error("A etapa FS22 → FS19 não suporta Shapes "+v+". São aceitas as versões 4, 5, 6 e 7.");
+    for(const v of versions)if(![5,6,7].includes(v))throw new Error("A etapa FS22 → FS19 não suporta Shapes "+v+". São aceitas as versões 5, 6 e 7.");
     setStatus("Executando todas as adaptações do conversor FS22 → FS19…");
     const result=await engines.fs22.convert("fs22-to-fs20",file,{
       descVersion:44,halveTextures:false,addShader:false,convertShapes:true,convertPlaceables:true,

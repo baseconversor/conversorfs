@@ -1,6 +1,6 @@
 (() => {
   const URL='https://piskplionlvgrthmpzai.supabase.co', KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K', BUCKET='modhub-public';
-  const safeHttpUrl=value=>{try{const parsed=new URL(String(value??''),location.origin);return parsed.protocol==='https:'||parsed.protocol==='http:'?parsed.href:'';}catch{return '';}};
+  const safeHttpUrl=value=>{try{const parsed=new window.URL(String(value??''),location.origin);return parsed.protocol==='https:'||parsed.protocol==='http:'?parsed.href:'';}catch{return '';}};
   const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
   const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtSize=n=>{const v=Number(n)||0;return v>=1024?(v/1024).toFixed(1)+' GB':v.toFixed(0)+' MB';};

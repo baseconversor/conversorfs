@@ -640,110 +640,11 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
     // Focar no Workspace ao clicar em "Explorar plataforma"
     function focusDropzone(e) {
-      const dropzone = document.getElementById('dropzoneArea');
-      dropzone.classList.add('ring-2', 'ring-[#FF7714]/60');
-      setTimeout(() => dropzone.classList.remove('ring-2', 'ring-[#FF7714]/60'), 1200);
+      const resources = document.getElementById('recursos');
+      if (resources) resources.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // Estado e Controles do Conversor MÉTODO ZIP (FS19 -> FS20)
-    let selectedTextureFormat = 'PNG';
-    let conversionInterval = null;
-    let demoLoopTimeout = null;
-    let currentProgress = 7;
-    let isConversionReady = false;
-    let isDemoAutoPlaying = true;
-
-    function selectTextureFormat(format) {
-      selectedTextureFormat = format;
-      const btnPNG = document.getElementById('formatBtnPNG');
-      const btnAST = document.getElementById('formatBtnAST');
-      const badgePNG = document.getElementById('badgePNG');
-      const badgeAST = document.getElementById('badgeAST');
-      const checkPNG = document.getElementById('checkPNG');
-      const checkAST = document.getElementById('checkAST');
-
-      if (format === 'PNG') {
-        btnPNG.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-full bg-[#241912] border border-[#FF7714] text-white transition-all';
-        badgePNG.className = 'w-6 h-6 rounded-full bg-[#FF7714] text-[#111111] font-extrabold text-[9px] flex items-center justify-center';
-        checkPNG.classList.remove('hidden');
-        checkPNG.classList.add('flex');
-
-        btnAST.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-full border border-transparent text-zinc-400 hover:text-zinc-200 transition-all';
-        badgeAST.className = 'w-6 h-6 rounded-full bg-[#26262C] text-zinc-400 font-extrabold text-[9px] flex items-center justify-center';
-        checkAST.classList.add('hidden');
-        checkAST.classList.remove('flex');
-      } else {
-        btnAST.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-full bg-[#241912] border border-[#FF7714] text-white transition-all';
-        badgeAST.className = 'w-6 h-6 rounded-full bg-[#FF7714] text-[#111111] font-extrabold text-[9px] flex items-center justify-center';
-        checkAST.classList.remove('hidden');
-        checkAST.classList.add('flex');
-
-        btnPNG.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-full border border-transparent text-zinc-400 hover:text-zinc-200 transition-all';
-        badgePNG.className = 'w-6 h-6 rounded-full bg-[#26262C] text-zinc-400 font-extrabold text-[9px] flex items-center justify-center';
-        checkPNG.classList.add('hidden');
-        checkPNG.classList.remove('flex');
-      }
-
-      if (!conversionInterval && !isConversionReady) {
-        document.getElementById('progressStatusText').textContent = `${selectedTextureFormat}: ${Math.round(currentProgress)}%`;
-      }
-      showToast(`Formato de textura alterado para ${format}.`);
-    }
-
-    document.getElementById('modFileInput').addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        processSelectedFile(e.target.files[0]);
-      }
-    });
-
-    function processSelectedFile() {
-      showToast('Esta página contém apenas uma prévia visual. Abra o conversor ZIP real para selecionar seu arquivo.');
-      window.location.assign('/conversor/zip');
-    }
-
-    function stopAllAnimations() {
-      if (conversionInterval) {
-        clearInterval(conversionInterval);
-        conversionInterval = null;
-      }
-      if (demoLoopTimeout) {
-        clearTimeout(demoLoopTimeout);
-        demoLoopTimeout = null;
-      }
-    }
-
-    function startZipConversion() {
-      showToast('Esta é apenas uma prévia. Abra o conversor ZIP real para processar arquivos.');
-      window.location.assign('/conversor/zip');
-    }
-
-    function cancelZipConversion() {
-      stopAllAnimations();
-      isDemoAutoPlaying = false;
-      isConversionReady = false;
-      currentProgress = 0;
-
-      document.getElementById('fileProgressBar').style.width = '0%';
-      document.getElementById('progressStatusText').textContent = `${selectedTextureFormat}: 0% — Cancelado`;
-      document.getElementById('convertBtnText').textContent = 'Converter';
-      document.getElementById('convertBtnIcon').classList.remove('animate-spin');
-      document.getElementById('downloadConvertedBtn').className = 'w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed';
-
-      showToast('Conversão cancelada pelo usuário.');
-    }
-
-    function downloadConvertedFile() {
-      showToast('Esta prévia não gera arquivos. Abra o conversor ZIP real.');
-      window.location.assign('/conversor/zip');
-    }
-
-    function resetWorkspaceState(e) {
-      if (e) e.preventDefault();
-      showToast('Prévia ilustrativa. Use o conversor ZIP real para processar arquivos.');
-    }
-
-    // A prévia visual não executa conversões.
- a animação da barra de conversão ao carregar a página
+    // A demonstração ZIP foi removida da página inicial; não há processamento fictício.
     let pipelineCycleInterval = null;
 
     function highlightPipelineCard(stepNumber, stopAutoCycle = true) {

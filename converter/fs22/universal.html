@@ -148,28 +148,36 @@
       check();
     });
   }
+  let shapesEngineSource="";
   async function loadShapesEngine(){
-    if(!("DecompressionStream" in window))throw new Error("Seu navegador não oferece suporte à descompactação do motor Shapes 10 → 7.");
-    const keyResponse=await fetch("https://raw.githubusercontent.com/Gunreben/farm_sim/b91394d7bc6e534dca7634a8b77dcdc25f082bbf/farm_sim/i3d_keytable.b64",{cache:"force-cache"});
-    if(!keyResponse.ok)throw new Error("Não foi possível carregar a tabela de chaves do motor Shapes.");
-    const keyText=(await keyResponse.text()).trim();
-    const keyBinary=atob(keyText),keyBytes=new Uint8Array(keyBinary.length);
-    for(let i=0;i<keyBinary.length;i++)keyBytes[i]=keyBinary.charCodeAt(i);
-    const keyStream=new Blob([keyBytes]).stream().pipeThrough(new DecompressionStream("deflate"));
-    const keyBuffer=await new Response(keyStream).arrayBuffer();
-    window.Shapes10to7=window.Shapes10to7||{};
-    window.Shapes10to7.KEY_TABLE=new Uint32Array(keyBuffer);
-    const response=await fetch("/converter/universal/shapes10to7-modules.js.gz.b64",{cache:"force-cache"});
-    if(!response.ok)throw new Error("Não foi possível carregar os módulos do motor Shapes 10 → 7.");
-    const encoded=(await response.text()).trim(),binary=atob(encoded),compressed=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)compressed[i]=binary.charCodeAt(i);
-    const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const source=await new Response(stream).text();
-    const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+    const response=await fetch("/converter/universal/shapes10to7-engine.js",{cache:"no-cache"});
+    if(!response.ok)throw new Error("Não foi possível carregar o novo motor Shapes 10 → 7.");
+    shapesEngineSource=await response.text();
+    const url=URL.createObjectURL(new Blob([shapesEngineSource],{type:"text/javascript"}));
     try{
-      await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.onload=resolve;script.onerror=()=>reject(new Error("Falha ao iniciar o motor Shapes 10 → 7."));document.head.appendChild(script);});
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=url;
+        script.onload=resolve;
+        script.onerror=()=>reject(new Error("Falha ao iniciar o novo motor Shapes 10 → 7."));
+        document.head.appendChild(script);
+      });
     }finally{URL.revokeObjectURL(url);}
-    if(!window.Shapes10to7||typeof window.Shapes10to7.convertMod!=="function")throw new Error("O motor Shapes 10 → 7 não inicializou corretamente.");
+    if(!window.Shapes10to7||typeof window.Shapes10to7.convertMod!=="function")
+      throw new Error("O novo motor Shapes 10 → 7 não inicializou corretamente.");
+  }
+  function runShapesEngineInWorker(inputs){
+    const workerCode=shapesEngineSource+"\\nonmessage=function(event){try{postMessage(Shapes10to7.convertMod(event.data));}catch(error){postMessage({error:error&&error.message?error.message:String(error)});}};";
+    const workerUrl=URL.createObjectURL(new Blob([workerCode],{type:"text/javascript"}));
+    let worker;
+    try{worker=new Worker(workerUrl);}
+    catch(error){URL.revokeObjectURL(workerUrl);return Promise.resolve(window.Shapes10to7.convertMod(inputs));}
+    return new Promise((resolve,reject)=>{
+      const finish=()=>{worker.terminate();URL.revokeObjectURL(workerUrl);};
+      worker.onmessage=event=>{finish();if(event.data&&event.data.error)reject(new Error(event.data.error));else resolve(event.data);};
+      worker.onerror=event=>{finish();reject(new Error(event.message||"Falha no processamento de Shapes (memória insuficiente?)."));};
+      try{worker.postMessage(inputs);}catch(error){finish();reject(error);}
+    });
   }
   async function initialize(){
     try{
@@ -273,7 +281,7 @@
     }
     if(!shapeNames.length)return file;
     setStatus("Convertendo "+shapeNames.length+" arquivo(s) Shapes 10 para 7…");
-    const converted=window.Shapes10to7.convertMod(inputs);
+    const converted=await runShapesEngineInWorker(inputs);
     const blocked=converted.results.filter(item=>!item.ok);
     if(blocked.length){
       const details=blocked.map(item=>{

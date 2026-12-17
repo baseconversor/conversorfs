@@ -49,18 +49,21 @@ Deno.serve(async (req: Request) => {
     if (authLookupError || !authResult.user) return json({ error: "Não foi possível localizar a conta." }, 404);
     const bannedUntil = authResult.user.banned_until ? Date.parse(authResult.user.banned_until) : 0;
     const isBanned = Number.isFinite(bannedUntil) && bannedUntil > Date.now();
-    const { data: subscription, error: subscriptionError } = await admin
+    const { data: subscriptions, error: subscriptionError } = await admin
       .from("conversor_subscriptions")
-      .select("expires_at")
+      .select("plan_id,expires_at")
       .eq("user_id", body.user_id)
-      .eq("plan_id", "universal")
-      .eq("status", "active")
-      .order("expires_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq("status", "active");
     if (subscriptionError) return json({ error: subscriptionError.message }, 400);
-    const isUniversalActive = !!subscription && (!subscription.expires_at || Date.parse(subscription.expires_at) > Date.now());
-    return json({ success: true, is_banned: isBanned, is_universal_active: isUniversalActive, expires_at: subscription?.expires_at || null });
+    const activePlans = (subscriptions || []).filter((item) => !item.expires_at || Date.parse(item.expires_at) > Date.now());
+    const planIds = [...new Set(activePlans.map((item) => item.plan_id))];
+    return json({
+      success: true,
+      is_banned: isBanned,
+      is_universal_active: planIds.includes("universal"),
+      plan_ids: planIds,
+      expires_at: activePlans.find((item) => item.plan_id === "universal")?.expires_at || null,
+    });
   }
 
   if (body.action === "toggle_ban") {

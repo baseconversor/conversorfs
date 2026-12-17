@@ -33,7 +33,7 @@ main{padding-top:20px;padding-bottom:50px}.stats{display:grid;grid-template-colu
  <div class="stat"><span>Códigos disponíveis</span><strong id="statCodes">—</strong></div>
  <div class="stat"><span>Usuários banidos</span><strong id="statBanned">—</strong></div>
 </section>
-<nav class="tabs" aria-label="Seções administrativas">\n <a class="tab" href="/ADM/atendimentos/" style="display:inline-block;text-decoration:none">Chat de Atendimento</a>
+<nav class="tabs" aria-label="Seções administrativas">\n <a class="tab" href="/admin/atendimentos" style="display:inline-block;text-decoration:none">Chat de Atendimento</a>
  <button class="tab active" data-tab="users">Usuários</button>
  <button class="tab" data-tab="subscriptions">Assinaturas</button>
  <button class="tab" data-tab="codes">Códigos</button>
@@ -80,7 +80,7 @@ main{padding-top:20px;padding-bottom:50px}.stats{display:grid;grid-template-colu
  </div>
 </section>
 </main>
-<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Este painel está disponível somente para contas que possuem a tag dono.</p><button class="btn" onclick="location.href='/mprincipal.html'">Voltar ao site</button></div>
+<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Este painel está disponível somente para contas que possuem a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
 <script>
 (()=>{
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
@@ -94,7 +94,7 @@ async function admin(payload){return invoke('admin-dashboard',payload)}
 async function init(){
  if(!client){$('denied').hidden=false;return;}
  const {data:{session},error}=await client.auth.getSession();
- if(error||!session){location.href='/cadastro.html';return;}
+ if(error||!session){location.href='/login';return;}
  try{
   const {users:rows}=await admin({action:'users'});users=rows||[];
   $('app').hidden=false;renderUsers();updateStats();

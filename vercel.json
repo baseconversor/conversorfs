@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/modhub/mod",
+      "destination": "/modhub/mod.html"
+    },
+    {
+      "source": "/editor3d",
+      "destination": "/3dmodelagem/model3d.html"
+    },
+    {
       "source": "/atendimento",
       "destination": "/ADM/atendimentos/Indexusuário.html"
     },
@@ -219,6 +227,26 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/fsmanager/dist/fs-mod-manager.html",
+      "destination": "/fsmanager",
+      "permanent": true
+    },
+    {
+      "source": "/converter/texturas/dist/conversor-fs20.html",
+      "destination": "/conversor/texturas",
+      "permanent": true
+    },
+    {
+      "source": "/modhub/mod.html",
+      "destination": "/modhub/mod",
+      "permanent": true
+    },
+    {
+      "source": "/3dmodelagem/model3d.html",
+      "destination": "/editor3d",
+      "permanent": true
+    },
     {
       "source": "/modhub/index.html",
       "destination": "/modhub",

@@ -122,7 +122,7 @@
     db.functions.invoke('atendimento-admin',{body:{action:'get_account_status',user_id:c.userId}}).then(result=>{
       if(result.error||!result.data||!result.data.success){if(pro)pro.textContent='Plano Universal';if(ban)ban.textContent='Ação de conta';return;}
       c.customer.isBanned=!!result.data.is_banned;
-      c.customer.plan=result.data.is_universal_active?'Plano Universal ativo':'Sem Plano Universal';
+      const labels={free:'Gratuito',zip:'ZIP',apk:'APK',universal:'Universal'};c.customer.plan=(result.data.plan_ids||[]).map(id=>labels[id]||id).join(' + ')||'Gratuito';
       if(state.selectedChatId!==c.id)return;
       if(pro)pro.textContent=result.data.is_universal_active?'Remover Plano Universal':'Ativar Plano Universal';
       if(ban){ban.textContent=c.customer.isBanned?'Desbanir Conta':'Banir Conta';ban.className='text-xs font-semibold '+(c.customer.isBanned?'text-iosGreen':'text-red-400')+' truncate';}

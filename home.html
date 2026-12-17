@@ -866,25 +866,9 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
       }
     });
 
-    function processSelectedFile(file) {
-      stopAllAnimations();
-      isDemoAutoPlaying = false;
-      isConversionReady = false;
-      currentProgress = 0;
-
-      const sizeMB = Math.max(1, Math.round(file.size / (1024 * 1024)));
-      document.getElementById('fileNameDisplay').textContent = file.name;
-      document.getElementById('progressFileName').textContent = file.name;
-      document.getElementById('fileSizeBadge').textContent = `${sizeMB} MB`;
-      document.getElementById('fileProgressBar').style.width = '0%';
-      document.getElementById('progressStatusText').textContent = `${selectedTextureFormat}: 0%`;
-      document.getElementById('convertBtnText').textContent = 'Converter';
-
-      const dlBtn = document.getElementById('downloadConvertedBtn');
-      dlBtn.className = 'w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed';
-
-      showToast(`Arquivo "${file.name}" carregado. Iniciando conversão...`);
-      startZipConversion(false);
+    function processSelectedFile() {
+      showToast('Esta página contém apenas uma prévia visual. Abra o conversor ZIP real para selecionar seu arquivo.');
+      window.location.assign('/conversor/zip');
     }
 
     function stopAllAnimations() {

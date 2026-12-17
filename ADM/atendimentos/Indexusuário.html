@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Suporte Conversor FS • Atendimento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            iosBg: '#000000',
+            iosChatBg: '#0B141A',
+            iosBar: '#1C1C1E',
+            iosBarAlt: '#242426',
+            iosCard: '#1C1C1E',
+            iosCardHover: '#2C2C2E',
+            iosSeparator: '#2C2C2E',
+            iosIncoming: '#262629',
+            iosOutgoing: '#005C4B',
+            iosGreen: '#25D366',
+            iosBlue: '#FF6B00',
+            iosMuted: '#8E8E93',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #131D24 0%, #06090C 100%);
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    /* Papel de parede estilo WhatsApp Dark iOS
+       Para usar sua própria foto de fundo (9:16), substitua background-image por:
+       linear-gradient(rgba(11, 20, 26, 0.78), rgba(11, 20, 26, 0.78)), url('SUA_FOTO.jpg') */
+    .ios-wa-wallpaper {
+      background-color: #0B141A;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+        radial-gradient(rgba(37, 211, 102, 0.03) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+      background-size: cover, 26px 26px;
+      background-position: center, 0 0;
+    }
+
+    .ios-bubble-in {
+      position: relative;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .ios-bubble-out {
+      position: relative;
+      border-radius: 18px;
+      border-bottom-right-radius: 4px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(142, 142, 147, 0.25);
+      border-radius: 9999px;
+    }
+
+    @keyframes msgSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .msg-pop {
+      animation: msgSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes typingDot {
+      0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+      30% {
+        transform: translateY(-3.5px);
+        opacity: 1;
+      }
+    }
+    .dot-1 { animation: typingDot 1.2s infinite 0s; }
+    .dot-2 { animation: typingDot 1.2s infinite 0.2s; }
+    .dot-3 { animation: typingDot 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="flex flex-col h-full">
+
+  <main class="flex-1 flex items-center justify-center sm:py-4 px-0 sm:px-4 overflow-hidden">
+    <div class="w-full h-full sm:h-[96%] sm:max-w-[430px] bg-iosBg sm:rounded-[34px] sm:border sm:border-white/15 sm:shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden relative">
+
+      <!-- Toast flutuante inferior central (sem fundo, sem borda, sem emoji, clicável para copiar) -->
+      <button
+        id="clientToastBanner"
+        type="button"
+        title="Toque para copiar a mensagem"
+        class="hidden cursor-pointer active:scale-95 transition-transform absolute bottom-16 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90%] px-2 py-1 bg-transparent border-0 shadow-none text-center text-[11px] font-medium text-white/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] msg-pop"
+      >
+        Atendimento encerrado automaticamente
+      </button>
+
+      <!-- Cabeçalho estilo WhatsApp iOS Escuro (sem barra superior fake) -->
+      <header class="bg-iosBar/95 backdrop-blur-md px-3 py-2.5 border-b border-iosSeparator/80 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            id="btnClientRestart"
+            type="button"
+            title="Voltar / Novo atendimento"
+            class="text-iosBlue flex items-center gap-0.5 text-[15px] font-normal pr-1 hover:opacity-80 shrink-0"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <!-- Avatar Oficial Conversor FS -->
+          <div class="relative shrink-0">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF8A00] to-[#E65100] flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="Atendimento">
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+                <path d="M12 21h4a3 3 0 0 0 3-3" />
+              </svg>
+            </div>
+            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-iosGreen border-2 border-iosBar"></span>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <h1 class="text-[15px] font-semibold text-white truncate">Conversor FS</h1>
+              <!-- Selo Verificado Laranja -->
+              <svg class="w-3.5 h-3.5 text-iosBlue shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Verificado">
+                <path d="M12 2L14.8 4.2L18.4 3.8L19.6 7.2L22.6 9.2L21.6 12.6L22.6 16L19.6 18L18.4 21.4L14.8 21L12 23.2L9.2 21L5.6 21.4L4.4 18L1.4 16L2.4 12.6L1.4 9.2L4.4 7.2L5.6 3.8L9.2 4.2L12 2ZM10.5 15.6L17.2 8.9L15.8 7.5L10.5 12.8L8.2 10.5L6.8 11.9L10.5 15.6Z" />
+              </svg>
+            </div>
+            <p id="clientChatSubtitle" class="text-[11px] text-iosMuted truncate">Suporte Oficial</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Área Principal de Mensagens -->
+      <div id="clientScrollArea" class="flex-1 ios-wa-wallpaper overflow-y-auto px-3 py-3 space-y-2.5">
+        <div class="flex justify-center">
+          <span class="px-2.5 py-0.5 rounded-full bg-[#1C1C1E]/90 text-[11px] font-medium text-iosMuted">
+            Hoje
+          </span>
+        </div>
+
+        <div id="clientMessagesList" class="space-y-2.5"></div>
+
+        <!-- Indicador digitando... -->
+        <div id="clientTypingIndicator" class="hidden flex items-start">
+          <div class="ios-bubble-in bg-iosIncoming px-3.5 py-2.5 inline-flex items-center gap-1">
+            <span class="dot-1 w-1.5 h-1.5 rounded-full bg-iosMuted"></span>
+            <span class="dot-2 w-1.5 h-1.5 rounded-full bg-iosMuted"></span>
+            <span class="dot-3 w-1.5 h-1.5 rounded-full bg-iosMuted"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Preview de Anexo antes do envio -->
+      <div id="clientAttachBar" class="hidden bg-iosBar border-t border-iosSeparator px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="clientAttachThumb" class="w-9 h-9 rounded-lg bg-iosBarAlt flex items-center justify-center text-sm overflow-hidden shrink-0"></div>
+          <div class="min-w-0">
+            <p id="clientAttachName" class="text-xs font-medium text-white truncate"></p>
+            <p id="clientAttachSize" class="text-[10px] text-iosMuted"></p>
+          </div>
+        </div>
+        <button id="btnClientClearAttach" type="button" class="text-iosMuted hover:text-red-400 p-1 text-xs">✕</button>
+      </div>
+
+      <!-- Rodapé estilo WhatsApp iOS -->
+      <footer class="bg-iosBar/95 backdrop-blur-md border-t border-iosSeparator/80 px-2.5 pt-2 pb-3 shrink-0 space-y-2">
+        <!-- Barra discreta para encerrar reportes rápidos após enviar conteúdo -->
+        <div id="clientFinishReportBar" class="hidden">
+          <button
+            id="btnClientFinishReport"
+            type="button"
+            class="w-full py-2 px-3 rounded-xl bg-iosBarAlt hover:bg-iosCardHover border border-iosBlue/40 text-iosBlue text-xs font-semibold flex items-center justify-center transition-all"
+          >
+            Enviei tudo, encerrar envio
+          </button>
+        </div>
+
+        <!-- Aviso inicial antes de selecionar o assunto -->
+        <div id="clientChooseTopicNotice" class="py-2 px-3 rounded-full bg-iosBarAlt text-center text-[11.5px] text-iosMuted">
+          Escolha um assunto acima para iniciar o atendimento
+        </div>
+
+        <!-- Aviso quando o atendimento foi encerrado -->
+        <div id="clientClosedNotice" class="hidden py-2 px-3 rounded-xl bg-iosBarAlt/90 border border-white/5 text-center text-[11.5px] text-iosMuted flex items-center justify-between gap-2">
+          <span>Atendimento encerrado.</span>
+          <button id="btnClientNewAfterClose" type="button" class="text-iosBlue font-semibold hover:underline">
+            Abrir novo chamado
+          </button>
+        </div>
+
+        <!-- Campo de digitação + anexo + botão azul iOS -->
+        <div id="clientInputRow" class="hidden flex items-end gap-2">
+          <input id="clientFilePicker" type="file" accept="image/*,.pdf,.doc,.docx,.zip,.txt" class="hidden" />
+
+          <!-- Botão "+" azul estilo iOS para anexar imagens ou arquivos -->
+          <button
+            id="btnClientAttach"
+            type="button"
+            title="Anexar imagem ou arquivo"
+            class="w-8 h-8 rounded-full text-iosBlue hover:bg-white/10 flex items-center justify-center shrink-0 mb-0.5 transition-colors"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+
+          <!-- Campo Pílula iOS -->
+          <div class="flex-1 bg-iosBarAlt border border-white/10 rounded-[20px] px-3.5 py-1.5 flex items-end">
+            <textarea
+              id="clientTextInput"
+              rows="1"
+              placeholder="Mensagem"
+              class="w-full bg-transparent text-[15px] text-white placeholder-iosMuted focus:outline-none resize-none max-h-24 leading-snug"
+            ></textarea>
+          </div>
+
+          <!-- Botão Enviar circular azul iOS -->
+          <button
+            id="btnClientSendMsg"
+            type="button"
+            title="Enviar mensagem"
+            class="w-8 h-8 rounded-full bg-iosBlue hover:brightness-110 active:scale-95 text-white flex items-center justify-center shrink-0 mb-0.5 transition-all"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // DADOS DA CONTA LOGADA DO CLIENTE (INTEGRAÇÃO COM SESSÃO DO SITE)
+    // =========================================================================
+    const CLIENT_SESSION = {
+      username: '@lucas_silva',
+      fullName: 'Lucas Silva',
+      email: 'lucas.silva@email.com',
+      accountId: '#USR-84920',
+      plan: 'Gratuito'
+    };
+
+    // =========================================================================
+    // FLUXOS AUTOMATIZADOS E RESPOSTAS PADRONIZADAS POR ASSUNTO
+    // =========================================================================
+    const SUPPORT_TOPICS = [
+      {
+        id: 'pagamento',
+        label: 'Pagamentos e Plano',
+        quickAutoClose: false,
+        placeholder: 'Ex: Fiz o Pix às 14h e ainda não ativou...',
+        botPrompt: (user) =>
+          `Entendi, *${user.fullName}*! Já localizamos o e-mail da sua conta (*${user.email}*).\n\nDescreva o que aconteceu com seu pagamento ou assinatura (ex.: Pix realizado e não liberado, cobrança duplicada ou dúvida de plano) e, se desejar, toque no *+* para anexar o comprovante.`,
+        botConfirmation: (protocol) =>
+          `Solicitação registrada (*${protocol}*). Já encaminhamos os dados da sua conta e sua mensagem para a equipe do *Conversor FS* conferir. Você receberá o retorno por aqui em breve.`
+      },
+      {
+        id: 'bug',
+        label: 'Bug ou Erro no Site',
+        quickAutoClose: true,
+        placeholder: 'Descreva o bug, página e envie prints pelo +...',
+        botPrompt: () =>
+          `*Reporte de Bug ou Erro*\n\nPor favor, descreva o bug que aconteceu, em qual página ou ferramenta ocorreu e envie prints ou textos do erro tocando no *+*.\n\nVocê pode enviar quantas mensagens e prints precisar e depois tocar em *"Enviei tudo, encerrar envio"*.`,
+        botAutoCloseReply: (protocol) =>
+          `Muito obrigado pelo seu reporte de bug (*${protocol}*)! Isso ajuda muito a melhorar o *Conversor FS*. Nossa equipe já recebeu todos os detalhes e avisaremos assim que esse problema for corrigido.`
+      },
+      {
+        id: 'conversao',
+        label: 'Conversão de Arquivos',
+        quickAutoClose: true,
+        placeholder: 'Informe o formato e tamanho do arquivo...',
+        botPrompt: () =>
+          `*Problema na Conversão de Arquivos*\n\nInforme qual formato você tentou converter (ex.: PDF para Word, MP4 para MP3), o tamanho aproximado do arquivo e se exibiu alguma mensagem de erro.\n\nSe quiser, anexe um print pelo *+* e toque em *"Enviei tudo, encerrar envio"* ao finalizar.`,
+        botAutoCloseReply: (protocol) =>
+          `Reporte de conversão recebido (*${protocol}*)! Obrigado por nos avisar. Vamos analisar o formato informado para garantir o funcionamento correto no *Conversor FS*.`
+      },
+      {
+        id: 'reclamacao',
+        label: 'Reclamação / Sugestão',
+        quickAutoClose: true,
+        placeholder: 'Escreva sua reclamação ou sugestão...',
+        botPrompt: () =>
+          `*Reclamação ou Sugestão*\n\nEscreva livremente o que aconteceu ou o que podemos melhorar no *Conversor FS*. Caso tenha prints para anexar, toque no *+*.\n\nQuando terminar de enviar tudo, toque no botão abaixo para encerrar o envio.`,
+        botAutoCloseReply: (protocol) =>
+          `Muito obrigado pelo seu feedback (*${protocol}*)! Sua mensagem foi registrada diretamente para a administração do *Conversor FS* e vai ajudar a aprimorar nossa plataforma.`
+      },
+      {
+        id: 'conta',
+        label: 'Minha Conta e Acesso',
+        quickAutoClose: false,
+        placeholder: 'Descreva o problema com sua conta...',
+        botPrompt: (user) =>
+          `*Suporte de Conta (${user.username})*\n\nDescreva qual dificuldade você está enfrentando com seu acesso, e-mail ou configurações da conta e anexe prints pelo *+* se necessário.`,
+        botConfirmation: (protocol) =>
+          `Chamado de conta registrado (*${protocol}*). Recebemos sua solicitação vinculada ao e-mail *${CLIENT_SESSION.email}* e a equipe do *Conversor FS* responderá por aqui em breve.`
+      },
+      {
+        id: 'outro',
+        label: 'Outro Assunto',
+        quickAutoClose: false,
+        placeholder: 'Escreva sua dúvida ou mensagem...',
+        botPrompt: () =>
+          `*Outro Assunto*\n\nEscreva abaixo sua dúvida ou mensagem com todos os detalhes e anexe arquivos pelo *+* se precisar.`,
+        botConfirmation: (protocol) =>
+          `Mensagem recebida (*${protocol}*). Já encaminhamos sua solicitação para a equipe do *Conversor FS* e responderemos por aqui em breve.`
+      }
+    ];
+
+    let state = {
+      step: 'choose_topic', // 'choose_topic' | 'collecting' | 'human_wait' | 'closed'
+      selectedTopic: null,
+      pendingAttachment: null,
+      protocol: null,
+      sentCountInTopic: 0,
+      messages: []
+    };
+
+    let toastTimer = null;
+    let currentToastMessage = '';
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function formatBubbleText(raw) {
+      return escapeHtml(raw)
+        .replace(/\*(.*?)\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function copyTextToClipboard(text) {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.focus();
+      helper.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        // Ignora falha silenciosamente em ambientes restritos
+      }
+      document.body.removeChild(helper);
+    }
+
+    function showCleanToast(message, durationMs = 4000) {
+      const toastEl = document.getElementById('clientToastBanner');
+      if (!toastEl) return;
+      currentToastMessage = message;
+      toastEl.textContent = message;
+      toastEl.classList.remove('hidden');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, durationMs);
+    }
+
+    function initChat() {
+      state.step = 'choose_topic';
+      state.selectedTopic = null;
+      state.pendingAttachment = null;
+      state.protocol = null;
+      state.sentCountInTopic = 0;
+
+      clearPendingAttachment();
+
+      state.messages = [
+        {
+          id: 'welcome-' + Date.now(),
+          from: 'bot',
+          time: getCurrentTime(),
+          text: `Olá, *${CLIENT_SESSION.fullName}*! Bem-vindo ao suporte oficial do *Conversor FS*.\n\nSobre qual assunto você precisa de ajuda hoje? Selecione uma opção abaixo:`,
+          isTopicMenu: true
+        }
+      ];
+
+      updateFooterControls();
+      renderMessages();
+    }
+
+    function updateFooterControls() {
+      const chooseNotice = document.getElementById('clientChooseTopicNotice');
+      const closedNotice = document.getElementById('clientClosedNotice');
+      const finishBar = document.getElementById('clientFinishReportBar');
+      const inputRow = document.getElementById('clientInputRow');
+      const inputEl = document.getElementById('clientTextInput');
+
+      chooseNotice.classList.add('hidden');
+      closedNotice.classList.add('hidden');
+      finishBar.classList.add('hidden');
+      inputRow.classList.add('hidden');
+
+      if (state.step === 'choose_topic') {
+        chooseNotice.classList.remove('hidden');
+      } else if (state.step === 'closed') {
+        closedNotice.classList.remove('hidden');
+      } else {
+        inputRow.classList.remove('hidden');
+        if (state.selectedTopic) {
+          inputEl.placeholder = state.selectedTopic.placeholder;
+        }
+        if (
+          state.step === 'collecting' &&
+          state.selectedTopic &&
+          state.selectedTopic.quickAutoClose &&
+          state.sentCountInTopic > 0
+        ) {
+          finishBar.classList.remove('hidden');
+        }
+        setTimeout(() => inputEl.focus(), 60);
+      }
+    }
+
+    function handleSelectTopic(topicId) {
+      if (state.step !== 'choose_topic') return;
+      const topic = SUPPORT_TOPICS.find(t => t.id === topicId);
+      if (!topic) return;
+
+      state.selectedTopic = topic;
+      state.messages.forEach(msg => {
+        if (msg.isTopicMenu) msg.chosenId = topic.id;
+      });
+
+      state.messages.push({
+        id: 'pick-' + Date.now(),
+        from: 'user',
+        time: getCurrentTime(),
+        text: topic.label
+      });
+
+      renderMessages();
+      setBotTyping(true);
+
+      setTimeout(() => {
+        setBotTyping(false);
+        state.step = 'collecting';
+        state.messages.push({
+          id: 'prompt-' + Date.now(),
+          from: 'bot',
+          time: getCurrentTime(),
+          text: topic.botPrompt(CLIENT_SESSION)
+        });
+        updateFooterControls();
+        renderMessages();
+      }, 600);
+    }
+
+    function handleSendUserMessage() {
+      const inputEl = document.getElementById('clientTextInput');
+      const text = inputEl.value.trim();
+      const attachment = state.pendingAttachment;
+      if (!text && !attachment) return;
+
+      if (!state.protocol) {
+        const randNum = Math.floor(1045 + Math.random() * 8900);
+        state.protocol = `#SUP-${randNum}`;
+      }
+
+      state.messages.push({
+        id: 'user-' + Date.now(),
+        from: 'user',
+        time: getCurrentTime(),
+        text,
+        attachment: attachment ? { ...attachment } : null
+      });
+
+      inputEl.value = '';
+      inputEl.style.height = 'auto';
+      clearPendingAttachment();
+      state.sentCountInTopic += 1;
+
+      // Assuntos que exigem retorno humano enviam confirmação na primeira mensagem e mantêm o chat aberto
+      if (
+        state.step === 'collecting' &&
+        state.selectedTopic &&
+        !state.selectedTopic.quickAutoClose
+      ) {
+        renderMessages();
+        setBotTyping(true);
+        setTimeout(() => {
+          setBotTyping(false);
+          state.step = 'human_wait';
+          state.messages.push({
+            id: 'confirm-' + Date.now(),
+            from: 'bot',
+            time: getCurrentTime(),
+            text: state.selectedTopic.botConfirmation(state.protocol)
+          });
+          showCleanToast(`Chamado ${state.protocol} enviado ao suporte`, 4000);
+          updateFooterControls();
+          renderMessages();
+        }, 650);
+        return;
+      }
+
+      updateFooterControls();
+      renderMessages();
+    }
+
+    function handleFinishQuickReport() {
+      if (!state.selectedTopic || !state.protocol) return;
+
+      state.messages.push({
+        id: 'finish-' + Date.now(),
+        from: 'user',
+        time: getCurrentTime(),
+        text: 'Enviei tudo, encerrar envio'
+      });
+
+      renderMessages();
+      setBotTyping(true);
+
+      setTimeout(() => {
+        setBotTyping(false);
+        state.step = 'closed';
+        state.messages.push({
+          id: 'autoclose-' + Date.now(),
+          from: 'bot',
+          time: getCurrentTime(),
+          text: state.selectedTopic.botAutoCloseReply(state.protocol)
+        });
+
+        showCleanToast('Atendimento encerrado automaticamente', 4000);
+        updateFooterControls();
+        renderMessages();
+      }, 650);
+    }
+
+    function setBotTyping(isTyping) {
+      const indicator = document.getElementById('clientTypingIndicator');
+      const subtitle = document.getElementById('clientChatSubtitle');
+      const scrollArea = document.getElementById('clientScrollArea');
+
+      if (isTyping) {
+        indicator.classList.remove('hidden');
+        subtitle.textContent = 'digitando...';
+        subtitle.classList.add('text-iosBlue');
+        scrollArea.scrollTop = scrollArea.scrollHeight;
+      } else {
+        indicator.classList.add('hidden');
+        subtitle.textContent = 'Suporte Oficial';
+        subtitle.classList.remove('text-iosBlue');
+      }
+    }
+
+    function renderMessages() {
+      const listEl = document.getElementById('clientMessagesList');
+      const scrollArea = document.getElementById('clientScrollArea');
+      listEl.innerHTML = '';
+
+      state.messages.forEach(msg => {
+        const isOutgoing = msg.from === 'user';
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex flex-col ${isOutgoing ? 'items-end' : 'items-start'} msg-pop`;
+
+        let attachHtml = '';
+        if (msg.attachment) {
+          if (msg.attachment.isImage && msg.attachment.previewUrl) {
+            attachHtml = `
+              <div class="mb-1.5 rounded-xl overflow-hidden border border-white/10">
+                <img src="${msg.attachment.previewUrl}" alt="${escapeHtml(msg.attachment.name)}" class="max-h-48 w-full object-cover" />
+              </div>
+            `;
+          } else {
+            attachHtml = `
+              <div class="mb-1.5 px-2.5 py-2 rounded-xl bg-black/25 flex items-center gap-2 text-xs">
+                <span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-semibold">ARQ</span>
+                <span class="truncate font-medium">${escapeHtml(msg.attachment.name)}</span>
+              </div>
+            `;
+          }
+        }
+
+        let menuHtml = '';
+        if (msg.isTopicMenu) {
+          const isLocked = Boolean(msg.chosenId);
+          menuHtml = `
+            <div class="mt-2.5 pt-2 border-t border-white/10 space-y-1.5">
+              ${SUPPORT_TOPICS.map(topic => {
+                const isChosen = msg.chosenId === topic.id;
+                return `
+                  <button
+                    type="button"
+                    data-topic-id="${topic.id}"
+                    ${isLocked ? 'disabled' : ''}
+                    class="topic-choice-btn w-full text-left px-3 py-2 rounded-xl text-[13px] flex items-center justify-between transition-all ${
+                      isChosen
+                        ? 'bg-iosBlue/25 border border-iosBlue text-white font-semibold'
+                        : isLocked
+                          ? 'bg-black/20 text-iosMuted opacity-55'
+                          : 'bg-iosBarAlt hover:bg-white/10 text-iosBlue font-medium'
+                    }"
+                  >
+                    <span>${escapeHtml(topic.label)}</span>
+                    <span class="text-xs">${isChosen ? '✓' : '›'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = `max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm ${
+          isOutgoing ? 'ios-bubble-out bg-iosOutgoing text-white' : 'ios-bubble-in bg-iosIncoming text-white'
+        }`;
+
+        bubble.innerHTML = `
+          ${attachHtml}
+          <div>${formatBubbleText(msg.text || '')}</div>
+          ${menuHtml}
+          <div class="flex items-center justify-end gap-1 mt-1">
+            <span class="text-[10px] ${isOutgoing ? 'text-emerald-200/80' : 'text-iosMuted'}">${msg.time}</span>
+            ${isOutgoing ? '<span class="text-[11px] text-[#53BDEB] font-bold">✓✓</span>' : ''}
+          </div>
+        `;
+
+        wrapper.appendChild(bubble);
+        listEl.appendChild(wrapper);
+      });
+
+      listEl.querySelectorAll('.topic-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleSelectTopic(btn.getAttribute('data-topic-id')));
+      });
+
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+    }
+
+    function clearPendingAttachment() {
+      state.pendingAttachment = null;
+      const picker = document.getElementById('clientFilePicker');
+      const bar = document.getElementById('clientAttachBar');
+      if (picker) picker.value = '';
+      if (bar) bar.classList.add('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btnClientRestart').addEventListener('click', initChat);
+      document.getElementById('btnClientNewAfterClose').addEventListener('click', initChat);
+      document.getElementById('btnClientFinishReport').addEventListener('click', handleFinishQuickReport);
+
+      const textInput = document.getElementById('clientTextInput');
+      textInput.addEventListener('input', () => {
+        textInput.style.height = 'auto';
+        textInput.style.height = Math.min(textInput.scrollHeight, 96) + 'px';
+      });
+      textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSendUserMessage();
+        }
+      });
+      document.getElementById('btnClientSendMsg').addEventListener('click', handleSendUserMessage);
+
+      const filePicker = document.getElementById('clientFilePicker');
+      document.getElementById('btnClientAttach').addEventListener('click', () => filePicker.click());
+      document.getElementById('btnClientClearAttach').addEventListener('click', clearPendingAttachment);
+
+      filePicker.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const isImage = file.type.startsWith('image/');
+        const attachmentObj = {
+          name: file.name,
+          size: formatFileSize(file.size),
+          isImage,
+          previewUrl: null
+        };
+
+        const showPreviewBar = () => {
+          state.pendingAttachment = attachmentObj;
+          document.getElementById('clientAttachName').textContent = attachmentObj.name;
+          document.getElementById('clientAttachSize').textContent = attachmentObj.size;
+          const thumbEl = document.getElementById('clientAttachThumb');
+          thumbEl.innerHTML =
+            attachmentObj.isImage && attachmentObj.previewUrl
+              ? `<img src="${attachmentObj.previewUrl}" alt="Preview" class="w-full h-full object-cover" />`
+              : '<span class="text-[10px] font-bold text-iosBlue">ARQ</span>';
+          document.getElementById('clientAttachBar').classList.remove('hidden');
+        };
+
+        if (isImage) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            attachmentObj.previewUrl = ev.target.result;
+            showPreviewBar();
+          };
+          reader.readAsDataURL(file);
+        } else {
+          showPreviewBar();
+        }
+      });
+
+      document.getElementById('clientToastBanner').addEventListener('click', () => {
+        if (!currentToastMessage) return;
+        copyTextToClipboard(currentToastMessage);
+        const toastEl = document.getElementById('clientToastBanner');
+        toastEl.textContent = 'Mensagem copiada';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 1500);
+      });
+
+      initChat();
+    });
+  </script>
+</body>
+</html>

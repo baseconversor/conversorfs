@@ -206,7 +206,7 @@
     if (!db) { toast('Não foi possível carregar o atendimento.'); return; }
     const auth = await db.auth.getUser(); user = auth.data && auth.data.user;
     if (!user) {
-      $('clientMessagesList').innerHTML = '<div class="text-center text-sm text-white/70 p-5">Entre na sua conta do Conversor FS para abrir um atendimento.<br><a class="text-iosBlue underline" href="/cadastro.html">Entrar ou criar conta</a></div>';
+      $('clientMessagesList').innerHTML = '<div class="text-center text-sm text-white/70 p-5">Entre na sua conta do Conversor FS para abrir um atendimento.<br><a class="text-iosBlue underline" href="/login">Entrar ou criar conta</a></div>';
       $('clientChooseTopicNotice').classList.add('hidden'); return;
     }
     const pr = await db.from('profiles').select('username,display_name').eq('id',user.id).maybeSingle();

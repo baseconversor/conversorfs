@@ -167,7 +167,7 @@
       throw new Error("O novo motor Shapes 10 → 7 não inicializou corretamente.");
   }
   function runShapesEngineInWorker(inputs){
-    const workerCode=shapesEngineSource+"\nnonmessage=function(event){try{postMessage(Shapes10to7.convertMod(event.data));}catch(error){postMessage({error:error&&error.message?error.message:String(error)});}};";
+    const workerCode=shapesEngineSource+"\nonmessage=function(event){try{postMessage(Shapes10to7.convertMod(event.data));}catch(error){postMessage({error:error&&error.message?error.message:String(error)});}};";
     const workerUrl=URL.createObjectURL(new Blob([workerCode],{type:"text/javascript"}));
     let worker;
     try{worker=new Worker(workerUrl);}

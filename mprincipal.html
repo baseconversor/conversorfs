@@ -2194,7 +2194,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
       <div class="settings-section" id="adminSettingsSection" style="display:none">
         <h3>Administração</h3>
         <p>Acesso rápido ao painel administrativo do Conversor FS.</p>
-        <a href="/ADM/paineladm/" id="adminNotificationsBtn" class="btn btn-lime settings-action" style="text-decoration:none">Abrir painel administrativo</a>
+        <a href="/admin" id="adminNotificationsBtn" class="btn btn-lime settings-action" style="text-decoration:none">Abrir painel administrativo</a>
       </div>
     </section>
   </div>
@@ -2624,7 +2624,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
           } else if (tab === 'profile') {
             window.location.href = '/conta';
           } else if (tab === 'admin') {
-            window.location.href = '/ADM/paineladm/';
+            window.location.href = '/admin';
           }
         });
       });
@@ -3037,7 +3037,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
   const $ = id => document.getElementById(id);
   const backdrop=$('settingsBackdrop');
   $('settingsSupportBtn')?.addEventListener('click',()=>{
-    window.location.href='/atendimento.html';
+    window.location.href='/atendimento';
   });
   const refreshTheme=()=>{const t=window.ConversorFSTheme?.get?.()||document.documentElement.getAttribute('data-theme')||'dark';document.querySelectorAll('[data-fs-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fsTheme===t)));};
   const settingsButton=$('settingsBtn');

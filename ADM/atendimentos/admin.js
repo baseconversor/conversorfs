@@ -1,0 +1,203 @@
+(() => {
+  'use strict';
+  const db = window.atendimentoSupabase, BUCKET = 'conversor-support';
+  let adminUser = null, channel = null, refreshPending = false;
+  const $ = id => document.getElementById(id);
+  const state = {subView:'inbox',previousListView:'inbox',selectedChatId:null,conversations:[]};
+  let toastTimer = null, toastText = '';
+  const time = value => new Date(value || Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const dateTime = value => new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const esc = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const fmt = value => esc(value).replace(/\*(.*?)\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  const TOPIC = {
+    pagamento:{id:'pagamento',icon:'💳',label:'Pagamentos e Plano'},
+    erro_conversor:{id:'bug',icon:'🐞',label:'Bug ou Erro no Site'},
+    reclamacao:{id:'reclamacao',icon:'💬',label:'Reclamação / Sugestão'},
+    conta:{id:'conta',icon:'👤',label:'Minha Conta e Acesso'},
+    outro:{id:'outro',icon:'❔',label:'Outro Assunto'},
+    suporte:{id:'outro',icon:'❔',label:'Suporte'}
+  };
+  function toast(message,duration) {
+    toastText=message; $('adminToastBanner').textContent=message; $('adminToastBanner').classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('adminToastBanner').classList.add('hidden'),duration||4000);
+  }
+  function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
+  function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]+(s[1]||'')[0]).toUpperCase();}
+  function avatarColor(id){const colors=['from-sky-500 to-indigo-600','from-fuchsia-500 to-purple-600','from-emerald-500 to-teal-600','from-orange-500 to-red-600','from-cyan-500 to-blue-600'];let n=0;for(let i=0;i<(id||'').length;i++)n=(n+id.charCodeAt(i))%colors.length;return colors[n];}
+  async function attachmentUrl(att){if(!att||!att.path)return null;const r=await db.storage.from(BUCKET).createSignedUrl(att.path,3600);return r.data&&r.data.signedUrl?r.data.signedUrl:null;}
+  function syncArchive(c){c.archived=(c.status==='closed'||c.status==='resolved')&&!c.unreadByAdmin;}
+  function mapMessage(row){return {id:row.id,from:row.sender_id===adminUser.id?'owner':'customer',sender_id:row.sender_id,read_at:row.read_at,text:row.body,created_at:row.created_at,time:time(row.created_at),attachment:row.attachment||null};}
+  async function loadInbox(){
+    const tr=await db.from('conversor_support_tickets').select('*').order('last_message_at',{ascending:false});
+    if(tr.error)throw tr.error;
+    const tickets=tr.data||[];
+    if(!tickets.length){state.conversations=[];renderInboxList();return;}
+    const ids=tickets.map(t=>t.id), userIds=[...new Set(tickets.map(t=>t.user_id))];
+    const [mr,pr]=await Promise.all([
+      db.from('conversor_support_messages').select('id,ticket_id,sender_id,body,created_at,attachment,read_at').in('ticket_id',ids).order('created_at',{ascending:true}),
+      db.from('profiles').select('id,username,display_name,created_at').in('id',userIds)
+    ]);
+    if(mr.error)throw mr.error;if(pr.error)throw pr.error;
+    const profiles=new Map((pr.data||[]).map(p=>[p.id,p]));
+    const messagesByTicket=new Map();
+    (mr.data||[]).forEach(m=>{if(!messagesByTicket.has(m.ticket_id))messagesByTicket.set(m.ticket_id,[]);messagesByTicket.get(m.ticket_id).push(mapMessage(m));});
+    state.conversations=tickets.map(t=>{
+      const p=profiles.get(t.user_id)||{}, msgs=messagesByTicket.get(t.id)||[];
+      const name=t.customer_name||p.display_name||p.username||'Usuário';
+      const email=t.customer_email||'';
+      const topic=topicFor(t.category);
+      const conv={id:t.id,userId:t.user_id,startedAt:dateTime(t.created_at),protocol:'#'+t.id.slice(0,8).toUpperCase(),status:t.status,unreadByAdmin:msgs.some(m=>m.from==='customer'&&!m.read_at),archived:false,topic:topic,customer:{initials:initials(name,email),avatarBg:avatarColor(t.user_id),username:p.username?'@'+p.username:(email?email.split('@')[0]:'Usuário'),fullName:name,email:email,accountId:t.user_id,plan:'Consulte os planos da conta',paymentInfo:'—',memberSince:p.created_at?new Date(p.created_at).toLocaleDateString('pt-BR'):'—',isBanned:false},messages:msgs};
+      syncArchive(conv);return conv;
+    });
+    renderInboxList();
+    if(state.selectedChatId&&state.subView==='chat')renderChatScreen();
+  }
+  function queueRefresh(){
+    if(refreshPending)return;refreshPending=true;
+    setTimeout(async()=>{refreshPending=false;try{await loadInbox();}catch(e){console.error(e);toast('Falha ao atualizar atendimentos: '+(e.message||''));}},180);
+  }
+  function subscribeRealtime(){
+    if(channel)db.removeChannel(channel);
+    channel=db.channel('conversor-support-admin')
+      .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_tickets'},queueRefresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_messages'},queueRefresh)
+      .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Conexão em tempo real instável. Tentando reconectar...');});
+  }
+  async function markRead(conv){
+    if(!conv)return;
+    const r=await db.from('conversor_support_messages').update({read_at:new Date().toISOString()}).eq('ticket_id',conv.id).eq('sender_id',conv.userId).is('read_at',null);
+    if(r.error)console.error('Não foi possível marcar mensagens como lidas:',r.error);
+    conv.messages.forEach(m=>{if(m.from==='customer')m.read_at=new Date().toISOString();});
+    conv.unreadByAdmin=false;syncArchive(conv);
+  }
+  function setSubView(view){
+    state.subView=view;
+    $('adminSubInbox').classList.toggle('hidden',view!=='inbox'&&view!=='archived');
+    $('adminSubChat').classList.toggle('hidden',view!=='chat');
+    $('adminSubProfile').classList.toggle('hidden',view!=='profile');
+    if(view==='inbox'||view==='archived'){state.previousListView=view;renderInboxList();}
+    if(view==='chat'){const conv=state.conversations.find(c=>c.id===state.selectedChatId);if(conv){markRead(conv).then(()=>renderInboxList());renderChatScreen();}}
+    if(view==='profile')renderCustomerProfile();
+  }
+  function renderInboxList(){
+    const archivedView=state.subView==='archived';
+    $('adminInboxTitle').textContent=archivedView?'Arquivadas':'Atendimentos';
+    $('btnBackFromArchived').classList.toggle('hidden',!archivedView);
+    const archived=state.conversations.filter(c=>c.archived), active=state.conversations.filter(c=>!c.archived);
+    $('btnOpenArchivedBox').classList.toggle('hidden',archivedView||archived.length===0);
+    $('archivedCountBadge').textContent=archived.length;
+    const rows=archivedView?archived:active, container=$('adminConversationsList');
+    if(!rows.length){container.innerHTML='<div class="py-16 px-6 text-center text-iosMuted text-sm">'+(archivedView?'Nenhuma conversa arquivada.':'Nenhum atendimento pendente no momento.')+'</div>';return;}
+    container.innerHTML=rows.map(c=>{
+      const last=c.messages[c.messages.length-1], closed=c.status==='closed'||c.status==='resolved';
+      return '<button type="button" data-conv-id="'+esc(c.id)+'" class="admin-conv-row w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-gradient-to-br '+c.customer.avatarBg+' flex items-center justify-center text-sm font-bold text-white shrink-0">'+esc(c.customer.initials)+'</div><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><span class="text-[15px] font-semibold text-white truncate">'+esc(c.customer.username)+'</span>'+(closed?'<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9.5px] text-iosMuted font-semibold shrink-0">Encerrado</span>':'<span class="px-1.5 py-0.5 rounded bg-iosGreen/20 text-[9.5px] text-iosGreen font-semibold shrink-0">'+(c.status==='in_progress'?'Em andamento':'Aberto')+'</span>')+'</div><span class="text-xs '+(c.unreadByAdmin?'text-iosGreen font-semibold':'text-iosMuted')+' shrink-0">'+(last?last.time:'')+'</span></div><div class="flex items-center justify-between gap-2 mt-0.5"><p class="text-[13px] text-iosMuted truncate"><span class="text-white/80 font-medium">'+c.topic.icon+' '+esc(c.topic.label)+':</span> '+esc(last?last.text:'')+'</p>'+(c.unreadByAdmin?'<span class="w-2.5 h-2.5 rounded-full bg-iosGreen shrink-0"></span>':'')+'</div></div></button>';
+    }).join('');
+    container.querySelectorAll('.admin-conv-row').forEach(btn=>btn.addEventListener('click',()=>{state.selectedChatId=btn.getAttribute('data-conv-id');setSubView('chat');}));
+  }
+  async function renderChatScreen(){
+    const c=state.conversations.find(x=>x.id===state.selectedChatId);
+    if(!c){setSubView('inbox');return;}
+    $('adminChatAvatar').className='w-9 h-9 rounded-full bg-gradient-to-br '+c.customer.avatarBg+' flex items-center justify-center text-xs font-bold text-white shrink-0';
+    $('adminChatAvatar').textContent=c.customer.initials;
+    $('adminChatCustomerName').textContent=c.customer.username;
+    $('adminChatSubtitle').textContent=c.topic.icon+' '+c.topic.label+(c.status==='closed'||c.status==='resolved'?' • Atendimento encerrado':' • toque no nome p/ ver perfil');
+    syncQuickActionButtons(c);
+    const area=$('adminChatScrollArea');area.innerHTML='<div class="flex justify-center"><span class="px-2.5 py-0.5 rounded-full bg-[#1C1C1E]/90 text-[11px] font-medium text-iosMuted">'+esc(c.startedAt)+' • '+c.topic.icon+' '+esc(c.topic.label)+'</span></div>';
+    for(const m of c.messages){
+      const owner=m.from==='owner',row=document.createElement('div');row.className='flex flex-col '+(owner?'items-end':'items-start')+' msg-pop';
+      let att='';
+      if(m.attachment){const url=await attachmentUrl(m.attachment);if(m.attachment.isImage&&url)att='<a href="'+esc(url)+'" target="_blank" rel="noopener" class="mb-1.5 rounded-xl overflow-hidden border border-white/10 block"><img src="'+esc(url)+'" class="max-h-44 w-full object-cover" alt="'+esc(m.attachment.name)+'"></a>';else att='<a href="'+esc(url||'#')+'" target="_blank" rel="noopener" class="mb-1.5 px-2.5 py-2 rounded-xl bg-black/25 flex items-center gap-2 text-xs"><span>📎</span><span class="truncate font-medium">'+esc(m.attachment.name)+'</span></a>';}
+      const bubble=document.createElement('div');bubble.className='max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm '+(owner?'ios-bubble-out bg-iosOutgoing text-white':'ios-bubble-in bg-iosIncoming text-white');
+      bubble.innerHTML=att+'<div>'+fmt(m.text||'')+'</div><div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] '+(owner?'text-emerald-200/80':'text-iosMuted')+'">'+esc(m.time)+'</span>'+(owner?'<span class="text-[11px] text-[#53BDEB] font-bold">✓✓</span>':'')+'</div>';
+      row.appendChild(bubble);area.appendChild(row);
+    }
+    area.scrollTop=area.scrollHeight;
+  }
+  function syncQuickActionButtons(c){
+    const pro=$('lblQuickProTitle'),ban=$('lblQuickBanTitle'),banIcon=$('icoQuickBan'),close=$('lblQuickCloseTitle'),closeIcon=$('icoQuickClose');
+    if(pro)pro.textContent='Verificar Plano';
+    if(ban){ban.textContent='Ação de conta';ban.className='text-xs font-semibold text-red-400 truncate';}
+    if(banIcon)banIcon.textContent='⚙️';
+    if(close){close.textContent=(c.status==='closed'||c.status==='resolved')?'Reabrir':'Encerrar';}
+    if(closeIcon)closeIcon.textContent=(c.status==='closed'||c.status==='resolved')?'🔄':'✅';
+  }
+  function togglePlusSheet(force){
+    const sheet=$('adminPlusActionSheet'),btn=$('btnAdminPlusMenu');if(!sheet||!btn)return;
+    const open=typeof force==='boolean'?force:sheet.classList.contains('hidden');
+    sheet.classList.toggle('hidden',!open);btn.style.transform=open?'rotate(45deg)':'rotate(0deg)';
+  }
+  async function sendOwnerMessage(customText){
+    const c=state.conversations.find(x=>x.id===state.selectedChatId);if(!c)return;
+    const input=$('adminChatInput'),body=(customText||input.value).trim();if(!body)return;
+    const btn=$('btnAdminSendMsg');btn.disabled=true;
+    try{
+      if(c.status==='closed'||c.status==='resolved'){const sr=await db.from('conversor_support_tickets').update({status:'in_progress'}).eq('id',c.id);if(sr.error)throw sr.error;c.status='in_progress';}
+      const r=await db.from('conversor_support_messages').insert({ticket_id:c.id,sender_id:adminUser.id,body:body}).select('*').single();
+      if(r.error)throw r.error;
+      const msg=mapMessage(r.data);if(!c.messages.some(m=>m.id===msg.id))c.messages.push(msg);
+      if(!customText){input.value='';input.style.height='auto';}
+      await loadInbox();setSubView('chat');
+    }catch(e){console.error(e);toast('Não foi possível enviar a resposta: '+(e.message||''),5000);}
+    finally{btn.disabled=false;}
+  }
+  async function executeQuickAction(action){
+    togglePlusSheet(false);
+    const c=state.conversations.find(x=>x.id===state.selectedChatId);if(!c)return;
+    if(action==='toggle_close'){
+      const next=(c.status==='closed'||c.status==='resolved')?'in_progress':'closed';
+      const r=await db.from('conversor_support_tickets').update({status:next}).eq('id',c.id);
+      if(r.error){toast('Não foi possível alterar o status: '+r.error.message);return;}
+      c.status=next;
+      await sendOwnerMessage(next==='closed'?'Atendimento finalizado pela equipe do Conversor FS. Se precisar de ajuda novamente, abra um novo chamado.':'Seu atendimento foi reaberto pela equipe do Conversor FS.');
+      toast(next==='closed'?'Atendimento encerrado':'Atendimento reaberto');
+      return;
+    }
+    if(action==='send_password_reset'){
+      if(!c.customer.email){toast('O e-mail da conta não está disponível neste chamado.');return;}
+      const r=await db.auth.resetPasswordForEmail(c.customer.email);
+      if(r.error){toast('Não foi possível solicitar a redefinição: '+r.error.message,5000);return;}
+      await sendOwnerMessage('Solicitei o envio do link oficial para redefinir sua senha. Verifique sua caixa de entrada e a pasta de spam.');
+      toast('Solicitação de redefinição enviada');return;
+    }
+    if(action==='toggle_pro'){
+      toast('Use o painel de planos/assinaturas para confirmar o pagamento e liberar o plano. Nenhuma assinatura foi alterada por este botão.',5000);
+    }
+    if(action==='toggle_ban'){
+      toast('O bloqueio efetivo da conta exige a operação segura de Auth Admin. Nenhum bloqueio foi simulado.',5000);
+    }
+  }
+  function renderCustomerProfile(){
+    const c=state.conversations.find(x=>x.id===state.selectedChatId);if(!c)return;
+    const el=$('adminProfileContent');
+    el.innerHTML='<div class="flex flex-col items-center text-center pt-1"><div class="w-20 h-20 rounded-full bg-gradient-to-br '+c.customer.avatarBg+' flex items-center justify-center text-2xl font-bold text-white shadow-lg">'+esc(c.customer.initials)+'</div><h3 class="text-xl font-bold text-white mt-3">'+esc(c.customer.fullName)+'</h3><p class="text-sm text-iosMuted">'+esc(c.customer.username)+'</p><span class="mt-2 px-3 py-1 rounded-full bg-iosCard text-xs font-medium text-iosGreen">'+c.topic.icon+' '+esc(c.topic.label)+' • '+esc(c.protocol)+'</span></div><div class="space-y-1.5"><p class="text-[11px] font-semibold uppercase tracking-wider text-iosMuted px-2">Conta do Solicitante</p><div class="bg-iosCard rounded-2xl divide-y divide-iosSeparator overflow-hidden"><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">E-mail da Conta</span><span class="text-[13px] font-semibold text-iosGreen select-all">'+esc(c.customer.email||'Não informado')+'</span></div><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">Usuário</span><span class="text-[13px] font-medium text-white">'+esc(c.customer.username)+'</span></div><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">ID da Conta</span><span class="text-[11px] font-mono text-white/90 break-all">'+esc(c.customer.accountId)+'</span></div><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">Cadastro no Site</span><span class="text-[13px] text-white/90">'+esc(c.customer.memberSince)+'</span></div></div></div><div class="space-y-1.5"><p class="text-[11px] font-semibold uppercase tracking-wider text-iosMuted px-2">Atendimento & Pagamento</p><div class="bg-iosCard rounded-2xl divide-y divide-iosSeparator overflow-hidden"><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">Início do Atendimento</span><span class="text-[13px] font-medium text-white">'+esc(c.startedAt)+'</span></div><div class="px-4 py-3 flex items-center justify-between gap-2"><span class="text-xs text-iosMuted">Plano Atual</span><span class="text-[13px] font-semibold text-amber-300">'+esc(c.customer.plan)+'</span></div><div class="px-4 py-3"><p class="text-xs text-iosMuted mb-1">Último Registro Financeiro</p><p class="text-[13px] font-medium text-white">'+esc(c.customer.paymentInfo)+'</p></div></div></div><div class="space-y-2 pt-1 pb-4"><button id="btnProfileReturnChat" type="button" class="w-full py-3 rounded-2xl bg-iosCard text-iosBlue text-sm font-semibold hover:bg-iosCardHover transition-colors">Voltar para a Conversa</button></div>';
+    $('btnProfileReturnChat').addEventListener('click',()=>setSubView('chat'));
+  }
+  async function init(){
+    if(!db){$('adminConversationsList').textContent='Biblioteca Supabase não carregada.';return;}
+    const auth=await db.auth.getUser();adminUser=auth.data&&auth.data.user;
+    if(!adminUser){$('adminConversationsList').innerHTML='<div class="p-6 text-center text-sm text-iosMuted">Entre na sua conta administrativa para acessar os atendimentos.</div>';return;}
+    const check=await db.rpc('conversor_is_support_admin');
+    if(check.error||check.data!==true){$('adminConversationsList').innerHTML='<div class="p-6 text-center text-sm text-red-300">Acesso restrito à administração do Conversor FS.</div>';return;}
+    try{await loadInbox();subscribeRealtime();setSubView('inbox');}
+    catch(e){console.error(e);$('adminConversationsList').textContent='Não foi possível carregar os atendimentos: '+(e.message||'');}
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    $('btnOpenArchivedBox').addEventListener('click',()=>setSubView('archived'));
+    $('btnBackFromArchived').addEventListener('click',()=>setSubView('inbox'));
+    $('btnAdminBackToList').addEventListener('click',()=>{togglePlusSheet(false);setSubView(state.previousListView||'inbox');});
+    $('btnOpenCustomerProfile').addEventListener('click',()=>{togglePlusSheet(false);setSubView('profile');});
+    $('btnBackFromProfileToChat').addEventListener('click',()=>setSubView('chat'));
+    $('btnAdminPlusMenu').addEventListener('click',()=>togglePlusSheet());
+    $('btnCloseAdminPlusSheet').addEventListener('click',()=>togglePlusSheet(false));
+    $('btnQuickTogglePro').addEventListener('click',()=>executeQuickAction('toggle_pro'));
+    $('btnQuickResetPass').addEventListener('click',()=>executeQuickAction('send_password_reset'));
+    $('btnQuickToggleBan').addEventListener('click',()=>executeQuickAction('toggle_ban'));
+    $('btnQuickToggleClose').addEventListener('click',()=>executeQuickAction('toggle_close'));
+    $('adminToastBanner').addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(toastText).catch(()=>{});});
+    const input=$('adminChatInput');
+    input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,96)+'px';});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendOwnerMessage();}});
+    $('btnAdminSendMsg').addEventListener('click',()=>sendOwnerMessage());
+    init();
+  });
+})();

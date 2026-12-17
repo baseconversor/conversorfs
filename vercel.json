@@ -220,6 +220,41 @@
   ],
   "redirects": [
     {
+      "source": "/modhub/index.html",
+      "destination": "/modhub",
+      "permanent": true
+    },
+    {
+      "source": "/converter/fs22/universal.html",
+      "destination": "/conversor/universal",
+      "permanent": true
+    },
+    {
+      "source": "/converter/fs22/index.html",
+      "destination": "/conversor/fs22",
+      "permanent": true
+    },
+    {
+      "source": "/converter/texturas/index.html",
+      "destination": "/conversor/texturas",
+      "permanent": true
+    },
+    {
+      "source": "/converter/apk/index.html",
+      "destination": "/conversor/apk",
+      "permanent": true
+    },
+    {
+      "source": "/converter/zip/index.html",
+      "destination": "/conversor/zip",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/notificacoes.html",
+      "destination": "/admin/notificacoes",
+      "permanent": true
+    },
+    {
       "source": "/ADM/paineladm/index.html",
       "destination": "/admin",
       "permanent": true

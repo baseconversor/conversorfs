@@ -116,7 +116,7 @@
   async function newChat() {
     if (channel) { await db.removeChannel(channel); channel = null; }
     ticket = null; state = {step:'choose_topic',topic:null,messages:[],sentCount:0}; clearAttachment();
-    state.messages.push({id:'welcome-'+Date.now(),from:'bot',created_at:new Date().toISOString(),text:'Olá, *'+(profile && profile.display_name || profile && profile.username || user.email.split('@')[0])+'*! Bem-vindo ao suporte oficial do *Conversor FS*.\n\nSobre qual assunto você precisa de ajuda hoje? Selecione uma opção abaixo:',isTopicMenu:true});
+    state.messages.push({id:'welcome-'+Date.now(),from:'bot',created_at:new Date().toISOString(),text:'Olá, *'+(profile && profile.display_name || profile && profile.username || (user.email || 'usuário').split('@')[0])+'*! Bem-vindo ao suporte oficial do *Conversor FS*.\n\nSobre qual assunto você precisa de ajuda hoje? Selecione uma opção abaixo:',isTopicMenu:true});
     $('clientChatSubtitle').textContent = 'Suporte Oficial'; updateFooter(); renderMessages();
   }
   async function handleSelectTopic(id) {
@@ -137,8 +137,8 @@
     if (ticket && ticket.status !== 'closed' && ticket.status !== 'resolved') return ticket;
     const result = await db.from('conversor_support_tickets').insert({
       user_id:user.id,subject:state.topic.label,category:state.topic.category,
-      customer_name:profile && (profile.display_name || profile.username) || user.email.split('@')[0],
-      customer_email:user.email
+      customer_name:profile && (profile.display_name || profile.username) || (user.email || 'usuário').split('@')[0],
+      customer_email:user.email || ''
     }).select('*').single();
     if (result.error) throw result.error;
     ticket = result.data; subscribeTicket(); return ticket;

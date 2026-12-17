@@ -20,7 +20,7 @@ html[data-theme="light"] .btn.primary{background:#ff7714!important;color:#171717
 
 </style>
 </head>
-<body><header><div class="wrap top"><div><div class="tag">ÁREA RESTRITA · DONO</div><h1>Central de Notificações</h1></div><button class="btn" onclick="location.href='/mprincipal.html'">← Voltar</button></div></header>
+<body><header><div class="wrap top"><div><div class="tag">ÁREA RESTRITA · DONO</div><h1>Central de Notificações</h1></div><button class="btn" onclick="location.href='/app'">← Voltar</button></div></header>
 <main class="wrap" id="app" hidden><div class="grid"><section class="panel"><h2>✉ Criar notificação</h2>
 <form id="sendForm">
 <label for="title">Título</label><input id="title" maxlength="120" required placeholder="Ex.: Nova atualização disponível">
@@ -30,7 +30,7 @@ html[data-theme="light"] .btn.primary{background:#ff7714!important;color:#171717
 <div class="row"><div><label for="actionLabel">Texto do botão (opcional)</label><input id="actionLabel" maxlength="40" placeholder="Ex.: Abrir ModHub"></div><div><label for="actionUrl">Link interno (opcional)</label><input id="actionUrl" maxlength="500" placeholder="/?screen=home"></div></div><p class="hint">O texto e o link do botão devem ser preenchidos juntos. Links externos não são aceitos; use caminhos do próprio Conversor FS. O envio também gera um aviso push para os dispositivos que ativaram as notificações.</p>
 <div class="actions"><button class="btn primary" id="sendBtn" type="submit">Enviar notificação</button></div><div class="status" id="formStatus" role="status"></div></form></section>
 <section class="panel"><h2>◷ Envios recentes</h2><div id="history" class="history"><p class="hint">Carregando histórico…</p></div></section></div></main>
-<div id="denied" class="denied" hidden><h2>Acesso restrito</h2><p>Esta central está disponível somente para o perfil proprietário do Conversor FS.</p><button class="btn" onclick="location.href='/mprincipal.html'">Voltar ao site</button></div>
+<div id="denied" class="denied" hidden><h2>Acesso restrito</h2><p>Esta central está disponível somente para o perfil proprietário do Conversor FS.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
 <script>
 (() => {
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',OWNER='ebec9bc5-346b-4c37-a3d5-3a879ab43538';
@@ -41,7 +41,7 @@ function status(message,error=false){$('formStatus').textContent=message;$('form
 async function init(){
  if(!client){$('denied').hidden=false;return;}
  const {data:{session}}=await client.auth.getSession();
- if(!session){location.href='/cadastro.html';return;}
+ if(!session){location.href='/login';return;}
  if(session.user.id!==OWNER){$('denied').hidden=false;return;}
  $('app').hidden=false;
  try{

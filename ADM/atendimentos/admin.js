@@ -115,11 +115,19 @@
   }
   function syncQuickActionButtons(c){
     const pro=$('lblQuickProTitle'),ban=$('lblQuickBanTitle'),banIcon=$('icoQuickBan'),close=$('lblQuickCloseTitle'),closeIcon=$('icoQuickClose');
-    if(pro)pro.textContent='Ativar Plano Universal';
-    if(ban){ban.textContent=c.customer.isBanned?'Desbanir Conta':'Banir Conta';ban.className='text-xs font-semibold '+(c.customer.isBanned?'text-iosGreen':'text-red-400')+' truncate';}
-    if(banIcon){banIcon.textContent=c.customer.isBanned?'🔓':'🚫';banIcon.className='w-8 h-8 rounded-xl '+(c.customer.isBanned?'bg-iosGreen/15 text-iosGreen':'bg-red-500/15 text-red-400')+' flex items-center justify-center text-sm shrink-0';}
+    if(pro)pro.textContent='Verificando plano...';
+    if(ban){ban.textContent='Verificando conta...';ban.className='text-xs font-semibold text-iosMuted truncate';}
     if(close){close.textContent=(c.status==='closed'||c.status==='resolved')?'Reabrir':'Encerrar';}
     if(closeIcon)closeIcon.textContent=(c.status==='closed'||c.status==='resolved')?'🔄':'✅';
+    db.functions.invoke('atendimento-admin',{body:{action:'get_account_status',user_id:c.userId}}).then(result=>{
+      if(result.error||!result.data||!result.data.success){if(pro)pro.textContent='Plano Universal';if(ban)ban.textContent='Ação de conta';return;}
+      c.customer.isBanned=!!result.data.is_banned;
+      c.customer.plan=result.data.is_universal_active?'Plano Universal ativo':'Sem Plano Universal';
+      if(state.selectedChatId!==c.id)return;
+      if(pro)pro.textContent=result.data.is_universal_active?'Remover Plano Universal':'Ativar Plano Universal';
+      if(ban){ban.textContent=c.customer.isBanned?'Desbanir Conta':'Banir Conta';ban.className='text-xs font-semibold '+(c.customer.isBanned?'text-iosGreen':'text-red-400')+' truncate';}
+      if(banIcon){banIcon.textContent=c.customer.isBanned?'🔓':'🚫';banIcon.className='w-8 h-8 rounded-xl '+(c.customer.isBanned?'bg-iosGreen/15 text-iosGreen':'bg-red-500/15 text-red-400')+' flex items-center justify-center text-sm shrink-0';}
+    }).catch(error=>console.error('Falha ao consultar situação da conta:',error));
   }
   function togglePlusSheet(force){
     const sheet=$('adminPlusActionSheet'),btn=$('btnAdminPlusMenu');if(!sheet||!btn)return;

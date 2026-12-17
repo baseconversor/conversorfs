@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#FF7714" />
   <meta name="google-adsense-account" content="ca-pub-6142952232130356" />
+  <meta name="description" content="Conversor FS: ferramentas independentes para converter, organizar e editar mods de Farming Simulator, com Mod Hub, guias e suporte em português." />
+  <link rel="canonical" href="https://conversorfs.com.br/inicio" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Conversor FS — Ferramentas e Mod Hub para Farming Simulator" />
+  <meta property="og:description" content="Conheça ferramentas de conversão, edição de arquivos, modelagem 3D e uma comunidade de mods para Farming Simulator." />
+  <meta property="og:url" content="https://conversorfs.com.br/inicio" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6142952232130356" crossorigin="anonymous"></script>
   <link rel="manifest" href="/manifest.json" />
 
@@ -295,11 +301,12 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
             </div>
           </div>
 
+          <div class="mb-3 rounded-xl border border-[#FF7714]/40 bg-[#241912] px-4 py-3 text-xs leading-relaxed text-[#FFD2AE]"><strong>Prévia ilustrativa:</strong> os nomes de arquivos e a barra de progresso abaixo são exemplos visuais. Nenhum arquivo é convertido ou baixado nesta página. <a href="/conversor/zip" class="font-bold underline">Abrir o conversor ZIP real</a>.</div>
           <!-- Janela Principal do Conversor Método ZIP -->
           <div id="dropzoneArea" class="relative z-10 bg-[#131316]/95 backdrop-blur-xl border border-[#29292E] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden p-4 sm:p-6 transition-all">
             
             <!-- Input File Oculto -->
-            <input type="file" id="modFileInput" accept=".zip,.rar,.7z" class="hidden" />
+            <input type="file" id="modFileInput" accept=".zip,.rar,.7z" class="hidden" disabled />
 
             <!-- Topo Interno: Botão Voltar + Título MÉTODO ZIP -->
             <div class="relative flex items-center justify-center mb-3 pt-1">
@@ -314,7 +321,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
             <!-- Descrição -->
             <p class="text-center text-zinc-300 text-xs sm:text-[13px] leading-relaxed max-w-md mx-auto mb-5">
-              Converta mods do Farming Simulator 19 para o Farming Simulator 20. Selecione o arquivo original e aguarde a análise e conversão.
+              Prévia ilustrativa da interface. Esta demonstração não recebe arquivos, não executa conversões e não gera downloads. Para converter um mod de verdade, abra a ferramenta Método ZIP.
             </p>
 
             <!-- Card Principal do Conversor -->
@@ -340,7 +347,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
               </div>
 
               <!-- Botão Principal Laranja: Converter -->
-              <button id="convertActionBtn" onclick="startZipConversion()" class="w-full py-3.5 rounded-xl bg-[#FF7714] hover:bg-[#FF8A33] active:scale-[0.99] text-[#111111] font-extrabold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_rgba(255,119,20,0.3)]">
+              <button id="convertActionBtn" type="button" disabled aria-disabled="true" class="w-full py-3.5 rounded-xl bg-[#FF7714] hover:bg-[#FF8A33] active:scale-[0.99] text-[#111111] font-extrabold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_rgba(255,119,20,0.3)]">
                 <svg id="convertBtnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <polyline points="1 20 1 14 7 14"></polyline>
@@ -393,7 +400,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
               </div>
 
               <!-- Botão Baixar Arquivo Convertido -->
-              <button id="downloadConvertedBtn" onclick="downloadConvertedFile()" class="w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed">
+              <button id="downloadConvertedBtn" type="button" disabled aria-disabled="true" class="w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
@@ -421,7 +428,7 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
             </p>
 
             <!-- Card Inferior de Progresso + Cancelar Conversão -->
-            <div id="progressPanel" class="bg-[#18181C] border border-[#28282E] rounded-2xl p-4 space-y-3">
+            <div id="progressPanel" aria-label="Prévia ilustrativa, sem processamento real" class="bg-[#18181C] border border-[#28282E] rounded-2xl p-4 space-y-3">
               <div>
                 <p id="progressFileName" class="text-white font-bold text-xs sm:text-[13px] truncate">
                   FS19_Fazenda_Barra_Mansa.zip
@@ -737,6 +744,28 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
 
         </div>
       </section>
+     
+      <section id="sobre-ferramentas" class="mt-20 sm:mt-28 pt-14 sm:pt-20 border-t border-white/[0.06]">
+        <div class="max-w-4xl mx-auto">
+          <p class="text-[#FF7714] text-xs font-extrabold tracking-[.18em] uppercase mb-3">CONHEÇA A PLATAFORMA</p>
+          <h2 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">Ferramentas para preparar e organizar mods de Farming Simulator</h2>
+          <p class="text-zinc-300 text-sm sm:text-base leading-7 mt-5">O Conversor FS é uma plataforma independente, em português, criada para ajudar jogadores e criadores a trabalhar com arquivos de mods. O site reúne ferramentas de conversão, utilitários para texturas, recursos de edição e um catálogo comunitário. Cada ferramenta tem uma finalidade própria e deve ser usada conforme as instruções apresentadas na respectiva página.</p>
+          <h3 class="font-bold text-lg text-white mt-8 mb-2">Como escolher a ferramenta certa</h3>
+          <p class="text-zinc-300 text-sm leading-7">O Método ZIP prepara pacotes de mods do Farming Simulator 19 para uso no Farming Simulator 20 em um arquivo compactado. O método APK organiza os arquivos convertidos para inserção manual na estrutura de dados do jogo. O Conversor Universal executa etapas de compatibilidade em sequência para versões de origem selecionadas. Já o conversor de texturas trabalha com formatos de imagem utilizados em mods, e os editores permitem inspecionar ou ajustar arquivos e modelos compatíveis.</p>
+          <p class="text-zinc-300 text-sm leading-7 mt-3">Antes de começar, confira a versão de origem, leia as instruções da ferramenta e mantenha uma cópia intacta do arquivo original. Uma conversão automática não garante que todo mod funcionará no jogo: scripts, dependências externas, referências ausentes e recursos específicos de determinada versão podem exigir ajustes manuais ou testes adicionais.</p>
+          <h3 class="font-bold text-lg text-white mt-8 mb-2">O que você encontra no Mod Hub</h3>
+          <p class="text-zinc-300 text-sm leading-7">O Mod Hub reúne publicações da comunidade com informações como título, categoria, autor, formato, imagens e links disponibilizados pelo publicador. As publicações passam por análise antes de aparecer no catálogo. Os arquivos e marcas de terceiros continuam pertencendo aos seus respectivos titulares; publique ou baixe apenas conteúdo que você tenha direito de compartilhar e utilizar.</p>
+          <h3 class="font-bold text-lg text-white mt-8 mb-2">Perguntas frequentes</h3>
+          <div class="space-y-5 mt-4">
+            <div><h4 class="font-semibold text-white">O Conversor FS é oficial da GIANTS Software?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Não. O Conversor FS é um projeto independente e não é afiliado, patrocinado ou endossado oficialmente pela GIANTS Software.</p></div>
+            <div><h4 class="font-semibold text-white">Todo mod pode ser convertido automaticamente?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Não. O resultado depende da estrutura e dos recursos usados pelo mod. A ferramenta pode identificar incompatibilidades, mas o arquivo final deve ser conferido e testado no jogo.</p></div>
+            <div><h4 class="font-semibold text-white">Preciso enviar meus arquivos para um servidor?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">As páginas das ferramentas informam como cada processamento funciona. Quando o processamento for local no navegador, os arquivos selecionados são tratados no próprio aparelho; recursos de conta, publicação e armazenamento do Mod Hub podem usar os serviços descritos na Política de Privacidade.</p></div>
+            <div><h4 class="font-semibold text-white">Onde encontro instruções e suporte?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Consulte a <a href="/ajuda" class="text-[#FF7714] underline">Central de Ajuda</a> para orientações sobre arquivos, conversões e solução de problemas. Para atendimento, escreva para <a href="mailto:conversorfs@gmail.com" class="text-[#FF7714] underline">conversorfs@gmail.com</a>.</p></div>
+          </div>
+          <p class="text-zinc-400 text-xs leading-6 mt-8">O Conversor FS não distribui nem reivindica propriedade sobre os jogos, marcas, mods ou arquivos de terceiros. A compatibilidade e a disponibilidade dos recursos podem variar conforme o arquivo, o navegador e a versão do jogo.</p>
+        </div>
+      </section>
+
     </main>
 
     <!-- ==================== FOOTER ==================== -->
@@ -869,61 +898,9 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
       }
     }
 
-    function startZipConversion(isAutoDemo = false) {
-      stopAllAnimations();
-
-      if (!isAutoDemo) {
-        isDemoAutoPlaying = false;
-      }
-
-      isConversionReady = false;
-      currentProgress = isAutoDemo ? 7 : 0;
-
-      const bar = document.getElementById('fileProgressBar');
-      const statusText = document.getElementById('progressStatusText');
-      const btnText = document.getElementById('convertBtnText');
-      const btnIcon = document.getElementById('convertBtnIcon');
-      const dlBtn = document.getElementById('downloadConvertedBtn');
-
-      if (!isAutoDemo) {
-        btnText.textContent = 'Convertendo...';
-        btnIcon.classList.add('animate-spin');
-      }
-
-      dlBtn.className = 'w-full py-3 rounded-xl bg-[#1E1E23] border border-[#2B2B32] text-zinc-400 font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-not-allowed';
-
-      bar.style.width = `${currentProgress}%`;
-      statusText.textContent = `${selectedTextureFormat}: ${currentProgress}%`;
-
-      conversionInterval = setInterval(() => {
-        const step = isAutoDemo ? (Math.floor(Math.random() * 5) + 4) : (Math.floor(Math.random() * 10) + 8);
-        currentProgress += step;
-
-        if (currentProgress >= 100) {
-          currentProgress = 100;
-          clearInterval(conversionInterval);
-          conversionInterval = null;
-          isConversionReady = true;
-
-          bar.style.width = '100%';
-          statusText.textContent = `${selectedTextureFormat}: 100% — Conversão concluída!`;
-          btnText.textContent = isAutoDemo ? 'Converter' : 'Converter novamente';
-          btnIcon.classList.remove('animate-spin');
-
-          dlBtn.className = 'w-full py-3 rounded-xl bg-[#261A12] hover:bg-[#312116] border border-[#FF7714]/50 text-[#FF7714] font-bold text-xs sm:text-[13px] inline-flex items-center justify-center gap-2 transition-all cursor-pointer';
-
-          if (!isAutoDemo) {
-            showToast('Mod convertido para FS20 com sucesso!');
-          } else if (isDemoAutoPlaying) {
-            demoLoopTimeout = setTimeout(() => {
-              if (isDemoAutoPlaying) startZipConversion(true);
-            }, 1400);
-          }
-        } else {
-          bar.style.width = `${currentProgress}%`;
-          statusText.textContent = `${selectedTextureFormat}: ${currentProgress}%`;
-        }
-      }, isAutoDemo ? 75 : 110);
+    function startZipConversion() {
+      showToast('Esta é apenas uma prévia. Abra o conversor ZIP real para processar arquivos.');
+      window.location.assign('/conversor/zip');
     }
 
     function cancelZipConversion() {
@@ -942,39 +919,17 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
     }
 
     function downloadConvertedFile() {
-      if (!isConversionReady) {
-        showToast('Aguarde a conclusão da conversão antes de baixar.');
-        return;
-      }
-      const originalName = document.getElementById('fileNameDisplay').textContent.trim();
-      const convertedName = originalName.replace(/^FS19_/i, 'FS20_');
-      const content = `-- Pacote convertido pelo CONVERSOR FS (Método ZIP)\n-- Formato de texturas: ${selectedTextureFormat}\n-- Arquivo original: ${originalName}\n`;
-      const blob = new Blob([content], { type: 'application/zip' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = convertedName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Download iniciado: ${convertedName}`);
+      showToast('Esta prévia não gera arquivos. Abra o conversor ZIP real.');
+      window.location.assign('/conversor/zip');
     }
 
     function resetWorkspaceState(e) {
       if (e) e.preventDefault();
-      stopAllAnimations();
-      isDemoAutoPlaying = true;
-      isConversionReady = false;
-      document.getElementById('fileNameDisplay').textContent = 'FS19_Fazenda_Barra_Mansa.zip';
-      document.getElementById('progressFileName').textContent = 'FS19_Fazenda_Barra_Mansa.zip';
-      document.getElementById('fileSizeBadge').textContent = '237 MB';
-      document.getElementById('convertBtnText').textContent = 'Converter';
-      document.getElementById('convertBtnIcon').classList.remove('animate-spin');
-      startZipConversion(true);
+      showToast('Prévia ilustrativa. Use o conversor ZIP real para processar arquivos.');
     }
 
-    // Inicia automaticamente a animação da barra de conversão ao carregar a página
+    // A prévia visual não executa conversões.
+ a animação da barra de conversão ao carregar a página
     let pipelineCycleInterval = null;
 
     function highlightPipelineCard(stepNumber, stopAutoCycle = true) {
@@ -1050,7 +1005,6 @@ html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
     }
 
     window.addEventListener('load', () => {
-      startZipConversion(true);
       startPipelineShowcase();
     });
   </script>

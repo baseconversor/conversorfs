@@ -144,13 +144,15 @@
     togglePlusSheet(false);
     const c=state.conversations.find(x=>x.id===state.selectedChatId);if(!c)return;
     if(action==='toggle_close'){
-      const next=(c.status==='closed'||c.status==='resolved')?'in_progress':'closed';
+      const closing=c.status!=='closed'&&c.status!=='resolved';
+      if(closing)await sendOwnerMessage('Atendimento finalizado pela equipe do Conversor FS. Se precisar de ajuda novamente, abra um novo chamado.');
+      const next=closing?'closed':'in_progress';
       const r=await db.from('conversor_support_tickets').update({status:next}).eq('id',c.id);
       if(r.error){toast('Não foi possível alterar o status: '+r.error.message);return;}
       c.status=next;
-      await sendOwnerMessage(next==='closed'?'Atendimento finalizado pela equipe do Conversor FS. Se precisar de ajuda novamente, abra um novo chamado.':'Seu atendimento foi reaberto pela equipe do Conversor FS.');
-      toast(next==='closed'?'Atendimento encerrado':'Atendimento reaberto');
-      return;
+      if(!closing)await sendOwnerMessage('Seu atendimento foi reaberto pela equipe do Conversor FS.');
+      await loadInbox();setSubView('chat');
+      toast(closing?'Atendimento encerrado':'Atendimento reaberto');return;
     }
     if(action==='send_password_reset'){
       if(!c.customer.email){toast('O e-mail da conta não está disponível neste chamado.');return;}
@@ -160,18 +162,24 @@
       toast('Solicitação de redefinição enviada');return;
     }
     if(action==='toggle_pro'){
-      const r=await db.functions.invoke('atendimento-admin',{body:{action:'activate_universal',user_id:c.userId}});
-      if(r.error||!r.data||!r.data.success){toast('Não foi possível ativar o plano: '+(r.data&&r.data.error||r.error&&r.error.message||'erro desconhecido'),5000);return;}
-      const expiry=r.data.expires_at?new Date(r.data.expires_at).toLocaleDateString('pt-BR'):'';
-      await sendOwnerMessage('Pagamento conferido! O *Plano Universal* foi ativado por mais 30 dias'+(expiry?' (válido até '+expiry+')':'')+'. Atualize a página para aproveitar o ZIP e o APK.');
-      toast('Plano Universal ativado por 30 dias');return;
+      const r=await db.functions.invoke('atendimento-admin',{body:{action:'toggle_universal',user_id:c.userId}});
+      if(r.error||!r.data||!r.data.success){toast('Não foi possível alterar o plano: '+(r.data&&r.data.error||r.error&&r.error.message||'erro desconhecido'),5000);return;}
+      if(r.data.is_active){
+        const expiry=r.data.expires_at?new Date(r.data.expires_at).toLocaleDateString('pt-BR'):'';
+        await sendOwnerMessage('Pagamento conferido! O *Plano Universal* foi ativado por mais 30 dias'+(expiry?' (válido até '+expiry+')':'')+'. Atualize a página para aproveitar o ZIP e o APK.');
+        toast('Plano Universal ativado por 30 dias');
+      }else{
+        await sendOwnerMessage('O *Plano Universal* foi removido da sua conta pela administração. Seu acesso retornou às condições do plano atual.');
+        toast('Plano Universal removido');
+      }
+      return;
     }
     if(action==='toggle_ban'){
       const r=await db.functions.invoke('atendimento-admin',{body:{action:'toggle_ban',user_id:c.userId}});
       if(r.error||!r.data||!r.data.success){toast('Não foi possível alterar o acesso: '+(r.data&&r.data.error||r.error&&r.error.message||'erro desconhecido'),5000);return;}
       c.customer.isBanned=!!r.data.is_banned;
       await sendOwnerMessage(c.customer.isBanned?'Sua conta foi suspensa pela administração do Conversor FS. Se acredita que houve um engano, responda a esta mensagem para solicitar uma revisão.':'A suspensão da sua conta foi removida. Você já pode entrar novamente no Conversor FS.');
-      if(c.customer.isBanned){await db.from('conversor_support_tickets').update({status:'closed'}).eq('id',c.id);}
+      if(c.customer.isBanned)await db.from('conversor_support_tickets').update({status:'closed'}).eq('id',c.id);
       await loadInbox();setSubView('chat');
       toast(c.customer.isBanned?'Conta suspensa':'Conta desbloqueada');return;
     }

@@ -15,8 +15,9 @@
 <script src="/theme.js"></script>
 </head>
 <body>
-<header><div class="header-row"><div><h1>FS <b>MOD</b> MANAGER <small>0.2</small></h1><div id="current">Nenhum mod aberto</div></div><a class="manager-back" href="#" data-fs-back="true">← Voltar</a></div></header>
-<nav id="nav" aria-label="Ferramentas"></nav><main id="view"></main><div id="toast" role="status" aria-live="polite"></div>
+<header><div class="header-row"><a class="brand" href="./" aria-label="FS Mod Manager início"><span class="brand-mark">FS</span><span class="brand-name">MOD <b>MANAGER</b><small>FERRAMENTAS PARA MODS</small></span></a><div class="header-actions"><div id="current">Editor de arquivos de mods Farming Simulator</div><button id="open-mod" class="header-open" type="button">＋ Abrir ZIP</button><a class="manager-back" href="#" data-fs-back="true">Voltar</a></div></div></header>
+<input id="zipfile" type="file" accept=".zip,application/zip" hidden>
+<nav id="nav" aria-label="Ferramentas" hidden></nav><main id="view"></main><div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="js/core/xml-engine.js"></script>

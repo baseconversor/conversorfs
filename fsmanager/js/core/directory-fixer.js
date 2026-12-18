@@ -1,7 +1,7 @@
 /* DIRECTORY FIXER: corrige referências locais quebradas sem mover, renomear ou apagar arquivos. */
 (function(FS){
-  // Detecta qualquer extensão de arquivo, inclusive formatos futuros ou específicos de mods.\n  const REF=/\\.[a-z0-9]{1,16}$/i;
-  const clean=s=>String(s||'').trim().replace(/\\/g,'/');
+  // Detecta qualquer extensão de arquivo, inclusive formatos futuros ou específicos de mods.
+  const REF=/\.[a-z0-9]{1,16}$/i;
   const rel=(fromDir,target)=>{
     const a=fromDir?fromDir.split('/').filter(Boolean):[], b=target.split('/').filter(Boolean);let i=0;
     while(i<a.length&&i<b.length&&a[i].toLowerCase()===b[i].toLowerCase())i++;

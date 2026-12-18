@@ -182,7 +182,6 @@ body{background:var(--fs22-bg)!important;color:var(--fs22-text)!important;font-f
   <input id="optDesc" type="number" value="44"><input id="optShader" type="checkbox">
   <input id="optPlaceables" type="checkbox" checked><input id="optPrefix" type="text" value="FS19_">
   <div id="log"></div>
-  <div id="downloadFinalBtn" hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <!-- Motor de rodas próprio do conversor FS22 (pasta converter/fs22/engine) -->
@@ -2450,13 +2449,11 @@ window.__FS22ConversionEngine = ConversionEngine;
       const a = await ConversionEngine.analyze(f, {deep: true, onProgress: (p, l) => { if (token === analysisToken) $('analysisStatus').textContent = 'Analisando… ' + Math.round(p * 100) + '% (' + l + ')'; }});
       if (token !== analysisToken) return;
       analysis = a; $('analysisStatus').textContent = '';
-      renderChips(a); renderInv(a); renderStruct(a); renderRefs(a); renderMissing(a); renderWarn(a);
-      logA('inf', 'Análise concluída em ' + (a.meta.durationMs / 1000).toFixed(1) + ' s — veja as abas acima. Clique em Converter.');
+
     } catch (err) {
       if (token !== analysisToken) return;
       analysis = null; $('analysisStatus').textContent = '';
-      logA('err', 'ERRO na análise: ' + err.message); console.warn('análise falhou:', err);
-      showAnalysisError(err);
+      console.warn('Análise interna do FS22 falhou:', err);
     }
   }
 
@@ -2489,8 +2486,8 @@ window.__FS22ConversionEngine = ConversionEngine;
   /* ---------- lógica original da interface ---------- */
   function setFile(f){
     if (!f) return; fileObj=f; result=null; analysis=null; converting=false; $('fname').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
-    $('go').disabled=false; $('dl').disabled=true; logEl.textContent=''; log('inf','Arquivo carregado. Clique em Converter.');
-    resetPanels(); showTab('inv'); runAnalysis(f);
+    $('go').disabled=false; $('dl').disabled=true; $('downloadStatus').textContent='Arquivo selecionado. Pronto para converter.';
+    resetPanels(); runAnalysis(f);
   }
   $('drop').onclick = ()=>$('file').click();
   $('file').onchange = e=>setFile(e.target.files[0]);
@@ -2552,24 +2549,22 @@ window.__FS22ConversionEngine = ConversionEngine;
         descVersion: parseInt($('optDesc').value)||44,
         halveTextures: false, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'
       }, p=>{ $('bar').firstElementChild.style.width=(p*100)+'%'; });
-      result.report.forEach(([l,m])=>log(l,m));
+      result.report.forEach(([l,m])=>{});
       const w = result.report.filter(r=>r[0]==='warn').length, e = result.report.filter(r=>r[0]==='err').length;
-      log(e||w?'warn':'ok', `\nConcluído: ${e} erro(s), ${w} aviso(s). Leia os avisos antes de testar no jogo.`);
+      $('downloadStatus').textContent = 'Conversão concluída. Seu ZIP está pronto para baixar.';
       $('dl').disabled=false;
       $('downloadFinalBtn').disabled=false;
-      $('downloadStatus').textContent = 'Seu mod convertido está pronto. Revise os avisos e teste no jogo.';
-      renderConvSummary(result); verifyResult(result);
-      showTab('download');
+      $('downloadStatus').textContent = 'Conversão concluída. Seu ZIP está pronto para baixar.';
       conversionSucceeded=true;
     }catch(err){
-      log('err','ERRO: '+err.message);
+      $('downloadStatus').textContent='Falha na conversão: '+err.message;
       console.error(err);
       $('downloadFinalBtn').disabled=true;
       $('downloadStatus').textContent='Não foi possível concluir a conversão. Tente novamente.';
     }finally{
       if(operationId){
         try{await finishFS22Credit(operationId,conversionSucceeded);}
-        catch(finalizeError){console.error('Falha ao finalizar crédito FS22:',finalizeError);log('err','Não foi possível confirmar o registro do crédito. Atualize a página e confira o saldo antes de tentar novamente.');}
+        catch(finalizeError){console.error('Falha ao finalizar crédito FS22:',finalizeError);$('downloadStatus').textContent='Atenção: não foi possível confirmar o registro do crédito. Atualize a página e confira seu saldo.';}
       }
       converting = false;
       $('go').disabled=false;

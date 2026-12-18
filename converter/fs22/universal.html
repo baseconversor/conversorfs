@@ -11,7 +11,7 @@
   <script src="/auth-storage.js"></script>
   <style id="universal-owner-guard">body{visibility:hidden!important}</style>
   <script id="universal-owner-access">
-  (async function(){
+  window.__FS_UNIVERSAL_AUTH_PROMISE__=(async function(){
     "use strict";
     const OWNER_USER_ID="ebec9bc5-346b-4c37-a3d5-3a879ab43538";
     try{
@@ -22,16 +22,18 @@
         {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}}
       );
       const {data:{session},error}=await client.auth.getSession();
-      if(error||!session){window.location.replace("/login");return;}
-      if(session.user?.id!==OWNER_USER_ID){window.location.replace("/app");return;}
+      if(error||!session){window.location.replace("/login");return false;}
+      if(session.user?.id!==OWNER_USER_ID){window.location.replace("/app");return false;}
       const {data:ownerTag,error:tagError}=await client.from("user_tags")
         .select("tag").eq("user_id",session.user.id).eq("tag","dono").maybeSingle();
-      if(tagError||!ownerTag){window.location.replace("/app");return;}
+      if(tagError||!ownerTag){window.location.replace("/app");return false;}
       window.__FS_UNIVERSAL_OWNER_AUTHORIZED__=true;
       document.getElementById("universal-owner-guard")?.remove();
+      return true;
     }catch(error){
       console.error("Falha ao validar acesso ao Conversor Universal:",error);
       window.location.replace("/app");
+      return false;
     }
   })();
   </script>
@@ -212,6 +214,7 @@
   }
   async function initialize(){
     try{
+      if(!(await window.__FS_UNIVERSAL_AUTH_PROMISE__))return;
       const fs22Frame=$("fs22Frame"),zipFrame=$("zipFrame");
       await Promise.all([
         loadShapesEngine(),

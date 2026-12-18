@@ -779,6 +779,10 @@
                             location.replace('/app');
                             return;
                         }
+                        if (session && !remember) {
+                            location.replace('/login');
+                            return;
+                        }
                         if (loginRequired && !remember) {
                             location.replace('/login');
                             return;

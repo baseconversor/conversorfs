@@ -2446,7 +2446,7 @@ window.__FS22ConversionEngine = ConversionEngine;
     const token = ++analysisToken;
 
     try {
-      const a = await ConversionEngine.analyze(f, {deep: true, onProgress: (p, l) => { if (token === analysisToken) $('analysisStatus').textContent = 'Analisando… ' + Math.round(p * 100) + '% (' + l + ')'; }});
+      const a = await ConversionEngine.analyze(f, {deep: false, onProgress: (p, l) => { if (token === analysisToken) $('analysisStatus').textContent = 'Analisando… ' + Math.round(p * 100) + '% (' + l + ')'; }});
       if (token !== analysisToken) return;
       analysis = a; $('analysisStatus').textContent = '';
 

@@ -37,6 +37,10 @@ async function syncPublicProfile(userId: string, username: string) {
     body: JSON.stringify({ id: userId, username, display_name: username })
   });
 }
+async function publicUsernameTaken(username: string, exceptUserId = "") {
+  const rows = await rest("/rest/v1/profiles?username=eq." + encodeURIComponent(username) + "&select=id&limit=2");
+  return Array.isArray(rows) && rows.some((row: any) => row.id !== exceptUserId);
+}
 function validPassword(v: unknown) {
   return typeof v === "string" && v.length >= 8 && v.length <= 72;
 }
@@ -128,7 +132,7 @@ Deno.serve(async (req: Request) => {
       const linkedCount = Number(await gateway("device_count", { device_key_hash: deviceHash }));
       if (linkedCount >= 2) throw new Error("Este aparelho já atingiu o limite de 2 contas.");
       const used = await db("lookup_username", { username });
-      if (used) throw new Error("Esse nome de usuário já está em uso.");
+      if (used || await publicUsernameTaken(username)) throw new Error("Esse nome de usuário já está em uso.");
       const passwordHash = await sha256(String(password).trim().toUpperCase());
       const codeCheck = await db("recovery_hash_exists", { code_hash: passwordHash });
       if (codeCheck?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
@@ -166,7 +170,7 @@ Deno.serve(async (req: Request) => {
       const existing = await db("profile_by_id", { user_id: userId });
       if (existing) throw new Error("Esta conta já possui um perfil cadastrado.");
       const collision = await db("lookup_username", { username });
-      if (collision) throw new Error("Esse nome de usuário já está em uso.");
+      if (collision || await publicUsernameTaken(username, userId)) throw new Error("Esse nome de usuário já está em uso.");
       await db("create_profile", { user_id: userId, username, auth_email: email, display_name: username });
       await syncPublicProfile(userId, username);
       return json({ success: true, message: "Perfil criado. Confirme o e-mail para liberar o acesso." }, 200, origin);
@@ -213,7 +217,7 @@ Deno.serve(async (req: Request) => {
           const candidate = (base.slice(0, 10 - suffix.length) + suffix).slice(0, 10);
           if (candidate.length < 3) continue;
           const collision = await db("lookup_username", { username: candidate });
-          if (!collision) { username = candidate; break; }
+          if (!collision && !(await publicUsernameTaken(candidate, user.id))) { username = candidate; break; }
         }
         if (!username) throw new Error("Não foi possível gerar um usuário exclusivo. Tente novamente.");
         profile = await db("create_profile", { user_id: user.id, username, auth_email: email, display_name: username });
@@ -310,7 +314,7 @@ Deno.serve(async (req: Request) => {
       const hashCandidate = await sha256(username.trim().toUpperCase());
       if ((await db("recovery_hash_exists", { code_hash: hashCandidate }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
       const collision = await db("lookup_username", { username });
-      if (collision && collision.user_id !== user.id) throw new Error("Esse nome de usuário já está em uso.");
+      if ((collision && collision.user_id !== user.id) || await publicUsernameTaken(username, user.id)) throw new Error("Esse nome de usuário já está em uso.");
       if (username === profile.username) throw new Error("Esse já é seu nome de usuário.");
       if (profile.username_changed_at && Date.now() < new Date(profile.username_changed_at).getTime() + 5 * 86400000) throw new Error("Você só poderá alterar o nome de usuário novamente após 5 dias.");
       if (body.recovery_code) await verifyRecovery(user.id, String(body.recovery_code));

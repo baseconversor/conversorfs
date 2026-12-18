@@ -186,9 +186,9 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
       "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K",
       {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}}
     );
+    window.__FS22_SUPABASE_CLIENT__=client;
     const {data:{session},error}=await client.auth.getSession();
     if(error || !session){window.location.replace("/login");return;}
-    window.__FS22_SUPABASE_CLIENT__=client;
     document.getElementById("fs22-access-guard")?.remove();
   } catch(error) {
     console.error("Falha ao validar acesso ao Conversor FS22:",error);

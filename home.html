@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark scroll-smooth">
 <head>
@@ -18,6 +17,41 @@
     <meta property="og:description" content="Conheça o Conversor FS: ferramentas para mods, conversores de arquivos, Mod Hub, garagem 3D e recursos para a comunidade Farming Simulator.">
     <meta property="og:url" content="https://conversorfs.com.br/">
     
+    <meta name="theme-color" content="#000000">
+    <meta name="google-adsense-account" content="ca-pub-6142952232130356">
+    <link rel="canonical" href="https://conversorfs.com.br/">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/imagem/icon.png?v=20261218" type="image/png">
+    <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261218">
+
+    <!-- Supabase: autenticação compartilhada com cadastro.html -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/auth-storage.js"></script>
+    <script>
+      (() => {
+        if (!window.supabase || !window.supabase.createClient) return;
+        if (window.supabaseClient || window._supabase) return;
+        const client = window.supabase.createClient(
+          "https://piskplionlvgrthmpzai.supabase.co",
+          "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K",
+          {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true,
+              storage: window.conversorFsAuthStorage,
+              storageKey: "fs20-conversor-auth"
+            }
+          }
+        );
+        window.supabaseClient = client;
+        window._supabase = client;
+      })();
+    </script>
+
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6142952232130356" crossorigin="anonymous"></script>
+
     <!-- Favicon SVG Inline -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Cpath d='M18 22h28v8H27v6h15v8H27v10h-9V22z' fill='%23FF7714'/%3E%3C/svg%3E">
 
@@ -104,10 +138,15 @@
     <!-- ==================== SEÇÃO 1 — CABEÇALHO ==================== -->
     <header id="mainHeader" class="sticky top-0 z-50 w-full bg-white/90 dark:bg-cfs-black/90 backdrop-blur-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 md:h-20">
-                
+            <div class="flex items-center justify-between h-16 md:h-20 gap-5">
+                <!-- Logo oficial do aplicativo -->
+                <a href="#inicio" class="flex items-center gap-2.5 shrink-0" aria-label="Conversor FS - Início">
+                    <img src="/imagem/icon.png?v=20261218" alt="Logo Conversor FS" class="w-10 h-10 md:w-11 md:h-11 rounded-xl object-contain">
+                    <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-900 dark:text-white">CONVERSOR <span class="text-cfs-orange">FS</span></span>
+                </a>
+
                 <!-- Navegação Desktop -->
-                <nav class="hidden lg:flex items-center gap-7" aria-label="Navegação Principal">
+                <nav class="hidden lg:flex items-center gap-6" aria-label="Navegação Principal">
                     <a href="#inicio" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Início</a>
                     <a href="#ferramentas" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Ferramentas</a>
                     <a href="/modhub.html" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Mod Hub</a>
@@ -115,16 +154,26 @@
                     <a href="#sobre-nos" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Sobre nós</a>
                 </nav>
 
-                <!-- Ações Direita -->
-                <div class="flex items-center gap-3 ml-auto">
-                    <!-- Estado: Usuário Autenticado -->
+                <!-- Ações de autenticação -->
+                <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+                    <div id="guestAuthButtons" class="flex items-center gap-2 sm:gap-3">
+                        <a href="/cadastro.html" class="px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-800 dark:text-white hover:text-cfs-orange transition-colors">Entrar</a>
+                        <a href="/cadastro.html" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors">Começar</a>
+                    </div>
                     <div id="userAuthButtons" class="hidden items-center gap-3">
-                        <a href="/dashboard.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
+                        <a href="/app" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
                             <i class="fa-solid fa-grid-2"></i> Acessar Painel
                         </a>
                     </div>
                 </div>
             </div>
+            <nav class="lg:hidden flex items-center gap-5 overflow-x-auto whitespace-nowrap pb-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300" aria-label="Navegação móvel">
+                <a href="#inicio" class="hover:text-cfs-orange">Início</a>
+                <a href="#ferramentas" class="hover:text-cfs-orange">Ferramentas</a>
+                <a href="/modhub.html" class="hover:text-cfs-orange">Mod Hub</a>
+                <a href="#novidades" class="hover:text-cfs-orange">Novidades</a>
+                <a href="#sobre-nos" class="hover:text-cfs-orange">Sobre nós</a>
+            </nav>
         </div>
     </header>
 
@@ -509,7 +558,7 @@
                     <a href="/cadastro.html" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-cfs-orange hover:bg-cfs-orangeHover text-white font-bold text-base transition-colors">
                         Criar minha conta
                     </a>
-                    <a href="/login.html" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-zinc-100 dark:bg-cfs-card hover:bg-zinc-200 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white font-semibold text-base border border-zinc-300 dark:border-cfs-border transition-colors">
+                    <a href="/cadastro.html" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-zinc-100 dark:bg-cfs-card hover:bg-zinc-200 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white font-semibold text-base border border-zinc-300 dark:border-cfs-border transition-colors">
                         Já tenho uma conta
                     </a>
                 </div>
@@ -722,38 +771,42 @@
                 revealElements.forEach(el => el.classList.add('visible'));
             }
 
-            // 3. Lógica de Sessão Supabase (Sem loop de redirecionamento)
-            async function checkAuthSessionAndLoadData() {
-                // Detecta instância Supabase existente no projeto (ex: via script de config do site)
-                const sbClient = window.supabaseClient || window._supabase || null;
+            // 3. Sessão Supabase: mantém a home acessível e atualiza somente os botões.
+            // Tanto "Entrar" quanto "Começar" levam à tela unificada cadastro.html.
+            const sbClient = window.supabaseClient || window._supabase || null;
+            const guestBtns = document.getElementById('guestAuthButtons');
+            const userBtns = document.getElementById('userAuthButtons');
 
-                if (sbClient && sbClient.auth) {
-                    try {
-                        const { data: { session } } = await sbClient.auth.getSession();
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const stayOnLanding = urlParams.get('home') === '1';
-
-                        if (session && session.user) {
-                            // Atualiza botões do cabeçalho
-                            const userBtns = document.getElementById('userAuthButtons');
-                            if (userBtns) {
-                                userBtns.classList.remove('hidden');
-                                userBtns.classList.add('flex');
-                            }
-
-                            // Redireciona usuário já autenticado para o ambiente principal (evita loop com ?home=1)
-                            if (!stayOnLanding) {
-                                window.location.replace('/dashboard.html');
-                                return;
-                            }
-                        }
-                    } catch (err) {
-                        console.warn('Verificação de sessão Supabase ignorada:', err);
-                    }
+            function updateAuthButtons(session) {
+                const loggedIn = Boolean(session && session.user);
+                if (guestBtns) {
+                    guestBtns.classList.toggle('hidden', loggedIn);
+                    guestBtns.classList.toggle('flex', !loggedIn);
+                }
+                if (userBtns) {
+                    userBtns.classList.toggle('hidden', !loggedIn);
+                    userBtns.classList.toggle('flex', loggedIn);
                 }
             }
 
-            checkAuthSessionAndLoadData();
+            if (sbClient && sbClient.auth) {
+                sbClient.auth.getSession()
+                    .then(({ data, error }) => {
+                        if (error) throw error;
+                        updateAuthButtons(data && data.session);
+                    })
+                    .catch(err => {
+                        console.warn('Não foi possível consultar a sessão Supabase:', err);
+                        updateAuthButtons(null);
+                    });
+
+                sbClient.auth.onAuthStateChange((_event, session) => {
+                    updateAuthButtons(session);
+                });
+            } else {
+                updateAuthButtons(null);
+                console.error('Supabase não foi inicializado na home do Conversor FS.');
+            }
         })();
     </script>
 </body>

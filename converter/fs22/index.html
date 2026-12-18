@@ -1013,6 +1013,7 @@
         <p>
           Por esse motivo, o mod ficará <strong>sem roda</strong> no FS19 e as rodas deverão ser <strong>trocadas manualmente</strong>. Deseja continuar mesmo assim?
         </p>
+        <p id="wheels-warning-details" class="text-[11px] text-zinc-500 break-words"></p>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -1961,10 +1962,12 @@ const FS22toFS20 = (() => {
       return wheelsBlocks.some((block) => /\$data\b/i.test(block));
     }
 
-    function promptWheelsDataWarning(modFileName) {
+    function promptWheelsDataWarning(modFileName, details) {
       const modal = document.getElementById('wheels-warning-modal');
       const nameEl = document.getElementById('wheels-warning-mod-name');
+      const detailsEl = document.getElementById('wheels-warning-details');
       if (nameEl) nameEl.textContent = modFileName || 'Mod selecionado';
+      if (detailsEl) detailsEl.textContent = details || 'Este mod utiliza rodas do jogo original.';
 
       modal.classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -2296,7 +2299,7 @@ const FS22toFS20 = (() => {
           openPlanDetailsModal();
           return;
         }
-        if (!window.confirm('Confirma converter ' + selectedFiles.length + ' mod(s) FS22?\\n\\nSerá utilizado 1 crédito por mod concluído.')) {
+        if (!window.confirm('Confirma converter ' + selectedFiles.length + ' mod(s) FS22?\n\nSerá utilizado 1 crédito por mod concluído.')) {
           resetMainButton();
           showToast('Conversão cancelada. Nenhum crédito foi utilizado.');
           return;
@@ -2332,13 +2335,13 @@ const FS22toFS20 = (() => {
 
           const analysis = await window.__FS22ConversionEngine.analyze(file, {deep: false});
           const wheelRefs = (analysis.dependencies && analysis.dependencies.gameData || []).filter(function(ref) {
-            return /^\\$data(?:S)?[\\\\/]/i.test(ref.raw || '') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
+            return /^\$data(?:S)?[\\/]/i.test(ref.raw || '') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
           });
 
           if (wheelRefs.length) {
-            const examples = wheelRefs.slice(0, 5).map(function(ref) { return ref.raw; }).join('\\n');
-            const warning = 'ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\\n\\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado. Depois da conversão, talvez seja necessário substituir essas rodas manualmente para que o mod funcione corretamente.\\n\\nReferências encontradas:\\n' + examples + (wheelRefs.length > 5 ? '\\n… e mais ' + (wheelRefs.length - 5) + ' referência(s).' : '') + '\\n\\nDeseja continuar?';
-            const shouldContinue = await promptWheelsDataWarning(file.name);
+            const examples = wheelRefs.slice(0, 5).map(function(ref) { return ref.raw; }).join('\n');
+            const warning = 'ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado. Depois da conversão, talvez seja necessário substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n' + examples + (wheelRefs.length > 5 ? '\n… e mais ' + (wheelRefs.length - 5) + ' referência(s).' : '') + '\n\nDeseja continuar?';
+            const shouldContinue = await promptWheelsDataWarning(file.name, warning);
             if (!shouldContinue) {
               cancelled = true;
               showToast('Conversão cancelada. Nenhum crédito foi utilizado para este mod.');
@@ -2384,7 +2387,7 @@ const FS22toFS20 = (() => {
             compression: 'DEFLATE',
             compressionOptions: {level: 6}
           });
-          const cleanBase = file.name.replace(/\\.(zip|fs22)$/i, '').replace(/^FS22_?/i, '');
+          const cleanBase = file.name.replace(/\.(zip|fs22)$/i, '').replace(/^FS22_?/i, '');
           const outputName = 'FS19_' + cleanBase + '_CONVERSORFS.zip';
           results.push({outputName: outputName, blob: blob, downloaded: false});
           conversionSucceeded = true;
@@ -2419,7 +2422,8 @@ const FS22toFS20 = (() => {
         btnSelectBadge.textContent = 'BAIXAR';
         btnResetFile.classList.remove('hidden');
         renderConvertedQueue();
-        updateProgressUI(100, 'Conversão concluída!');
+        currentProgress = 100;
+        btnProgressFill.style.width = '100%';
         if (window.lucide) lucide.createIcons();
         if (isTourActive && tourStep === 3) advanceTourToStep(4);
       } else {

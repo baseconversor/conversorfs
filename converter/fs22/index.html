@@ -2474,9 +2474,11 @@ window.__FS22ConversionEngine = ConversionEngine;
   ['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over');}));
   $('drop').addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));
 
+  const fs22BridgeMode=!!window.__FS22_BRIDGE_MODE__;
   const fs22Client = window.__FS22_SUPABASE_CLIENT__;
   let fs22Quota = null;
   async function refreshFS22Quota(){
+    if(fs22BridgeMode){fs22Quota={remaining:Infinity};return;}
     const el=$('fs22QuotaText');
     try{
       const {data,error}=await fs22Client.rpc('fs22_status_creditos');

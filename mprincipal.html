@@ -2795,7 +2795,7 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
         if (adminLink) adminLink.style.display = isOwner ? 'flex' : 'none';
         if (adminSection) adminSection.style.display = isOwner ? 'block' : 'none';
         if (adminNav) adminNav.style.display = isOwner ? 'inline-flex' : 'none';
-        if (fs22Wedge) fs22Wedge.style.display = isOwner ? '' : 'none';
+        if (fs22Wedge) fs22Wedge.style.display = ''; // FS22 liberado para qualquer usuário autenticado
         if ((dot || pillBadge) && supabaseClient) {
           const { count, error } = await supabaseClient
             .from('conversor_notifications')

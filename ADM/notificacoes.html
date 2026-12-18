@@ -46,7 +46,7 @@ async function init(){
  $('app').hidden=false;
  try{
   const [users,history]=await Promise.all([call({action:'users'}),call({action:'history'})]);
-  users.users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=(u.display_name||u.username||u.email||'Usuário')+(u.username?' · @'+u.username:'');$('recipient').append(op);});
+  users.users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('recipient').append(op);});
   renderHistory(history.broadcasts||[]);
  }catch(e){status(e.message,true);}
 }

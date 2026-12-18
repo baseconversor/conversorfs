@@ -3,7 +3,7 @@
   function render(ws,container,say,onApplied){
     const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const count=x=>x.occurrences>1?' · '+x.occurrences+' ocorrências':'';
-    container.innerHTML='<section class="hero"><span class="pill">FS MANAGER · REPARO DE CAMINHOS</span><h2>Corrigir Diretórios</h2><p class="muted">Localiza arquivos dentro do ZIP e atualiza referências quebradas em XML e I3D. Para rodas, compara as medidas físicas declaradas nos XMLs disponíveis. O ZIP original não é alterado. As correções ficam na sessão e você pode continuar em outras ferramentas antes de exportar.</p><div class="actions"><button class="primary" id="dir-scan">Analisar diretórios</button></div><div id="dir-status" class="muted" aria-live="polite">Pronto para analisar '+esc(ws.name)+'</div></section><div id="dir-report"></div>';
+    container.innerHTML='<div class="tool-controls"><div><span class="eyebrow">REPARO AUTOMÁTICO DE REFERÊNCIAS</span><p>Procura os arquivos dentro do ZIP e corrige somente caminhos com destino identificado com segurança.</p><div id="dir-status" aria-live="polite">Pronto para analisar '+esc(ws.name)+'</div></div><button class="primary" id="dir-scan" type="button">Analisar diretórios</button></div><div id="dir-report"></div>';
     const status=container.querySelector('#dir-status'),report=container.querySelector('#dir-report');
     container.querySelector('#dir-scan').onclick=async()=>{
       status.textContent='Analisando XML, I3D, texturas, medidas das rodas e dependências...';
@@ -25,7 +25,7 @@
 
   async function renderSmart(ws,container,say,onApplied){
     const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    container.innerHTML='<section class="hero"><span class="pill">FS MANAGER · PERSONALIZAÇÃO</span><h2>Editor Inteligente de Mods</h2><p class="muted">Identifica marcas, referências de rodas e parâmetros de cor editáveis. Todas as ações alteram a mesma sessão em memória; exporte apenas quando terminar.</p><button class="primary" id="smart-scan">Analisar componentes</button><div id="smart-status" class="muted">Pronto para analisar '+esc(ws.name)+'</div></section><div id="smart-report"></div>';
+    container.innerHTML='<div class="tool-controls"><div><span class="eyebrow">PERSONALIZAÇÃO DE COMPONENTES</span><p>Identifica rodas e materiais compatíveis para permitir ajustes sem editar os arquivos manualmente.</p><div id="smart-status" aria-live="polite">Preparando análise de '+esc(ws.name)+'</div></div><button class="primary" id="smart-scan" type="button">Analisar novamente</button></div><div id="smart-report"></div>';
     const status=container.querySelector('#smart-status'),report=container.querySelector('#smart-report');
     async function scan(){
       status.textContent='Lendo XMLs, I3Ds, rodas e materiais...';

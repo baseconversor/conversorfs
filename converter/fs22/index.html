@@ -87,79 +87,103 @@ html[data-theme="light"] .chip b { color:#202124 !important; }
 html[data-theme="light"] .inf,html[data-theme="light"] .cmpPick input[type="file"] { color:#626873 !important; }
 html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .comp { color:var(--txt); }
 </style>
+
+<style id="fs22-clean-interface">
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{--fs22-bg:#f5f6f8;--fs22-card:#fff;--fs22-text:#18181b;--fs22-muted:#71717a;--fs22-line:#e4e4e7;--fs22-orange:#ff7714}
+html[data-theme="dark"]{--fs22-bg:#09090b;--fs22-card:#121215;--fs22-text:#f4f4f5;--fs22-muted:#a1a1aa;--fs22-line:#27272a}
+body{background:var(--fs22-bg)!important;color:var(--fs22-text)!important;font-family:'Plus Jakarta Sans',sans-serif!important;padding:22px 16px!important}
+.fs22-shell{max-width:760px;margin:0 auto}
+.fs22-top{display:flex;align-items:center;gap:12px;margin:6px 0 22px}
+.fs22-mark{width:46px;height:46px;border-radius:15px;background:var(--fs22-orange);display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 22px #ff77142b}
+.fs22-heading h1{font-size:23px;font-weight:800;letter-spacing:-.7px;margin:0}
+.fs22-heading p{margin:3px 0 0;color:var(--fs22-muted);font-size:13px}
+.fs22-panel{background:var(--fs22-card);border:1px solid var(--fs22-line);border-radius:20px;padding:20px;margin:0 0 15px;box-shadow:0 8px 28px #00000008}
+.fs22-credit{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.fs22-credit-label{font-size:13px;color:var(--fs22-muted);font-weight:600}
+.fs22-credit-number{font-size:19px;font-weight:800;margin-top:4px}
+.fs22-credit-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#ff77141a;color:var(--fs22-orange);font-size:22px}
+#fs22QuotaText{font-size:13px!important;font-weight:700;margin-top:7px!important}
+#drop{border:2px dashed var(--fs22-line)!important;border-radius:17px!important;padding:35px 18px!important;background:var(--fs22-bg)!important;color:var(--fs22-text)!important;transition:.2s;cursor:pointer}
+#drop:hover,#drop.over{border-color:var(--fs22-orange)!important;background:#ff77140a!important}
+.fs22-upload-icon{width:52px;height:52px;border-radius:17px;margin:0 auto 13px;background:#ff77141a;color:var(--fs22-orange);display:grid;place-items:center;font-size:25px}
+.fs22-upload-title{font-weight:800;font-size:15px;color:var(--fs22-text)}
+.fs22-upload-hint{font-size:12px;color:var(--fs22-muted);margin-top:5px}
+#fname{color:var(--fs22-muted)!important;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.fs22-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#go,#dl{width:100%;min-height:50px;border-radius:13px!important;font:800 14px 'Plus Jakarta Sans',sans-serif!important;border:0!important;transition:.18s}
+#go{background:var(--fs22-orange)!important;color:#fff!important}
+#dl{background:#171717!important;color:#fff!important}
+#go:disabled,#dl:disabled{opacity:.38;cursor:not-allowed}
+#go:not(:disabled),#dl:not(:disabled){cursor:pointer}
+#bar{height:7px!important;background:var(--fs22-line)!important;border-radius:99px!important;margin-top:16px!important;overflow:hidden}
+#bar i{background:var(--fs22-orange)!important;border-radius:99px}
+.fs22-foot{font-size:11px;color:var(--fs22-muted);text-align:center;margin:17px 0 4px}
+.fs22-foot a{color:var(--fs22-orange);text-decoration:none;font-weight:700}
+#analysisCard,#log,.fs22-legacy{display:none!important}
+@media(max-width:520px){body{padding:16px 12px!important}.fs22-panel{padding:16px;border-radius:17px}.fs22-heading h1{font-size:20px}.fs22-actions{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Conversor de mods FS22 → FS19</h1>
-  <p class="sub">Envie o ZIP do mod FS22. O mod é analisado e convertido no próprio navegador para FS19.</p>
-  <div class="card" id="fs22QuotaCard" role="status" aria-live="polite">
-    <strong>Créditos diários FS22</strong>
-    <div id="fs22QuotaText" class="inf" style="margin-top:5px">Consultando seus créditos…</div>
-    <small class="inf">2 conversões por dia • renovação automática às 06:00 (horário de Brasília) • não acumuláveis</small>
-  </div>
-  <p class="sub"><a href="/conversor/universal" style="color:var(--accent,#ff7714);font-weight:800;text-decoration:none">Abrir Conversor Universal · FS25 / FS22 / FS19 → FS20</a></p>
+<div class="fs22-shell">
+  <header class="fs22-top">
+    <div class="fs22-mark">FS</div>
+    <div class="fs22-heading">
+      <h1>Conversor FS22</h1>
+      <p>Converta seu mod e baixe o ZIP pronto.</p>
+    </div>
+  </header>
 
-  <div class="card">
-    <div id="drop">Clique ou arraste o ZIP do mod FS22 aqui</div>
+  <section class="fs22-panel" id="fs22QuotaCard" role="status" aria-live="polite">
+    <div class="fs22-credit">
+      <div>
+        <div class="fs22-credit-label">Seus créditos diários</div>
+        <div class="fs22-credit-number">Créditos FS22</div>
+      </div>
+      <div class="fs22-credit-icon">↻</div>
+    </div>
+    <div id="fs22QuotaText" class="inf">Consultando seus créditos…</div>
+    <div class="fs22-upload-hint">2 conversões por dia · renovação às 06:00 · créditos não acumuláveis</div>
+  </section>
+
+  <section class="fs22-panel">
+    <div id="drop">
+      <div class="fs22-upload-icon">↑</div>
+      <div class="fs22-upload-title">Selecione o ZIP do seu mod</div>
+      <div class="fs22-upload-hint">Toque aqui ou arraste o arquivo ZIP</div>
+    </div>
     <input id="file" type="file" accept=".zip" hidden>
-    <div id="fname" class="inf" style="margin-top:8px"></div>
-  </div>
+    <div id="fname" style="margin-top:12px">Nenhum arquivo selecionado</div>
+  </section>
 
-  <div class="card" id="analysisCard">
-    <div id="analysisStatus"></div>
-    <div id="chips" class="chips"></div>
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="inv">Inventário</button>
-      <button class="tab" data-tab="struct">Estrutura</button>
-      <button class="tab" data-tab="refs">Referências</button>
-      <button class="tab" data-tab="missing">Ausentes</button>
-      <button class="tab" data-tab="warn">Avisos</button>
-      <button class="tab" data-tab="conv">Conversão</button>
-      <button class="tab" data-tab="cmp">Comparar</button>
-      <button class="tab" data-tab="download">Download</button>
-    </div>
-    <div class="panel active" id="p-inv"><p class="inf">Envie o ZIP do mod para ver o inventário.</p></div>
-    <div class="panel" id="p-struct"><p class="inf">Envie o ZIP do mod para ver a estrutura.</p></div>
-    <div class="panel" id="p-refs"><p class="inf">Envie o ZIP do mod para ver as referências entre arquivos.</p></div>
-    <div class="panel" id="p-missing"><p class="inf">Envie o ZIP do mod para ver os arquivos ausentes.</p></div>
-    <div class="panel" id="p-warn"><p class="inf">Envie o ZIP do mod para ver os avisos.</p></div>
-    <div class="panel" id="p-conv">
-      <div id="convSummary"><p class="inf">Converta o mod para ver o resumo e a verificação do ZIP convertido.</p></div>
-      <div id="convExtra"></div>
-    </div>
-    <div class="panel" id="p-download">
-      <h4>Mod convertido</h4>
-      <p class="inf" id="downloadStatus">Conclua a conversão para liberar o ZIP final.</p>
-      <button id="downloadFinalBtn" type="button" disabled style="background:var(--ok)">Baixar mod convertido</button>
-    </div>
-    <div class="panel" id="p-cmp">
-      <div class="cmpPick"><span>ZIP B (ex.: a versão FS20 que já existe):</span><input id="file2" type="file" accept=".zip"></div>
-      <div id="cmpOut"><p class="inf">Compara os nomes e tamanhos dos arquivos do ZIP acima (A) com o ZIP B, pareando .dds ↔ .png.</p></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <p class="inf" style="margin:0 0 10px"><strong>Destino fixo: FS19 (PC).</strong> Este conversor gera sempre mods para FS19.</p>
-    <label class="opt"><input id="optStruct" type="checkbox" checked> Manter a estrutura do XML igual à do FS19 (nomes multilíngue, schemaOverlay name=, foldingConfigurations, fillUnit unit, transmissão por razão de marcha, CDATA, texturas padrão specular)</label>
-    <label class="opt"><span>descVersion:</span><input id="optDesc" type="number" value="44"></label>
-    <label class="opt"><input id="optHalf" type="checkbox" disabled> Reduzir texturas pela metade (desativado para preservar as texturas do FS19)</label>
-    <label class="opt"><input id="optShader" type="checkbox"> Adicionar vehicleShader nos materiais que não têm (sujeira / cor) — desligado por padrão: o FS19 não usa</label>
-    <label class="opt"><input id="optShapes" type="checkbox" checked disabled> Converter TODOS os arquivos .shapes (v6/v7 → v5, em qualquer pasta do mod; sempre ligado)</label>
-    <label class="opt"><input id="optPlaceables" type="checkbox" checked> Converter placeables simples (experimental, sem validação no jogo)</label>
-    <label class="opt"><span>Prefixo do ZIP final:</span><input id="optPrefix" type="text" value="FS19_"></label>
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <button id="go" disabled>Converter</button>
-      <button id="dl" disabled style="background:var(--ok)">Baixar ZIP convertido</button>
+  <section class="fs22-panel">
+    <div class="fs22-actions">
+      <button id="go" disabled type="button">Converter mod</button>
+      <button id="dl" disabled type="button">Baixar ZIP</button>
     </div>
     <div id="bar"><i></i></div>
-  </div>
-
-  <div class="card"><div id="log" class="inf">Aguardando arquivo…</div></div>
+    <div id="downloadStatus" class="fs22-upload-hint" style="margin-top:12px;text-align:center">Selecione um ZIP para começar.</div>
+    <button id="downloadFinalBtn" type="button" disabled class="fs22-legacy">Baixar mod convertido</button>
+  </section>
+  <div class="fs22-foot">Conversor FS · <a href="/conversor/universal">Conversor Universal</a></div>
 </div>
 
+<!-- Elementos internos mantidos para compatibilidade com o motor de conversão; não são exibidos na interface. -->
+<div class="fs22-legacy">
+  <div id="analysisCard">
+    <div id="analysisStatus"></div><div id="chips"></div>
+    <div class="tabs"><button class="tab" data-tab="inv"></button></div>
+    <div id="p-inv" class="panel"></div><div id="p-struct" class="panel"></div>
+    <div id="p-refs" class="panel"></div><div id="p-missing" class="panel"></div>
+    <div id="p-warn" class="panel"></div><div id="p-conv" class="panel"><div id="convSummary"></div><div id="convExtra"></div></div>
+    <div id="p-download" class="panel"></div><div id="p-cmp" class="panel"></div>
+    <input id="file2" type="file">
+  </div>
+  <input id="optDesc" type="number" value="44"><input id="optShader" type="checkbox">
+  <input id="optPlaceables" type="checkbox" checked><input id="optPrefix" type="text" value="FS19_">
+  <div id="log"></div>
+  <div id="downloadFinalBtn" hidden></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <!-- Motor de rodas próprio do conversor FS22 (pasta converter/fs22/engine) -->
 <script src="/converter/fs22/engine/zip-engine.js"></script>
@@ -2421,7 +2445,7 @@ window.__FS22ConversionEngine = ConversionEngine;
   }
   async function runAnalysis(f){
     const token = ++analysisToken;
-    logA('inf', 'Analisando o ZIP…');
+
     try {
       const a = await ConversionEngine.analyze(f, {deep: true, onProgress: (p, l) => { if (token === analysisToken) $('analysisStatus').textContent = 'Analisando… ' + Math.round(p * 100) + '% (' + l + ')'; }});
       if (token !== analysisToken) return;
@@ -2541,7 +2565,7 @@ window.__FS22ConversionEngine = ConversionEngine;
       log('err','ERRO: '+err.message);
       console.error(err);
       $('downloadFinalBtn').disabled=true;
-      $('downloadStatus').textContent='A conversão não foi concluída. Corrija o erro antes de baixar o ZIP.';
+      $('downloadStatus').textContent='Não foi possível concluir a conversão. Tente novamente.';
     }finally{
       if(operationId){
         try{await finishFS22Credit(operationId,conversionSucceeded);}

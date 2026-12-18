@@ -395,8 +395,8 @@ function runProfileAction(action) {
     submit.textContent = "Salvar senha";
   } else if (action === "username") {
     title.textContent = "Alterar usuário";
-    desc.textContent = "Use de 3 a 20 caracteres: letras minúsculas, números e underline. A alteração respeita o intervalo de 5 dias.";
-    const username = addField(fields, "modalNewUsername", "Novo nome de usuário", "text", {autocomplete:"off", minlength:3, maxlength:20, value:originalUsername, placeholder:"seu_usuario"});
+    desc.textContent = "Use de 3 a 10 caracteres: letras minúsculas, números e underline. A alteração respeita o intervalo de 5 dias.";
+    const username = addField(fields, "modalNewUsername", "Novo nome de usuário", "text", {autocomplete:"off", minlength:3, maxlength:10, value:originalUsername, placeholder:"seu_usuario"});
     username.addEventListener("input", () => { username.value = username.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
     addField(fields, "modalUserCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
     submit.textContent = "Salvar usuário";
@@ -462,7 +462,7 @@ async function submitSecurityModal(event) {
     if (activeSecurityAction === "username") {
       const nextUsername = ($("modalNewUsername").value || "").trim().toLowerCase();
       const credential = $("modalUserCredential").value || "";
-      if (!/^[a-z0-9_]{3,20}$/.test(nextUsername)) throw new Error("O usuário deve ter de 3 a 20 caracteres (letras, números e _).");
+      if (!/^[a-z0-9_]{3,10}$/.test(nextUsername)) throw new Error("O usuário deve ter de 3 a 10 caracteres (letras, números e _).");
       if (nextUsername === originalUsername) throw new Error("Esse já é seu nome de usuário.");
       const authProof = /^CFS-/i.test(credential.trim())
         ? {recovery_code:credential.trim().toUpperCase()}

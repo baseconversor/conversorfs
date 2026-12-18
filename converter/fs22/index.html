@@ -200,9 +200,9 @@ body{background:var(--fs22-bg)!important;color:var(--fs22-text)!important;font-f
 <style id="fs22-access-guard">body{visibility:hidden!important}</style>
 <script id="fs22-auth-access">
 (async function(){
+  const OWNER_USER_ID="ebec9bc5-346b-4c37-a3d5-3a879ab43538";
   const bridgeRef = (() => { try { return new URL(document.referrer).pathname; } catch (e) { return ""; } })();
-  const bridgeMode = window.parent !== window && new URLSearchParams(window.location.search).get("engine") === "1" && bridgeRef === "/conversor/universal";
-  if (bridgeMode) { window.__FS22_BRIDGE_MODE__=true; document.getElementById("fs22-access-guard")?.remove(); return; }
+  const bridgeCandidate = window.parent !== window && new URLSearchParams(window.location.search).get("engine") === "1" && bridgeRef === "/conversor/universal";
   try {
     const client = window.supabase.createClient(
       "https://piskplionlvgrthmpzai.supabase.co",
@@ -212,6 +212,14 @@ body{background:var(--fs22-bg)!important;color:var(--fs22-text)!important;font-f
     window.__FS22_SUPABASE_CLIENT__=client;
     const {data:{session},error}=await client.auth.getSession();
     if(error || !session){window.location.replace("/login");return;}
+    if(bridgeCandidate){
+      if(session.user?.id!==OWNER_USER_ID){document.body.innerHTML="<main style='font:16px sans-serif;padding:24px'>Acesso restrito.</main>";return;}
+      const {data:ownerTag,error:tagError}=await client.from("user_tags").select("tag").eq("user_id",session.user.id).eq("tag","dono").maybeSingle();
+      if(tagError||!ownerTag){document.body.innerHTML="<main style='font:16px sans-serif;padding:24px'>Acesso restrito.</main>";return;}
+      window.__FS22_BRIDGE_MODE__=true;
+      document.getElementById("fs22-access-guard")?.remove();
+      return;
+    }
     document.getElementById("fs22-access-guard")?.remove();
   } catch(error) {
     console.error("Falha ao validar acesso ao Conversor FS22:",error);

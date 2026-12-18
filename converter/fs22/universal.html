@@ -5,7 +5,37 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0C">
   <title>Conversor Universal | Conversor FS</title>
-<meta name="description" content="Conheça o Conversor Universal do Conversor FS, com etapas de compatibilidade para mods de Farming Simulator e relatório de processamento." /><link rel="canonical" href="https://conversorfs.com.br/conversor/universal" /><meta name="robots" content="index,follow" />
+<meta name="description" content="Conheça o Conversor Universal do Conversor FS, com etapas de compatibilidade para mods de Farming Simulator e relatório de processamento." /><link rel="canonical" href="https://conversorfs.com.br/conversor/universal" /><meta name="robots" content="noindex,nofollow" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
+  <style id="universal-owner-guard">body{visibility:hidden!important}</style>
+  <script id="universal-owner-access">
+  (async function(){
+    "use strict";
+    const OWNER_USER_ID="ebec9bc5-346b-4c37-a3d5-3a879ab43538";
+    try{
+      if(!window.supabase?.createClient)throw new Error("Sistema de autenticação indisponível.");
+      const client=window.supabase.createClient(
+        "https://piskplionlvgrthmpzai.supabase.co",
+        "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K",
+        {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}}
+      );
+      const {data:{session},error}=await client.auth.getSession();
+      if(error||!session){window.location.replace("/login");return;}
+      if(session.user?.id!==OWNER_USER_ID){window.location.replace("/app");return;}
+      const {data:ownerTag,error:tagError}=await client.from("user_tags")
+        .select("tag").eq("user_id",session.user.id).eq("tag","dono").maybeSingle();
+      if(tagError||!ownerTag){window.location.replace("/app");return;}
+      window.__FS_UNIVERSAL_OWNER_AUTHORIZED__=true;
+      document.getElementById("universal-owner-guard")?.remove();
+    }catch(error){
+      console.error("Falha ao validar acesso ao Conversor Universal:",error);
+      window.location.replace("/app");
+    }
+  })();
+  </script>
+
   <script src="/theme.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>

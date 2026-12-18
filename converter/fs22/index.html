@@ -574,7 +574,7 @@
          SUBTÍTULO EXPLICATIVO
          ====================================================================== -->
     <p class="text-center text-[13px] leading-relaxed text-zinc-700 font-medium px-3">
-      Transforme mods do FS22 para FS19 diretamente em pacotes compactados <span class="font-bold text-zinc-900">.FS22</span>.
+      Transforme mods do FS22 para FS19 e baixe o resultado em um pacote <span class="font-bold text-zinc-900">.ZIP</span>.
     </p>
 
     <!-- ======================================================================
@@ -683,6 +683,7 @@
           >
             <div>
               <span class="option-title block text-[14px] font-semibold text-zinc-900 leading-tight">AST</span>
+              <span class="block text-[10px] text-zinc-500 mt-0.5">Não disponível neste método</span>
             </div>
             <div id="switch-ast" class="ios-switch" aria-hidden="true">
               <span class="ios-switch-thumb"></span>
@@ -3247,7 +3248,7 @@ window.__FS22ConversionEngine = ConversionEngine;
       const benefits = [
         `Até ${DAILY_LIMIT} conversões de mods .FS22 por dia`,
         'Seleção em lote de múltiplos arquivos .FS22',
-        'Suporte para texturas PNG e AST no FS19',
+        'Texturas DDS compatíveis convertidas para PNG no FS19',
         'Detecção automática de rodas ($data) no XML',
         'Empacotamento direto pronto para a pasta mods'
       ];
@@ -3597,7 +3598,6 @@ window.__FS22ConversionEngine = ConversionEngine;
             convertPlaceables: true,
             keepDDS: true,
             fs19Struct: true,
-            autoWheelSwap: true,
             target: 'fs19'
           }, function(progress, label) {
             const overall = ((i + Math.max(0, Math.min(1, Number(progress) || 0))) / filesToConvert.length) * 90;

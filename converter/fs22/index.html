@@ -179,7 +179,7 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="da
 (async function(){
   const bridgeRef = (() => { try { return new URL(document.referrer).pathname; } catch (e) { return ""; } })();
   const bridgeMode = window.parent !== window && new URLSearchParams(window.location.search).get("engine") === "1" && bridgeRef === "/conversor/universal";
-  if (bridgeMode) { document.getElementById("fs22-access-guard")?.remove(); return; }
+  if (bridgeMode) { window.__FS22_BRIDGE_MODE__=true; document.getElementById("fs22-access-guard")?.remove(); return; }
   try {
     const client = window.supabase.createClient(
       "https://piskplionlvgrthmpzai.supabase.co",
@@ -2495,7 +2495,7 @@ window.__FS22ConversionEngine = ConversionEngine;
     if(error)throw error;
     await refreshFS22Quota();
   }
-  refreshFS22Quota().catch(error=>console.error('Falha ao consultar limite FS22:',error));
+  if(!fs22BridgeMode)refreshFS22Quota().catch(error=>console.error('Falha ao consultar limite FS22:',error));
 
   $('go').onclick = async ()=>{
     if (!fileObj) return;
@@ -2505,21 +2505,23 @@ window.__FS22ConversionEngine = ConversionEngine;
     try{
       if(!analysis)throw new Error('A análise do mod ainda não terminou. Aguarde e tente novamente.');
       await refreshFS22Quota();
-      if(Number(fs22Quota.remaining)<=0)throw new Error('Você já utilizou seus 2 créditos FS22 de hoje. Os créditos serão renovados às 06:00.');
+      if(!fs22BridgeMode && Number(fs22Quota.remaining)<=0)throw new Error('Você já utilizou seus 2 créditos FS22 de hoje. Os créditos serão renovados às 06:00.');
       const wheelRefs=(analysis.dependencies?.gameData||[]).filter(ref=>
         /^\$data(?:S)?[\\/]/i.test(ref.raw||'') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw||'')
       );
       if(wheelRefs.length){
         const examples=wheelRefs.slice(0,5).map(ref=>ref.raw).join('\n');
-        const warning='ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado.\n\nDepois da conversão, você precisará substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n'+examples+(wheelRefs.length>5?'\n… e mais '+(wheelRefs.length-5)+' referência(s).':'')+'\n\nDeseja continuar?\n\nAo confirmar, será utilizado 1 dos seus 2 créditos diários FS22.';
+        const warning='ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado.\n\nDepois da conversão, você precisará substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n'+examples+(wheelRefs.length>5?'\n… e mais '+(wheelRefs.length-5)+' referência(s).':'')+(fs22BridgeMode?'\n\nDeseja continuar?':'\n\nDeseja continuar?\n\nAo confirmar, será utilizado 1 dos seus 2 créditos diários FS22.');
         if(!window.confirm(warning)){log('inf','Conversão cancelada. Nenhum crédito foi utilizado.');return;}
-      }else{
+      }else if(!fs22BridgeMode){
         if(!window.confirm('Confirma iniciar a conversão FS22?\n\nIsso utilizará 1 dos seus 2 créditos diários.')){log('inf','Conversão cancelada. Nenhum crédito foi utilizado.');return;}
       }
-      const {data:reservation,error:reserveError}=await fs22Client.rpc('fs22_reservar_credito');
-      if(reserveError)throw reserveError;
-      if(!reservation?.authorized||!reservation?.operation_id)throw new Error('Não foi possível reservar seu crédito FS22.');
-      operationId=reservation.operation_id;
+      if(!fs22BridgeMode){
+        const {data:reservation,error:reserveError}=await fs22Client.rpc('fs22_reservar_credito');
+        if(reserveError)throw reserveError;
+        if(!reservation?.authorized||!reservation?.operation_id)throw new Error('Não foi possível reservar seu crédito FS22.');
+        operationId=reservation.operation_id;
+      }
       result = await ConversionEngine.convert('fs22-to-fs20', fileObj, {
         descVersion: parseInt($('optDesc').value)||44,
         halveTextures: false, addShader: $('optShader').checked, convertShapes: true, convertPlaceables: $('optPlaceables').checked, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'

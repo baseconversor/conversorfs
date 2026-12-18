@@ -1,781 +1,771 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark scroll-smooth">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#FF7714" />
-  <meta name="google-adsense-account" content="ca-pub-6142952232130356" />
-  <meta name="description" content="Conversor FS: ferramentas independentes para converter, organizar e editar mods de Farming Simulator, com Mod Hub, guias e suporte em português." />
-  <link rel="canonical" href="https://conversorfs.com.br/inicio" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Conversor FS — Ferramentas e Mod Hub para Farming Simulator" />
-  <meta property="og:description" content="Conheça ferramentas de conversão, edição de arquivos, modelagem 3D e uma comunidade de mods para Farming Simulator." />
-  <meta property="og:url" content="https://conversorfs.com.br/inicio" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6142952232130356" crossorigin="anonymous"></script>
-  <link rel="manifest" href="/manifest.json" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO & Open Graph -->
+    <title>Conversor FS — Ferramentas, Conversores e Mods para Farming Simulator</title>
+    <meta name="description" content="Conheça o Conversor FS: ferramentas para mods, conversores de arquivos, Mod Hub, garagem 3D e recursos para a comunidade Farming Simulator.">
+    <meta name="keywords" content="Conversor FS, Farming Simulator, Mods FS, Conversor ZIP, Conversor APK, Garagem 3D, Mod Hub">
+    <meta name="author" content="Conversor FS">
+    <meta name="robots" content="index, follow">
+    
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Conversor FS">
+    <meta property="og:title" content="Conversor FS — Ferramentas, Conversores e Mods para Farming Simulator">
+    <meta property="og:description" content="Conheça o Conversor FS: ferramentas para mods, conversores de arquivos, Mod Hub, garagem 3D e recursos para a comunidade Farming Simulator.">
+    <meta property="og:url" content="https://conversorfs.com.br/">
+    
+    <!-- Favicon SVG Inline -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Cpath d='M18 22h28v8H27v6h15v8H27v10h-9V22z' fill='%23FF7714'/%3E%3C/svg%3E">
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/auth-storage.js"></script>
-  <script id="conversorfs-remembered-session-redirect">
-  (() => {
-    try {
-      if (localStorage.getItem('conversorfs-remember-login') !== '1') return;
-      document.documentElement.style.visibility = 'hidden';
-      const reveal = () => { document.documentElement.style.visibility = ''; };
-      const client = window.supabase.createClient(
-        'https://piskplionlvgrthmpzai.supabase.co',
-        'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',
-        { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.conversorFsAuthStorage, storageKey: 'fs20-conversor-auth' } }
-      );
-      client.auth.getSession().then(({data,error}) => {
-        if (!error && data && data.session) {
-          window.location.replace('/app');
-          return;
-        }
-        reveal();
-      }).catch(reveal);
-    } catch (error) {
-      console.warn('Não foi possível verificar a sessão salva:', error);
-      document.documentElement.style.visibility = '';
-    }
-  })();
-  </script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="icon" href="/imagem/icon.png?v=20261208" type="image/png" />
-  <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261208" />
-  <title>CONVERSOR FS — Sua Central de Mods</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-  
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              orange: '#FF7714',
-              orangeHover: '#FF8A33',
-              orangeGlow: 'rgba(255, 119, 20, 0.16)',
-              dark: '#0B0B0C',
-              surface: '#141416',
-              card: '#19191C',
-              border: '#27272B',
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        cfs: {
+                            black: '#000000',
+                            surface: '#0A0A0A',
+                            card: '#111111',
+                            cardHover: '#161616',
+                            border: '#222222',
+                            borderLight: '#E5E7EB',
+                            orange: '#FF7714',
+                            orangeHover: '#E56407',
+                            grayText: '#9CA3AF',
+                            grayMuted: '#6B7280'
+                        }
+                    }
+                }
             }
-          }
         }
-      }
-    }
-  </script>
+    </script>
 
-  <style>
-    body {
-      background-color: #0B0B0C;
-      color: #FFFFFF;
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
-    }
+    <style>
+        /* Scrollbar discreta no padrão escuro */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #222222;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF7714;
+        }
 
-    /* Gradientes radiais atmosféricos idênticos ao modelo */
-    .hero-ambient-glow {
-      background:
-        radial-gradient(circle at 75% 18%, rgba(255, 119, 20, 0.14) 0%, rgba(255, 119, 20, 0.04) 32%, transparent 65%),
-        radial-gradient(circle at 50% 68%, rgba(255, 119, 20, 0.15) 0%, rgba(255, 119, 20, 0.03) 45%, transparent 72%);
-    }
+        /* Elevação suave nos cards */
+        .platform-card {
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .platform-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 119, 20, 0.5);
+            box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6);
+        }
 
-    /* Linha decorativa sutil curva no fundo direito */
-    .bg-arc-lines {
-      background-image: radial-gradient(circle at 92% 78%, transparent 320px, rgba(255, 119, 20, 0.05) 321px, transparent 322px),
-                        radial-gradient(circle at 92% 78%, transparent 430px, rgba(255, 119, 20, 0.04) 431px, transparent 432px);
-    }
-
-    /* Botão pulsante e dinâmico para "Começar gratuitamente" */
-    @keyframes ctaPulseGlow {
-      0%, 100% {
-        transform: scale(1);
-        box-shadow: 0 8px 28px rgba(255, 119, 20, 0.32), 0 0 0 0 rgba(255, 119, 20, 0.45);
-      }
-      50% {
-        transform: scale(1.025);
-        box-shadow: 0 12px 36px rgba(255, 119, 20, 0.52), 0 0 0 8px rgba(255, 119, 20, 0);
-      }
-    }
-    @keyframes ctaShineSweep {
-      0% { transform: translateX(-140%) skewX(-20deg); }
-      45%, 100% { transform: translateX(260%) skewX(-20deg); }
-    }
-    .btn-cta-pulse {
-      animation: ctaPulseGlow 2.4s ease-in-out infinite;
-    }
-    .btn-cta-pulse:hover {
-      animation-play-state: paused;
-      transform: scale(1.035);
-    }
-    .btn-cta-shine {
-      animation: ctaShineSweep 3.2s ease-in-out infinite;
-    }
-
-    .tool-card-active {
-      border-color: rgba(255, 119, 20, 0.75) !important;
-      box-shadow: 0 18px 45px rgba(255, 119, 20, 0.14), 0 0 0 1px rgba(255, 119, 20, 0.25);
-      transform: translateY(-4px);
-    }
-    @keyframes orbitDot {
-      0% { transform: rotate(0deg) translateX(22px) rotate(0deg); }
-      100% { transform: rotate(360deg) translateX(22px) rotate(-360deg); }
-    }
-    .animate-orbit-dot {
-      animation: orbitDot 3s linear infinite;
-    }
-  </style>
-
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
-  <style id="conversorfs-theme-page-fixes">
-
-html[data-theme="light"] body{background:#f3f4f6!important;color:#202124!important}
-html[data-theme="light"] body :where(h1,h2,h3,h4,h5,h6,p,li,label,span:not(.text-orange-500):not(.text-orange-400):not(.text-rose-400)){color:inherit}
-html[data-theme="light"] body :where(.text-white,.text-gray-100,.text-gray-200,.text-gray-300){color:#202124!important}
-html[data-theme="light"] body :where([class*="bg-brand-dark"],[class*="bg-brand-surface"],[class*="bg-brand-card"],[class*="bg-[#0B0B0C"],[class*="bg-[#141416"],[class*="bg-[#19191C"]){background-color:#fff!important}
-html[data-theme="light"] body :where([class*="border-brand-border"],[class*="border-[#27272B"]){border-color:#e1e4e8!important}
-html[data-theme="light"] .hero-ambient-glow{opacity:1}
-html[data-theme="light"] body :where(input,select,textarea){background:#fff!important;color:#202124!important;border-color:#d5d8de!important}
-html[data-theme="light"] body :where(.bg-orange-500,.bg-orange-600,.bg-\[\#FF7714\]){color:#171717!important}
-
-  </style>
-<style id="site-control-contrast-fixes">
-
-/* Seletor de formato e controles selecionados no tema claro */
-html[data-theme="light"] #formatBtnPNG,
-html[data-theme="light"] #formatBtnAST{background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
-html[data-theme="light"] #formatBtnPNG[aria-pressed="true"],
-html[data-theme="light"] #formatBtnPNG.active,
-html[data-theme="light"] #formatBtnAST[aria-pressed="true"],
-html[data-theme="light"] #formatBtnAST.active{background:#fff3e8!important;color:#c65308!important;border-color:#ff7714!important}
-html[data-theme="light"] #downloadConvertedBtn:not(:disabled){background:#fff!important;color:#c65308!important;border-color:#e1e4e8!important}
-html[data-theme="light"] #resetWorkspaceBtn,
-html[data-theme="light"] #modFileInputBtn{background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
-
-</style>
-
-<style id="landing-cta-visibility-fix">
-/* CTA principal sempre saturado e legível nos dois temas */
-.btn-cta-pulse{opacity:1!important;filter:none!important;isolation:isolate;background:linear-gradient(110deg,#f45b00 0%,#ff7714 52%,#ff922e 100%)!important;color:#17110c!important;border:1px solid rgba(255,255,255,.14);text-shadow:none!important}
-.btn-cta-pulse>span[aria-hidden="true"]{opacity:.18!important}
-.btn-cta-pulse>span.relative.z-10{color:#17110c!important;font-weight:900}
-html[data-theme="light"] .btn-cta-pulse{background:linear-gradient(110deg,#e95100 0%,#f56808 52%,#ff851f 100%)!important;box-shadow:0 9px 25px rgba(208,78,0,.32),0 0 0 1px rgba(208,78,0,.14)!important}
-html[data-theme="light"] .btn-cta-pulse:hover{box-shadow:0 12px 32px rgba(208,78,0,.4)!important}
-html[data-theme="light"] .btn-cta-pulse svg{color:#17110c!important}
-</style>
-
-<style id="conversor-fs-splash-style">
-#conversorFsSplash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:0;background:#050505;opacity:1;transition:opacity .65s ease,visibility .65s ease;overflow:hidden}
-#conversorFsSplash.is-visible{display:flex}
-#conversorFsSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#conversorFsSplash .splash-logo{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center;filter:none}
-#conversorFsSplash .splash-track{position:absolute;left:50%;bottom:clamp(66px,11vh,112px);transform:translateX(-50%);width:min(76vw,390px);height:13px;border:1px solid #A94A0A;border-radius:99px;background:rgba(18,18,18,.88);padding:2px;overflow:hidden;box-shadow:0 0 22px #FF771477;z-index:2}
-#conversorFsSplash .splash-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FF9B31,#FF5B00);box-shadow:0 0 15px #FF7714;transition:width .12s linear}
-#conversorFsSplash .splash-loading{position:absolute;left:0;right:0;bottom:clamp(39px,7vh,72px);z-index:2;color:#fff;text-align:center;font:700 11px Arial,sans-serif;letter-spacing:.16em;text-shadow:0 2px 8px #000}
-</style>
+        /* Animação suave de chegada ao rolar a página */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px) scale(0.98);
+            transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    </style>
 </head>
-<body class="antialiased selection:bg-[#FF7714] selection:text-black">
-<div id="conversorFsSplash" aria-label="Inicializando Conversor FS" role="status">
- <img class="splash-logo" src="/imagem/carregamento.png" alt="Nan Software — Conversor FS"/>
- <div class="splash-track" aria-hidden="true"><div class="splash-fill"></div></div>
- <div class="splash-loading">CARREGANDO... <span id="splashPercent">0%</span></div>
-</div>
+<body class="bg-white dark:bg-cfs-black text-zinc-900 dark:text-white font-sans antialiased selection:bg-cfs-orange selection:text-white overflow-x-hidden">
 
+    <!-- ==================== SEÇÃO 1 — CABEÇALHO ==================== -->
+    <header id="mainHeader" class="sticky top-0 z-50 w-full bg-white/90 dark:bg-cfs-black/90 backdrop-blur-md border-b border-zinc-200 dark:border-cfs-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20">
+                
+                <!-- Navegação Desktop -->
+                <nav class="hidden lg:flex items-center gap-7" aria-label="Navegação Principal">
+                    <a href="#inicio" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Início</a>
+                    <a href="#ferramentas" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Ferramentas</a>
+                    <a href="/modhub.html" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Mod Hub</a>
+                    <a href="#novidades" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Novidades</a>
+                    <a href="#sobre-nos" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Sobre nós</a>
+                </nav>
 
-  <!-- Container Principal com Iluminação Radial -->
-  <div class="min-h-screen hero-ambient-glow bg-arc-lines relative">
+                <!-- Ações Direita (Entrar) -->
+                <div class="flex items-center gap-3 ml-auto">
+                    <!-- Estado: Visitante -->
+                    <div id="guestAuthButtons" class="flex items-center gap-3">
+                        <a href="/login.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors shadow-sm">
+                            Entrar
+                        </a>
+                    </div>
 
-    <!-- ==================== NAVBAR ==================== -->
-    <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0B0B0C]/85 border-b border-white/[0.06]">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-        
-        <!-- Logo Esquerda -->
-        <a href="#" class="flex items-center group focus:outline-none">
-          <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white uppercase">
-            CONVERSOR <span class="text-[#FF7714]">FS</span>
-          </span>
-        </a>
-
-        <!-- Ações Direita: Botão Login -->
-        <div class="flex items-center gap-3 sm:gap-4">
-          <a href="/login" class="bg-[#FF7714] hover:bg-[#FF8A33] active:scale-[0.98] text-[#111111] font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl inline-flex items-center gap-2 transition-all shadow-[0_4px_18px_rgba(255,119,20,0.28)]">
-            <span>Entrar</span>
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-              <polyline points="10 17 15 12 10 7"></polyline>
-              <line x1="15" y1="12" x2="3" y2="12"></line>
-            </svg>
-          </a>
+                    <!-- Estado: Usuário Autenticado -->
+                    <div id="userAuthButtons" class="hidden items-center gap-3">
+                        <a href="/dashboard.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
+                            <i class="fa-solid fa-grid-2"></i> Acessar Painel
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
-
-      </div>
     </header>
 
-    <!-- ==================== HERO SECTION ==================== -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-20">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-        
-        <!-- Coluna Esquerda: Conteúdo Hero -->
-        <div class="lg:col-span-12 flex flex-col items-start max-w-4xl">
-          
-          <!-- Eyebrow / Tag Superior -->
-          <div class="flex items-center gap-3 mb-4">
-            <span class="w-5 h-[2px] bg-[#FF7714] rounded-full"></span>
-            <span class="text-[#FF7714] font-bold text-[11px] sm:text-xs tracking-[0.18em] uppercase">
-              SUA CENTRAL DE MODS
-            </span>
-          </div>
+    <main>
+        <!-- ==================== SEÇÃO 2 — HERO PRINCIPAL ==================== -->
+        <section id="inicio" class="bg-white dark:bg-cfs-black relative border-b border-zinc-200 dark:border-cfs-border py-16 md:py-24 lg:py-28">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    
+                    <!-- Coluna Esquerda: Conteúdo Institucional -->
+                    <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                        <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-zinc-900 dark:text-white leading-[1.08]">
+                            SUA CENTRAL DE <span class="text-cfs-orange">MODS</span>
+                        </h1>
 
-          <!-- Título Principal (H1) -->
-          <h1 class="font-display font-black text-[44px] sm:text-6xl xl:text-[64px] leading-[0.98] tracking-tight uppercase mb-6">
-            <span class="block text-white">SEUS MODS.</span>
-            <span class="block text-[#FF7714] mt-1">SEM LIMITES.</span>
-          </h1>
+                        <p class="font-display font-semibold text-xl sm:text-2xl text-zinc-800 dark:text-zinc-200 leading-snug max-w-2xl mx-auto lg:mx-0">
+                            Tudo o que você precisa para transformar, personalizar e aproveitar ainda mais o Farming Simulator.
+                        </p>
 
-          <!-- Subtítulo -->
-          <p class="text-[#A1A1AA] text-[15px] sm:text-lg leading-relaxed max-w-xl mb-8">
-            Uma plataforma independente dedicada a ferramentas próprias para trabalhar com arquivos, mods e conteúdos de Farming Simulator. Conheça os recursos desenvolvidos para facilitar o seu trabalho.
-          </p>
+                        <p class="text-zinc-600 dark:text-cfs-grayText text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Conheça uma plataforma desenvolvida para facilitar a conversão de mods, trabalhar com arquivos, personalizar veículos e compartilhar conteúdos com a comunidade Farming Simulator.
+                        </p>
 
-          <!-- Botões de Ação (Empilhados no mobile como na imagem, lado a lado em telas maiores) -->
-          <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-3.5 mb-8">
-            <a href="/login" class="btn-cta-pulse relative overflow-hidden w-full sm:w-auto justify-center bg-gradient-to-r from-[#FF6A00] via-[#FF7714] to-[#FF9436] hover:from-[#FF7714] hover:to-[#FFA34D] active:scale-[0.97] text-[#111111] font-extrabold text-[15px] px-7 py-4 rounded-2xl inline-flex items-center gap-2.5 transition-all">
-              <span aria-hidden="true" class="btn-cta-shine absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"></span>
-              <span class="relative z-10">Começar gratuitamente</span>
-              <svg class="w-4 h-4 relative z-10 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </a>
+                        <!-- Botões de Ação (Apenas chamada principal em laranja) -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+                            <a href="/cadastro.html" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cfs-orange hover:bg-cfs-orangeHover text-white font-bold text-base transition-colors flex items-center justify-center gap-2.5">
+                                Começar agora
+                                <i class="fa-solid fa-arrow-right text-sm"></i>
+                            </a>
+                            <a href="#ferramentas" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-zinc-100 dark:bg-cfs-card hover:bg-zinc-200 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white font-semibold text-base border border-zinc-300 dark:border-cfs-border transition-colors flex items-center justify-center gap-2">
+                                Explorar ferramentas
+                            </a>
+                        </div>
+                    </div>
 
-            <a href="#recursos" class="w-full sm:w-auto justify-center bg-[#161618] hover:bg-[#1E1E22] active:scale-[0.99] text-white font-semibold text-[15px] px-7 py-4 rounded-2xl border border-[#27272B] hover:border-zinc-700 inline-flex items-center gap-2.5 transition-all">
-              <span>Explorar ferramentas</span>
-              <svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </a>
-          </div>
+                    <!-- Coluna Direita: Composição Visual Técnica (Veículos, Máquinas e Interface de Dados) -->
+                    <div class="lg:col-span-5">
+                        <div class="rounded-2xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border p-5 sm:p-6 shadow-xl">
+                            <!-- Barra Superior Estilo Software com Bolinhas Interativas -->
+                            <div class="flex items-center justify-between pb-4 mb-4 border-b border-zinc-200 dark:border-cfs-border">
+                                <div class="flex items-center gap-2">
+                                    <button type="button" data-slide="0" aria-label="Visualizar Conversor ZIP/APK" class="preview-dot w-2.5 h-2.5 rounded-full bg-cfs-orange transition-all duration-300 cursor-pointer"></button>
+                                    <button type="button" data-slide="1" aria-label="Visualizar Garagem 3D" class="preview-dot w-2.5 h-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600 transition-all duration-300 cursor-pointer"></button>
+                                    <button type="button" data-slide="2" aria-label="Visualizar Mod Hub" class="preview-dot w-2.5 h-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600 transition-all duration-300 cursor-pointer"></button>
+                                    <span id="previewHeaderTitle" class="ml-2 text-xs font-mono text-zinc-700 dark:text-zinc-200 font-semibold transition-opacity duration-300">Conversor ZIP / APK</span>
+                                </div>
+                                <span id="previewHeaderBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-cfs-orange/15 text-cfs-orange font-semibold transition-all duration-300">
+                                    ZIP / APK
+                                </span>
+                            </div>
 
-          <!-- Badges de Versões (FS, 22, 25) -->
-          <div class="flex items-center gap-3.5">
-            <div class="flex items-center -space-x-1.5">
-              <span class="w-7 h-7 rounded-full bg-[#FF7714] text-[#111111] font-extrabold text-[11px] flex items-center justify-center ring-2 ring-[#0B0B0C]">
-                FS
-              </span>
-              <span class="w-7 h-7 rounded-full bg-[#FF882E] text-[#111111] font-extrabold text-[11px] flex items-center justify-center ring-2 ring-[#0B0B0C]">
-                19
-              </span>
-              <span class="w-7 h-7 rounded-full bg-[#FFA159] text-[#111111] font-extrabold text-[11px] flex items-center justify-center ring-2 ring-[#0B0B0C]">
-                20
-              </span>
-            </div>
-            <span class="text-xs sm:text-sm text-zinc-400 font-medium">
-              Feito para jogadores e criadores de mods
-            </span>
-          </div>
+                            <!-- Composição Vetorial Técnica: Trator, Caminhão e Malha 3D Animada -->
+                            <div class="rounded-xl bg-cfs-black border border-cfs-border p-4 relative overflow-hidden aspect-[16/10] flex items-center justify-center">
+                                <!-- Malha Isométrica Tecnológica -->
+                                <svg viewBox="0 0 420 230" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Prévia animada de máquinas agrícolas e caminhão">
+                                    <style>
+                                        @keyframes truckDrive {
+                                            0%, 100% { transform: translate(215px, 72px); }
+                                            50% { transform: translate(207px, 71px); }
+                                        }
+                                        @keyframes tractorDrive {
+                                            0%, 100% { transform: translate(42px, 54px); }
+                                            50% { transform: translate(49px, 52.5px); }
+                                        }
+                                        @keyframes scanBeam {
+                                            0% { transform: translateX(0px); opacity: 0.15; }
+                                            50% { transform: translateX(340px); opacity: 0.85; }
+                                            100% { transform: translateX(0px); opacity: 0.15; }
+                                        }
+                                        @keyframes roadMove {
+                                            from { stroke-dashoffset: 24; }
+                                            to { stroke-dashoffset: 0; }
+                                        }
+                                        .anim-truck { animation: truckDrive 3.8s ease-in-out infinite; }
+                                        .anim-tractor { animation: tractorDrive 3.2s ease-in-out infinite; }
+                                        .anim-scan { animation: scanBeam 4.5s ease-in-out infinite; }
+                                        .anim-road { animation: roadMove 1.2s linear infinite; }
+                                    </style>
 
-        </div>
+                                    <!-- Grid de fundo -->
+                                    <g stroke="#222222" stroke-width="1">
+                                        <line x1="0" y1="185" x2="420" y2="185"/>
+                                        <line x1="20" y1="155" x2="400" y2="155" stroke-dasharray="6 6" class="anim-road"/>
+                                        <line x1="210" y1="20" x2="210" y2="210" stroke-dasharray="3 5"/>
+                                    </g>
 
-        <!-- A apresentação inicial agora prioriza as ferramentas reais da plataforma. -->
-        <div class="lg:col-span-6 hidden lg:block" aria-hidden="true"></div>
-      </div>
+                                    <!-- Feixe de Scanner 3D/Conversão -->
+                                    <line x1="40" y1="28" x2="40" y2="195" stroke="#FF7714" stroke-width="1.5" class="anim-scan"/>
 
-      <!-- ==================== SEÇÃO: CONHEÇA AS FERRAMENTAS QUE DISPONIBILIZAMOS ==================== -->
-      <section id="recursos" class="mt-20 sm:mt-28 pt-14 sm:pt-20 border-t border-white/[0.06] relative">
-        <!-- Brilho radial de fundo exclusivo da seção -->
-        <div aria-hidden="true" class="absolute inset-x-0 top-10 h-72 bg-[radial-gradient(ellipse_at_top,rgba(255,119,20,0.12),transparent_70%)] pointer-events-none"></div>
+                                    <!-- Caminhão Graneleiro (Animado) -->
+                                    <g class="anim-truck" opacity="0.95">
+                                        <rect x="0" y="20" width="95" height="44" rx="4" fill="#141414" stroke="#333333" stroke-width="1.5"/>
+                                        <path d="M100 16 L134 16 L144 40 L144 64 L100 64 Z" fill="#1A1A1A" stroke="#FF7714" stroke-width="1.5"/>
+                                        <path d="M116 22 L131 22 L138 37 L116 37 Z" fill="#000000"/>
+                                        <rect x="-4" y="64" width="150" height="7" rx="2" fill="#262626"/>
+                                        <circle cx="22" cy="75" r="13" fill="#000000" stroke="#555555" stroke-width="2.5"/>
+                                        <circle cx="52" cy="75" r="13" fill="#000000" stroke="#555555" stroke-width="2.5"/>
+                                        <circle cx="124" cy="75" r="13" fill="#000000" stroke="#FF7714" stroke-width="2"/>
+                                    </g>
 
-        <!-- Cabeçalho Centralizado Impactante -->
-        <div class="relative z-10 text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <h2 class="font-display font-black text-3xl sm:text-5xl text-white uppercase tracking-tight leading-[1.05]">
-            Conheça as <span class="text-[#FF7714] relative inline-block">FERRAMENTAS
-              <span class="absolute -bottom-1 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-[#FF7714] to-transparent rounded-full"></span>
-            </span> que disponibilizamos
-          </h2>
+                                    <!-- Trator Agrícola (Animado) -->
+                                    <g class="anim-tractor">
+                                        <!-- Cabine -->
+                                        <path d="M45 14 L92 14 L101 52 L39 52 Z" fill="#111111" stroke="#FFFFFF" stroke-width="2"/>
+                                        <rect x="41" y="9" width="55" height="6" rx="3" fill="#FF7714"/>
+                                        <!-- Capô -->
+                                        <path d="M100 40 L162 46 L165 76 L98 76 Z" fill="#181818" stroke="#FFFFFF" stroke-width="1.8"/>
+                                        <line x1="102" y1="53" x2="162" y2="57" stroke="#FF7714" stroke-width="2.5"/>
+                                        <!-- Escapamento -->
+                                        <rect x="115" y="18" width="5" height="24" rx="2" fill="#333333"/>
+                                        <!-- Chassi -->
+                                        <rect x="38" y="74" width="128" height="12" rx="3" fill="#222222"/>
+                                        <!-- Roda Traseira -->
+                                        <circle cx="58" cy="86" r="34" fill="#000000" stroke="#FFFFFF" stroke-width="2.5"/>
+                                        <circle cx="58" cy="86" r="16" fill="#161616" stroke="#FF7714" stroke-width="2.5"/>
+                                        <circle cx="58" cy="86" r="5" fill="#FF7714"/>
+                                        <!-- Roda Dianteira -->
+                                        <circle cx="144" cy="94" r="24" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+                                        <circle cx="144" cy="94" r="11" fill="#161616" stroke="#FF7714" stroke-width="2"/>
+                                        <circle cx="144" cy="94" r="4" fill="#FF7714"/>
+                                    </g>
 
-          <p class="text-[#A1A1AA] text-sm sm:text-base mt-4 leading-relaxed max-w-2xl mx-auto">
-            Cada módulo foi projetado para trabalhar em conjunto: converta seus pacotes do FS 19 para o FS 20, edite os arquivos internos e personalize veículos em 3D sem sair da plataforma.
-          </p>
+                                    <!-- Indicadores HUD Dinâmicos -->
+                                    <g font-family="monospace" font-size="9" fill="#9CA3AF">
+                                        <text id="hudLine1" x="16" y="24">MODO: CONVERSOR ZIP / APK</text>
+                                        <text id="hudLine2" x="16" y="37" fill="#FF7714">PACOTE: ESTRUTURA VALIDADA</text>
+                                        <text id="hudLine3" x="290" y="24">STATUS: PRONTO</text>
+                                    </g>
+                                </svg>
+                            </div>
 
-          <!-- Barra de Status Interativa do Ecossistema -->
-          <div class="mt-6 inline-flex flex-wrap items-center justify-center gap-2 bg-[#131317] border border-[#26262E] p-1.5 rounded-2xl">
-            <button type="button" onclick="highlightPipelineCard(1)" id="pillStep1" class="px-3.5 py-1.5 rounded-xl bg-[#FF7714] text-[#111111] font-extrabold text-xs transition-all">
-              Conversor Multi-Modo
-            </button>
-            <span class="text-zinc-600 text-xs">→</span>
-            <button type="button" onclick="highlightPipelineCard(2)" id="pillStep2" class="px-3.5 py-1.5 rounded-xl text-zinc-400 hover:text-white font-semibold text-xs transition-all">
-              Gerenciador &amp; Editor
-            </button>
-            <span class="text-zinc-600 text-xs">→</span>
-            <button type="button" onclick="highlightPipelineCard(3)" id="pillStep3" class="px-3.5 py-1.5 rounded-xl text-zinc-400 hover:text-white font-semibold text-xs transition-all">
-              Editor 3D Studio
-            </button>
-          </div>
-        </div>
+                            <!-- Resumo de Módulos Dinâmicos -->
+                            <div class="grid grid-cols-2 gap-3 mt-4">
+                                <div class="p-3 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border text-cfs-orange flex items-center justify-center shrink-0">
+                                        <i id="previewCard1Icon" class="fa-solid fa-file-zipper"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p id="previewCard1Title" class="text-xs font-bold text-zinc-900 dark:text-white truncate">Conversor ZIP / APK</p>
+                                        <p id="previewCard1Sub" class="text-[11px] text-zinc-500 dark:text-cfs-grayText truncate">Empacotamento de mods</p>
+                                    </div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                                        <i id="previewCard2Icon" class="fa-solid fa-compass"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p id="previewCard2Title" class="text-xs font-bold text-zinc-900 dark:text-white truncate">Mod Hub</p>
+                                        <p id="previewCard2Sub" class="text-[11px] text-zinc-500 dark:text-cfs-grayText truncate">Catálogo da comunidade</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-        <!-- Grid Interligado (3 Cards Modernos e Animados + Conectores) -->
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10 items-stretch">
-
-          <!-- Conector Animado Desktop 1 -> 2 -->
-          <div aria-hidden="true" class="hidden lg:flex items-center justify-center absolute top-1/2 left-[31.6%] w-[5.2%] -translate-y-1/2 z-20 pointer-events-none">
-            <div class="w-full h-[2px] bg-[#2A2A32] rounded-full relative overflow-hidden">
-              <div class="w-1/2 h-full bg-gradient-to-r from-transparent via-[#FF7714] to-[#FFA966] absolute top-0 connector-beam-x"></div>
-            </div>
-            <div class="w-7 h-7 rounded-full bg-[#16161A] border border-[#FF7714]/70 text-[#FF7714] flex items-center justify-center shadow-[0_0_18px_rgba(255,119,20,0.55)] shrink-0 -ml-1">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </div>
-          </div>
-
-          <!-- Conector Animado Desktop 2 -> 3 -->
-          <div aria-hidden="true" class="hidden lg:flex items-center justify-center absolute top-1/2 left-[64.8%] w-[5.2%] -translate-y-1/2 z-20 pointer-events-none">
-            <div class="w-full h-[2px] bg-[#2A2A32] rounded-full relative overflow-hidden">
-              <div class="w-1/2 h-full bg-gradient-to-r from-transparent via-[#FF7714] to-[#FFA966] absolute top-0 connector-beam-x-delay"></div>
-            </div>
-            <div class="w-7 h-7 rounded-full bg-[#16161A] border border-[#FF7714]/70 text-[#FF7714] flex items-center justify-center shadow-[0_0_18px_rgba(255,119,20,0.55)] shrink-0 -ml-1">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </div>
-          </div>
-
-          <!-- ==================== CARD 01: CONVERSÃO FS 19 -> FS 20 ==================== -->
-          <article id="toolCard1" onmouseenter="highlightPipelineCard(1)" onclick="highlightPipelineCard(1)" class="tool-card-active group relative bg-gradient-to-b from-[#17171D] via-[#131317] to-[#101013] border border-[#28282E] hover:border-[#FF7714]/80 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer">
-            <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF7714] to-transparent opacity-90"></div>
-            <div class="absolute -right-12 -top-12 w-36 h-36 bg-[#FF7714]/10 rounded-full blur-2xl group-hover:bg-[#FF7714]/20 transition-all pointer-events-none"></div>
-
-            <div>
-              <!-- Cabeçalho do Card -->
-              <div class="flex items-center justify-between gap-2 mb-5">
-                <div class="flex items-center gap-3">
-                  <div class="relative w-12 h-12 rounded-2xl bg-[#271A12] border border-[#FF7714]/50 text-[#FF7714] flex items-center justify-center shadow-[0_0_24px_rgba(255,119,20,0.25)] group-hover:scale-105 transition-transform">
-                    <svg class="w-6 h-6 group-hover:rotate-180 transition-transform duration-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="23 4 23 10 17 10"></polyline>
-                      <polyline points="1 20 1 14 7 14"></polyline>
-                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                    </svg>
-                  </div>
-                  <div>
-                    <span class="text-[10px] font-extrabold tracking-[0.18em] text-[#FF7714] uppercase block">CONVERSÃO</span>
-                    <span class="text-xs font-bold text-zinc-300">Motor FS 19 → FS 20</span>
-                  </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-[#FF7714]/15 border border-[#FF7714]/35 text-[#FF7714] font-extrabold text-[10px] uppercase tracking-wider">
-                  Multi-Modos
-                </span>
-              </div>
+            </div>
+        </section>
 
-              <h3 class="font-display font-extrabold text-xl text-white mb-2.5 leading-snug">
-                Conversão Completa de Mods
-              </h3>
-
-              <p class="text-[#A1A1AA] text-xs sm:text-[13px] leading-relaxed mb-5">
-                Converta mods do FS 19 para o FS 20 em <span class="text-white font-semibold">diferentes modos de instalação</span>. Suporte total para <span class="text-[#FF7714] font-semibold">implementos, veículos, objetos e construções colocáveis</span>.
-              </p>
-
-              <!-- Simulador Visual Interativo dentro do Card 01 -->
-              <div class="bg-[#0C0C0F] border border-[#24242B] rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
-                <!-- Seletor de Modo de Instalação -->
-                <div class="flex items-center justify-between gap-1 bg-[#141419] p-1 rounded-xl border border-[#23232A]" onclick="event.stopPropagation()">
-                  <button type="button" onclick="setCardInstallMode(this, 'Método ZIP')" class="card-mode-btn flex-1 py-1 rounded-lg bg-[#FF7714] text-[#111111] font-extrabold text-[10px] transition-all">ZIP</button>
-                  <button type="button" onclick="setCardInstallMode(this, 'Pacote OBB')" class="card-mode-btn flex-1 py-1 rounded-lg text-zinc-400 hover:text-white font-bold text-[10px] transition-all">OBB</button>
-                  <button type="button" onclick="setCardInstallMode(this, 'Pasta Direta')" class="card-mode-btn flex-1 py-1 rounded-lg text-zinc-400 hover:text-white font-bold text-[10px] transition-all">PASTA</button>
+        <!-- ==================== SEÇÃO 3 — CONHEÇA A PLATAFORMA ==================== -->
+        <section id="ferramentas" class="py-20 md:py-24 border-b border-zinc-200 dark:border-cfs-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="max-w-3xl mb-14 reveal">
+                    <span class="text-xs font-bold uppercase tracking-widest text-cfs-orange">Ecossistema Completo</span>
+                    <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-zinc-900 dark:text-white mt-2">
+                        SEUS MODS. SEM LIMITES.
+                    </h2>
+                    <p class="text-zinc-600 dark:text-cfs-grayText text-base sm:text-lg mt-3 leading-relaxed">
+                        O Conversor FS reúne ferramentas e recursos em um só lugar para facilitar o trabalho de quem cria, modifica, converte e utiliza mods de Farming Simulator.
+                    </p>
                 </div>
 
-                <!-- Categorias Suportadas com Pulso -->
-                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div class="flex items-center gap-2 bg-[#15151A] border border-[#26262E] px-2.5 py-1.5 rounded-xl text-zinc-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF7714] animate-status-dot"></span>
-                    <span>Veículos</span>
-                  </div>
-                  <div class="flex items-center gap-2 bg-[#15151A] border border-[#26262E] px-2.5 py-1.5 rounded-xl text-zinc-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF7714] animate-status-dot"></span>
-                    <span>Implementos</span>
-                  </div>
-                  <div class="flex items-center gap-2 bg-[#15151A] border border-[#26262E] px-2.5 py-1.5 rounded-xl text-zinc-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF7714] animate-status-dot"></span>
-                    <span>Objetos</span>
-                  </div>
-                  <div class="flex items-center gap-2 bg-[#15151A] border border-[#26262E] px-2.5 py-1.5 rounded-xl text-zinc-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF7714] animate-status-dot"></span>
-                    <span>Colocáveis</span>
-                  </div>
-                </div>
+                <!-- Grid de 6 Ferramentas Reais -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Card 1: Conversores de mods -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-cfs-orange flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Conversores de mods
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Ferramentas para trabalhar com arquivos e estruturas de mods, facilitando processos de conversão e compatibilidade.
+                            </p>
+                        </div>
+                        <a href="/cadastro.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
 
-                <!-- Mini Barra Viva -->
-                <div class="pt-0.5">
-                  <div class="flex items-center justify-between text-[10px] mb-1">
-                    <span id="cardInstallModeLabel" class="text-zinc-400 font-medium">Modo ativo: <strong class="text-white">Método ZIP</strong></span>
-                    <span class="text-[#FF7714] font-bold">FS19 → FS20</span>
-                  </div>
-                  <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden relative">
-                    <div class="h-full w-4/5 bg-gradient-to-r from-[#FF7714] to-[#FFA65C] rounded-full relative overflow-hidden progress-shimmer"></div>
-                  </div>
+                    <!-- Card 2: Mod Hub -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-zinc-900 dark:text-white flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-compass"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Mod Hub
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Um espaço para descobrir, explorar e baixar mods compartilhados pela comunidade.
+                            </p>
+                        </div>
+                        <a href="/modhub.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
+
+                    <!-- Card 3: Garagem 3D -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-cfs-orange flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-cube"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Garagem 3D
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Um ambiente para visualizar e personalizar veículos e explorar recursos de edição 3D disponíveis na plataforma.
+                            </p>
+                        </div>
+                        <a href="/cadastro.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
+
+                    <!-- Card 4: Editor de arquivos -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-zinc-900 dark:text-white flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-code"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Editor de arquivos
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Ferramentas para analisar e corrigir diretórios, além de trabalhar com arquivos XML e I3D.
+                            </p>
+                        </div>
+                        <a href="/cadastro.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
+
+                    <!-- Card 5: Conversor de texturas -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-zinc-900 dark:text-white flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-image"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Conversor de texturas
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Recursos para trabalhar com texturas e formatos de imagem utilizados nos mods.
+                            </p>
+                        </div>
+                        <a href="/cadastro.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
+
+                    <!-- Card 6: Conversor de sons -->
+                    <article class="platform-card reveal bg-zinc-50 dark:bg-cfs-card rounded-2xl p-7 border border-zinc-200 dark:border-cfs-border flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-white dark:bg-cfs-surface border border-zinc-200 dark:border-cfs-border text-zinc-900 dark:text-white flex items-center justify-center text-xl mb-5">
+                                <i class="fa-solid fa-volume-high"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-xl text-zinc-900 dark:text-white mb-2.5">
+                                Conversor de sons
+                            </h3>
+                            <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed mb-6">
+                                Uma ferramenta dedicada ao processamento e à conversão de arquivos de áudio utilizados nos mods.
+                            </p>
+                        </div>
+                        <a href="/cadastro.html" class="inline-flex items-center justify-between w-full px-4 py-3 rounded-xl bg-white dark:bg-cfs-surface hover:bg-zinc-100 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white text-sm font-semibold border border-zinc-200 dark:border-cfs-border transition-colors">
+                            <span>Conhecer ferramenta</span>
+                            <i class="fa-solid fa-chevron-right text-xs text-cfs-orange"></i>
+                        </a>
+                    </article>
+
                 </div>
-              </div>
             </div>
-          </article>
+        </section>
 
-          <!-- Conector Mobile Vertical 1 -> 2 -->
-          <div aria-hidden="true" class="flex lg:hidden justify-center -my-5 z-20 pointer-events-none">
-            <div class="w-[2px] h-9 bg-[#2A2A32] relative overflow-hidden">
-              <div class="w-full h-1/2 bg-gradient-to-b from-transparent via-[#FF7714] to-[#FFA966] absolute left-0 connector-beam-y"></div>
+        <!-- ==================== SEÇÃO 9 — COMUNIDADE & NOVIDADES ==================== -->
+        <section id="novidades" class="py-20 md:py-24 border-b border-zinc-200 dark:border-cfs-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div id="sobre-nos" class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    
+                    <div class="lg:col-span-6 space-y-6 reveal">
+                        <span class="text-xs font-bold uppercase tracking-widest text-cfs-orange">Comunidade & Evolução</span>
+                        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-zinc-900 dark:text-white leading-tight">
+                            FEITO PARA QUEM VIVE O FARMING SIMULATOR
+                        </h2>
+                        <p class="text-zinc-600 dark:text-cfs-grayText text-base leading-relaxed">
+                            O Conversor FS foi desenvolvido para reunir ferramentas e recursos que ajudam jogadores e criadores a trabalhar com seus mods de maneira mais prática e organizada.
+                        </p>
+                    </div>
+
+                    <div class="lg:col-span-6 space-y-3">
+                        <div class="reveal p-4 rounded-xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border flex items-center gap-4">
+                            <div class="w-9 h-9 rounded-lg bg-cfs-orange/15 text-cfs-orange flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-white">Ferramentas reunidas em um único ambiente</span>
+                        </div>
+
+                        <div class="reveal p-4 rounded-xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border flex items-center gap-4">
+                            <div class="w-9 h-9 rounded-lg bg-zinc-200 dark:bg-cfs-surface text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-wrench"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-white">Recursos dedicados para trabalhar com mods</span>
+                        </div>
+
+                        <div class="reveal p-4 rounded-xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border flex items-center gap-4">
+                            <div class="w-9 h-9 rounded-lg bg-zinc-200 dark:bg-cfs-surface text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-share-nodes"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-white">Espaço para compartilhar conteúdos no Mod Hub</span>
+                        </div>
+
+                        <div class="reveal p-4 rounded-xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border flex items-center gap-4">
+                            <div class="w-9 h-9 rounded-lg bg-cfs-orange/15 text-cfs-orange flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-rotate"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-white">Atualizações e melhorias contínuas na plataforma</span>
+                        </div>
+
+                        <div class="reveal p-4 rounded-xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border flex items-center gap-4">
+                            <div class="w-9 h-9 rounded-lg bg-zinc-200 dark:bg-cfs-surface text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-life-ring"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-white">Suporte estruturado aos usuários</span>
+                        </div>
+                    </div>
+
+                </div>
             </div>
-          </div>
+        </section>
 
-          <!-- ==================== CARD 02: GERENCIADOR DE ARQUIVOS PRÓPRIO ==================== -->
-          <article id="toolCard2" onmouseenter="highlightPipelineCard(2)" onclick="highlightPipelineCard(2)" class="group relative bg-gradient-to-b from-[#17171D] via-[#131317] to-[#101013] border border-[#28282E] hover:border-[#FF7714]/80 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer">
-            <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF7714] to-transparent opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <div class="absolute -right-12 -top-12 w-36 h-36 bg-[#FF7714]/10 rounded-full blur-2xl group-hover:bg-[#FF7714]/20 transition-all pointer-events-none"></div>
-
-            <div>
-              <!-- Cabeçalho do Card -->
-              <div class="flex items-center justify-between gap-2 mb-5">
-                <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-2xl bg-[#271A12] border border-[#FF7714]/50 text-[#FF7714] flex items-center justify-center shadow-[0_0_24px_rgba(255,119,20,0.25)] group-hover:scale-105 transition-transform">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                      <line x1="12" y1="11" x2="12" y2="17"></line>
-                      <line x1="9" y1="14" x2="15" y2="14"></line>
-                    </svg>
-                  </div>
-                  <div>
-                    <span class="text-[10px] font-extrabold tracking-[0.18em] text-[#FF7714] uppercase block">ARQUIVOS</span>
-                    <span class="text-xs font-bold text-zinc-300">Explorador &amp; Editor</span>
-                  </div>
+        <!-- ==================== SEÇÃO 10 — SUPORTE ==================== -->
+        <section id="suporte" class="py-16 md:py-20 bg-zinc-50 dark:bg-cfs-surface border-b border-zinc-200 dark:border-cfs-border">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
+                <div class="rounded-2xl bg-white dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div class="space-y-3 text-center md:text-left max-w-xl">
+                        <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cfs-orange">
+                            <i class="fa-solid fa-headset"></i> Central de Atendimento
+                        </div>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-zinc-900 dark:text-white">
+                            PRECISA DE AJUDA?
+                        </h2>
+                        <p class="text-sm sm:text-base text-zinc-600 dark:text-cfs-grayText leading-relaxed">
+                            Nossa central de atendimento permite que você envie dúvidas, relate problemas e acompanhe seus atendimentos diretamente pela plataforma.
+                        </p>
+                    </div>
+                    <a href="/atendimento.html" class="w-full md:w-auto shrink-0 px-7 py-4 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-cfs-black hover:opacity-90 font-bold text-sm text-center transition-opacity">
+                        ACESSAR ATENDIMENTO
+                    </a>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-[#FF7714]/15 border border-[#FF7714]/35 text-[#FF7714] font-extrabold text-[10px] uppercase tracking-wider">
-                  Auto-Install
-                </span>
-              </div>
-
-              <h3 class="font-display font-extrabold text-xl text-white mb-2.5 leading-snug">
-                Gerenciador de Arquivos Próprio
-              </h3>
-
-              <p class="text-[#A1A1AA] text-xs sm:text-[13px] leading-relaxed mb-5">
-                Gerenciador integrado que <span class="text-white font-semibold">edita os mods por dentro</span> (XML, texturas e caminhos) e <span class="text-[#FF7714] font-semibold">facilita a instalação</span> rápida sem erros no jogo.
-              </p>
-
-              <!-- Simulador Interativo de Arquivos dentro do Card 02 -->
-              <div class="bg-[#0C0C0F] border border-[#24242B] rounded-2xl p-3.5 space-y-2 font-mono text-[11px] relative overflow-hidden" onclick="event.stopPropagation()">
-                <div onclick="toggleCardFileEdit(this, 'modDesc.xml')" class="flex items-center justify-between text-zinc-200 bg-[#15151A] hover:border-[#FF7714]/50 px-2.5 py-2 rounded-xl border border-[#26262E] transition-colors cursor-pointer">
-                  <span class="flex items-center gap-2">
-                    <span class="text-[#FF7714]">▾</span> modDesc.xml
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-400 font-sans font-bold text-[10px]">
-                    Editar XML
-                  </span>
-                </div>
-
-                <div onclick="toggleCardFileEdit(this, 'veiculo.xml')" class="flex items-center justify-between text-zinc-200 bg-[#15151A] hover:border-[#FF7714]/50 px-2.5 py-2 rounded-xl border border-[#26262E] transition-colors cursor-pointer">
-                  <span class="flex items-center gap-2">
-                    <span class="text-[#FF7714]">▾</span> trator_config.xml
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md bg-[#FF7714]/15 text-[#FF7714] font-sans font-bold text-[10px]">
-                    Otimizado
-                  </span>
-                </div>
-
-                <div class="flex items-center justify-between pt-1 px-1 font-sans text-[10px]">
-                  <span id="cardFileStatus" class="text-zinc-400">Clique em um arquivo para testar</span>
-                  <span class="text-orange-400 font-bold">Instalação 1-Click</span>
-                </div>
-              </div>
             </div>
-          </article>
+        </section>
 
-          <!-- Conector Mobile Vertical 2 -> 3 -->
-          <div aria-hidden="true" class="flex lg:hidden justify-center -my-5 z-20 pointer-events-none">
-            <div class="w-[2px] h-9 bg-[#2A2A32] relative overflow-hidden">
-              <div class="w-full h-1/2 bg-gradient-to-b from-transparent via-[#FF7714] to-[#FFA966] absolute left-0 connector-beam-y"></div>
-            </div>
-          </div>
-
-          <!-- ==================== CARD 03: EDITOR 3D INTEGRADO ==================== -->
-          <article id="toolCard3" onmouseenter="highlightPipelineCard(3)" onclick="highlightPipelineCard(3)" class="group relative bg-gradient-to-b from-[#17171D] via-[#131317] to-[#101013] border border-[#28282E] hover:border-[#FF7714]/80 rounded-3xl p-6 sm:p-7 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer">
-            <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF7714] to-transparent opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <div class="absolute -right-12 -top-12 w-36 h-36 bg-[#FF7714]/10 rounded-full blur-2xl group-hover:bg-[#FF7714]/20 transition-all pointer-events-none"></div>
-
-            <div>
-              <!-- Cabeçalho do Card -->
-              <div class="flex items-center justify-between gap-2 mb-5">
-                <div class="flex items-center gap-3">
-                  <div class="relative w-12 h-12 rounded-2xl bg-[#271A12] border border-[#FF7714]/50 text-[#FF7714] flex items-center justify-center shadow-[0_0_24px_rgba(255,119,20,0.25)] group-hover:scale-105 transition-transform">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                      <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                      <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                    </svg>
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF7714] absolute animate-orbit-dot"></span>
-                  </div>
-                  <div>
-                    <span class="text-[10px] font-extrabold tracking-[0.18em] text-[#FF7714] uppercase block">MODELAGEM</span>
-                    <span class="text-xs font-bold text-zinc-300">Viewport WebGL 3D</span>
-                  </div>
+        <!-- ==================== SEÇÃO 11 — CHAMADA FINAL ==================== -->
+        <section class="py-20 md:py-24 relative overflow-hidden">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 reveal">
+                <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-zinc-900 dark:text-white tracking-tight">
+                    SEUS MODS MERECEM <span class="text-cfs-orange">MAIS.</span>
+                </h2>
+                <p class="text-zinc-600 dark:text-cfs-grayText text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+                    Entre para o Conversor FS e descubra ferramentas e recursos desenvolvidos para facilitar sua experiência com Farming Simulator.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3">
+                    <a href="/cadastro.html" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-cfs-orange hover:bg-cfs-orangeHover text-white font-bold text-base transition-colors">
+                        Criar minha conta
+                    </a>
+                    <a href="/login.html" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-zinc-100 dark:bg-cfs-card hover:bg-zinc-200 dark:hover:bg-cfs-cardHover text-zinc-900 dark:text-white font-semibold text-base border border-zinc-300 dark:border-cfs-border transition-colors">
+                        Já tenho uma conta
+                    </a>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-[#FF7714]/15 border border-[#FF7714]/35 text-[#FF7714] font-extrabold text-[10px] uppercase tracking-wider">
-                  3D Studio
-                </span>
-              </div>
-
-              <h3 class="font-display font-extrabold text-xl text-white mb-2.5 leading-snug">
-                Editor 3D de Veículos
-              </h3>
-
-              <p class="text-[#A1A1AA] text-xs sm:text-[13px] leading-relaxed mb-5">
-                Editor 3D visual para <span class="text-white font-semibold">colocar acessórios</span> (giroflex, antenas, escapamentos) ou <span class="text-[#FF7714] font-semibold">retirar peças dos veículos</span> antes de exportar.
-              </p>
-
-              <!-- Mini Viewport 3D Interativo dentro do Card 03 -->
-              <div class="bg-[#0C0C0F] border border-[#24242B] rounded-2xl p-3.5 relative overflow-hidden" onclick="event.stopPropagation()">
-                <!-- Scanner Luminoso Animado -->
-                <div class="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#FF7714]/20 to-transparent pointer-events-none animate-scan"></div>
-
-                <div class="flex items-center justify-between gap-3">
-                  <!-- Cubo 3D Animado -->
-                  <div class="w-14 h-14 rounded-2xl bg-[#16161C] border border-[#2E2E38] flex flex-col items-center justify-center text-[#FF7714] shrink-0 animate-float-3d shadow-inner">
-                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                      <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                      <path d="M2 17l10 5 10-5"></path>
-                      <path d="M2 12l10 5 10-5"></path>
-                    </svg>
-                    <span class="text-[8px] font-extrabold tracking-widest text-zinc-400 mt-0.5">I3D</span>
-                  </div>
-
-                  <!-- Botões Interativos de Peças -->
-                  <div class="flex-1 space-y-1.5 text-[11px]">
-                    <button type="button" onclick="toggle3DPart(this, 'Acessório Giroflex LED')" class="w-full flex items-center justify-between bg-[#15151A] hover:border-[#FF7714]/60 border border-[#26262E] px-2.5 py-1.5 rounded-xl transition-all">
-                      <span class="text-zinc-200 font-medium">+ Giroflex &amp; Antenas</span>
-                      <span class="px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400 font-extrabold text-[9px]">ATIVO</span>
-                    </button>
-                    <button type="button" onclick="toggle3DPart(this, 'Para-lama Dianteiro')" class="w-full flex items-center justify-between bg-[#15151A] hover:border-[#FF7714]/60 border border-[#26262E] px-2.5 py-1.5 rounded-xl transition-all">
-                      <span class="text-zinc-200 font-medium">− Para-lama / Pesos</span>
-                      <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 font-extrabold text-[9px]">REMOVIDO</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
-          </article>
-
-        </div>
-      </section>
-     
-      <section id="sobre-ferramentas" class="mt-20 sm:mt-28 pt-14 sm:pt-20 border-t border-white/[0.06]">
-        <div class="max-w-4xl mx-auto">
-          <p class="text-[#FF7714] text-xs font-extrabold tracking-[.18em] uppercase mb-3">CONHEÇA A PLATAFORMA</p>
-          <h2 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">Ferramentas para preparar e organizar mods de Farming Simulator</h2>
-          <p class="text-zinc-300 text-sm sm:text-base leading-7 mt-5">O Conversor FS é uma plataforma independente, em português, criada para ajudar jogadores e criadores a trabalhar com arquivos de mods. O site reúne ferramentas de conversão, utilitários para texturas, recursos de edição e um catálogo comunitário. Cada ferramenta tem uma finalidade própria e deve ser usada conforme as instruções apresentadas na respectiva página.</p>
-          <h3 class="font-bold text-lg text-white mt-8 mb-2">Como escolher a ferramenta certa</h3>
-          <p class="text-zinc-300 text-sm leading-7">O Método ZIP prepara pacotes de mods do Farming Simulator 19 para uso no Farming Simulator 20 em um arquivo compactado. O método APK organiza os arquivos convertidos para inserção manual na estrutura de dados do jogo. O Conversor Universal executa etapas de compatibilidade em sequência para versões de origem selecionadas. Já o conversor de texturas trabalha com formatos de imagem utilizados em mods, e os editores permitem inspecionar ou ajustar arquivos e modelos compatíveis.</p>
-          <p class="text-zinc-300 text-sm leading-7 mt-3">Antes de começar, confira a versão de origem, leia as instruções da ferramenta e mantenha uma cópia intacta do arquivo original. Uma conversão automática não garante que todo mod funcionará no jogo: scripts, dependências externas, referências ausentes e recursos específicos de determinada versão podem exigir ajustes manuais ou testes adicionais.</p>
-          <h3 class="font-bold text-lg text-white mt-8 mb-2">O que você encontra no Mod Hub</h3>
-          <p class="text-zinc-300 text-sm leading-7">O Mod Hub reúne publicações da comunidade com informações como título, categoria, autor, formato, imagens e links disponibilizados pelo publicador. As publicações passam por análise antes de aparecer no catálogo. Os arquivos e marcas de terceiros continuam pertencendo aos seus respectivos titulares; publique ou baixe apenas conteúdo que você tenha direito de compartilhar e utilizar.</p>
-          <h3 class="font-bold text-lg text-white mt-8 mb-2">Perguntas frequentes</h3>
-          <div class="space-y-5 mt-4">
-            <div><h4 class="font-semibold text-white">O Conversor FS é oficial da GIANTS Software?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Não. O Conversor FS é um projeto independente e não é afiliado, patrocinado ou endossado oficialmente pela GIANTS Software.</p></div>
-            <div><h4 class="font-semibold text-white">Todo mod pode ser convertido automaticamente?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Não. O resultado depende da estrutura e dos recursos usados pelo mod. A ferramenta pode identificar incompatibilidades, mas o arquivo final deve ser conferido e testado no jogo.</p></div>
-            <div><h4 class="font-semibold text-white">Preciso enviar meus arquivos para um servidor?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">As páginas das ferramentas informam como cada processamento funciona. Quando o processamento for local no navegador, os arquivos selecionados são tratados no próprio aparelho; recursos de conta, publicação e armazenamento do Mod Hub podem usar os serviços descritos na Política de Privacidade.</p></div>
-            <div><h4 class="font-semibold text-white">Onde encontro instruções e suporte?</h4><p class="text-zinc-300 text-sm leading-7 mt-1">Consulte a <a href="/ajuda" class="text-[#FF7714] underline">Central de Ajuda</a> para orientações sobre arquivos, conversões e solução de problemas. Para atendimento, escreva para <a href="mailto:conversorfs@gmail.com" class="text-[#FF7714] underline">conversorfs@gmail.com</a>.</p></div>
-          </div>
-          <p class="text-zinc-400 text-xs leading-6 mt-8">O Conversor FS não distribui nem reivindica propriedade sobre os jogos, marcas, mods ou arquivos de terceiros. A compatibilidade e a disponibilidade dos recursos podem variar conforme o arquivo, o navegador e a versão do jogo.</p>
-        </div>
-      </section>
-
+        </section>
     </main>
 
-    <!-- ==================== FOOTER ==================== -->
-    <footer class="border-t border-white/[0.06] bg-[#09090A]">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center">
-          <span class="font-display font-extrabold text-xs tracking-wide text-white uppercase">
-            CONVERSOR <span class="text-[#FF7714]">FS</span>
-          </span>
+    <!-- ==================== SEÇÃO 12 — RODAPÉ ==================== -->
+    <footer class="bg-zinc-100 dark:bg-cfs-surface border-t border-zinc-200 dark:border-cfs-border pt-14 pb-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-zinc-200 dark:border-cfs-border">
+                
+                <!-- Coluna 1 — Conversor FS -->
+                <div class="space-y-4">
+                    <a href="#inicio" class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-cfs-black border border-cfs-border flex items-center justify-center">
+                            <span class="font-display font-extrabold text-base text-white">C<span class="text-cfs-orange">FS</span></span>
+                        </div>
+                        <span class="font-display font-extrabold text-lg text-zinc-900 dark:text-white">
+                            CONVERSOR <span class="text-cfs-orange">FS</span>
+                        </span>
+                    </a>
+                    <p class="text-sm text-zinc-600 dark:text-cfs-grayText leading-relaxed">
+                        Plataforma brasileira reunindo conversores, ferramentas técnicas, Garagem 3D e Mod Hub para a comunidade de Farming Simulator.
+                    </p>
+                </div>
+
+                <!-- Coluna 2 — Plataforma -->
+                <div>
+                    <h3 class="font-display font-bold text-sm uppercase tracking-wider text-zinc-900 dark:text-white mb-4">Plataforma</h3>
+                    <ul class="space-y-2.5 text-sm text-zinc-600 dark:text-cfs-grayText">
+                        <li><a href="#inicio" class="hover:text-cfs-orange transition-colors">Início</a></li>
+                        <li><a href="/ferramentas.html" class="hover:text-cfs-orange transition-colors">Ferramentas</a></li>
+                        <li><a href="/modhub.html" class="hover:text-cfs-orange transition-colors">Mod Hub</a></li>
+                        <li><a href="/garagem3d.html" class="hover:text-cfs-orange transition-colors">Garagem 3D</a></li>
+                        <li><a href="/planos.html" class="hover:text-cfs-orange transition-colors">Planos</a></li>
+                    </ul>
+                </div>
+
+                <!-- Coluna 3 — Ajuda -->
+                <div>
+                    <h3 class="font-display font-bold text-sm uppercase tracking-wider text-zinc-900 dark:text-white mb-4">Ajuda</h3>
+                    <ul class="space-y-2.5 text-sm text-zinc-600 dark:text-cfs-grayText">
+                        <li><a href="/atendimento.html" class="hover:text-cfs-orange transition-colors">Central de atendimento</a></li>
+                        <li><a href="/contato.html" class="hover:text-cfs-orange transition-colors">Contato</a></li>
+                    </ul>
+                </div>
+
+                <!-- Coluna 4 — Informações -->
+                <div>
+                    <h3 class="font-display font-bold text-sm uppercase tracking-wider text-zinc-900 dark:text-white mb-4">Informações</h3>
+                    <ul class="space-y-2.5 text-sm text-zinc-600 dark:text-cfs-grayText">
+                        <li><a href="/privacidade.html" class="hover:text-cfs-orange transition-colors">Política de Privacidade</a></li>
+                        <li><a href="/termos.html" class="hover:text-cfs-orange transition-colors">Termos de Uso</a></li>
+                        <li><span class="text-zinc-500 dark:text-cfs-grayMuted">Direitos autorais reservados</span></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Linha Inferior: Copyright e Aviso Legal -->
+            <div class="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-cfs-grayMuted">
+                <p>
+                    © <span id="currentYear"></span> <strong>Conversor FS</strong>. Todos os direitos reservados.
+                </p>
+                <p class="text-center md:text-right max-w-xl">
+                    Aviso: O Conversor FS é uma plataforma independente e não possui afiliação oficial com a GIANTS Software.
+                </p>
+            </div>
         </div>
-        <div class="text-center sm:text-right">
-          <p class="text-zinc-500 text-xs">© 2026 Conversor FS · Ferramentas independentes para a comunidade Farming Simulator.</p>
-          
-          <nav aria-label="Links legais" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:12px;font-size:12px"><a href="/privacidade" style="color:#a1a1aa">Privacidade</a><a href="/termos" style="color:#a1a1aa">Termos de uso</a><a href="/cookies" style="color:#a1a1aa">Política de cookies</a><a href="/ajuda" style="color:#a1a1aa">Central de ajuda</a><a href="/sobre" style="color:#a1a1aa">Sobre nós</a><a href="mailto:conversorfs@gmail.com" style="color:#a1a1aa">Contato</a></nav>
-        </div>
-      </div>
     </footer>
-  </div>
 
-  <!-- Toast de Feedback (sem alert()) -->
-  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-    <div class="bg-[#18181C] border border-[#FF7714]/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
-      <span class="w-2 h-2 rounded-full bg-[#FF7714]"></span>
-      <span id="toastMessage" class="text-xs sm:text-sm font-medium">Ação concluída!</span>
-    </div>
-  </div>
+    <!-- ==================== SCRIPTS DE AUTENTICAÇÃO, TEMA E MOD HUB ==================== -->
+    <script>
+        /**
+         * Configuração de integração com o ambiente Conversor FS
+         * Respeita o cliente Supabase já existente no projeto (window.supabaseClient ou variáveis globais)
+         * sem expor credenciais novas e sem quebrar rotas existentes.
+         */
+        (function initConversorFSLanding() {
+            // 1. Atualiza o ano automaticamente no rodapé
+            const yearEl = document.getElementById('currentYear');
+            if (yearEl) {
+                yearEl.textContent = new Date().getFullYear();
+            }
 
-  <!-- ==================== SCRIPTS INTERATIVOS ==================== -->
-  <script>
-    // Toast Notification
-    let toastTimeout;
-    function showToast(msg) {
-      const toast = document.getElementById('toastNotification');
-      const toastMsg = document.getElementById('toastMessage');
-      toastMsg.textContent = msg;
-      toast.classList.remove('translate-y-24', 'opacity-0');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add('translate-y-24', 'opacity-0');
-      }, 3400);
-    }
+            // 1.5 Alternância dinâmica do Card de Prévia no Hero (Bolinhas + Nomes)
+            const previewSlides = [
+                {
+                    headerTitle: 'Conversor ZIP / APK',
+                    headerBadge: 'ZIP / APK',
+                    hud1: 'MODO: CONVERSOR ZIP / APK',
+                    hud2: 'PACOTE: ESTRUTURA VALIDADA',
+                    hud3: 'STATUS: PRONTO',
+                    c1Icon: 'fa-solid fa-file-zipper',
+                    c1Title: 'Conversor ZIP / APK',
+                    c1Sub: 'Empacotamento de mods',
+                    c2Icon: 'fa-solid fa-code',
+                    c2Title: 'XML & I3D',
+                    c2Sub: 'Análise estrutural'
+                },
+                {
+                    headerTitle: 'Mod Hub • Comunidade',
+                    headerBadge: 'MOD HUB',
+                    hud1: 'CATÁLOGO: VEÍCULOS & IMPLEMENTOS',
+                    hud2: 'COMUNIDADE: MODS VERIFICADOS',
+                    hud3: 'ACESSO: DIRETO',
+                    c1Icon: 'fa-solid fa-compass',
+                    c1Title: 'Mod Hub',
+                    c1Sub: 'Catálogo da comunidade',
+                    c2Icon: 'fa-solid fa-download',
+                    c2Title: 'Downloads',
+                    c2Sub: 'Mods recentes'
+                },
+                {
+                    headerTitle: 'Garagem 3D • Viewport',
+                    headerBadge: '3D + XML',
+                    hud1: 'MESH: VEHICLE_MAIN.I3D',
+                    hud2: 'TEXTURES: DDS / BC7 OK',
+                    hud3: 'RENDER: WEBGL',
+                    c1Icon: 'fa-solid fa-cube',
+                    c1Title: 'Garagem 3D',
+                    c1Sub: 'Inspeção de modelos',
+                    c2Icon: 'fa-solid fa-palette',
+                    c2Title: 'Personalização',
+                    c2Sub: 'Materiais e cores'
+                }
+            ];
 
-    // Focar no Workspace ao clicar em "Explorar plataforma"
-    function focusDropzone(e) {
-      const resources = document.getElementById('recursos');
-      if (resources) resources.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+            let currentSlide = 0;
+            const dots = document.querySelectorAll('.preview-dot');
 
-    // A demonstração ZIP foi removida da página inicial; não há processamento fictício.
-    let pipelineCycleInterval = null;
+            function renderPreviewSlide(index) {
+                const slide = previewSlides[index];
+                if (!slide) return;
 
-    function highlightPipelineCard(stepNumber, stopAutoCycle = true) {
-      if (stopAutoCycle && pipelineCycleInterval) {
-        clearInterval(pipelineCycleInterval);
-        pipelineCycleInterval = null;
-      }
+                const headerTitle = document.getElementById('previewHeaderTitle');
+                const headerBadge = document.getElementById('previewHeaderBadge');
+                const hud1 = document.getElementById('hudLine1');
+                const hud2 = document.getElementById('hudLine2');
+                const hud3 = document.getElementById('hudLine3');
+                const c1Icon = document.getElementById('previewCard1Icon');
+                const c1Title = document.getElementById('previewCard1Title');
+                const c1Sub = document.getElementById('previewCard1Sub');
+                const c2Icon = document.getElementById('previewCard2Icon');
+                const c2Title = document.getElementById('previewCard2Title');
+                const c2Sub = document.getElementById('previewCard2Sub');
 
-      for (let i = 1; i <= 3; i++) {
-        const card = document.getElementById(`toolCard${i}`);
-        const pill = document.getElementById(`pillStep${i}`);
-        if (card) {
-          if (i === stepNumber) {
-            card.classList.add('tool-card-active');
-          } else {
-            card.classList.remove('tool-card-active');
-          }
-        }
-        if (pill) {
-          if (i === stepNumber) {
-            pill.className = 'px-3.5 py-1.5 rounded-xl bg-[#FF7714] text-[#111111] font-extrabold text-xs transition-all shadow-[0_0_16px_rgba(255,119,20,0.35)]';
-          } else {
-            pill.className = 'px-3.5 py-1.5 rounded-xl text-zinc-400 hover:text-white font-semibold text-xs transition-all';
-          }
-        }
-      }
-    }
+                if (headerTitle) headerTitle.textContent = slide.headerTitle;
+                if (headerBadge) headerBadge.textContent = slide.headerBadge;
+                if (hud1) hud1.textContent = slide.hud1;
+                if (hud2) hud2.textContent = slide.hud2;
+                if (hud3) hud3.textContent = slide.hud3;
+                if (c1Icon) c1Icon.className = slide.c1Icon;
+                if (c1Title) c1Title.textContent = slide.c1Title;
+                if (c1Sub) c1Sub.textContent = slide.c1Sub;
+                if (c2Icon) c2Icon.className = slide.c2Icon;
+                if (c2Title) c2Title.textContent = slide.c2Title;
+                if (c2Sub) c2Sub.textContent = slide.c2Sub;
 
-    function setCardInstallMode(btn, modeLabel) {
-      highlightPipelineCard(1);
-      document.querySelectorAll('.card-mode-btn').forEach((el) => {
-        el.className = 'card-mode-btn flex-1 py-1 rounded-lg text-zinc-400 hover:text-white font-bold text-[10px] transition-all';
-      });
-      btn.className = 'card-mode-btn flex-1 py-1 rounded-lg bg-[#FF7714] text-[#111111] font-extrabold text-[10px] transition-all';
-      const label = document.getElementById('cardInstallModeLabel');
-      if (label) {
-        label.innerHTML = `Modo ativo: <strong class="text-white">${modeLabel}</strong>`;
-      }
-      showToast(`Modo de instalação selecionado: ${modeLabel}`);
-    }
+                dots.forEach((dot, i) => {
+                    if (i === index) {
+                        dot.classList.remove('bg-zinc-400', 'dark:bg-zinc-600');
+                        dot.classList.add('bg-cfs-orange', 'scale-125');
+                    } else {
+                        dot.classList.remove('bg-cfs-orange', 'scale-125');
+                        dot.classList.add('bg-zinc-400', 'dark:bg-zinc-600');
+                    }
+                });
+            }
 
-    function toggleCardFileEdit(el, fileName) {
-      highlightPipelineCard(2);
-      const status = document.getElementById('cardFileStatus');
-      if (status) {
-        status.innerHTML = `<span class="text-[#FF7714] font-semibold">${fileName}</span> editado e validado!`;
-      }
-      showToast(`Arquivo ${fileName} aberto no Gerenciador Próprio.`);
-    }
+            if (dots.length > 0) {
+                dots.forEach(dot => {
+                    dot.addEventListener('click', () => {
+                        currentSlide = Number(dot.getAttribute('data-slide')) || 0;
+                        renderPreviewSlide(currentSlide);
+                    });
+                });
 
-    function toggle3DPart(btn, partName) {
-      highlightPipelineCard(3);
-      const badge = btn.querySelector('span:last-child');
-      if (!badge) return;
-      const isAdded = badge.textContent.trim() === 'ATIVO';
-      if (isAdded) {
-        badge.textContent = 'REMOVIDO';
-        badge.className = 'px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 font-extrabold text-[9px]';
-        showToast(`Peça removida no Editor 3D: ${partName}`);
-      } else {
-        badge.textContent = 'ATIVO';
-        badge.className = 'px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400 font-extrabold text-[9px]';
-        showToast(`Acessório adicionado no Editor 3D: ${partName}`);
-      }
-    }
+                setInterval(() => {
+                    currentSlide = (currentSlide + 1) % previewSlides.length;
+                    renderPreviewSlide(currentSlide);
+                }, 3800);
+            }
 
-    function startPipelineShowcase() {
-      let currentStep = 1;
-      pipelineCycleInterval = setInterval(() => {
-        currentStep = currentStep >= 3 ? 1 : currentStep + 1;
-        highlightPipelineCard(currentStep, false);
-      }, 2800);
-    }
+            // 2. Animação suave em cascata ao rolar a página (IntersectionObserver)
+            const revealElements = document.querySelectorAll('.reveal');
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    let batchIndex = 0;
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const delay = batchIndex * 90;
+                            batchIndex++;
+                            entry.target.style.transitionDelay = `${delay}ms`;
+                            entry.target.classList.add('visible');
 
-    window.addEventListener('load', () => {
-      startPipelineShowcase();
-    });
-  </script>
-<script>
-  // Mantém o Conversor FS instalável e habilita notificações push.
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
-        .catch((error) => console.error("Falha ao registrar o service worker do Conversor FS:", error));
-    });
-  }
-</script>
+                            // Limpa o delay após a entrada para não afetar o efeito de hover
+                            setTimeout(() => {
+                                entry.target.style.transitionDelay = '0ms';
+                            }, 750 + delay);
 
-<script id="conversor-fs-splash-script">
-(() => {
- const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
- if (!standalone) return;
- try { if (sessionStorage.getItem('cfsSplashShown') === '1') return; sessionStorage.setItem('cfsSplashShown','1'); } catch (_) {}
- const splash = document.getElementById('conversorFsSplash');
- if (!splash) return;
- const fill = splash.querySelector('.splash-fill');
- const percentLabel = document.getElementById('splashPercent');
- splash.classList.add('is-visible');
- const started = performance.now();
- let pageReady = document.readyState === 'complete';
- let finished = false;
- if (!pageReady) window.addEventListener('load', () => { pageReady = true; }, {once:true});
- const tick = (now) => {
-   const elapsed = now - started;
-   const progress = pageReady ? Math.min(100, elapsed / 5000 * 100) : Math.min(92, elapsed / 4500 * 92);
-   const value = Math.round(progress);
-   if (fill) fill.style.width = value + '%';
-   if (percentLabel) percentLabel.textContent = value + '%';
-   if (pageReady && elapsed >= 5000 && !finished) {
-     finished = true;
-     if (fill) fill.style.width = '100%';
-     if (percentLabel) percentLabel.textContent = '100%';
-     window.setTimeout(() => { splash.classList.add('is-leaving'); window.setTimeout(() => splash.remove(), 700); }, 250);
-     return;
-   }
-   window.requestAnimationFrame(tick);
- };
- window.requestAnimationFrame(tick);
-})();
-</script>
-<footer aria-label="Informações e suporte do Conversor FS" class="border-t border-zinc-800 bg-[#09090b] px-4 py-7 text-center text-xs text-zinc-400">
-  <p class="font-semibold text-zinc-200">Conversor FS — ferramentas independentes para Farming Simulator</p>
-  <nav aria-label="Links institucionais" class="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-    <a href="/ajuda" class="hover:text-[#FF7714]">Central de ajuda e guias</a>
-    <a href="/privacidade" class="hover:text-[#FF7714]">Política de privacidade</a>
-    <a href="/termos" class="hover:text-[#FF7714]">Termos de uso</a>
-    <a href="/cookies" class="hover:text-[#FF7714]">Política de cookies</a>
-    <a href="mailto:conversorfs@gmail.com" class="hover:text-[#FF7714]">Contato e suporte</a>
-  </nav>
-  <p class="mt-3 text-zinc-500">Plataforma independente, sem vínculo oficial com a GIANTS Software. Marcas e conteúdos de terceiros pertencem aos respectivos titulares.</p>
-  <p class="mt-1 text-zinc-600">© 2026 Conversor FS</p>
-</footer>
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+                revealElements.forEach(el => observer.observe(el));
+            } else {
+                revealElements.forEach(el => el.classList.add('visible'));
+            }
+
+            // 3. Lógica de Sessão Supabase (Sem loop de redirecionamento)
+            async function checkAuthSessionAndLoadData() {
+                // Detecta instância Supabase existente no projeto (ex: via script de config do site)
+                const sbClient = window.supabaseClient || window._supabase || null;
+
+                if (sbClient && sbClient.auth) {
+                    try {
+                        const { data: { session } } = await sbClient.auth.getSession();
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const stayOnLanding = urlParams.get('home') === '1';
+
+                        if (session && session.user) {
+                            // Atualiza botões do cabeçalho
+                            const guestBtns = document.getElementById('guestAuthButtons');
+                            const userBtns = document.getElementById('userAuthButtons');
+                            if (guestBtns) guestBtns.classList.add('hidden');
+                            if (userBtns) {
+                                userBtns.classList.remove('hidden');
+                                userBtns.classList.add('flex');
+                            }
+
+                            // Redireciona usuário autenticado para o ambiente principal,
+                            // exceto se ele explícita e intencionalmente clicou para ver a home (?home=1)
+                            if (!stayOnLanding && !sessionStorage.getItem('cfs_redirect_checked')) {
+                                sessionStorage.setItem('cfs_redirect_checked', '1');
+                                window.location.replace('/dashboard.html');
+                                return;
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('Verificação de sessão Supabase ignorada:', err);
+                    }
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', checkAuthSessionAndLoadData);
+        })();
+    </script>
 </body>
-</html>
+</html

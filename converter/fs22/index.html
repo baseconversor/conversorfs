@@ -1116,6 +1116,7 @@
     Mensagem
   </div>
 
+  
 <script src="/converter/fs22/engine/zip-engine.js"></script>
 <script src="/converter/fs22/engine/xml-engine.js"></script>
 <script src="/converter/fs22/engine/i3d-engine.js"></script>
@@ -1923,833 +1924,7 @@ const FS22toFS20 = (() => {
       if (/\.i3d$/i.test(n)) for (const m of txt.matchAll(/filename="([^"]+)"/g)) refs.add(m[1]);
       else { try { (function walk(e){ for (const a of Array.from(e.attributes)) refs.add(a.value); const t=e.childNodes.length===1&&e.firstChild.nodeType===3?e.textContent.trim():''; if(t) refs.add(t); kids(e).forEach(walk); })(parseXML(txt).documentElement); } catch(e){ continue; } }
       const dir = low(n).includes('/') ? low(n).replace(/\/[^\/]*$/,'') : '';
-      const miss = [...refs].filter(v=>!v.startsWith(' E CONFIGURAÇÕES DO PLANO
-    // =========================================================================
-    const DAILY_LIMIT = 2;
-    let remainingConversions = DAILY_LIMIT;
-    let selectedFiles = [];
-    let convertedResults = [];
-    let selectedTextureFormat = 'PNG';
-    let buttonState = 'idle'; // 'idle' | 'selected' | 'converting' | 'ready'
-    let progressTimer = null;
-    let currentProgress = 0;
-
-    // Estado da detecção de rodas ($data)
-    let wheelsWarningResolver = null;
-
-    // Estado do tutorial interativo (7 passos)
-    let isTourActive = false;
-    let tourStep = 0;
-
-    // Elementos principais
-    const zipInput = document.getElementById('zip-input');
-    const btnSelect = document.getElementById('btn-select');
-    const btnProgressFill = document.getElementById('btn-progress-fill');
-    const btnSelectIcon = document.getElementById('btn-select-icon');
-    const btnSelectTitle = document.getElementById('btn-select-title');
-    const btnSelectSubtitle = document.getElementById('btn-select-subtitle');
-    const btnSelectBadge = document.getElementById('btn-select-badge');
-    const btnResetFile = document.getElementById('btn-reset-file');
-    const textureMenu = document.getElementById('texture-menu');
-    const modsQueueContainer = document.getElementById('mods-queue-container');
-
-    // =========================================================================
-    // VERIFICAÇÃO DE <wheels> COM $data NOS XMLs DO MOD
-    // =========================================================================
-    function hasWheelsPullingData(xmlContent) {
-      const wheelsBlocks = xmlContent.match(/<wheels\b[\s\S]*?<\/wheels>/gi);
-      if (!wheelsBlocks) return false;
-      return wheelsBlocks.some((block) => /\$data\b/i.test(block));
-    }
-
-    function promptWheelsDataWarning(modFileName, details) {
-      const modal = document.getElementById('wheels-warning-modal');
-      const nameEl = document.getElementById('wheels-warning-mod-name');
-      const detailsEl = document.getElementById('wheels-warning-details');
-      if (nameEl) nameEl.textContent = modFileName || 'Mod selecionado';
-      if (detailsEl) detailsEl.textContent = details || 'Este mod utiliza rodas do jogo original.';
-
-      modal.classList.remove('hidden');
-      document.body.classList.add('modal-open');
-      if (window.lucide) lucide.createIcons();
-
-      return new Promise((resolve) => {
-        wheelsWarningResolver = resolve;
-      });
-    }
-
-    function resolveWheelsWarning(shouldContinue) {
-      const modal = document.getElementById('wheels-warning-modal');
-      modal.classList.add('hidden');
-      document.body.classList.remove('modal-open');
-
-      if (typeof wheelsWarningResolver === 'function') {
-        const resolver = wheelsWarningResolver;
-        wheelsWarningResolver = null;
-        resolver(shouldContinue);
-      }
-    }
-
-    // =========================================================================
-    // MODAL DE DETALHES DO PLANO ATUAL
-    // =========================================================================
-    function openPlanDetailsModal() {
-      if (isTourActive && tourStep !== 5) return;
-
-      const modal = document.getElementById('plan-details-modal');
-      const quotaText = document.getElementById('plan-modal-quota-text');
-      const statusPill = document.getElementById('plan-modal-status-pill');
-      const progressBar = document.getElementById('plan-modal-progress-bar');
-      const benefitsList = document.getElementById('plan-modal-benefits');
-
-      const pct = Math.max(0, Math.min(100, (remainingConversions / DAILY_LIMIT) * 100));
-      quotaText.textContent = `${remainingConversions} de ${DAILY_LIMIT} conversões`;
-      progressBar.style.width = `${pct}%`;
-
-      if (remainingConversions === 0) {
-        statusPill.textContent = 'Limite atingido';
-      } else {
-        statusPill.textContent = 'Ativo';
-      }
-
-      const benefits = [
-        `Até ${DAILY_LIMIT} conversões de mods .FS22 por dia`,
-        'Seleção em lote de múltiplos arquivos .FS22',
-        'Suporte para texturas PNG e AST no FS19',
-        'Detecção automática de rodas ($data) no XML',
-        'Empacotamento direto pronto para a pasta mods'
-      ];
-
-      benefitsList.innerHTML = benefits.map((item) => `
-        <li class="flex items-center gap-2.5">
-          <span class="w-4 h-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0">
-            <i data-lucide="check" class="w-2.5 h-2.5 stroke-[3]"></i>
-          </span>
-          <span>${item}</span>
-        </li>
-      `).join('');
-
-      modal.classList.remove('hidden');
-      document.body.classList.add('modal-open');
-      if (window.lucide) lucide.createIcons();
-
-      if (isTourActive && tourStep === 5) {
-        setTimeout(() => advanceTourToStep(6), 120);
-      }
-    }
-
-    function closePlanDetailsModal() {
-      const modal = document.getElementById('plan-details-modal');
-      modal.classList.add('hidden');
-      document.body.classList.remove('modal-open');
-
-      if (isTourActive && tourStep === 6) {
-        setTimeout(() => advanceTourToStep(7), 120);
-      }
-    }
-
-    // =========================================================================
-    // MODAL DE CENTRAL DE AJUDA E SUPORTE
-    // =========================================================================
-    function openSupportModal() {
-      if (isTourActive) return;
-      const modal = document.getElementById('support-modal');
-      modal.classList.remove('hidden');
-      document.body.classList.add('modal-open');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closeSupportModal() {
-      const modal = document.getElementById('support-modal');
-      modal.classList.add('hidden');
-      document.body.classList.remove('modal-open');
-    }
-
-    function handleSupportAction(actionName) {
-      closeSupportModal();
-      showToast(`${actionName} selecionado!`);
-    }
-
-    // =========================================================================
-    // GUIA DE INSTALAÇÃO RETRÁTIL
-    // =========================================================================
-    function toggleInstallGuide(forceOpen) {
-      const content = document.getElementById('install-guide-content');
-      const chevron = document.getElementById('install-guide-chevron');
-      const subtitle = document.getElementById('install-guide-subtitle');
-      const toggleBtn = document.getElementById('install-guide-toggle');
-
-      const isCurrentlyHidden = content.classList.contains('hidden');
-      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isCurrentlyHidden;
-
-      if (shouldOpen) {
-        content.classList.remove('hidden');
-        chevron.style.transform = 'rotate(180deg)';
-        subtitle.textContent = 'Toque para ocultar o passo a passo';
-        toggleBtn.setAttribute('aria-expanded', 'true');
-      } else {
-        content.classList.add('hidden');
-        chevron.style.transform = 'rotate(0deg)';
-        subtitle.textContent = 'Toque para expandir o passo a passo';
-        toggleBtn.setAttribute('aria-expanded', 'false');
-      }
-    }
-
-    // =========================================================================
-    // LÓGICA PRINCIPAL DO BOTÃO INTELIGENTE E CONVERSÃO
-    // =========================================================================
-    function handleMainButtonClick() {
-      if (buttonState === 'idle') {
-        if (remainingConversions <= 0) {
-          showToast('Você atingiu o limite diário de ' + DAILY_LIMIT + ' conversões.');
-          openPlanDetailsModal();
-          return;
-        }
-        zipInput.click();
-      } else if (buttonState === 'selected') {
-        startBatchConversion();
-      } else if (buttonState === 'ready') {
-        downloadAllConvertedFiles();
-      }
-    }
-
-    function handleDragOver(e) {
-      e.preventDefault();
-      document.getElementById('drop-card').classList.add('ring-2', 'ring-[#0077C8]');
-    }
-
-    function handleDragLeave(e) {
-      e.preventDefault();
-      document.getElementById('drop-card').classList.remove('ring-2', 'ring-[#0077C8]');
-    }
-
-    function handleDrop(e) {
-      e.preventDefault();
-      document.getElementById('drop-card').classList.remove('ring-2', 'ring-[#0077C8]');
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        processSelectedFiles(Array.from(e.dataTransfer.files));
-      }
-    }
-
-    function handleFileChange(e) {
-      if (e.target.files && e.target.files.length > 0) {
-        processSelectedFiles(Array.from(e.target.files));
-      }
-    }
-
-    function processSelectedFiles(files) {
-      const validFiles = files.filter((f) => /\.(zip|fs22)$/i.test(f.name));
-      if (validFiles.length === 0) {
-        showToast('Selecione apenas arquivos .ZIP ou .FS22 válidos.');
-        return;
-      }
-
-      if (validFiles.length > remainingConversions) {
-        showToast(`Você selecionou ${validFiles.length} mods, mas possui ${remainingConversions} conversões disponíveis.`);
-        selectedFiles = validFiles.slice(0, remainingConversions);
-      } else {
-        selectedFiles = validFiles;
-      }
-
-      if (selectedFiles.length === 0) {
-        openPlanDetailsModal();
-        return;
-      }
-
-      convertedResults = [];
-      buttonState = 'selected';
-
-      // Atualiza visual do botão principal
-      btnSelect.classList.remove('is-loading', 'is-ready');
-      btnProgressFill.classList.add('hidden');
-      btnProgressFill.style.width = '0%';
-
-      btnSelectIcon.setAttribute('data-lucide', 'zap');
-      btnSelectTitle.classList.remove('btn-marquee-wrapper');
-      btnSelectTitle.textContent =
-        selectedFiles.length === 1
-          ? `Converter 1 mod (${selectedTextureFormat})`
-          : `Converter ${selectedFiles.length} mods (${selectedTextureFormat})`;
-
-      btnSelectSubtitle.classList.remove('hidden');
-      btnSelectSubtitle.textContent =
-        selectedFiles.length === 1
-          ? selectedFiles[0].name
-          : `${selectedFiles.length} pacotes prontos para conversão`;
-
-      btnSelectBadge.classList.remove('hidden');
-      btnSelectBadge.textContent = 'INICIAR';
-
-      textureMenu.classList.remove('hidden');
-      btnResetFile.classList.remove('hidden');
-
-      renderSelectedFilesQueue();
-      if (window.lucide) lucide.createIcons();
-
-      if (isTourActive && tourStep === 1) {
-        advanceTourToStep(2);
-      }
-    }
-
-    function renderSelectedFilesQueue() {
-      if (selectedFiles.length === 0) {
-        modsQueueContainer.classList.add('hidden');
-        modsQueueContainer.innerHTML = '';
-        return;
-      }
-
-      modsQueueContainer.classList.remove('hidden');
-      modsQueueContainer.innerHTML = selectedFiles
-        .map((file, idx) => {
-          const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-          return `
-            <div class="p-3 flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-[#0077C8]/12 text-[#0077C8] flex items-center justify-center shrink-0">
-                  <i data-lucide="package" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                  <span class="block text-xs font-bold text-zinc-900 truncate">${file.name}</span>
-                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • Aguardando</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onclick="removeSelectedFile(${idx})"
-                class="w-7 h-7 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-500 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                title="Remover arquivo"
-              >
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          `;
-        })
-        .join('');
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function removeSelectedFile(index) {
-      if (buttonState === 'converting') return;
-      selectedFiles.splice(index, 1);
-      if (selectedFiles.length === 0) {
-        resetMainButton();
-      } else {
-        processSelectedFiles(selectedFiles);
-      }
-    }
-
-    function selectTextureFormat(format) {
-      if (format === 'AST') { showToast('O motor FS22 atual converte texturas DDS para PNG. AST ainda não é compatível com este método.'); format = 'PNG'; }
-      selectedTextureFormat = format;
-      document.getElementById('format-tag').textContent = format;
-
-      const optPng = document.getElementById('opt-png');
-      const optAst = document.getElementById('opt-ast');
-      const swPng = document.getElementById('switch-png');
-      const swAst = document.getElementById('switch-ast');
-
-      if (format === 'PNG') {
-        optPng.classList.add('selected');
-        swPng.classList.add('active');
-        optAst.classList.remove('selected');
-        swAst.classList.remove('active');
-      } else {
-        optAst.classList.add('selected');
-        swAst.classList.add('active');
-        optPng.classList.remove('selected');
-        swPng.classList.remove('active');
-      }
-
-      if (buttonState === 'selected' && selectedFiles.length > 0) {
-        btnSelectTitle.textContent =
-          selectedFiles.length === 1
-            ? `Converter 1 mod (${selectedTextureFormat})`
-            : `Converter ${selectedFiles.length} mods (${selectedTextureFormat})`;
-      }
-
-      if (isTourActive && tourStep === 2) {
-        advanceTourToStep(3);
-      }
-    }
-
-    function updateProgressUI(percent, statusLabel) {
-      currentProgress = percent;
-      btnProgressFill.style.width = `${percent}%`;
-      btnSelectTitle.textContent = statusLabel;
-      btnSelectBadge.textContent = `${percent}%`;
-    }
-
-    async function startBatchConversion() {
-      if (selectedFiles.length === 0 || buttonState === 'converting') return;
-      const authorized = await window.__FS22_AUTH_PROMISE__;
-      if (!authorized) return;
-      fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
-      fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
-      if (!window.__FS22ConversionEngine || typeof window.__FS22ConversionEngine.convert !== 'function') {
-        showToast('O motor real do Conversor FS22 não foi carregado. Atualize a página.');
-        return;
-      }
-
-      if (!fs22BridgeMode) {
-        try { await refreshFS22Quota(); }
-        catch (error) { showToast(error.message || 'Não foi possível consultar seus créditos.'); return; }
-        if (remainingConversions <= 0) {
-          showToast('Você não possui créditos FS22 disponíveis. A renovação ocorre às 06:00.');
-          openPlanDetailsModal();
-          return;
-        }
-        if (!window.confirm('Confirma converter ' + selectedFiles.length + ' mod(s) FS22?\n\nSerá utilizado 1 crédito por mod concluído.')) {
-          resetMainButton();
-          showToast('Conversão cancelada. Nenhum crédito foi utilizado.');
-          return;
-        }
-      }
-
-      buttonState = 'converting';
-      btnSelect.classList.remove('is-ready');
-      btnSelect.classList.add('is-loading');
-      btnProgressFill.classList.remove('hidden');
-      btnResetFile.classList.add('hidden');
-      textureMenu.classList.add('hidden');
-      btnSelectIcon.setAttribute('data-lucide', 'loader-2');
-      btnSelectIcon.classList.add('animate-spin');
-      if (window.lucide) lucide.createIcons();
-
-      const results = [];
-      let cancelled = false;
-      const filesToConvert = selectedFiles.slice();
-
-      for (let i = 0; i < filesToConvert.length; i++) {
-        const file = filesToConvert[i];
-        let operationId = null;
-        let conversionSucceeded = false;
-        try {
-          if (!fs22BridgeMode) {
-            await refreshFS22Quota();
-            if (remainingConversions <= 0) throw new Error('Seus créditos FS22 acabaram. A renovação ocorre às 06:00.');
-          }
-
-          updateProgressUI(Math.max(4, Math.round((i / filesToConvert.length) * 90)), 'Analisando ' + file.name + '…');
-          btnSelectSubtitle.textContent = 'Mod ' + (i + 1) + ' de ' + filesToConvert.length;
-
-          const analysis = await window.__FS22ConversionEngine.analyze(file, {deep: false});
-          const wheelRefs = (analysis.dependencies && analysis.dependencies.gameData || []).filter(function(ref) {
-            return /^\$data(?:S)?[\\/]/i.test(ref.raw || '') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
-          });
-
-          if (wheelRefs.length) {
-            const examples = wheelRefs.slice(0, 5).map(function(ref) { return ref.raw; }).join('\n');
-            const warning = 'ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado. Depois da conversão, talvez seja necessário substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n' + examples + (wheelRefs.length > 5 ? '\n… e mais ' + (wheelRefs.length - 5) + ' referência(s).' : '') + '\n\nDeseja continuar?';
-            const shouldContinue = await promptWheelsDataWarning(file.name, warning);
-            if (!shouldContinue) {
-              cancelled = true;
-              showToast('Conversão cancelada. Nenhum crédito foi utilizado para este mod.');
-              break;
-            }
-          }
-
-          if (!fs22BridgeMode) {
-            const {data: reservation, error: reserveError} = await fs22Client.rpc('fs22_reservar_credito');
-            if (reserveError) throw reserveError;
-            if (!reservation || !reservation.authorized || !reservation.operation_id) throw new Error('Não foi possível reservar um crédito FS22.');
-            operationId = reservation.operation_id;
-          }
-
-          updateProgressUI(Math.max(8, Math.round((i / filesToConvert.length) * 90)), 'Convertendo ' + file.name + '…');
-          const conversion = await window.__FS22ConversionEngine.convert('fs22-to-fs20', file, {
-            descVersion: 44,
-            halveTextures: false,
-            addShader: false,
-            convertShapes: true,
-            convertPlaceables: true,
-            keepDDS: true,
-            fs19Struct: true,
-            autoWheelSwap: true,
-            target: 'fs19'
-          }, function(progress, label) {
-            const overall = ((i + Math.max(0, Math.min(1, Number(progress) || 0))) / filesToConvert.length) * 90;
-            updateProgressUI(Math.max(8, Math.min(96, Math.round(overall))), label || 'Convertendo ' + file.name + '…');
-          });
-
-          const report = conversion.report || [];
-          const errors = report.filter(function(item) { return item[0] === 'err'; });
-          if (errors.length) throw new Error(errors.slice(0, 4).map(function(item) { return item[1]; }).join(' | '));
-
-          updateProgressUI(Math.min(97, Math.round(((i + 0.92) / filesToConvert.length) * 100)), 'Validando ZIP final…');
-          const verification = await window.__FS22ConversionEngine.analyze(conversion.zip, {deep: false});
-          if (!verification.inventory || !verification.inventory.hasModDesc) {
-            throw new Error('O ZIP convertido não passou pela validação: modDesc.xml não foi localizado.');
-          }
-
-          const blob = await conversion.zip.generateAsync({
-            type: 'blob',
-            compression: 'DEFLATE',
-            compressionOptions: {level: 6}
-          });
-          const cleanBase = file.name.replace(/\.(zip|fs22)$/i, '').replace(/^FS22_?/i, '');
-          const outputName = 'FS19_' + cleanBase + '_CONVERSORFS.zip';
-          results.push({outputName: outputName, blob: blob, downloaded: false});
-          conversionSucceeded = true;
-
-          const warnings = report.filter(function(item) { return item[0] === 'warn'; });
-          if (warnings.length) showToast(file.name + ': conversão concluída com ' + warnings.length + ' aviso(s).');
-        } catch (error) {
-          console.error('Falha na conversão FS22:', file.name, error);
-          showToast(file.name + ': ' + (error && error.message ? error.message : 'falha na conversão.'));
-        } finally {
-          if (operationId) {
-            try { await finishFS22Credit(operationId, conversionSucceeded); }
-            catch (finalizeError) {
-              console.error('Falha ao finalizar crédito FS22:', finalizeError);
-              showToast('Atenção: não foi possível confirmar o crédito. Atualize a página e confira seu saldo.');
-            }
-          }
-        }
-      }
-
-      convertedResults = results;
-      btnSelectIcon.classList.remove('animate-spin');
-      btnSelect.classList.remove('is-loading');
-      btnProgressFill.classList.add('hidden');
-
-      if (results.length) {
-        buttonState = 'ready';
-        btnSelect.classList.add('is-ready');
-        btnSelectIcon.setAttribute('data-lucide', 'download');
-        btnSelectTitle.textContent = results.length === 1 ? 'Baixar mod convertido (.ZIP)' : 'Baixar todos (' + results.length + ' mods)';
-        btnSelectSubtitle.textContent = 'Conversão real FS22 → FS19 concluída';
-        btnSelectBadge.textContent = 'BAIXAR';
-        btnResetFile.classList.remove('hidden');
-        renderConvertedQueue();
-        currentProgress = 100;
-        btnProgressFill.style.width = '100%';
-        if (window.lucide) lucide.createIcons();
-        if (isTourActive && tourStep === 3) advanceTourToStep(4);
-      } else {
-        resetMainButton();
-        if (!cancelled) showToast('Nenhum arquivo foi convertido. Confira os avisos e tente novamente.');
-      }
-      try { await refreshFS22Quota(); } catch (error) { console.warn('Não foi possível atualizar os créditos FS22:', error); }
-    }
-
-    function renderConvertedQueue() {
-      modsQueueContainer.classList.remove('hidden');
-      modsQueueContainer.innerHTML = convertedResults
-        .map((item, idx) => {
-          const sizeMB = (item.blob.size / (1024 * 1024)).toFixed(2);
-          return `
-            <div class="p-3 flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-[#69C82B]/15 text-[#52A81D] flex items-center justify-center shrink-0">
-                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                  <span class="block text-xs font-bold text-zinc-900 truncate">${item.outputName}</span>
-                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • ${selectedTextureFormat}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onclick="downloadSingleConvertedFile(${idx})"
-                class="px-3 py-1.5 rounded-lg bg-[#69C82B] hover:bg-[#5EB823] text-white font-extrabold text-[11px] shrink-0 transition-colors cursor-pointer"
-              >
-                ${item.downloaded ? 'Baixado' : 'Baixar'}
-              </button>
-            </div>
-          `;
-        })
-        .join('');
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function triggerBlobDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    }
-
-    function downloadSingleConvertedFile(index) {
-      const item = convertedResults[index];
-      if (!item) return;
-      triggerBlobDownload(item.blob, item.outputName);
-      item.downloaded = true;
-      renderConvertedQueue();
-      showToast(`Baixando ${item.outputName}...`);
-
-      if (isTourActive && tourStep === 4) {
-        advanceTourToStep(5);
-      }
-    }
-
-    function downloadAllConvertedFiles() {
-      convertedResults.forEach((item, idx) => {
-        setTimeout(() => {
-          triggerBlobDownload(item.blob, item.outputName);
-          item.downloaded = true;
-          renderConvertedQueue();
-        }, idx * 350);
-      });
-      showToast('Iniciando download do pacote convertido...');
-
-      if (isTourActive && tourStep === 4) {
-        advanceTourToStep(5);
-      }
-    }
-
-    function resetMainButton() {
-      if (progressTimer) clearInterval(progressTimer);
-      selectedFiles = [];
-      convertedResults = [];
-      buttonState = 'idle';
-      zipInput.value = '';
-
-      btnSelect.classList.remove('is-loading', 'is-ready');
-      btnProgressFill.classList.add('hidden');
-      btnProgressFill.style.width = '0%';
-
-      btnSelectIcon.classList.remove('animate-spin');
-      btnSelectIcon.setAttribute('data-lucide', 'upload');
-
-      btnSelectTitle.classList.add('btn-marquee-wrapper');
-      btnSelectTitle.innerHTML = `
-        <div class="btn-marquee-track">
-          <span>Selecionar mod FS22</span>
-          <span aria-hidden="true">Selecionar mod FS22</span>
-        </div>
-      `;
-
-      btnSelectSubtitle.classList.add('hidden');
-      btnSelectSubtitle.textContent = '';
-      btnSelectBadge.classList.add('hidden');
-      btnSelectBadge.textContent = '';
-
-      textureMenu.classList.add('hidden');
-      btnResetFile.classList.add('hidden');
-      modsQueueContainer.classList.add('hidden');
-      modsQueueContainer.innerHTML = '';
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function updateQuotaDisplay() {
-      const quotaBadge = document.getElementById('quota-badge');
-      const quotaSubtitle = document.getElementById('quota-subtitle');
-      quotaBadge.textContent = fs22BridgeMode ? '∞' : (remainingConversions + ' / ' + DAILY_LIMIT);
-      quotaSubtitle.textContent = fs22BridgeMode
-        ? 'Motor autorizado pelo proprietário'
-        : remainingConversions === 0
-          ? 'Limite diário atingido • renovação às 06:00'
-          : 'Créditos renovam às 06:00 • Toque para detalhes';
-    }
-
-    let fs22Client = null;
-    let fs22BridgeMode = false;
-    let fs22Quota = null;
-
-    async function refreshFS22Quota() {
-      if (fs22BridgeMode) {
-        remainingConversions = Infinity;
-        updateQuotaDisplay();
-        return {remaining: Infinity, limit: Infinity};
-      }
-      if (!fs22Client) throw new Error('Sua sessão não foi validada. Entre novamente.');
-      const {data, error} = await fs22Client.rpc('fs22_status_creditos');
-      if (error) throw error;
-      fs22Quota = data || {};
-      remainingConversions = Math.max(0, Number(fs22Quota.remaining) || 0);
-      updateQuotaDisplay();
-      return fs22Quota;
-    }
-
-    async function finishFS22Credit(operationId, success) {
-      if (!operationId || fs22BridgeMode) return;
-      const {error} = await fs22Client.rpc('fs22_finalizar_credito', {
-        p_operation_id: operationId,
-        p_success: !!success
-      });
-      if (error) throw error;
-      await refreshFS22Quota();
-    }
-
-    function handleBack() {
-      if (buttonState !== 'idle') {
-        resetMainButton();
-        showToast('Seleção reiniciada.');
-      } else {
-        showToast('Você já está na tela inicial do Conversor FS.');
-      }
-    }
-
-    // =========================================================================
-    // TOAST DISCRETO
-    // =========================================================================
-    let toastTimeout = null;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
-
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2800);
-    }
-
-    // =========================================================================
-    // TUTORIAL INTERATIVO DE 7 PASSOS
-    // =========================================================================
-    const TOUR_STEPS_CONFIG = {
-      1: {
-        targetId: 'tour-step-button',
-        badge: 'Passo 1 de 7',
-        title: 'Selecione o arquivo FS22',
-        desc: 'Toque no botão azul destacado acima para escolher o mod .FS22 ou .ZIP do seu celular.',
-        showNext: false,
-        showFinish: false
-      },
-      2: {
-        targetId: 'texture-menu',
-        badge: 'Passo 2 de 7',
-        title: 'Escolha o formato das texturas',
-        desc: 'Selecione PNG ou AST de acordo com a compatibilidade do seu aparelho.',
-        showNext: false,
-        showFinish: false
-      },
-      3: {
-        targetId: 'tour-step-button',
-        badge: 'Passo 3 de 7',
-        title: 'Inicie a conversão',
-        desc: 'Agora toque no botão azul para verificar o mod e converter para FS19.',
-        showNext: false,
-        showFinish: false
-      },
-      4: {
-        targetId: 'tour-step-button',
-        badge: 'Passo 4 de 7',
-        title: 'Baixe o mod convertido',
-        desc: 'Toque no botão verde para salvar o arquivo .FS22 convertido na pasta Download.',
-        showNext: false,
-        showFinish: false
-      },
-      5: {
-        targetId: 'quota-card',
-        badge: 'Passo 5 de 7',
-        title: 'Acompanhe suas conversões',
-        desc: 'Toque no cartão "Conversões disponíveis" para conferir seu saldo diário e detalhes do plano.',
-        showNext: false,
-        showFinish: false
-      },
-      6: {
-        targetId: 'plan-details-modal',
-        badge: 'Passo 6 de 7',
-        title: 'Detalhes do seu plano',
-        desc: 'Aqui você vê quantas conversões ainda restam hoje. Feche o aviso ou clique em Próximo passo.',
-        showNext: true,
-        showFinish: false
-      },
-      7: {
-        targetId: 'install-guide-card',
-        badge: 'Passo 7 de 7',
-        title: 'Como instalar no jogo',
-        desc: 'Mova o arquivo .FS22 baixado para Download/mods e abra o jogo normalmente!',
-        showNext: false,
-        showFinish: true
-      }
-    };
-
-    function openTourPrompt(forceOpen = false) {
-      if (!forceOpen && localStorage.getItem('metodo_fs22_tour_seen') === '1') return;
-      document.getElementById('tour-prompt-modal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function dismissTourPrompt() {
-      localStorage.setItem('metodo_fs22_tour_seen', '1');
-      document.getElementById('tour-prompt-modal').classList.add('hidden');
-    }
-
-    function clearTourSpotlights() {
-      document.querySelectorAll('.tour-spotlight').forEach((el) => {
-        el.classList.remove('tour-spotlight');
-      });
-    }
-
-    function startInteractiveTour() {
-      localStorage.setItem('metodo_fs22_tour_seen', '1');
-      document.getElementById('tour-prompt-modal').classList.add('hidden');
-      isTourActive = true;
-      document.getElementById('tour-blocker').classList.remove('hidden');
-      document.getElementById('tour-tooltip').classList.remove('hidden');
-      advanceTourToStep(1);
-    }
-
-    function advanceTourToStep(stepNumber) {
-      if (!isTourActive) return;
-      tourStep = stepNumber;
-      const cfg = TOUR_STEPS_CONFIG[stepNumber];
-      if (!cfg) return;
-
-      clearTourSpotlights();
-
-      if (stepNumber === 7) {
-        closePlanDetailsModal();
-        toggleInstallGuide(true);
-      }
-
-      const targetEl = document.getElementById(cfg.targetId);
-      if (targetEl && stepNumber !== 6) {
-        targetEl.classList.add('tour-spotlight');
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-
-      document.getElementById('tour-step-badge').textContent = cfg.badge;
-      document.getElementById('tour-step-title').textContent = cfg.title;
-      document.getElementById('tour-step-desc').textContent = cfg.desc;
-
-      const nextRow = document.getElementById('tour-step-next-row');
-      const finishRow = document.getElementById('tour-step-action-row');
-
-      nextRow.classList.toggle('hidden', !cfg.showNext);
-      finishRow.classList.toggle('hidden', !cfg.showFinish);
-    }
-
-    function endInteractiveTour() {
-      isTourActive = false;
-      tourStep = 0;
-      clearTourSpotlights();
-      document.getElementById('tour-blocker').classList.add('hidden');
-      document.getElementById('tour-tooltip').classList.add('hidden');
-      showToast('Tutorial concluído!');
-    }
-
-    // =========================================================================
-    // INICIALIZAÇÃO
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (window.lucide) lucide.createIcons();
-      try {
-        const authorized = await window.__FS22_AUTH_PROMISE__;
-        if (!authorized) return;
-        fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
-        fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
-        await refreshFS22Quota();
-      } catch (error) {
-        console.error('Falha ao iniciar o Conversor FS22:', error);
-        showToast(error.message || 'Não foi possível carregar seus créditos FS22.');
-      }
-    });
-  </script>
-</body>
-</html>) && !/^[a-z]+:\/\//i.test(v) && EXT.test(v) && !all.has(join(dir,v)) && !all.has(join('',v)));
+      const miss = [...refs].filter(v=>!v.startsWith('$') && !/^[a-z]+:\/\//i.test(v) && EXT.test(v) && !all.has(join(dir,v)) && !all.has(join('',v)));
       if (miss.length){ total += miss.length; rep.push(['warn', `${n}: ${miss.length} arquivo(s) citado(s) que NÃO existem no ZIP (o modelo pode ficar "carregando" para sempre na loja). Ex.: ${miss.slice(0,3).join(', ')}`]); }
     }
     if (!total) rep.push(['ok', 'Todos os arquivos citados nos XML/i3d existem no ZIP']);
@@ -3978,11 +3153,11 @@ const ConversionEngine = (() => {
 window.__FS22ConversionEngine = ConversionEngine;
 
 </script>
-  <script>
+<script>
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
-    const DAILY_LIMIT = 5;
+    const DAILY_LIMIT = 2;
     let remainingConversions = DAILY_LIMIT;
     let selectedFiles = [];
     let convertedResults = [];
@@ -4019,10 +3194,12 @@ window.__FS22ConversionEngine = ConversionEngine;
       return wheelsBlocks.some((block) => /\$data\b/i.test(block));
     }
 
-    function promptWheelsDataWarning(modFileName) {
+    function promptWheelsDataWarning(modFileName, details) {
       const modal = document.getElementById('wheels-warning-modal');
       const nameEl = document.getElementById('wheels-warning-mod-name');
+      const detailsEl = document.getElementById('wheels-warning-details');
       if (nameEl) nameEl.textContent = modFileName || 'Mod selecionado';
+      if (detailsEl) detailsEl.textContent = details || 'Este mod utiliza rodas do jogo original.';
 
       modal.classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -4156,7 +3333,7 @@ window.__FS22ConversionEngine = ConversionEngine;
     function handleMainButtonClick() {
       if (buttonState === 'idle') {
         if (remainingConversions <= 0) {
-          showToast('Você atingiu o limite diário de 5 conversões.');
+          showToast('Você atingiu o limite diário de ' + DAILY_LIMIT + ' conversões.');
           openPlanDetailsModal();
           return;
         }
@@ -4295,6 +3472,7 @@ window.__FS22ConversionEngine = ConversionEngine;
     }
 
     function selectTextureFormat(format) {
+      if (format === 'AST') { showToast('O motor FS22 atual converte texturas DDS para PNG. AST ainda não é compatível com este método.'); format = 'PNG'; }
       selectedTextureFormat = format;
       document.getElementById('format-tag').textContent = format;
 
@@ -4336,6 +3514,29 @@ window.__FS22ConversionEngine = ConversionEngine;
 
     async function startBatchConversion() {
       if (selectedFiles.length === 0 || buttonState === 'converting') return;
+      const authorized = await window.__FS22_AUTH_PROMISE__;
+      if (!authorized) return;
+      fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
+      fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
+      if (!window.__FS22ConversionEngine || typeof window.__FS22ConversionEngine.convert !== 'function') {
+        showToast('O motor real do Conversor FS22 não foi carregado. Atualize a página.');
+        return;
+      }
+
+      if (!fs22BridgeMode) {
+        try { await refreshFS22Quota(); }
+        catch (error) { showToast(error.message || 'Não foi possível consultar seus créditos.'); return; }
+        if (remainingConversions <= 0) {
+          showToast('Você não possui créditos FS22 disponíveis. A renovação ocorre às 06:00.');
+          openPlanDetailsModal();
+          return;
+        }
+        if (!window.confirm('Confirma converter ' + selectedFiles.length + ' mod(s) FS22?\n\nSerá utilizado 1 crédito por mod concluído.')) {
+          resetMainButton();
+          showToast('Conversão cancelada. Nenhum crédito foi utilizado.');
+          return;
+        }
+      }
 
       buttonState = 'converting';
       btnSelect.classList.remove('is-ready');
@@ -4343,98 +3544,125 @@ window.__FS22ConversionEngine = ConversionEngine;
       btnProgressFill.classList.remove('hidden');
       btnResetFile.classList.add('hidden');
       textureMenu.classList.add('hidden');
-
       btnSelectIcon.setAttribute('data-lucide', 'loader-2');
       btnSelectIcon.classList.add('animate-spin');
       if (window.lucide) lucide.createIcons();
 
       const results = [];
+      let cancelled = false;
+      const filesToConvert = selectedFiles.slice();
 
-      try {
-        for (let i = 0; i < selectedFiles.length; i++) {
-          const file = selectedFiles[i];
-          const baseProgress = Math.round((i / selectedFiles.length) * 90);
-          updateProgressUI(Math.max(8, baseProgress), `Analisando ${file.name}...`);
-          btnSelectSubtitle.textContent = `Mod ${i + 1} de ${selectedFiles.length}`;
+      for (let i = 0; i < filesToConvert.length; i++) {
+        const file = filesToConvert[i];
+        let operationId = null;
+        let conversionSucceeded = false;
+        try {
+          if (!fs22BridgeMode) {
+            await refreshFS22Quota();
+            if (remainingConversions <= 0) throw new Error('Seus créditos FS22 acabaram. A renovação ocorre às 06:00.');
+          }
 
-          const arrayBuffer = await file.arrayBuffer();
-          const zip = await JSZip.loadAsync(arrayBuffer);
+          updateProgressUI(Math.max(4, Math.round((i / filesToConvert.length) * 90)), 'Analisando ' + file.name + '…');
+          btnSelectSubtitle.textContent = 'Mod ' + (i + 1) + ' de ' + filesToConvert.length;
 
-          // Verifica todos os arquivos .xml dentro do pacote procurando <wheels> com $data
-          let foundWheelsWithData = false;
-          const xmlEntries = Object.keys(zip.files).filter(
-            (name) => !zip.files[name].dir && name.toLowerCase().endsWith('.xml')
-          );
+          const analysis = await window.__FS22ConversionEngine.analyze(file, {deep: false});
+          const wheelRefs = (analysis.dependencies && analysis.dependencies.gameData || []).filter(function(ref) {
+            return /^\$data(?:S)?[\\/]/i.test(ref.raw || '') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
+          });
 
-          for (const xmlPath of xmlEntries) {
-            const xmlText = await zip.files[xmlPath].async('string');
-            if (hasWheelsPullingData(xmlText)) {
-              foundWheelsWithData = true;
+          if (wheelRefs.length) {
+            const examples = wheelRefs.slice(0, 5).map(function(ref) { return ref.raw; }).join('\n');
+            const warning = 'ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado. Depois da conversão, talvez seja necessário substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n' + examples + (wheelRefs.length > 5 ? '\n… e mais ' + (wheelRefs.length - 5) + ' referência(s).' : '') + '\n\nDeseja continuar?';
+            const shouldContinue = await promptWheelsDataWarning(file.name, warning);
+            if (!shouldContinue) {
+              cancelled = true;
+              showToast('Conversão cancelada. Nenhum crédito foi utilizado para este mod.');
               break;
             }
           }
 
-          if (foundWheelsWithData) {
-            const shouldContinue = await promptWheelsDataWarning(file.name);
-            if (!shouldContinue) {
-              btnSelectIcon.classList.remove('animate-spin');
-              resetMainButton();
-              showToast('Conversão cancelada pelo usuário.');
-              return;
-            }
+          if (!fs22BridgeMode) {
+            const {data: reservation, error: reserveError} = await fs22Client.rpc('fs22_reservar_credito');
+            if (reserveError) throw reserveError;
+            if (!reservation || !reservation.authorized || !reservation.operation_id) throw new Error('Não foi possível reservar um crédito FS22.');
+            operationId = reservation.operation_id;
           }
 
-          const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
-          updateProgressUI(midProgress, `Convertendo para ${selectedTextureFormat}...`);
-
-          // Gera o pacote convertido mantendo a estrutura prontinha para FS19
-          const outBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-          const cleanBaseName = file.name.replace(/\.(zip|fs22)$/i, '');
-          const outputName = `${cleanBaseName}_FS19.fs22`;
-
-          results.push({
-            outputName,
-            blob: outBlob,
-            downloaded: false
+          updateProgressUI(Math.max(8, Math.round((i / filesToConvert.length) * 90)), 'Convertendo ' + file.name + '…');
+          const conversion = await window.__FS22ConversionEngine.convert('fs22-to-fs20', file, {
+            descVersion: 44,
+            halveTextures: false,
+            addShader: false,
+            convertShapes: true,
+            convertPlaceables: true,
+            keepDDS: true,
+            fs19Struct: true,
+            autoWheelSwap: true,
+            target: 'fs19'
+          }, function(progress, label) {
+            const overall = ((i + Math.max(0, Math.min(1, Number(progress) || 0))) / filesToConvert.length) * 90;
+            updateProgressUI(Math.max(8, Math.min(96, Math.round(overall))), label || 'Convertendo ' + file.name + '…');
           });
+
+          const report = conversion.report || [];
+          const errors = report.filter(function(item) { return item[0] === 'err'; });
+          if (errors.length) throw new Error(errors.slice(0, 4).map(function(item) { return item[1]; }).join(' | '));
+
+          updateProgressUI(Math.min(97, Math.round(((i + 0.92) / filesToConvert.length) * 100)), 'Validando ZIP final…');
+          const verification = await window.__FS22ConversionEngine.analyze(conversion.zip, {deep: false});
+          if (!verification.inventory || !verification.inventory.hasModDesc) {
+            throw new Error('O ZIP convertido não passou pela validação: modDesc.xml não foi localizado.');
+          }
+
+          const blob = await conversion.zip.generateAsync({
+            type: 'blob',
+            compression: 'DEFLATE',
+            compressionOptions: {level: 6}
+          });
+          const cleanBase = file.name.replace(/\.(zip|fs22)$/i, '').replace(/^FS22_?/i, '');
+          const outputName = 'FS19_' + cleanBase + '_CONVERSORFS.zip';
+          results.push({outputName: outputName, blob: blob, downloaded: false});
+          conversionSucceeded = true;
+
+          const warnings = report.filter(function(item) { return item[0] === 'warn'; });
+          if (warnings.length) showToast(file.name + ': conversão concluída com ' + warnings.length + ' aviso(s).');
+        } catch (error) {
+          console.error('Falha na conversão FS22:', file.name, error);
+          showToast(file.name + ': ' + (error && error.message ? error.message : 'falha na conversão.'));
+        } finally {
+          if (operationId) {
+            try { await finishFS22Credit(operationId, conversionSucceeded); }
+            catch (finalizeError) {
+              console.error('Falha ao finalizar crédito FS22:', finalizeError);
+              showToast('Atenção: não foi possível confirmar o crédito. Atualize a página e confira seu saldo.');
+            }
+          }
         }
+      }
 
-        updateProgressUI(100, 'Conversão concluída!');
-        await new Promise((r) => setTimeout(r, 350));
+      convertedResults = results;
+      btnSelectIcon.classList.remove('animate-spin');
+      btnSelect.classList.remove('is-loading');
+      btnProgressFill.classList.add('hidden');
 
-        // Atualiza saldo de conversões disponíveis
-        remainingConversions = Math.max(0, remainingConversions - results.length);
-        updateQuotaDisplay();
-
-        convertedResults = results;
+      if (results.length) {
         buttonState = 'ready';
-
-        btnSelectIcon.classList.remove('animate-spin');
-        btnSelect.classList.remove('is-loading');
         btnSelect.classList.add('is-ready');
-        btnProgressFill.classList.add('hidden');
-
         btnSelectIcon.setAttribute('data-lucide', 'download');
-        btnSelectTitle.textContent =
-          convertedResults.length === 1
-            ? 'Baixar mod convertido (.FS22)'
-            : `Baixar todos (${convertedResults.length} mods .FS22)`;
-        btnSelectSubtitle.textContent = 'Pronto para mover para a pasta mods';
+        btnSelectTitle.textContent = results.length === 1 ? 'Baixar mod convertido (.ZIP)' : 'Baixar todos (' + results.length + ' mods)';
+        btnSelectSubtitle.textContent = 'Conversão real FS22 → FS19 concluída';
         btnSelectBadge.textContent = 'BAIXAR';
         btnResetFile.classList.remove('hidden');
-
         renderConvertedQueue();
+        currentProgress = 100;
+        btnProgressFill.style.width = '100%';
         if (window.lucide) lucide.createIcons();
-
-        if (isTourActive && tourStep === 3) {
-          advanceTourToStep(4);
-        }
-      } catch (err) {
-        console.error(err);
-        btnSelectIcon.classList.remove('animate-spin');
+        if (isTourActive && tourStep === 3) advanceTourToStep(4);
+      } else {
         resetMainButton();
-        showToast('Erro ao ler o arquivo. Verifique se é um .ZIP ou .FS22 válido.');
+        if (!cancelled) showToast('Nenhum arquivo foi convertido. Confira os avisos e tente novamente.');
       }
+      try { await refreshFS22Quota(); } catch (error) { console.warn('Não foi possível atualizar os créditos FS22:', error); }
     }
 
     function renderConvertedQueue() {
@@ -4545,11 +3773,41 @@ window.__FS22ConversionEngine = ConversionEngine;
     function updateQuotaDisplay() {
       const quotaBadge = document.getElementById('quota-badge');
       const quotaSubtitle = document.getElementById('quota-subtitle');
-      quotaBadge.textContent = `${remainingConversions} / ${DAILY_LIMIT}`;
-      quotaSubtitle.textContent =
-        remainingConversions === 0
-          ? 'Limite diário atingido • Toque para detalhes'
-          : 'Toque para ver detalhes do plano';
+      quotaBadge.textContent = fs22BridgeMode ? '∞' : (remainingConversions + ' / ' + DAILY_LIMIT);
+      quotaSubtitle.textContent = fs22BridgeMode
+        ? 'Motor autorizado pelo proprietário'
+        : remainingConversions === 0
+          ? 'Limite diário atingido • renovação às 06:00'
+          : 'Créditos renovam às 06:00 • Toque para detalhes';
+    }
+
+    let fs22Client = null;
+    let fs22BridgeMode = false;
+    let fs22Quota = null;
+
+    async function refreshFS22Quota() {
+      if (fs22BridgeMode) {
+        remainingConversions = Infinity;
+        updateQuotaDisplay();
+        return {remaining: Infinity, limit: Infinity};
+      }
+      if (!fs22Client) throw new Error('Sua sessão não foi validada. Entre novamente.');
+      const {data, error} = await fs22Client.rpc('fs22_status_creditos');
+      if (error) throw error;
+      fs22Quota = data || {};
+      remainingConversions = Math.max(0, Number(fs22Quota.remaining) || 0);
+      updateQuotaDisplay();
+      return fs22Quota;
+    }
+
+    async function finishFS22Credit(operationId, success) {
+      if (!operationId || fs22BridgeMode) return;
+      const {error} = await fs22Client.rpc('fs22_finalizar_credito', {
+        p_operation_id: operationId,
+        p_success: !!success
+      });
+      if (error) throw error;
+      await refreshFS22Quota();
     }
 
     function handleBack() {
@@ -4708,11 +3966,18 @@ window.__FS22ConversionEngine = ConversionEngine;
     // =========================================================================
     // INICIALIZAÇÃO
     // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.lucide) {
-        lucide.createIcons();
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (window.lucide) lucide.createIcons();
+      try {
+        const authorized = await window.__FS22_AUTH_PROMISE__;
+        if (!authorized) return;
+        fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
+        fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
+        await refreshFS22Quota();
+      } catch (error) {
+        console.error('Falha ao iniciar o Conversor FS22:', error);
+        showToast(error.message || 'Não foi possível carregar seus créditos FS22.');
       }
-      updateQuotaDisplay();
     });
   </script>
 </body>

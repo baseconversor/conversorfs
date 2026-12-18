@@ -1,49 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#000000">
-    <meta name="google-adsense-account" content="ca-pub-6142952232130356">
-    <link rel="canonical" href="https://conversorfs.com.br/">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/imagem/icon.png?v=20261218" type="image/png">
-    <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261218">
-
-    <!-- Serviços essenciais da plataforma: sessão, autenticação e anúncios -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="/auth-storage.js"></script>
-    <script>
-      (() => {
-        try {
-          if (!window.supabase || !window.supabase.createClient) return;
-          const temporaryStorage = {
-            getItem: key => sessionStorage.getItem(key),
-            setItem: (key, value) => sessionStorage.setItem(key, value),
-            removeItem: key => sessionStorage.removeItem(key)
-          };
-          const client = window.supabase.createClient(
-            'https://piskplionlvgrthmpzai.supabase.co',
-            'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',
-            {
-              auth: {
-                persistSession: true,
-                autoRefreshToken: true,
-                detectSessionInUrl: true,
-                storage: window.conversorFsAuthStorage || temporaryStorage,
-                storageKey: 'fs20-conversor-auth'
-              }
-            }
-          );
-          window.supabaseClient = client;
-          window._supabase = client;
-        } catch (error) {
-          console.error('Falha ao inicializar a sessão do Conversor FS:', error);
-        }
-      })();
-    </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6142952232130356" crossorigin="anonymous"></script>
-
+    
     <!-- SEO & Open Graph -->
     <title>Conversor FS — Ferramentas, Conversores e Mods para Farming Simulator</title>
     <meta name="description" content="Conheça o Conversor FS: ferramentas para mods, conversores de arquivos, Mod Hub, garagem 3D e recursos para a comunidade Farming Simulator.">
@@ -141,7 +102,7 @@
 <body class="bg-white dark:bg-cfs-black text-zinc-900 dark:text-white font-sans antialiased selection:bg-cfs-orange selection:text-white overflow-x-hidden">
 
     <!-- ==================== SEÇÃO 1 — CABEÇALHO ==================== -->
-    <header id="mainHeader" class="sticky top-0 z-50 w-full bg-white/90 dark:bg-cfs-black/90 backdrop-blur-md border-b border-zinc-200 dark:border-cfs-border">
+    <header id="mainHeader" class="sticky top-0 z-50 w-full bg-white/90 dark:bg-cfs-black/90 backdrop-blur-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16 md:h-20">
                 
@@ -154,37 +115,22 @@
                     <a href="#sobre-nos" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Sobre nós</a>
                 </nav>
 
-                <!-- Ações Direita (Entrar) -->
+                <!-- Ações Direita -->
                 <div class="flex items-center gap-3 ml-auto">
-                    <!-- Estado: Visitante -->
-                    <div id="guestAuthButtons" class="flex items-center gap-3">
-                        <a href="/login.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors shadow-sm">
-                            Entrar
-                        </a>
-                    </div>
-
                     <!-- Estado: Usuário Autenticado -->
                     <div id="userAuthButtons" class="hidden items-center gap-3">
-                        <a href="/app" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
+                        <a href="/dashboard.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
                             <i class="fa-solid fa-grid-2"></i> Acessar Painel
                         </a>
                     </div>
                 </div>
             </div>
-            <!-- Navegação compacta para celular -->
-            <nav class="lg:hidden flex items-center gap-5 overflow-x-auto whitespace-nowrap py-3 border-t border-zinc-200 dark:border-cfs-border text-xs font-semibold" aria-label="Navegação móvel">
-                <a href="#inicio" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Início</a>
-                <a href="#ferramentas" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Ferramentas</a>
-                <a href="/modhub.html" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Mod Hub</a>
-                <a href="#novidades" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Novidades</a>
-                <a href="#sobre-nos" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Sobre nós</a>
-            </nav>
         </div>
     </header>
 
     <main>
         <!-- ==================== SEÇÃO 2 — HERO PRINCIPAL ==================== -->
-        <section id="inicio" class="bg-white dark:bg-cfs-black relative border-b border-zinc-200 dark:border-cfs-border py-16 md:py-24 lg:py-28">
+        <section id="inicio" class="bg-white dark:bg-cfs-black relative py-16 md:py-24 lg:py-28">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     
@@ -218,7 +164,7 @@
                     <div class="lg:col-span-5">
                         <div class="rounded-2xl bg-zinc-50 dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border p-5 sm:p-6 shadow-xl">
                             <!-- Barra Superior Estilo Software com Bolinhas Interativas -->
-                            <div class="flex items-center justify-between pb-4 mb-4 border-b border-zinc-200 dark:border-cfs-border">
+                            <div class="flex items-center justify-between pb-4 mb-4">
                                 <div class="flex items-center gap-2">
                                     <button type="button" data-slide="0" aria-label="Visualizar Conversor ZIP/APK" class="preview-dot w-2.5 h-2.5 rounded-full bg-cfs-orange transition-all duration-300 cursor-pointer"></button>
                                     <button type="button" data-slide="1" aria-label="Visualizar Garagem 3D" class="preview-dot w-2.5 h-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600 transition-all duration-300 cursor-pointer"></button>
@@ -339,7 +285,7 @@
         </section>
 
         <!-- ==================== SEÇÃO 3 — CONHEÇA A PLATAFORMA ==================== -->
-        <section id="ferramentas" class="py-20 md:py-24 border-b border-zinc-200 dark:border-cfs-border">
+        <section id="ferramentas" class="py-20 md:py-24">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="max-w-3xl mb-14 reveal">
                     <span class="text-xs font-bold uppercase tracking-widest text-cfs-orange">Ecossistema Completo</span>
@@ -473,7 +419,7 @@
         </section>
 
         <!-- ==================== SEÇÃO 9 — COMUNIDADE & NOVIDADES ==================== -->
-        <section id="novidades" class="py-20 md:py-24 border-b border-zinc-200 dark:border-cfs-border">
+        <section id="novidades" class="py-20 md:py-24">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div id="sobre-nos" class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     
@@ -529,7 +475,7 @@
         </section>
 
         <!-- ==================== SEÇÃO 10 — SUPORTE ==================== -->
-        <section id="suporte" class="py-16 md:py-20 bg-zinc-50 dark:bg-cfs-surface border-b border-zinc-200 dark:border-cfs-border">
+        <section id="suporte" class="py-16 md:py-20 bg-zinc-50 dark:bg-cfs-surface">
             <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
                 <div class="rounded-2xl bg-white dark:bg-cfs-card border border-zinc-200 dark:border-cfs-border p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
                     <div class="space-y-3 text-center md:text-left max-w-xl">
@@ -572,9 +518,9 @@
     </main>
 
     <!-- ==================== SEÇÃO 12 — RODAPÉ ==================== -->
-    <footer class="bg-zinc-100 dark:bg-cfs-surface border-t border-zinc-200 dark:border-cfs-border pt-14 pb-10">
+    <footer class="bg-zinc-100 dark:bg-cfs-surface pt-14 pb-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-zinc-200 dark:border-cfs-border">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12">
                 
                 <!-- Coluna 1 — Conversor FS -->
                 <div class="space-y-4">
@@ -666,19 +612,6 @@
                     c2Sub: 'Análise estrutural'
                 },
                 {
-                    headerTitle: 'Garagem 3D • Viewport',
-                    headerBadge: '3D + XML',
-                    hud1: 'MESH: VEHICLE_MAIN.I3D',
-                    hud2: 'TEXTURES: DDS / BC7 OK',
-                    hud3: 'RENDER: WEBGL',
-                    c1Icon: 'fa-solid fa-cube',
-                    c1Title: 'Garagem 3D',
-                    c1Sub: 'Inspeção de modelos',
-                    c2Icon: 'fa-solid fa-palette',
-                    c2Title: 'Personalização',
-                    c2Sub: 'Materiais e cores'
-                }
-                {
                     headerTitle: 'Mod Hub • Comunidade',
                     headerBadge: 'MOD HUB',
                     hud1: 'CATÁLOGO: VEÍCULOS & IMPLEMENTOS',
@@ -691,6 +624,19 @@
                     c2Title: 'Downloads',
                     c2Sub: 'Mods recentes'
                 },
+                {
+                    headerTitle: 'Garagem 3D • Viewport',
+                    headerBadge: '3D + XML',
+                    hud1: 'MESH: VEHICLE_MAIN.I3D',
+                    hud2: 'TEXTURES: DDS / BC7 OK',
+                    hud3: 'RENDER: WEBGL',
+                    c1Icon: 'fa-solid fa-cube',
+                    c1Title: 'Garagem 3D',
+                    c1Sub: 'Inspeção de modelos',
+                    c2Icon: 'fa-solid fa-palette',
+                    c2Title: 'Personalização',
+                    c2Sub: 'Materiais e cores'
+                }
             ];
 
             let currentSlide = 0;
@@ -776,53 +722,39 @@
                 revealElements.forEach(el => el.classList.add('visible'));
             }
 
-            // 3. Sessão Supabase: respeita a escolha "lembrar login" e mantém o acesso ao painel.
+            // 3. Lógica de Sessão Supabase (Sem loop de redirecionamento)
             async function checkAuthSessionAndLoadData() {
-                const sbClient = window.supabaseClient || window._supabase;
-                const guestBtns = document.getElementById('guestAuthButtons');
-                const userBtns = document.getElementById('userAuthButtons');
+                // Detecta instância Supabase existente no projeto (ex: via script de config do site)
+                const sbClient = window.supabaseClient || window._supabase || null;
 
-                const renderAuthState = (authenticated) => {
-                    if (guestBtns) guestBtns.classList.toggle('hidden', authenticated);
-                    if (userBtns) {
-                        userBtns.classList.toggle('hidden', !authenticated);
-                        userBtns.classList.toggle('flex', authenticated);
+                if (sbClient && sbClient.auth) {
+                    try {
+                        const { data: { session } } = await sbClient.auth.getSession();
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const stayOnLanding = urlParams.get('home') === '1';
+
+                        if (session && session.user) {
+                            // Atualiza botões do cabeçalho
+                            const userBtns = document.getElementById('userAuthButtons');
+                            if (userBtns) {
+                                userBtns.classList.remove('hidden');
+                                userBtns.classList.add('flex');
+                            }
+
+                            // Redireciona usuário já autenticado para o ambiente principal (evita loop com ?home=1)
+                            if (!stayOnLanding) {
+                                window.location.replace('/dashboard.html');
+                                return;
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('Verificação de sessão Supabase ignorada:', err);
                     }
-                };
-
-                if (!sbClient || !sbClient.auth) {
-                    renderAuthState(false);
-                    return;
-                }
-
-                try {
-                    const { data, error } = await sbClient.auth.getSession();
-                    if (error) throw error;
-                    const session = data && data.session;
-                    renderAuthState(Boolean(session && session.user));
-
-                    const remembered = localStorage.getItem('conversorfs-remember-login') === '1';
-                    const stayOnLanding = new URLSearchParams(window.location.search).get('home') === '1';
-                    if (session && session.user && remembered && !stayOnLanding) {
-                        window.location.replace('/app');
-                        return;
-                    }
-
-                    sbClient.auth.onAuthStateChange((_event, nextSession) => {
-                        renderAuthState(Boolean(nextSession && nextSession.user));
-                    });
-                } catch (err) {
-                    console.warn('Verificação de sessão Supabase ignorada:', err);
-                    renderAuthState(false);
                 }
             }
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', checkAuthSessionAndLoadData, { once: true });
-            } else {
-                checkAuthSessionAndLoadData();
-            }
+            checkAuthSessionAndLoadData();
         })();
     </script>
 </body>
-</html
+</html>

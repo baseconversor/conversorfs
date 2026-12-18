@@ -90,8 +90,9 @@
         for(const n of doc.nodes){
           const refs=[];
           if(ext==='i3d'){
-            if(n.name==='File'&&n.attrs.some(a=>a.name==='filename')){const a=n.attrs.find(a=>a.name==='filename');refs.push({attr:'filename',value:a.value,node:n});}
-            if(n.name==='Shapes'&&n.attrs.some(a=>a.name==='externalShapesFile')){const a=n.attrs.find(a=>a.name==='externalShapesFile');refs.push({attr:'externalShapesFile',value:a.value,node:n,shapes:true});}
+            // I3D: inspeciona todos os atributos com extensão de arquivo,
+            // não apenas File.filename e Shapes.externalShapesFile.
+            for(const a of n.attrs)if(REF.test(a.value.trim()))refs.push({attr:a.name,value:a.value,node:n,shapes:/^externalShapesFile$/i.test(a.name)});
           }else{
             for(const a of n.attrs)if(REF.test(a.value.trim()))refs.push({attr:a.name,value:a.value,node:n});
             if(n.text!==null&&REF.test(n.text.trim())&&!/[\n<]/.test(n.text.trim()))refs.push({text:true,value:n.text.trim(),node:n});

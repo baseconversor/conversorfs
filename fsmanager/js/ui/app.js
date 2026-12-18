@@ -1,1 +1,88 @@
-(function(){'use strict';const $=s=>document.querySelector(s);const view=$('#view'),nav=$('#nav'),toast=$('#toast');let ws=null,scan=null,active='home';const tabs=[['home','Início'],['mods','Analisar mod'],['directories','Corrigir diretórios'],['smart','Editor inteligente'],['wheels','Rodas'],['xml','Editor XML'],['export','Exportar']];function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(window.__fsmmToast);window.__fsmmToast=setTimeout(()=>toast.style.display='none',4200)}function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}function setTab(t){active=t;render()}function refreshCurrent(){const el=$('#current');if(!el||!ws)return;el.textContent=ws.name+' · '+ws.list().length+' arquivos · '+ws.changes.size+' arquivo(s) alterado(s) nesta sessão';}function shell(html){view.innerHTML=html;nav.innerHTML=tabs.map(([id,n])=>'<button '+(active===id?'class="primary"':'')+' data-tab="'+id+'">'+n+'</button>').join('');nav.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));}function home(){shell('<section class="hero"><span class="pill">FS MOD MANAGER · 0.2</span><h2>Gerencie seus mods com segurança.</h2><p class="muted">Abra um ZIP, analise arquivos XML e I3D, confira referências e faça alterações antes de exportar uma cópia.</p><div class="actions"><button class="primary" id="open">Abrir mod ZIP</button><button id="demo" disabled title="Carregue um mod primeiro">Começar análise</button></div><input id="zipfile" type="file" accept=".zip,application/zip" hidden></section><div class="grid"><article class="card"><h3>📦 Análise de mods</h3><p>Inventário de arquivos, veículos, XMLs, I3Ds e dependências.</p></article><article class="card"><h3>🛞 Gerenciamento de rodas</h3><p>Identificação de configurações e referências de rodas existentes.</p></article><article class="card"><h3>🧩 Editor XML</h3><p>Inspecione parâmetros numéricos detectados pelo motor XML.</p></article><article class="card"><h3>🛡️ Validação</h3><p>Verifica erros novos antes de liberar a exportação do ZIP.</p></article><article class="card"><h3>💾 Backup e exportação</h3><p>O arquivo original permanece intacto; todas as ferramentas editam a mesma sessão em memória. Gere apenas um ZIP final quando terminar.</p></article></div><p class="muted">Nenhum mod será enviado para servidor. O processamento do ZIP acontece no navegador.</p>');$('#open').onclick=()=>$('input#zipfile').click();$('#zipfile').onchange=loadZip;}async function loadZip(e){const f=e.target.files[0];if(!f)return;try{if(!window.JSZip||!FS.zip)throw Error('Bibliotecas ZIP não carregaram. Atualize a página.');ws=await FS.zip.open(await f.arrayBuffer(),f.name);refreshCurrent();scan=await FS.scanner.scan(ws);say('Mod aberto e analisado.');setTab('mods')}catch(err){say(err.message)}e.target.value=''}function mods(){if(!ws){home();return}shell('<section class="hero"><h2>Análise do mod</h2><p class="muted">'+esc(ws.name)+'</p><div class="grid"><div><div class="stat">'+scan.files.length+'</div><span class="muted">Arquivos</span></div><div><div class="stat">'+scan.xmls.size+'</div><span class="muted">XML lidos</span></div><div><div class="stat">'+scan.i3ds.size+'</div><span class="muted">I3D lidos</span></div><div><div class="stat">'+scan.vehicles.length+'</div><span class="muted">Veículos</span></div></div></section><div class="grid"><article class="panel"><h3>Referências</h3><p>'+scan.refs.filter(x=>x.status==='faltando').length+' ausentes · '+scan.refs.filter(x=>x.status==='caixa').length+' diferença de maiúsculas/minúsculas</p></article><article class="panel"><h3>Erros de leitura</h3><p>'+scan.errors.length+'</p></article><article class="panel"><h3>Configurações de rodas</h3><p>'+scan.wheelElements.length+' elementos &lt;wheel&gt; detectados</p></article></div><div class="toolbar"><input id="filter" placeholder="Filtrar arquivos..."><button id="rescan">Analisar novamente</button></div><div id="files"></div><h3>Problemas encontrados</h3><div id="problems"></div>');function list(q=''){$('#files').innerHTML=scan.files.filter(x=>x.path.toLowerCase().includes(q.toLowerCase())).slice(0,250).map(x=>'<div class="file">'+esc(x.path)+' <span class="pill">'+esc(x.ext||'arquivo')+'</span></div>').join('');$('#problems').innerHTML=[...scan.errors.map(x=>x.path+': '+x.message),...scan.refs.filter(x=>['faltando','caixa'].includes(x.status)).map(x=>x.from+' → '+x.ref+' ('+x.status+')')].slice(0,100).map(x=>'<div class="file danger">'+esc(x)+'</div>').join('')||'<p class="muted">Nenhum problema detectado na análise inicial.</p>'}list();$('#filter').oninput=e=>list(e.target.value);$('#rescan').onclick=async()=>{scan=await FS.scanner.scan(ws);mods();say('Análise atualizada')}}function wheels(){if(!ws){home();return}const found=FS.vehicle.identify(scan);shell('<section class="hero"><h2>Gerenciamento de rodas</h2><p class="muted">Identificação baseada nos elementos encontrados nos XMLs do veículo.</p><div class="stat">'+found.length+'</div>rodas/configurações identificadas</section><div id="wheelrows"></div>');$('#wheelrows').innerHTML=found.map(w=>'<article class="panel" style="margin-bottom:10px"><b>'+esc(w.file)+'</b><p class="muted">'+esc(w.xpath)+'</p><span class="pill">'+esc(w.type)+'</span> <span class="pill">'+esc(w.config.label)+'</span><p>Arquivo: '+esc(w.filename||'referência interna')+' · Raio: '+esc(w.radius||'—')+' · Largura: '+esc(w.width||'—')+'</p></article>').join('')||'<p class="muted">Nenhuma configuração de roda identificada neste mod.</p>'}function xml(){if(!ws){home();return}const params=[];for(const [p,d] of scan.xmls)for(const x of FS.scanner.quickParams(d))params.push({...x,path:p});shell('<section class="hero"><h2>Editor XML</h2><p class="muted">Edite somente valores numéricos reconhecidos. O motor preserva o restante do texto original.</p></section><div class="toolbar"><input id="paramfilter" placeholder="Buscar parâmetro ou arquivo..."></div><div id="params"></div>');function draw(q=''){$('#params').innerHTML=params.filter(x=>(x.path+' '+x.label+' '+x.group).toLowerCase().includes(q.toLowerCase())).slice(0,300).map((x,i)=>'<div class="panel" style="margin-bottom:8px"><label>'+esc(x.group)+' · '+esc(x.path)+'<br>'+esc(x.label)+'</label><div class="toolbar"><input data-param="'+i+'" value="'+esc(x.value)+'"><button data-save="'+i+'">Aplicar</button></div></div>').join('')||'<p class="muted">Nenhum parâmetro numérico correspondente.</p>';$('#params').querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const x=params[+b.dataset.save],input=$('#params [data-param="'+b.dataset.save+'"]');try{const val=input.value;if(!Number.isFinite(Number(val)))throw Error('Informe um número válido.');const src=await ws.text(x.path);ws.write(x.path,FS.xml.apply(src,[{id:x.id,attr:x.attr,value:val}]));scan=await FS.scanner.scan(ws);refreshCurrent();say('Alteração aplicada à sessão. Continue editando ou exporte quando terminar.')}catch(e){say(e.message)}})}draw();$('#paramfilter').oninput=e=>draw(e.target.value)}async function exporting(){if(!ws){home();return}shell('<section class="hero"><h2>Validar e exportar</h2><p class="muted">Esta é a etapa final. Todas as alterações feitas nas ferramentas anteriores serão reunidas em um único ZIP. O original permanece intacto.</p><div class="stat">'+ws.changes.size+'</div>arquivos modificados <div class="actions"><button id="validate">Validar alterações</button><button class="primary" id="export" '+(ws.changes.size?'':'disabled')+'>Gerar ZIP modificado</button></div></section><div id="validation"></div>');$('#validate').onclick=async()=>{try{const v=await FS.exporter.validate(ws);$('#validation').innerHTML='<p>Erros novos: <b class="'+(v.introduced.length?'danger':'')+'">'+v.introduced.length+'</b></p><p>Problemas que já existiam: '+v.preexisting.length+'</p><pre>'+esc(v.introduced.concat(v.preexisting).join('\n'))+'</pre>';say(v.introduced.length?'Há erros novos. Exportação será bloqueada.':'Validação concluída.')}catch(e){say(e.message)}};$('#export').onclick=async()=>{try{const r=await FS.exporter.exportZip(ws);const url=URL.createObjectURL(new Blob([r.bytes],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download=r.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);say('ZIP gerado: '+r.name)}catch(e){say(e.message)}}}function directories(){if(!ws){home();return}shell('');FS.directoryUI.render(ws,view,say,async()=>{scan=await FS.scanner.scan(ws);refreshCurrent()})}function smart(){if(!ws){home();return}shell('');FS.directoryUI.renderSmart(ws,view,say,async()=>{scan=await FS.scanner.scan(ws);refreshCurrent()})}function render(){if(active==='home')home();if(active==='mods')mods();if(active==='directories')directories();if(active==='smart')smart();if(active==='wheels')wheels();if(active==='xml')xml();if(active==='export')exporting()}render();})();
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const view=$('#view'),nav=$('#nav'),toast=$('#toast'),fileInput=$('#zipfile'),openBtn=$('#open-mod');
+let ws=null,scan=null,active='directories',toastTimer=null;
+const tabs=[['directories','Corrigir diretórios'],['smart','Editor inteligente'],['export','Exportar']];
+function say(message){toast.textContent=message;toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',4200)}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function refreshCurrent(){
+ const el=$('#current');if(!el)return;
+ el.textContent=ws?ws.name+' · '+ws.list().length+' arquivos · '+ws.changes.size+' alterado(s)':'Editor de arquivos de mods Farming Simulator';
+ if(openBtn)openBtn.hidden=false;
+}
+function setTab(tab){active=tab;render()}
+function shell(html){
+ view.innerHTML=html;
+ nav.hidden=!ws;
+ nav.innerHTML=ws?tabs.map(([id,label],i)=>'<button type="button" '+(active===id?'class="active" aria-current="page"':'')+' data-tab="'+id+'"><span class="nav-number">0'+(i+1)+'</span><span>'+label+'</span>'+(active===id?'<span class="nav-arrow">›</span>':'')+'</button>').join(''):'';
+ nav.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+}
+function home(){
+ nav.hidden=true;
+ view.innerHTML='<section class="welcome"><div class="welcome-copy"><span class="eyebrow">CONVERSOR FS · FERRAMENTAS</span><h2>Seu mod. Mais organizado.</h2><p>Abra um arquivo ZIP para corrigir caminhos quebrados, personalizar componentes e exportar uma nova cópia com segurança.</p><button class="primary upload-main" id="choose-zip" type="button"><span class="upload-icon">＋</span> Abrir arquivo ZIP</button><div class="privacy-note"><span class="privacy-dot"></span> O processamento acontece no seu navegador. O ZIP original permanece intacto.</div></div><div class="welcome-art" aria-hidden="true"><div class="file-illustration"><span class="file-fold"></span><span class="file-zip">ZIP</span><span class="file-lines"></span></div><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="art-label">FS MOD MANAGER</span></div></section><section class="welcome-bottom"><div><span class="step-index">01</span><b>Corrigir diretórios</b><p>Encontrar e reparar referências de arquivos.</p></div><div><span class="step-index">02</span><b>Editor inteligente</b><p>Editar componentes reconhecidos do mod.</p></div><div><span class="step-index">03</span><b>Exportar</b><p>Validar e baixar uma cópia modificada.</p></div></section>';
+ $('#choose-zip').onclick=()=>fileInput.click();
+}
+async function loadZip(){
+ const f=fileInput.files&&fileInput.files[0];if(!f)return;
+ try{
+  if(!window.JSZip||!FS.zip||!FS.scanner)throw Error('As bibliotecas do editor não carregaram. Atualize a página.');
+  if(!/\.zip$/i.test(f.name))throw Error('Selecione um arquivo ZIP.');
+  say('Abrindo e lendo o mod…');
+  const next=await FS.zip.open(await f.arrayBuffer(),f.name);
+  const nextScan=await FS.scanner.scan(next);
+  ws=next;scan=nextScan;active='directories';refreshCurrent();render();say('Mod aberto. Escolha uma das ferramentas.');
+ }catch(err){say('Não foi possível abrir o ZIP: '+err.message)}
+ finally{fileInput.value=''}
+}
+function directories(){
+ if(!ws){home();return}
+ shell('<section class="tool-heading"><div><span class="eyebrow">FERRAMENTA 01</span><h2>Corrigir diretórios</h2><p>Encontre arquivos que estão dentro do ZIP, mas são apontados por caminhos incorretos. Corrigimos as referências sem mover ou apagar arquivos.</p></div><div class="tool-symbol">↗</div></section><div class="workspace-card" id="directory-workspace"></div>');
+ const area=$('#directory-workspace');
+ FS.directoryUI.render(ws,area,say,async()=>{scan=await FS.scanner.scan(ws);refreshCurrent()});
+}
+function smart(){
+ if(!ws){home();return}
+ shell('<section class="tool-heading"><div><span class="eyebrow">FERRAMENTA 02</span><h2>Editor inteligente</h2><p>Identifique componentes compatíveis do mod e faça alterações com segurança. As mudanças ficam nesta sessão até a exportação.</p></div><div class="tool-symbol">✳</div></section><div class="workspace-card" id="smart-workspace"></div>');
+ const area=$('#smart-workspace');
+ FS.directoryUI.renderSmart(ws,area,say,async()=>{scan=await FS.scanner.scan(ws);refreshCurrent()});
+}
+async function exporting(){
+ if(!ws){home();return}
+ const changed=[...ws.changes.keys()];
+ shell('<section class="tool-heading"><div><span class="eyebrow">ETAPA FINAL</span><h2>Exportar mod</h2><p>Confira as alterações, valide o pacote e baixe um novo ZIP. Seu arquivo original não será sobrescrito.</p></div><div class="tool-symbol">↓</div></section><section class="export-summary"><div class="export-count"><span class="eyebrow">ALTERAÇÕES NESTA SESSÃO</span><strong>'+changed.length+'</strong><span>arquivo(s) modificado(s)</span></div><div class="export-actions"><button id="validate" type="button">Validar alterações</button><button class="primary" id="export" type="button" '+(changed.length?'':'disabled')+'>Baixar novo ZIP <span>↓</span></button></div></section><section class="export-files"><div class="section-heading"><h3>Arquivos modificados</h3><span>'+changed.length+'</span></div><div id="changed-list">'+(changed.length?changed.map(p=>'<div class="changed-file"><span class="changed-file-icon">XML</span><span>'+esc(p)+'</span><span class="changed-check">●</span></div>').join(''):'<div class="empty-state"><span class="empty-icon">◇</span><b>Nenhuma alteração por enquanto</b><p>Use Corrigir diretórios ou Editor inteligente para editar o mod. Depois volte aqui para exportar.</p></div>')+'</div></section><div id="export-result" aria-live="polite"></div>');
+ const result=$('#export-result'),validate=$('#validate'),button=$('#export');
+ validate.onclick=async()=>{
+  validate.disabled=true;validate.textContent='Validando…';
+  try{
+   const v=await FS.exporter.validate(ws);
+   result.innerHTML='<section class="validation-result '+(v.introduced.length?'has-errors':'is-valid')+'"><b>'+(v.introduced.length?'Foram encontrados problemas novos':'Validação concluída')+'</b><p>'+v.introduced.length+' problema(s) novo(s) · '+v.preexisting.length+' problema(s) que já existiam no ZIP original.</p>'+(v.introduced.length?'<pre>'+esc(v.introduced.join('\n'))+'</pre>':'<p>O pacote não apresentou novos erros nas verificações do editor.</p>')+'</section>';
+   say(v.introduced.length?'Revise os problemas antes de exportar.':'Validação concluída.');
+  }catch(e){result.innerHTML='<p class="error-message">'+esc(e.message)+'</p>';say(e.message)}
+  finally{validate.disabled=false;validate.textContent='Validar alterações'}
+ };
+ button.onclick=async()=>{
+  button.disabled=true;button.textContent='Preparando ZIP…';
+  try{
+   const r=await FS.exporter.exportZip(ws);
+   const url=URL.createObjectURL(new Blob([r.bytes],{type:'application/zip'}));
+   const a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   result.innerHTML='<section class="validation-result is-valid"><b>ZIP gerado com sucesso</b><p>'+esc(r.name)+' · '+r.bytes.length.toLocaleString('pt-BR')+' bytes. O arquivo original continua intacto.</p></section>';
+   say('Novo ZIP baixado.');
+  }catch(e){result.innerHTML='<section class="validation-result has-errors"><b>Não foi possível exportar</b><pre>'+esc(e.message)+'</pre></section>';say(e.message)}
+  finally{button.disabled=false;button.innerHTML='Baixar novo ZIP <span>↓</span>'}
+ };
+}
+function render(){
+ refreshCurrent();
+ if(!ws){home();return}
+ if(active==='directories')directories();
+ else if(active==='smart')smart();
+ else if(active==='export')exporting();
+ else{active='directories';directories()}
+}
+if(openBtn)openBtn.onclick=()=>fileInput.click();
+if(fileInput)fileInput.addEventListener('change',loadZip);
+render();
+})();

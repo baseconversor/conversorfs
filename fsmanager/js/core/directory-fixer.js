@@ -7,12 +7,21 @@
     while(i<a.length&&i<b.length&&a[i].toLowerCase()===b[i].toLowerCase())i++;
     return [...Array(a.length-i).fill('..'),...b.slice(i)].join('/')||FS.zip.basename(target);
   };
+  const normPath=s=>{
+    const parts=clean(s).replace(/^\.\//,'').split('/').filter(Boolean),out=[];
+    for(const part of parts){if(part==='.')continue;if(part==='..'){if(out.length)out.pop();continue;}out.push(part);}
+    return out.join('/');
+  };
+  const baseName=s=>normPath(s).split('/').pop()||'';
   function indexFiles(paths){
-    const byBase=new Map(), byStem=new Map();
-    for(const p of paths){const b=FS.zip.basename(p).toLowerCase(),s=p.replace(/\.[^.]+$/,'').toLowerCase();
-      if(!byBase.has(b))byBase.set(b,[]);byBase.get(b).push(p);
-      if(!byStem.has(s))byStem.set(s,[]);byStem.get(s).push(p);
-    }return {byBase,byStem};
+    const byBase=new Map(), byStem=new Map(), byPath=new Map();
+    for(const original of paths){
+      const p=normPath(original), lower=p.toLowerCase(), b=baseName(p).toLowerCase(),s=p.replace(/\.[^.]+$/,'').toLowerCase();
+      if(!byBase.has(b))byBase.set(b,[]);byBase.get(b).push(original);
+      if(!byStem.has(s))byStem.set(s,[]);byStem.get(s).push(original);
+      if(!byPath.has(lower))byPath.set(lower,[]);byPath.get(lower).push(original);
+    }
+    return {byBase,byStem,byPath};
   }
   function wheelSizeFromName(ref){
     const m=FS.zip.basename(ref).match(/^(\d{3})_(\d{2})R(\d{2})_(\d)$/i);
@@ -44,20 +53,33 @@
   }
   function findTarget(ref,from,paths,lower,idx,wheelFiles,isWheelRef){
     const raw=clean(ref);if(!raw||raw.startsWith('$')||raw.includes('://'))return {status:'externo'};
-    const r=FS.scanner.resolve(paths,lower,raw,['',FS.zip.dirname(from)]);
+    const normalized=normPath(raw), fromDir=normPath(FS.zip.dirname(from));
+    // Primeiro tenta caminhos completos relativos ao XML e à raiz do ZIP.
+    const direct=[normPath(fromDir+'/'+normalized),normalized].filter(Boolean);
+    for(const candidate of [...new Set(direct)]){
+      const matches=idx.byPath.get(candidate.toLowerCase())||[];
+      if(matches.length===1){
+        const actual=matches[0];
+        return {status:normPath(actual)===candidate?'ok':'corrigivel',path:actual,reason:'Caminho localizado sem diferença de caixa'};
+      }
+      if(matches.length>1)return {status:'ambiguo',candidates:matches,reason:'Mais de um arquivo corresponde ao mesmo caminho'};
+    }
+    // Compatibilidade com o resolvedor existente (extensão/caixa).
+    const r=FS.scanner.resolve(paths,lower,raw,['',fromDir]);
     if(r.status==='ok')return {status:'ok',path:r.path};
     if(r.status==='caixa')return {status:'corrigivel',path:r.path,reason:'Maiúsculas/minúsculas'};
     if(r.status==='extensao')return {status:'corrigivel',path:r.path,reason:'Extensão diferente'};
-    const base=FS.zip.basename(raw).toLowerCase(), exact=idx.byBase.get(base)||[];
+    // Procura pelo nome-base em qualquer subpasta, sem diferenciar caixa.
+    const base=baseName(normalized).toLowerCase(), exact=idx.byBase.get(base)||[];
     if(exact.length===1)return {status:'corrigivel',path:exact[0],reason:'Arquivo localizado em outra pasta'};
-    if(exact.length>1)return {status:'ambiguo',candidates:exact};
+    if(exact.length>1)return {status:'ambiguo',candidates:exact,reason:'Existem arquivos com o mesmo nome em pastas diferentes'};
     if(isWheelRef){
       const wheelMatch=matchWheelBySize(raw,wheelFiles);
       if(wheelMatch)return wheelMatch;
       if(wheelFiles.length)return {status:'ambiguo',candidates:wheelFiles.map(w=>w.path),reason:'Referência de roda sem medidas suficientes para escolher com segurança'};
     }
     if(/\.(dds|png|jpe?g|ast)$/i.test(raw)){
-      const stem=raw.replace(/\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
+      const stem=normalized.replace(/\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
       const compatible=alts.filter(p=>/\.(dds|png|jpe?g|ast)$/i.test(p));
       if(compatible.length===1)return {status:'corrigivel',path:compatible[0],reason:'Textura encontrada com outra extensão'};
       if(compatible.length>1)return {status:'ambiguo',candidates:compatible};

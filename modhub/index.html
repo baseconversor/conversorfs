@@ -1938,8 +1938,8 @@ window.openUploadModal=function(){if(!publisher)return toast('Sua conta não tem
 window.handleTopMenuAction=function(action,...args){if(action==='publicar'&&!publisher)return toast('Sua conta não tem permissão para publicar mods.');if(originalHandleTopMenuAction)return originalHandleTopMenuAction(action,...args);};
 const link=id=>location.origin+'/mod/'+encodeURIComponent(id);
 let profileDisplayName='';
-function accountName(){const u=session?.user;if(!u)return '';const m=u.user_metadata||{};return String(profileDisplayName||m.display_name||m.full_name||m.name||m.username||m.nickname||u.email?.split('@')[0]||'Usuário').trim();}
-async function loadAccountIdentity(){profileDisplayName='';if(session?.user?.id){const p=await db.from('profiles').select('display_name,username').eq('id',session.user.id).maybeSingle();if(!p.error&&p.data)profileDisplayName=String(p.data.display_name||p.data.username||'').trim();}syncAccountIdentity();}
+function accountName(){const u=session?.user;if(!u)return '';const m=u.user_metadata||{};return String(profileDisplayName||m.username||u.email?.split('@')[0]||'Usuário').trim();}
+async function loadAccountIdentity(){profileDisplayName='';if(session?.user?.id){const p=await db.from('profiles').select('username').eq('id',session.user.id).maybeSingle();if(!p.error&&p.data)profileDisplayName=String(p.data.username||'').trim();}syncAccountIdentity();}
 function syncAccountIdentity(){const name=accountName(),pub=$('pub-author'),pubLabel=$('pub-account-author'),commentLabel=$('comment-account-name'),submit=$('comment-submit'),form=$('comment-form');if(pub)pub.value=name;if(pubLabel)pubLabel.textContent=session?'Sua conta: '+name:'Entre na sua conta para publicar.';if(commentLabel)commentLabel.textContent=session?'Comentando e avaliando como: '+name:'Faça login para comentar ou avaliar este mod.';if(submit)submit.disabled=!session;if(form)form.classList.toggle('opacity-60',!session);}
 const size=n=>Number(n)>=1024?(Number(n)/1024).toFixed(1)+' GB':Number(n||0).toFixed(0)+' MB';
 const parseSize=s=>{let n=Number(String(s).replace(',','.').match(/[0-9.]+/)?.[0]||0);return /gb/i.test(s)?n*1024:n;};

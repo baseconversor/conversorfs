@@ -54,39 +54,30 @@
   function findTarget(ref,from,paths,lower,idx,wheelFiles,isWheelRef){
     const raw=clean(ref);if(!raw||raw.includes('://'))return {status:'externo'};
     const fromDir=normPath(FS.zip.dirname(from));
-    // Referências $data normalmente apontam para assets do jogo. Só as
-    // redirecionamos quando há um arquivo local homônimo inequívoco no ZIP.
-    if(raw.startsWith('
-    // Primeiro tenta caminhos completos relativos ao XML e à raiz do ZIP.
+    // $data normalmente aponta para assets do jogo; só redireciona se houver
+    // um homônimo local inequívoco dentro do ZIP.
+    if(raw.charCodeAt(0)===36){
+      const local=idx.byBase.get(baseName(raw).toLowerCase())||[];
+      if(local.length===1)return {status:'corrigivel',path:local[0],reason:'Dependência $data encontrada dentro do ZIP'};
+      if(local.length>1)return {status:'ambiguo',candidates:local,reason:'Referência $data tem vários arquivos locais com o mesmo nome'};
+      return {status:'externo'};
+    }
+    const normalized=normPath(raw);
     const direct=[normPath(fromDir+'/'+normalized),normalized].filter(Boolean);
     for(const candidate of [...new Set(direct)]){
       const matches=idx.byPath.get(candidate.toLowerCase())||[];
-      if(matches.length===1){
-        const actual=matches[0];
-        return {status:normPath(actual)===candidate?'ok':'corrigivel',path:actual,reason:'Caminho localizado sem diferença de caixa'};
-      }
+      if(matches.length===1){const actual=matches[0];return {status:normPath(actual)===candidate?'ok':'corrigivel',path:actual,reason:'Caminho localizado sem diferença de caixa'};}
       if(matches.length>1)return {status:'ambiguo',candidates:matches,reason:'Mais de um arquivo corresponde ao mesmo caminho'};
     }
-    // Compatibilidade com o resolvedor existente (extensão/caixa).
     const r=FS.scanner.resolve(paths,lower,raw,['',fromDir]);
     if(r.status==='ok')return {status:'ok',path:r.path};
     if(r.status==='caixa')return {status:'corrigivel',path:r.path,reason:'Maiúsculas/minúsculas'};
     if(r.status==='extensao')return {status:'corrigivel',path:r.path,reason:'Extensão diferente'};
-    // Procura pelo nome-base em qualquer subpasta, sem diferenciar caixa.
-    const base=baseName(normalized).toLowerCase(), exact=idx.byBase.get(base)||[];
+    const base=baseName(normalized).toLowerCase(),exact=idx.byBase.get(base)||[];
     if(exact.length===1)return {status:'corrigivel',path:exact[0],reason:'Arquivo localizado em outra pasta'};
     if(exact.length>1)return {status:'ambiguo',candidates:exact,reason:'Existem arquivos com o mesmo nome em pastas diferentes'};
-    if(isWheelRef){
-      const wheelMatch=matchWheelBySize(raw,wheelFiles);
-      if(wheelMatch)return wheelMatch;
-      if(wheelFiles.length)return {status:'ambiguo',candidates:wheelFiles.map(w=>w.path),reason:'Referência de roda sem medidas suficientes para escolher com segurança'};
-    }
-    if(/\.(dds|png|jpe?g|ast)$/i.test(raw)){
-      const stem=normalized.replace(/\.[^.]+$/,'').toLowerCase(), alts=idx.byStem.get(stem)||[];
-      const compatible=alts.filter(p=>/\.(dds|png|jpe?g|ast)$/i.test(p));
-      if(compatible.length===1)return {status:'corrigivel',path:compatible[0],reason:'Textura encontrada com outra extensão'};
-      if(compatible.length>1)return {status:'ambiguo',candidates:compatible};
-    }
+    if(isWheelRef){const wheelMatch=matchWheelBySize(raw,wheelFiles);if(wheelMatch)return wheelMatch;if(wheelFiles.length)return {status:'ambiguo',candidates:wheelFiles.map(w=>w.path),reason:'Referência de roda sem medidas suficientes para escolher com segurança'};}
+    if(/\\.(dds|png|jpe?g|ast)$/i.test(raw)){const stem=normalized.replace(/\\.[^.]+$/,'').toLowerCase(),alts=idx.byStem.get(stem)||[],compatible=alts.filter(p=>/\\.(dds|png|jpe?g|ast)$/i.test(p));if(compatible.length===1)return {status:'corrigivel',path:compatible[0],reason:'Textura encontrada com outra extensão'};if(compatible.length>1)return {status:'ambiguo',candidates:compatible};}
     return {status:'faltando'};
   }
   async function analyze(ws){

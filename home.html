@@ -148,6 +148,9 @@
 
                 <!-- Ações de autenticação -->
                 <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+                    <div id="guestAuthButtons" class="flex items-center gap-2">
+                        <a href="/login" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-900 dark:text-white border border-zinc-300 dark:border-cfs-border hover:bg-zinc-100 dark:hover:bg-cfs-card transition-colors">Entrar</a>
+                    </div>
                     <div id="userAuthButtons" class="hidden items-center gap-3">
                         <a href="/app" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
                             <i class="fa-solid fa-grid-2"></i> Acessar Painel
@@ -754,10 +757,12 @@
                 revealElements.forEach(el => el.classList.add('visible'));
             }
 
-            // 3. Sessão Supabase: mantém a home acessível e atualiza somente os botões.
-            // Tanto "Entrar" quanto "Começar" levam à tela unificada cadastro.html.
+            // 3. Regras de entrada: lembrar ativo -> painel; login temporário -> tela Entrar; visitante novo -> home.
             const sbClient = window.supabaseClient || window._supabase || null;
             const userBtns = document.getElementById('userAuthButtons');
+            const guestBtns = document.getElementById('guestAuthButtons');
+            const rememberKey = 'conversorfs-remember-login';
+            const loginRequiredKey = 'conversorfs-login-required';
 
             function updateAuthButtons(session) {
                 const loggedIn = Boolean(session && session.user);
@@ -765,24 +770,42 @@
                     userBtns.classList.toggle('hidden', !loggedIn);
                     userBtns.classList.toggle('flex', loggedIn);
                 }
+                if (guestBtns) guestBtns.classList.toggle('hidden', loggedIn);
             }
 
             if (sbClient && sbClient.auth) {
                 sbClient.auth.getSession()
                     .then(({ data, error }) => {
                         if (error) throw error;
-                        updateAuthButtons(data && data.session);
+                        const session = data && data.session;
+                        const remember = localStorage.getItem(rememberKey) === '1';
+                        const loginRequired = localStorage.getItem(loginRequiredKey) === '1';
+                        if (session && remember) {
+                            location.replace('/app');
+                            return;
+                        }
+                        if (loginRequired && !remember) {
+                            location.replace('/login');
+                            return;
+                        }
+                        updateAuthButtons(null);
                     })
                     .catch(err => {
                         console.warn('Não foi possível consultar a sessão Supabase:', err);
                         updateAuthButtons(null);
+                        if (localStorage.getItem(loginRequiredKey) === '1' && localStorage.getItem(rememberKey) !== '1') location.replace('/login');
                     });
 
                 sbClient.auth.onAuthStateChange((_event, session) => {
-                    updateAuthButtons(session);
+                    if (localStorage.getItem(rememberKey) === '1' && session) {
+                        location.replace('/app');
+                        return;
+                    }
+                    updateAuthButtons(null);
                 });
             } else {
                 updateAuthButtons(null);
+                if (localStorage.getItem(loginRequiredKey) === '1' && localStorage.getItem(rememberKey) !== '1') location.replace('/login');
                 console.error('Supabase não foi inicializado na home do Conversor FS.');
             }
         })();

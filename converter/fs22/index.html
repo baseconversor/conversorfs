@@ -2449,11 +2449,14 @@ window.__FS22ConversionEngine = ConversionEngine;
       const a = await ConversionEngine.analyze(f, {deep: false, onProgress: (p, l) => { if (token === analysisToken) $('analysisStatus').textContent = 'Analisando… ' + Math.round(p * 100) + '% (' + l + ')'; }});
       if (token !== analysisToken) return;
       analysis = a; $('analysisStatus').textContent = '';
-
+      $('go').disabled=false;
+      $('downloadStatus').textContent='Arquivo pronto para conversão.';
     } catch (err) {
       if (token !== analysisToken) return;
       analysis = null; $('analysisStatus').textContent = '';
       console.warn('Análise interna do FS22 falhou:', err);
+      $('go').disabled=true;
+      $('downloadStatus').textContent='Não foi possível preparar este ZIP. Confira o arquivo e tente novamente.';
     }
   }
 
@@ -2486,7 +2489,7 @@ window.__FS22ConversionEngine = ConversionEngine;
   /* ---------- lógica original da interface ---------- */
   function setFile(f){
     if (!f) return; fileObj=f; result=null; analysis=null; converting=false; $('fname').textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
-    $('go').disabled=false; $('dl').disabled=true; $('downloadStatus').textContent='Arquivo selecionado. Pronto para converter.';
+    $('go').disabled=true; $('dl').disabled=true; $('downloadStatus').textContent='Preparando o arquivo…';
     resetPanels(); runAnalysis(f);
   }
   $('drop').onclick = ()=>$('file').click();

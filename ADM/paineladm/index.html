@@ -102,21 +102,21 @@ async function init(){
   const [s,c]=await Promise.all([admin({action:'subscriptions'}),admin({action:'codes'})]);
   subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();
   const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
-  users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=(u.display_name||u.username||u.email||'Usuário')+(u.username?' · @'+u.username:'');$('noticeRecipient').append(op);});
+  users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}
 }
 function updateStats(){$('statUsers').textContent=users.length;$('statSubs').textContent=subs.length;$('statCodes').textContent=codes.filter(c=>!c.redeemed_at&&!c.canceled_at).length;$('statBanned').textContent=users.filter(u=>u.banned).length;}
 function renderUsers(){
  const q=$('userSearch').value.trim().toLowerCase(),body=$('usersBody');body.replaceChildren();
- const rows=users.filter(u=>[u.username,u.display_name,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
+ const rows=users.filter(u=>[u.username,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
- rows.forEach(u=>{const tr=document.createElement('tr');const name=(u.display_name||u.username||'Usuário')+(u.username?' · @'+u.username:'');const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
+ rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
  body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));
 }
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
  if(!subs.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhuma assinatura ativa encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc((s.display_name||s.username||'Usuário')+(s.username?' · @'+s.username:''))+'</td><td><strong>'+esc(String(s.plan_id).toUpperCase())+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td>';body.append(tr);});
+ subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(String(s.plan_id).toUpperCase())+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td>';body.append(tr);});
 }
 function codeState(c){if(c.canceled_at)return '<span class="pill blocked">CANCELADO</span>';if(c.redeemed_at)return '<span class="pill">RESGATADO</span>';return '<span class="pill active">DISPONÍVEL</span>';}
 function renderCodes(){

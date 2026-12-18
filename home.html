@@ -1,10 +1,49 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+    <meta name="theme-color" content="#000000">
+    <meta name="google-adsense-account" content="ca-pub-6142952232130356">
+    <link rel="canonical" href="https://conversorfs.com.br/">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/imagem/icon.png?v=20261218" type="image/png">
+    <link rel="apple-touch-icon" href="/imagem/icon.png?v=20261218">
+
+    <!-- Serviços essenciais da plataforma: sessão, autenticação e anúncios -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/auth-storage.js"></script>
+    <script>
+      (() => {
+        try {
+          if (!window.supabase || !window.supabase.createClient) return;
+          const temporaryStorage = {
+            getItem: key => sessionStorage.getItem(key),
+            setItem: (key, value) => sessionStorage.setItem(key, value),
+            removeItem: key => sessionStorage.removeItem(key)
+          };
+          const client = window.supabase.createClient(
+            'https://piskplionlvgrthmpzai.supabase.co',
+            'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',
+            {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true,
+                storage: window.conversorFsAuthStorage || temporaryStorage,
+                storageKey: 'fs20-conversor-auth'
+              }
+            }
+          );
+          window.supabaseClient = client;
+          window._supabase = client;
+        } catch (error) {
+          console.error('Falha ao inicializar a sessão do Conversor FS:', error);
+        }
+      })();
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6142952232130356" crossorigin="anonymous"></script>
+
     <!-- SEO & Open Graph -->
     <title>Conversor FS — Ferramentas, Conversores e Mods para Farming Simulator</title>
     <meta name="description" content="Conheça o Conversor FS: ferramentas para mods, conversores de arquivos, Mod Hub, garagem 3D e recursos para a comunidade Farming Simulator.">
@@ -126,12 +165,20 @@
 
                     <!-- Estado: Usuário Autenticado -->
                     <div id="userAuthButtons" class="hidden items-center gap-3">
-                        <a href="/dashboard.html" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
+                        <a href="/app" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
                             <i class="fa-solid fa-grid-2"></i> Acessar Painel
                         </a>
                     </div>
                 </div>
             </div>
+            <!-- Navegação compacta para celular -->
+            <nav class="lg:hidden flex items-center gap-5 overflow-x-auto whitespace-nowrap py-3 border-t border-zinc-200 dark:border-cfs-border text-xs font-semibold" aria-label="Navegação móvel">
+                <a href="#inicio" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Início</a>
+                <a href="#ferramentas" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Ferramentas</a>
+                <a href="/modhub.html" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Mod Hub</a>
+                <a href="#novidades" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Novidades</a>
+                <a href="#sobre-nos" class="text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange">Sobre nós</a>
+            </nav>
         </div>
     </header>
 
@@ -619,19 +666,6 @@
                     c2Sub: 'Análise estrutural'
                 },
                 {
-                    headerTitle: 'Mod Hub • Comunidade',
-                    headerBadge: 'MOD HUB',
-                    hud1: 'CATÁLOGO: VEÍCULOS & IMPLEMENTOS',
-                    hud2: 'COMUNIDADE: MODS VERIFICADOS',
-                    hud3: 'ACESSO: DIRETO',
-                    c1Icon: 'fa-solid fa-compass',
-                    c1Title: 'Mod Hub',
-                    c1Sub: 'Catálogo da comunidade',
-                    c2Icon: 'fa-solid fa-download',
-                    c2Title: 'Downloads',
-                    c2Sub: 'Mods recentes'
-                },
-                {
                     headerTitle: 'Garagem 3D • Viewport',
                     headerBadge: '3D + XML',
                     hud1: 'MESH: VEHICLE_MAIN.I3D',
@@ -644,6 +678,19 @@
                     c2Title: 'Personalização',
                     c2Sub: 'Materiais e cores'
                 }
+                {
+                    headerTitle: 'Mod Hub • Comunidade',
+                    headerBadge: 'MOD HUB',
+                    hud1: 'CATÁLOGO: VEÍCULOS & IMPLEMENTOS',
+                    hud2: 'COMUNIDADE: MODS VERIFICADOS',
+                    hud3: 'ACESSO: DIRETO',
+                    c1Icon: 'fa-solid fa-compass',
+                    c1Title: 'Mod Hub',
+                    c1Sub: 'Catálogo da comunidade',
+                    c2Icon: 'fa-solid fa-download',
+                    c2Title: 'Downloads',
+                    c2Sub: 'Mods recentes'
+                },
             ];
 
             let currentSlide = 0;
@@ -729,42 +776,52 @@
                 revealElements.forEach(el => el.classList.add('visible'));
             }
 
-            // 3. Lógica de Sessão Supabase (Sem loop de redirecionamento)
+            // 3. Sessão Supabase: respeita a escolha "lembrar login" e mantém o acesso ao painel.
             async function checkAuthSessionAndLoadData() {
-                // Detecta instância Supabase existente no projeto (ex: via script de config do site)
-                const sbClient = window.supabaseClient || window._supabase || null;
+                const sbClient = window.supabaseClient || window._supabase;
+                const guestBtns = document.getElementById('guestAuthButtons');
+                const userBtns = document.getElementById('userAuthButtons');
 
-                if (sbClient && sbClient.auth) {
-                    try {
-                        const { data: { session } } = await sbClient.auth.getSession();
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const stayOnLanding = urlParams.get('home') === '1';
-
-                        if (session && session.user) {
-                            // Atualiza botões do cabeçalho
-                            const guestBtns = document.getElementById('guestAuthButtons');
-                            const userBtns = document.getElementById('userAuthButtons');
-                            if (guestBtns) guestBtns.classList.add('hidden');
-                            if (userBtns) {
-                                userBtns.classList.remove('hidden');
-                                userBtns.classList.add('flex');
-                            }
-
-                            // Redireciona usuário autenticado para o ambiente principal,
-                            // exceto se ele explícita e intencionalmente clicou para ver a home (?home=1)
-                            if (!stayOnLanding && !sessionStorage.getItem('cfs_redirect_checked')) {
-                                sessionStorage.setItem('cfs_redirect_checked', '1');
-                                window.location.replace('/dashboard.html');
-                                return;
-                            }
-                        }
-                    } catch (err) {
-                        console.warn('Verificação de sessão Supabase ignorada:', err);
+                const renderAuthState = (authenticated) => {
+                    if (guestBtns) guestBtns.classList.toggle('hidden', authenticated);
+                    if (userBtns) {
+                        userBtns.classList.toggle('hidden', !authenticated);
+                        userBtns.classList.toggle('flex', authenticated);
                     }
+                };
+
+                if (!sbClient || !sbClient.auth) {
+                    renderAuthState(false);
+                    return;
+                }
+
+                try {
+                    const { data, error } = await sbClient.auth.getSession();
+                    if (error) throw error;
+                    const session = data && data.session;
+                    renderAuthState(Boolean(session && session.user));
+
+                    const remembered = localStorage.getItem('conversorfs-remember-login') === '1';
+                    const stayOnLanding = new URLSearchParams(window.location.search).get('home') === '1';
+                    if (session && session.user && remembered && !stayOnLanding) {
+                        window.location.replace('/app');
+                        return;
+                    }
+
+                    sbClient.auth.onAuthStateChange((_event, nextSession) => {
+                        renderAuthState(Boolean(nextSession && nextSession.user));
+                    });
+                } catch (err) {
+                    console.warn('Verificação de sessão Supabase ignorada:', err);
+                    renderAuthState(false);
                 }
             }
 
-            document.addEventListener('DOMContentLoaded', checkAuthSessionAndLoadData);
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', checkAuthSessionAndLoadData, { once: true });
+            } else {
+                checkAuthSessionAndLoadData();
+            }
         })();
     </script>
 </body>

@@ -145,21 +145,8 @@
                     <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-900 dark:text-white">CONVERSOR <span class="text-cfs-orange">FS</span></span>
                 </a>
 
-                <!-- Navegação Desktop -->
-                <nav class="hidden lg:flex items-center gap-6" aria-label="Navegação Principal">
-                    <a href="#inicio" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Início</a>
-                    <a href="#ferramentas" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Ferramentas</a>
-                    <a href="/modhub.html" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Mod Hub</a>
-                    <a href="#novidades" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Novidades</a>
-                    <a href="#sobre-nos" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-cfs-orange transition-colors">Sobre nós</a>
-                </nav>
-
                 <!-- Ações de autenticação -->
                 <div class="flex items-center gap-2 sm:gap-3 ml-auto">
-                    <div id="guestAuthButtons" class="flex items-center gap-2 sm:gap-3">
-                        <a href="/cadastro.html" class="px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-800 dark:text-white hover:text-cfs-orange transition-colors">Entrar</a>
-                        <a href="/cadastro.html" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors">Começar</a>
-                    </div>
                     <div id="userAuthButtons" class="hidden items-center gap-3">
                         <a href="/app" class="px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-cfs-orange hover:bg-cfs-orangeHover transition-colors flex items-center gap-2">
                             <i class="fa-solid fa-grid-2"></i> Acessar Painel
@@ -167,13 +154,6 @@
                     </div>
                 </div>
             </div>
-            <nav class="lg:hidden flex items-center gap-5 overflow-x-auto whitespace-nowrap pb-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300" aria-label="Navegação móvel">
-                <a href="#inicio" class="hover:text-cfs-orange">Início</a>
-                <a href="#ferramentas" class="hover:text-cfs-orange">Ferramentas</a>
-                <a href="/modhub.html" class="hover:text-cfs-orange">Mod Hub</a>
-                <a href="#novidades" class="hover:text-cfs-orange">Novidades</a>
-                <a href="#sobre-nos" class="hover:text-cfs-orange">Sobre nós</a>
-            </nav>
         </div>
     </header>
 
@@ -595,6 +575,8 @@
                         <li><a href="/modhub.html" class="hover:text-cfs-orange transition-colors">Mod Hub</a></li>
                         <li><a href="/garagem3d.html" class="hover:text-cfs-orange transition-colors">Garagem 3D</a></li>
                         <li><a href="/planos.html" class="hover:text-cfs-orange transition-colors">Planos</a></li>
+                        <li><a href="#novidades" class="hover:text-cfs-orange transition-colors">Novidades</a></li>
+                        <li><a href="#sobre-nos" class="hover:text-cfs-orange transition-colors">Sobre nós</a></li>
                     </ul>
                 </div>
 
@@ -774,15 +756,10 @@
             // 3. Sessão Supabase: mantém a home acessível e atualiza somente os botões.
             // Tanto "Entrar" quanto "Começar" levam à tela unificada cadastro.html.
             const sbClient = window.supabaseClient || window._supabase || null;
-            const guestBtns = document.getElementById('guestAuthButtons');
             const userBtns = document.getElementById('userAuthButtons');
 
             function updateAuthButtons(session) {
                 const loggedIn = Boolean(session && session.user);
-                if (guestBtns) {
-                    guestBtns.classList.toggle('hidden', loggedIn);
-                    guestBtns.classList.toggle('flex', !loggedIn);
-                }
                 if (userBtns) {
                     userBtns.classList.toggle('hidden', !loggedIn);
                     userBtns.classList.toggle('flex', loggedIn);

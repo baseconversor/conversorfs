@@ -177,45 +177,85 @@
   }
   async function removeWheels(ws,items){
     if(!Array.isArray(items)||!items.length)throw new Error('Nenhuma roda selecionada.');
-    const byFile=new Map();
-    for(const item of items){if(!byFile.has(item.file))byFile.set(item.file,[]);byFile.get(item.file).push(item);}
-    let removed=0,configsRemoved=0,filesChanged=0;
-    for(const [file,group] of byFile){
-      const src=await ws.text(file),doc=FS.xml.parse(src),targets=[];
-      for(const item of group){
-        const n=doc.nodes[item.nodeId];
-        if(!n||!/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name))continue;
-        const a=n.attrs.find(x=>x.name==='filename');
-        if(!a||a.value!==item.ref)continue;
-        // Remove the complete selectable configuration, not just the wheel node.
-        // The game builds its shop options from wheelConfiguration entries.
-        let target=n;
-        for(let q=n.parent;q;q=q.parent){
-          if(/^wheelConfiguration$/i.test(q.name)){target=q;break;}
-        }
-        if(!Number.isInteger(target.start)||!Number.isInteger(target.end)||target.start<0||target.end<=target.start||target.end>src.length)continue;
-        targets.push({node:target,wheel:n});
-      }
-      const uniqueConfigs=[...new Map(targets.map(x=>[x.node.id,x.node])).values()];
-      if(!uniqueConfigs.length)continue;
-      const ranges=uniqueConfigs.map(n=>({start:n.start,end:n.end})).sort((a,b)=>a.start-b.start);
-      const merged=[];
-      for(const range of ranges){
-        const last=merged[merged.length-1];
-        if(last&&range.start<=last.end)last.end=Math.max(last.end,range.end);
-        else merged.push({...range});
-      }
-      let out=src;
-      for(const range of merged.sort((a,b)=>b.start-a.start))out=out.slice(0,range.start)+out.slice(range.end);
-      // Parse before writing: malformed XML is never saved to the workspace.
-      FS.xml.parse(out);
-      ws.write(file,out);
-      removed+=targets.length;
-      configsRemoved+=uniqueConfigs.length;
-      filesChanged++;
+    const allPaths=ws.list(), pathSet=new Set(allPaths.map(p=>p.toLowerCase()));
+    const resolveLocal=(from,ref)=>{
+      const raw=clean(ref);if(!raw||raw.startsWith('$')||raw.includes('://'))return null;
+      const direct=normPath(FS.zip.dirname(from)+'/'+raw);
+      if(pathSet.has(direct.toLowerCase()))return allPaths.find(p=>p.toLowerCase()===direct.toLowerCase());
+      const normalized=normPath(raw);
+      if(pathSet.has((normalized||'').toLowerCase()))return allPaths.find(p=>p.toLowerCase()===normalized.toLowerCase());
+      const base=baseName(raw).toLowerCase(),matches=allPaths.filter(p=>baseName(p).toLowerCase()===base);
+      return matches.length===1?matches[0]:null;
+    };
+    // Identifica os XMLs de rodas selecionados e todos os veículos que os carregam.
+    const wheelXmls=new Set();
+    for(const item of items){
+      const target=item.target&&pathSet.has(item.target.toLowerCase())?allPaths.find(p=>p.toLowerCase()===item.target.toLowerCase()):resolveLocal(item.file,item.ref);
+      if(target)wheelXmls.add(target);
     }
-    if(!removed)throw new Error('Nenhuma configuração de roda foi removida. Analise o mod novamente.');
-    return {removed,configsRemoved,files:filesChanged};
+    if(!wheelXmls.size)throw new Error('Não foi possível localizar os XMLs das rodas selecionadas. Analise o mod novamente.');
+    const affectedXmls=new Set();
+    for(const file of allPaths){
+      if(FS.zip.ext(file)!=='xml')continue;
+      try{
+        const doc=FS.xml.parse(await ws.text(file));
+        if(doc.nodes.some(n=>/^(wheel|additionalWheel|dynamicallyLoadedWheel)$/i.test(n.name)&&wheelXmls.has(resolveLocal(file,FS.xml.attr(n,'filename')))))affectedXmls.add(file);
+      }catch(_){}
+    }
+    // Coleta dependências locais dos XMLs/I3Ds das rodas (I3D, shapes e texturas).
+    const assetSet=new Set(wheelXmls), queue=[...wheelXmls];
+    while(queue.length){
+      const file=queue.shift(),ext=FS.zip.ext(file);
+      if(ext!=='xml'&&ext!=='i3d')continue;
+      try{
+        const doc=FS.xml.parse(await ws.text(file));
+        for(const n of doc.nodes)for(const a of n.attrs){
+          if(!REF.test(a.value.trim()))continue;
+          const dep=resolveLocal(file,a.value);
+          if(dep&&!assetSet.has(dep)){assetSet.add(dep);queue.push(dep);}
+        }
+      }catch(_){}
+    }
+    // Retira os sistemas completos de rodas dos XMLs de veículo e seletores da loja.
+    let configsRemoved=0,filesChanged=0;
+    for(const file of affectedXmls){
+      let src=await ws.text(file),doc=FS.xml.parse(src),ranges=[];
+      for(const n of doc.nodes){
+        if(/^wheels$/i.test(n.name)&&n.parent)ranges.push({start:n.start,end:n.end});
+        if(/^configuration$/i.test(n.name)&&/^wheel$/i.test(FS.xml.attr(n,'name'))&&Number.isInteger(n.start)&&Number.isInteger(n.end))ranges.push({start:n.start,end:n.end});
+      }
+      // Também remove blocos wheelConfigurations fora do wrapper principal.
+      for(const n of doc.nodes)if(/^wheelConfigurations$/i.test(n.name))ranges.push({start:n.start,end:n.end});
+      ranges.sort((a,b)=>a.start-b.start);
+      const merged=[];
+      for(const r of ranges){const last=merged[merged.length-1];if(last&&r.start<=last.end)last.end=Math.max(last.end,r.end);else merged.push({...r});}
+      for(const r of merged.sort((a,b)=>b.start-a.start))src=src.slice(0,r.start)+src.slice(r.end);
+      // Remove atributos filename que ainda apontem para XMLs de rodas removidos
+      // (por exemplo, referências indevidas em estados/luzes).
+      for(const wheelPath of wheelXmls){
+        const variants=[wheelPath,'./'+wheelPath].map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+        for(const v of variants)src=src.replace(new RegExp('\\s+filename=(["\\'])'+v+'\\1','gi'),'');
+      }
+      FS.xml.parse(src);ws.write(file,src);filesChanged++;configsRemoved+=ranges.length;
+    }
+    // Não apaga dependências compartilhadas com arquivos que permanecerão no mod.
+    const protectedAssets=new Set();
+    for(const file of allPaths){
+      if(assetSet.has(file)||affectedXmls.has(file)|| (FS.zip.ext(file)!=='xml'&&FS.zip.ext(file)!=='i3d'))continue;
+      try{
+        const doc=FS.xml.parse(await ws.text(file));
+        for(const n of doc.nodes)for(const a of n.attrs){
+          const dep=resolveLocal(file,a.value);
+          if(dep&&assetSet.has(dep))protectedAssets.add(dep);
+        }
+      }catch(_){}
+    }
+    let filesDeleted=0;
+    for(const file of assetSet){
+      if(!protectedAssets.has(file)){ws.delete(file);filesDeleted++;}
+    }
+    if(!filesChanged&&!filesDeleted)throw new Error('Nenhuma configuração ou arquivo de roda pôde ser removido. Analise o mod novamente.');
+    return {removed:items.length,configsRemoved,filesChanged,filesDeleted,protectedFiles:protectedAssets.size};
   }
   async function recolorMaterial(ws,item,hex){
     if(!/^#[0-9a-f]{6}$/i.test(hex))throw new Error('Cor inválida.');

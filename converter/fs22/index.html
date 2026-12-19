@@ -3091,69 +3091,7 @@ const ConversionReport = (() => {
 })();
 
 </script>
-<script>
-/* ===== js/engine/conversionEngine.js ===== */
-/* ======================================================================
-   ConversionEngine — ponto único de entrada para a interface:
-     analyze(file, {deep, onProgress})  → inventário + XML + referências + estrutura + binários + relatório
-     verify(jszip)                      → mesma análise, no ZIP convertido (já em memória)
-     compare(a, b)                      → comparação de dois mods
-     listConverters() / convert(id, …)  → conversores registrados (hoje: fs22-to-fs20)
-   Nada aqui altera o ZIP de entrada.
-   ====================================================================== */
-const ConversionEngine = (() => {
-  const converters = new Map();
-
-  function register(def){
-    if (!def || !def.id || typeof def.convert !== 'function') throw new Error('conversor inválido');
-    converters.set(def.id, def);
-  }
-  const listConverters = () => [...converters.values()].map(({id, label, from, to}) => ({id, label, from, to}));
-  async function convert(id, file, opts, onProgress){
-    const c = converters.get(id);
-    if (!c) throw new Error('conversor desconhecido: ' + id);
-    return c.convert(file, opts, onProgress);
-  }
-
-  /* input: File/Blob/ArrayBuffer/Uint8Array ou JSZip. Devolve só dados puros (sem o ZIP). */
-  async function analyze(input, opts){
-    opts = opts || {};
-    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    const prog = opts.onProgress || (() => {});
-    const stage = (from, to, label) => (p, l) => prog(from + (to - from) * p, l || label);
-    let zip = await ZipAnalyzer.open(input);
-    try {
-      const inventory = await ZipAnalyzer.inventory(zip, {onProgress: stage(0, 0.35, 'Inventário')});
-      const xml = await XmlAnalyzer.analyze(zip, inventory, {onProgress: stage(0.35, 0.6, 'XML')});
-      const dependencies = DependencyAnalyzer.analyze(xml, inventory);
-      const structure = ModStructureAnalyzer.analyze(inventory, xml, dependencies);
-      let binary = null;
-      if (opts.deep) binary = await BinaryInspector.inspect(zip, inventory, {onProgress: stage(0.6, 0.95, 'Binários')});
-      const report = ConversionReport.build({inventory, xml, dependencies, structure, binary});
-      prog(1, 'Concluído');
-      const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-      return {inventory, xml, dependencies, structure, binary, report, meta: {deep: !!opts.deep, durationMs: Math.round(now - t0)}};
-    } finally {
-      zip = null;                                                     // solta o handle do ZIP
-    }
-  }
-
-  const verify = (zip, opts) => analyze(zip, Object.assign({deep: true}, opts || {}));
-  const compare = (a, b) => ModComparator.compare(a, b);
-
-  register({id: 'fs22-to-fs20', label: 'FS22 → FS19', from: 'FS22', to: 'FS19',
-            convert: async (file, opts, onProgress) => {
-              const r = await FS22toFS20.convert(file, opts, onProgress);
-              r.modName = file && file.name ? file.name : "Mod enviado";
-              if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
-              return r;
-            }});
-
-  return {register, listConverters, convert, analyze, verify, compare};
-})();
-window.__FS22ConversionEngine = ConversionEngine;
-
-</script>
+<script src="/converter/fs22/engine/fs22-fs19-engine.js"></script>
 <script>
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
@@ -3596,7 +3534,7 @@ window.__FS22ConversionEngine = ConversionEngine;
             addShader: false,
             convertShapes: true,
             convertPlaceables: true,
-            keepDDS: true,
+            keepDDS: false,
             fs19Struct: true,
             target: 'fs19'
           }, function(progress, label) {

@@ -1528,7 +1528,7 @@
           // O aviso acontece antes da reserva: cancelar não consome crédito.
           let foundWheelsWithData = false;
           const xmlEntries = Object.keys(inputZip.files).filter(
-            (name) => !inputZip.files[name].dir && /\\.xml$/i.test(name)
+            (name) => !inputZip.files[name].dir && /\.xml$/i.test(name)
           );
 
           for (const xmlPath of xmlEntries) {

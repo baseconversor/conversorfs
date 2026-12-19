@@ -1573,7 +1573,10 @@
           }
 
           updateProgressUI(Math.max(8, Math.round((i / filesToConvert.length) * 90)), 'Convertendo ' + file.name + '…');
-          const conversion = await window.__FS22ConversionEngine.convert('fs22-to-fs20', file, {
+          // A API real do motor recebe (file, options, onProgress).
+          // Não passar um ID de conversor como primeiro argumento: isso fazia o
+          // JSZip tentar abrir a string "fs22-to-fs20" e abortar antes de gerar o ZIP.
+          const conversion = await window.__FS22ConversionEngine.convert(file, {
             descVersion: 44,
             halveTextures: false,
             addShader: false,
@@ -1817,6 +1820,7 @@
       toast.dataset.copyText = originalText;
       toast.title = 'Toque para copiar esta mensagem';
       toast.style.cursor = 'pointer';
+      toast.style.pointerEvents = 'auto';
       toast.onclick = async function() {
         const textToCopy = toast.dataset.copyText || toast.textContent || '';
         try {

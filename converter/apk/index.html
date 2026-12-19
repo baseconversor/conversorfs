@@ -924,7 +924,7 @@ function showAPKSelectionNotice(message){
   const el=$("selectionNotice");if(!el)return;el.textContent=message||"";el.className=message?"status warning selection-notice":"status";
 }
 function canCustomizeAPK(account){
-  return !!(account&&(account.is_owner||(["apk","universal"].includes(account.plan?.id)&&account.subscription?.status==="active")));
+  return !!(account&&(account.is_owner||(["apk","universal","unlimited"].includes(account.plan?.id)&&account.subscription?.status==="active")));
 }
 function sanitizeDestinationFolder(value,fallback){
   const name=String(value||fallback||"").trim();

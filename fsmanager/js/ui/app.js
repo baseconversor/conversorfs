@@ -4,7 +4,11 @@ const $=s=>document.querySelector(s);
 const view=$('#view'),nav=$('#nav'),toast=$('#toast'),fileInput=$('#zipfile'),openBtn=$('#open-mod');
 let ws=null,scan=null,active='directories',toastTimer=null;
 const tabs=[['directories','Corrigir diretórios'],['smart','Editor inteligente'],['export','Exportar']];
-function say(message){toast.textContent=message;toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',4200)}
+function say(message){
+ const copyText=String(message??'');toast.textContent=copyText;toast.title='Toque para copiar esta mensagem';toast.style.cursor='pointer';toast.onclick=async()=>{
+  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(copyText);else{const field=document.createElement('textarea');field.value=copyText;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();document.execCommand('copy');field.remove();}toast.textContent='Texto copiado!';setTimeout(()=>{if(toast.isConnected&&toast.textContent==='Texto copiado!')toast.textContent=copyText;},1000);}catch(e){console.warn('Falha ao copiar toast',e);}
+ };toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',4000);
+}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function refreshCurrent(){
  const el=$('#current');if(!el)return;

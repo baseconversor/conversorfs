@@ -60,15 +60,15 @@
       const ext=source.split('.').pop().toLowerCase();let text=null;
       if(ext==='xml'||ext==='i3d'){
         text=await data.text();
-        for(const ref of refs(text)){if(ref.startsWith('$')||/^[a-z]+:\/\//i.test(ref))continue;const direct=join(dir(source),ref);let dep=direct&&index.byLower.get(direct.toLowerCase());if(!dep)dep=choose(ref,index);if(dep&&!copied.has(dep.toLowerCase()))queue.push(dep);}
+        for(const ref of refs(text)){if(/^[a-z]+:\/\//i.test(ref))continue;let dep=null;if(/^\$data[s]?\//i.test(ref)&&/wheels?\//i.test(ref))dep=choose(ref,index);else{const direct=join(dir(source),ref);dep=direct&&index.byLower.get(direct.toLowerCase());if(!dep)dep=choose(ref,index);}if(dep&&!copied.has(dep.toLowerCase()))queue.push(dep);}
       }
       copied.set(source.toLowerCase(),{source,blob:data,text});
     }
     const sourceToDest=new Map();for(const item of copied.values())sourceToDest.set(item.source.toLowerCase(),DEST+'/'+item.source.slice(ROOT.length).replace(/^\/+/,''));
-    const resolve=(raw,source)=>{const direct=join(dir(source),raw);let target=direct&&sourceToDest.get((index.byLower.get(direct.toLowerCase())||'').toLowerCase());if(!target){const found=choose(raw,index);target=found&&sourceToDest.get(found.toLowerCase());}return target||null;};
+    const resolve=(raw,source)=>{let target=null;if(/^\$data[s]?\//i.test(raw)&&/wheels?\//i.test(raw)){const found=choose(raw,index);target=found&&sourceToDest.get(found.toLowerCase());}else{const direct=join(dir(source),raw);target=direct&&sourceToDest.get((index.byLower.get(direct.toLowerCase())||'').toLowerCase());if(!target){const found=choose(raw,index);target=found&&sourceToDest.get(found.toLowerCase());}}return target||null;};
     for(const item of copied.values()){
       const destination=sourceToDest.get(item.source.toLowerCase());let payload=item.blob;
-      if(item.text!==null)payload=item.text.replace(/(["'])([^"'<> \r\n]+\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache))(["'])/gi,(whole,q,raw,q2)=>{if(raw.startsWith('$')||/^[a-z]+:\/\//i.test(raw))return whole;const target=resolve(raw,item.source);return target?q+relative(dir(destination),target)+q2:whole;});
+      if(item.text!==null)payload=item.text.replace(/(["'])([^"'<> \r\n]+\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache))(["'])/gi,(whole,q,raw,q2)=>{if(/^[a-z]+:\/\//i.test(raw))return whole;const target=resolve(raw,item.source);return target?q+relative(dir(destination),target)+q2:whole;});
       zip.file(destination,payload);
     }
     for(const name of xmls){

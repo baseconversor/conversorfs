@@ -117,7 +117,7 @@
       if (!button) return;
       const option = document.createElement('label');
       option.id = 'fs22-auto-wheel-option';
-      option.className = 'flex items-start gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 cursor-pointer';
+      option.className = 'flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 cursor-pointer';
       option.innerHTML = `
         <input id="fs22-auto-wheel-swap" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
         <span class="min-w-0">

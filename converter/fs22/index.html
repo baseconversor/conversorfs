@@ -506,10 +506,11 @@
         window.__FS22_SUPABASE_CLIENT__=client;
         const {data:{session},error}=await client.auth.getSession();
         if(error||!session){window.location.replace("/login");return false;}
+        const {data:tags,error:tagError}=await client.from("user_tags").select("tag").eq("user_id",session.user.id).eq("tag","dono").limit(1);
+        if(tagError) throw tagError;
+        window.__FS22_OWNER_MODE__=!!(tags&&tags.length);
         if(bridgeCandidate){
-          if(session.user.id!==OWNER_USER_ID){window.location.replace("/app");return false;}
-          const {data:tags,error:tagError}=await client.from("user_tags").select("tag").eq("user_id",session.user.id).eq("tag","dono").limit(1);
-          if(tagError||!tags||!tags.length){window.location.replace("/app");return false;}
+          if(session.user.id!==OWNER_USER_ID||!window.__FS22_OWNER_MODE__){window.location.replace("/app");return false;}
           window.__FS22_BRIDGE_MODE__=true;
         }
         document.getElementById("fs22-access-guard")?.remove();
@@ -1499,7 +1500,7 @@
       const authorized = await window.__FS22_AUTH_PROMISE__;
       if (!authorized) return;
       fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
-      fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
+      fs22BridgeMode = !!(window.__FS22_BRIDGE_MODE__ || window.__FS22_OWNER_MODE__);
       if (!window.__FS22ConversionEngine || typeof window.__FS22ConversionEngine.convert !== 'function') {
         showToast('O motor real do Conversor FS22 não foi carregado. Atualize a página.');
         return;
@@ -1787,11 +1788,11 @@
     }
 
     function handleBack() {
-      if (buttonState !== 'idle') {
-        resetMainButton();
-        showToast('Seleção reiniciada.');
+      if (buttonState === 'converting') return;
+      if (window.history.length > 1) {
+        window.history.back();
       } else {
-        showToast('Você já está na tela inicial do Conversor FS.');
+        window.location.assign('/app');
       }
     }
 

@@ -1114,7 +1114,7 @@
   </div>
 
   <!-- Toast discreto para avisos -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-80 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-200">
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-80 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-auto transition-all duration-200">
     Mensagem
   </div>
 
@@ -1829,8 +1829,10 @@
             field.style.opacity = '0';
             document.body.appendChild(field);
             field.select();
-            document.execCommand('copy');
+            field.setAttribute('readonly', '');
+            const copied = document.execCommand('copy');
             field.remove();
+            if (!copied) throw new Error('O navegador bloqueou a cópia.');
           }
           toast.textContent = 'Texto copiado!';
           setTimeout(() => { if (toast.isConnected && toast.dataset.copyText === originalText) toast.textContent = originalText; }, 1000);

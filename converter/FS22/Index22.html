@@ -12,6 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet" />
   <!-- Ícones Lucide -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Sessão autenticada e controle de operações FS22 no Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
   <!-- JSZip para leitura e empacotamento real de arquivos ZIP no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- Motor real de conversão FS22 → FS19 (independente, mesma pasta) -->
@@ -562,7 +565,7 @@
       </div>
 
       <!-- Input oculto com suporte a múltiplos arquivos .ZIP / .FS22 -->
-      <input type="file" id="zip-input" accept=".zip,.fs22" multiple class="hidden" onchange="handleFileChange(event)" />
+      <input type="file" id="zip-input" accept=".zip,.fs22" class="hidden" onchange="handleFileChange(event)" />
 
       <!-- Botão Único Inteligente: Selecionar FS22 -> Carregamento -> Baixar -->
       <div id="tour-step-button" class="space-y-1.5">
@@ -1086,7 +1089,14 @@
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
-    const FREE_MAX_MODS_PER_BATCH = 2;
+    const FREE_MAX_MODS_PER_BATCH = 1;
+    const FS22_SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
+    const FS22_SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+    const fs22Supabase = window.supabase?.createClient(FS22_SUPABASE_URL, FS22_SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+        storage: window.conversorFsAuthStorage, storageKey: 'fs20-conversor-auth' }
+    });
+    let fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false };
     let selectedFiles = [];
     let convertedResults = [];
     let selectedTextureFormat = 'PNG';
@@ -1160,13 +1170,16 @@
       const progressBar = document.getElementById('plan-modal-progress-bar');
       const benefitsList = document.getElementById('plan-modal-benefits');
 
-      quotaText.textContent = 'Até 2 mods por lote';
-      progressBar.style.width = '100%';
-      statusPill.textContent = 'Plano gratuito';
+      quotaText.textContent = fs22Quota.unlimited
+        ? 'Acesso ilimitado do proprietário'
+        : fs22Quota.remaining + ' de 2 operações disponíveis hoje';
+      progressBar.style.width = (fs22Quota.unlimited ? 100 : (fs22Quota.remaining / 2) * 100) + '%';
+      statusPill.textContent = fs22Quota.unlimited ? 'Acesso ilimitado' : 'Plano gratuito';
 
       const benefits = [
-        'Até 2 mods por conversão no plano gratuito',
-        'Seleção em lote de múltiplos arquivos .FS22',
+        '1 mod por operação (não aceita conversão em lote)',
+        '2 operações disponíveis por dia no plano gratuito',
+        'Saldo renovado diariamente às 06:00 (horário de Brasília)',
         'Suporte para texturas PNG e AST no FS19',
         'Detecção automática de rodas ($data) no XML',
         'Empacotamento direto pronto para a pasta mods'
@@ -1293,11 +1306,9 @@
       }
 
       if (validFiles.length > FREE_MAX_MODS_PER_BATCH) {
-        showToast('O plano gratuito do FS22 permite converter até 2 mods por lote. Os 2 primeiros foram selecionados.');
-        selectedFiles = validFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
-      } else {
-        selectedFiles = validFiles;
+        showToast('O FS22 permite selecionar apenas 1 mod por operação. Apenas o primeiro arquivo foi selecionado.');
       }
+      selectedFiles = validFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
 
       if (selectedFiles.length === 0) {
         openPlanDetailsModal();
@@ -1477,7 +1488,7 @@
     async function startBatchConversion() {
       if (selectedFiles.length === 0 || buttonState === 'converting') return;
       if (selectedFiles.length > FREE_MAX_MODS_PER_BATCH) {
-        showToast('O plano gratuito do FS22 permite no máximo 2 mods por lote.');
+        showToast('O FS22 permite somente 1 mod por operação.');
         selectedFiles = selectedFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
         processSelectedFiles(selectedFiles);
         return;
@@ -1534,6 +1545,16 @@
               showToast('Conversão cancelada pelo usuário.');
               return;
             }
+          }
+
+          // Consome no servidor: cada operação é 1 mod e o dia vira às 06:00 em Brasília.
+          const quotaResult = await consumeFs22Operation();
+          if (!quotaResult.allowed) {
+            btnSelectIcon.classList.remove('animate-spin');
+            resetMainButton();
+            showToast('Você já utilizou as 2 operações de hoje. Seu saldo volta às 06:00.');
+            openPlanDetailsModal();
+            return;
           }
 
           const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
@@ -1745,11 +1766,50 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function updateQuotaDisplay() {
+    async function loadFs22Quota() {
       const quotaBadge = document.getElementById('quota-badge');
       const quotaSubtitle = document.getElementById('quota-subtitle');
-      quotaBadge.textContent = '2 MODS';
-      quotaSubtitle.textContent = 'Limite do plano gratuito por lote';
+      try {
+        if (!fs22Supabase) throw new Error('Cliente de autenticação não carregado.');
+        const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session?.user) {
+          quotaBadge.textContent = 'LOGIN';
+          quotaSubtitle.textContent = 'Entre na sua conta para consultar o saldo';
+          return;
+        }
+        const { data, error } = await fs22Supabase.rpc('get_fs22_daily_quota');
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) throw new Error('Saldo FS22 não retornado pelo servidor.');
+        fs22Quota = row;
+        quotaBadge.textContent = row.unlimited ? '∞' : row.remaining + ' / 2';
+        if (row.unlimited) quotaSubtitle.textContent = 'Acesso ilimitado do proprietário';
+        else if (row.remaining > 0) quotaSubtitle.textContent = row.remaining + ' operação(ões) • renovação diária às 06:00';
+        else quotaSubtitle.textContent = 'Limite diário atingido • saldo volta às 06:00';
+      } catch (error) {
+        console.error('FS22 quota:', error);
+        quotaBadge.textContent = '-- / 2';
+        quotaSubtitle.textContent = 'Não foi possível consultar o saldo';
+      }
+    }
+
+    async function consumeFs22Operation() {
+      if (!fs22Supabase) throw new Error('Autenticação FS22 indisponível. Atualize a página.');
+      const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
+      const { data, error } = await fs22Supabase.rpc('consume_fs22_daily_operation');
+      if (error) throw new Error('Não foi possível validar o saldo FS22: ' + error.message);
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) throw new Error('O servidor não retornou a validação da operação FS22.');
+      fs22Quota = row;
+      await loadFs22Quota();
+      return row;
+    }
+
+    function updateQuotaDisplay() {
+      loadFs22Quota();
     }
 
     function handleBack() {
@@ -1858,7 +1918,7 @@
         targetId: 'quota-card',
         badge: 'Passo 5 de 7',
         title: 'Acompanhe suas conversões',
-        desc: 'Toque no cartão "Conversões disponíveis" para conferir seu saldo diário e detalhes do plano.',
+        desc: 'Toque no cartão "Conversões disponíveis" para conferir as 2 operações diárias e a renovação às 06:00.',
         showNext: false,
         showFinish: false
       },

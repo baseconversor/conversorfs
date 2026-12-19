@@ -1511,11 +1511,6 @@
           openPlanDetailsModal();
           return;
         }
-        if (!window.confirm('Confirma converter ' + selectedFiles.length + ' mod(s) FS22?\n\nSerá utilizado 1 crédito por mod concluído.')) {
-          resetMainButton();
-          showToast('Conversão cancelada. Nenhum crédito foi utilizado.');
-          return;
-        }
       }
 
       buttonState = 'converting';

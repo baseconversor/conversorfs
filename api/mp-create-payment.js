@@ -136,7 +136,7 @@ export default async function handler(req, res) {
             {
               id: plan.id,
               title: `Conversor FS - Plano ${plan.name}`,
-              description: 'Acesso mensal ao Conversor FS',
+              description: 'Acesso por 15 dias + 15 dias de bônus na promoção até 25/12/2026',
               quantity: 1,
               currency_id: 'BRL',
               unit_price: Number(plan.price)

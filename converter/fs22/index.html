@@ -1949,7 +1949,7 @@
         const authorized = await window.__FS22_AUTH_PROMISE__;
         if (!authorized) return;
         fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
-        fs22BridgeMode = !!window.__FS22_BRIDGE_MODE__;
+        fs22BridgeMode = !!(window.__FS22_BRIDGE_MODE__ || window.__FS22_OWNER_MODE__);
         await refreshFS22Quota();
       } catch (error) {
         console.error('Falha ao iniciar o Conversor FS22:', error);

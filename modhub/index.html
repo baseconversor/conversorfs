@@ -1880,9 +1880,37 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
         // TOAST DE NOTIFICAÇÃO
         // ==========================================
         let toastTimeout;
-        function showToast(message) {
+        async function copyToastMessage(toast, text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+        }
+        const target = toast.querySelector('#toast-msg') || toast;
+        const previous = target.textContent;
+        target.textContent = 'Texto copiado!';
+        setTimeout(() => { if (target.isConnected && target.textContent === 'Texto copiado!') target.textContent = previous; }, 1000);
+      } catch (error) {
+        console.warn('Não foi possível copiar o aviso:', error);
+      }
+    }
+
+    function showToast(message) {
             const toast = document.getElementById("toast");
-            document.getElementById("toast-msg").textContent = message;
+            const toastMessage = document.getElementById("toast-msg");
+            const copyText = String(message ?? '');
+            toastMessage.textContent = copyText;
+            toast.title = 'Toque para copiar esta mensagem';
+            toast.style.cursor = 'pointer';
+            toast.onclick = () => copyToastMessage(toast, copyText);
 
             toast.classList.remove("translate-y-24", "opacity-0");
             toast.classList.add("translate-y-0", "opacity-100");
@@ -1891,7 +1919,7 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
             toastTimeout = setTimeout(() => {
                 toast.classList.add("translate-y-24", "opacity-0");
                 toast.classList.remove("translate-y-0", "opacity-100");
-            }, 3000);
+            }, 4000);
         }
 
         // Fechar modais ao clicar fora

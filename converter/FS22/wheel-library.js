@@ -259,7 +259,7 @@
       }
 
       const lowerSource = source.toLowerCase();
-      const isTextDocument = /\\.(?:xml|i3d)$/i.test(lowerSource);
+      const isTextDocument = /\.(?:xml|i3d)$/i.test(lowerSource);
       let content = null;
       if (isTextDocument) {
         scannedDocuments++;
@@ -272,7 +272,7 @@
               queued.add(dependencyKey);
               queue.push(dependency);
             }
-          } else if (!isUrl(reference) && /\\.(?:i3d\\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(reference)) {
+          } else if (!isUrl(reference) && /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(reference)) {
             unresolvedDependencies++;
             add('warn', 'Biblioteca: dependência não encontrada para ' + source + ' → ' + reference);
           }

@@ -66,10 +66,6 @@
       "destination": "/planos.html"
     },
     {
-      "source": "/conversor/universal",
-      "destination": "/converter/fs22/universal.html"
-    },
-    {
       "source": "/conversor/zip",
       "destination": "/converter/zip/index.html"
     },
@@ -83,7 +79,7 @@
     },
     {
       "source": "/conversor/fs22",
-      "destination": "/converter/fs22/index.html"
+      "destination": "/converter/FS22/Index22.html"
     },
     {
       "source": "/fsmanager",
@@ -202,7 +198,7 @@
           "value": "fs22"
         }
       ],
-      "destination": "/converter/fs22/index.html"
+      "destination": "/converter/FS22/Index22.html"
     },
     {
       "source": "/",
@@ -227,7 +223,7 @@
     },
     {
       "source": "/fs22conversor/fs22converte.html",
-      "destination": "/converter/fs22/index.html"
+      "destination": "/converter/FS22/Index22.html"
     }
   ],
   "redirects": [
@@ -257,12 +253,7 @@
       "permanent": true
     },
     {
-      "source": "/converter/fs22/universal.html",
-      "destination": "/conversor/universal",
-      "permanent": true
-    },
-    {
-      "source": "/converter/fs22/index.html",
+      "source": "/converter/FS22/Index22.html",
       "destination": "/conversor/fs22",
       "permanent": true
     },

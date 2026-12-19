@@ -510,10 +510,16 @@
         if(tagError) throw tagError;
         window.__FS22_OWNER_MODE__=!!(tags&&tags.length);
         if(bridgeCandidate){
-          if(session.user.id!==OWNER_USER_ID||!window.__FS22_OWNER_MODE__){window.location.replace("/app");return false;}
+          if(!window.__FS22_OWNER_MODE__){window.location.replace("/app");return false;}
           window.__FS22_BRIDGE_MODE__=true;
         }
         document.getElementById("fs22-access-guard")?.remove();
+        const universalButton=document.getElementById("open-universal-owner");
+        if(universalButton&&window.__FS22_OWNER_MODE__){
+          universalButton.classList.remove("hidden");
+          universalButton.classList.add("inline-flex");
+          if(window.lucide)window.lucide.createIcons();
+        }
         return true;
       }catch(error){
         console.error("Falha ao validar acesso ao Conversor FS22:",error);
@@ -539,6 +545,18 @@
         class="absolute left-0 bg-white hover:bg-zinc-50 active:scale-95 text-zinc-900 font-bold text-xs px-4 py-2.5 rounded-xl border border-zinc-200/80 shadow-xs transition-all cursor-pointer"
       >
         Voltar
+      </button>
+
+      <button
+        id="open-universal-owner"
+        type="button"
+        onclick="window.location.assign('/conversor/universal')"
+        class="hidden absolute left-0 top-12 bg-[#18181B] hover:bg-zinc-800 active:scale-95 text-white font-extrabold text-[10px] px-3 py-2 rounded-xl shadow-sm transition-all items-center gap-1.5 cursor-pointer z-10"
+        title="Abrir Conversor Universal (somente dono)"
+        aria-label="Abrir Conversor Universal"
+      >
+        <i data-lucide="crown" class="w-3.5 h-3.5 text-[#FF7714]"></i>
+        <span>Universal</span>
       </button>
 
       <!-- Logo MÉTODO FS22 -->

@@ -1544,13 +1544,19 @@
           btnSelectSubtitle.textContent = 'Mod ' + (i + 1) + ' de ' + filesToConvert.length;
 
           const analysis = await window.__FS22ConversionEngine.analyze(file, {deep: false});
-          const wheelRefs = (analysis.dependencies && analysis.dependencies.gameData || []).filter(function(ref) {
-            return /^\$data(?:S)?[\\/]/i.test(ref.raw || '') && /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
+          const gameDataRefs = (analysis.dependencies && analysis.dependencies.gameData || []).filter(function(ref) {
+            return /^\$data(?:S)?[\\/]/i.test(ref.raw || '');
+          });
+          const wheelRefs = gameDataRefs.filter(function(ref) {
+            return /(?:wheel|wheels|tire|tires|rodas?)/i.test(ref.raw || '');
           });
 
-          if (wheelRefs.length) {
-            const examples = wheelRefs.slice(0, 5).map(function(ref) { return ref.raw; }).join('\n');
-            const warning = 'ATENÇÃO: RODAS DO JOGO ORIGINAL FS22 DETECTADAS\n\nEste mod utiliza rodas puxadas diretamente dos arquivos originais do Farming Simulator 22. Essas rodas não estão dentro do ZIP enviado. Depois da conversão, talvez seja necessário substituir essas rodas manualmente para que o mod funcione corretamente.\n\nReferências encontradas:\n' + examples + (wheelRefs.length > 5 ? '\n… e mais ' + (wheelRefs.length - 5) + ' referência(s).' : '') + '\n\nDeseja continuar?';
+          if (gameDataRefs.length) {
+            const examples = gameDataRefs.slice(0, 8).map(function(ref) { return ref.raw; }).join('\n');
+            const wheelNote = wheelRefs.length
+              ? '\n\nForam identificadas ' + wheelRefs.length + ' referência(s) de rodas. Elas podem precisar de substituição manual no FS19.'
+              : '';
+            const warning = 'ATENÇÃO: REFERÊNCIAS $data DO JOGO ORIGINAL\n\nEste mod utiliza arquivos do diretório original do Farming Simulator 22. Essas referências serão mantidas no XML/I3D; os arquivos do jogo base não são incluídos no ZIP do mod convertido.' + wheelNote + '\n\nReferências encontradas:\n' + examples + (gameDataRefs.length > 8 ? '\n… e mais ' + (gameDataRefs.length - 8) + ' referência(s).' : '') + '\n\nDeseja continuar com a conversão?';
             const shouldContinue = await promptWheelsDataWarning(file.name, warning);
             if (!shouldContinue) {
               cancelled = true;
@@ -1582,7 +1588,11 @@
           });
 
           const report = conversion.report || [];
-          const errors = report.filter(function(item) { return item[0] === 'err'; });
+          // Referências $data/$dataS pertencem ao jogo base e não são arquivos ausentes do ZIP.
+          // Elas podem gerar avisos no relatório, mas nunca devem bloquear a entrega do pacote.
+          const errors = report.filter(function(item) {
+            return item[0] === 'err' && !/\$data(?:S)?[\\/]/i.test(String(item[1] || ''));
+          });
           if (errors.length) throw new Error(errors.slice(0, 4).map(function(item) { return item[1]; }).join(' | '));
 
           updateProgressUI(Math.min(97, Math.round(((i + 0.92) / filesToConvert.length) * 100)), 'Validando ZIP final…');
@@ -1802,15 +1812,39 @@
     let toastTimeout = null;
     function showToast(message) {
       const toast = document.getElementById('toast');
-      toast.textContent = message;
+      const originalText = String(message ?? '');
+      toast.textContent = originalText;
+      toast.dataset.copyText = originalText;
+      toast.title = 'Toque para copiar esta mensagem';
+      toast.style.cursor = 'pointer';
+      toast.onclick = async function() {
+        const textToCopy = toast.dataset.copyText || toast.textContent || '';
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(textToCopy);
+          } else {
+            const field = document.createElement('textarea');
+            field.value = textToCopy;
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+          }
+          toast.textContent = 'Texto copiado!';
+          setTimeout(() => { if (toast.isConnected && toast.dataset.copyText === originalText) toast.textContent = originalText; }, 1000);
+        } catch (error) {
+          console.warn('Não foi possível copiar o aviso:', error);
+        }
+      };
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
-
       if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2800);
+      }, 4000);
     }
 
     // =========================================================================

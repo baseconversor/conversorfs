@@ -846,7 +846,7 @@ const FS22toFS20 = (() => {
     for (const n of Object.keys(out.files)){
       if (out.files[n].dir || !/\.(xml|i3d)$/i.test(n)) continue;
       const t = await out.file(n).async('string');
-      for (const m of t.matchAll(/\$data\/shared\/wheels\/tires\/[^"'<>\s]+/gi)){
+      for (const m of t.matchAll(/\\$data\\/[^\"'<>\\s]*wheels?\\/[^\"'<>\\s]+/gi)){
         if (!hits.has(m[0])) hits.set(m[0], new Set());
         hits.get(m[0]).add(n);
       }
@@ -854,8 +854,8 @@ const FS22toFS20 = (() => {
     if (!hits.size) return;
     const xmls = [...hits.keys()].filter(k => /\.xml$/i.test(k));
     const ex = [...hits.entries()].slice(0, 5).map(([k, v]) => `${k} (em ${[...v].slice(0, 2).join(', ')})`).join('; ');
-    rep.push(['warn', `${hits.size} caminho(s) de pneu/roda do FS22 ($data/shared/wheels/tires/…) NÃO existem no FS19`
-      + (xmls.length ? ` — ${xmls.length} são XMLs de roda` : '') + `. A pasta equivalente no FS19 é shared/wheels/<marca>/<modelo>. Use a substituição de rodas ou inclua a roda no mod. Ex.: ${ex}`]);
+    rep.push(['warn', `${hits.size} caminho(s) de pneu/roda do FS22 ($data/.../wheels/…) NÃO existem no FS19`
+      + (xmls.length ? ` — ${xmls.length} são XMLs de roda` : '') + `. Verifique a referência antes de continuar ou substitua a roda. Ex.: ${ex}`]);
   }
 
   /* ---------- pipeline principal ---------- */

@@ -1150,6 +1150,7 @@
       toast.textContent = copyText;
       toast.title = 'Toque para copiar esta mensagem';
       toast.style.cursor = 'pointer';
+      toast.style.pointerEvents = 'auto';
       toast.onclick = () => copyToastMessage(toast, copyText);
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');

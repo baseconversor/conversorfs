@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversor FS · Motor FS22</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="/converter/fs22/engine/zip-engine.js"></script>
+<script src="/converter/fs22/engine/xml-engine.js"></script>
+<script src="/converter/fs22/engine/i3d-engine.js"></script>
+<script src="/converter/fs22/engine/mod-scanner.js"></script>
+<script src="/converter/fs22/engine/package-engine.js"></script>
+<script src="/converter/fs22/engine/wheelxml-engine.js"></script>
+<script src="/converter/fs22/engine/wheel-manager.js"></script>
+<script src="/converter/fs22/engine/vehicle-engine.js"></script>
+<script src="/converter/fs22/engine/compatibility-engine.js"></script>
+<script src="/converter/fs22/engine/wheelxml-swap.js"></script>
+<script src="/converter/fs22/engine/fs22-fs19-engine.js"></script>
+<script>
+(function(){
+  const engine=window.ConversionEngine||window.__FS22ConversionEngine||null;
+  window.__FS22ConversionEngine=engine;
+  window.__FS22_ENGINE_BRIDGE_READY__=!!engine;
+  if(window.parent!==window){
+    window.parent.postMessage({type:"CONVERSOR_FS22_ENGINE_READY",ready:!!engine,error:engine?null:"ConversionEngine não foi inicializado."},location.origin);
+  }
+  if(!engine)console.error("Motor FS22 não inicializado.");
+})();
+window.addEventListener("error",function(event){
+  if(window.parent!==window)window.parent.postMessage({type:"CONVERSOR_FS22_ENGINE_ERROR",message:event.message||"Erro ao carregar script do motor FS22."},location.origin);
+});
+</script>
+</head>
+<body></body>
+</html>

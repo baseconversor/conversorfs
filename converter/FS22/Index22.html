@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -15,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- JSZip para leitura e empacotamento real de arquivos ZIP no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Motor real de conversão FS22 → FS19 (independente, mesma pasta) -->
+  <script src="./fs22-fs19-engine.js"></script>
 
   <style>
     /* ==========================================================================
@@ -1171,7 +1172,7 @@
       }
 
       const benefits = [
-        `Até ${DAILY_LIMIT} conversões de mods .FS22 por dia`,
+        `Até ${DAILY_LIMIT} conversões de mods .ZIP FS19 por dia`,
         'Seleção em lote de múltiplos arquivos .FS22',
         'Suporte para texturas PNG e AST no FS19',
         'Detecção automática de rodas ($data) no XML',
@@ -1460,17 +1461,21 @@
           updateProgressUI(Math.max(8, baseProgress), `Analisando ${file.name}...`);
           btnSelectSubtitle.textContent = `Mod ${i + 1} de ${selectedFiles.length}`;
 
-          const arrayBuffer = await file.arrayBuffer();
-          const zip = await JSZip.loadAsync(arrayBuffer);
+          if (!window.ConversionEngine || typeof window.ConversionEngine.convertToFS19 !== 'function') {
+            throw new Error('Motor FS22 não carregado. Atualize a página e tente novamente.');
+          }
 
-          // Verifica todos os arquivos .xml dentro do pacote procurando <wheels> com $data
+          const arrayBuffer = await file.arrayBuffer();
+          const inputZip = await JSZip.loadAsync(arrayBuffer);
+
+          // Mantém a confirmação de referências de rodas do jogo; continuar não bloqueia a conversão.
           let foundWheelsWithData = false;
-          const xmlEntries = Object.keys(zip.files).filter(
-            (name) => !zip.files[name].dir && name.toLowerCase().endsWith('.xml')
+          const xmlEntries = Object.keys(inputZip.files).filter(
+            (name) => !inputZip.files[name].dir && name.toLowerCase().endsWith('.xml')
           );
 
           for (const xmlPath of xmlEntries) {
-            const xmlText = await zip.files[xmlPath].async('string');
+            const xmlText = await inputZip.files[xmlPath].async('string');
             if (hasWheelsPullingData(xmlText)) {
               foundWheelsWithData = true;
               break;
@@ -1488,12 +1493,26 @@
           }
 
           const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
-          updateProgressUI(midProgress, `Convertendo para ${selectedTextureFormat}...`);
+          updateProgressUI(midProgress, 'Executando motor FS22 → FS19...');
 
-          // Gera o pacote convertido mantendo a estrutura prontinha para FS19
-          const outBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+          // Executa o motor real da própria pasta FS22 e empacota o resultado convertido.
+          const conversion = await window.ConversionEngine.convertToFS19(
+            file,
+            { keepDDS: true },
+            (progress) => {
+              const pct = Math.round(midProgress + Math.max(0, Math.min(1, progress || 0)) * (90 - midProgress));
+              updateProgressUI(pct, `Convertendo ${file.name}...`);
+            }
+          );
+          if (!conversion || !conversion.zip || typeof conversion.zip.generateAsync !== 'function') {
+            throw new Error('O motor FS22 não retornou um pacote convertido válido.');
+          }
+          const outBlob = await conversion.zip.generateAsync({
+            type: 'blob',
+            compression: 'DEFLATE'
+          });
           const cleanBaseName = file.name.replace(/\.(zip|fs22)$/i, '');
-          const outputName = `${cleanBaseName}_FS19.fs22`;
+          const outputName = `${cleanBaseName}_FS19.zip`;
 
           results.push({
             outputName,
@@ -1520,8 +1539,8 @@
         btnSelectIcon.setAttribute('data-lucide', 'download');
         btnSelectTitle.textContent =
           convertedResults.length === 1
-            ? 'Baixar mod convertido (.FS22)'
-            : `Baixar todos (${convertedResults.length} mods .FS22)`;
+            ? 'Baixar mod convertido (.ZIP FS19)'
+            : `Baixar todos (${convertedResults.length} mods .ZIP FS19)`;
         btnSelectSubtitle.textContent = 'Pronto para mover para a pasta mods';
         btnSelectBadge.textContent = 'BAIXAR';
         btnResetFile.classList.remove('hidden');
@@ -1820,4 +1839,3 @@
   </script>
 </body>
 </html>
-```

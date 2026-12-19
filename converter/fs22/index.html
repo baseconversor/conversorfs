@@ -3093,6 +3093,10 @@ const ConversionReport = (() => {
 </script>
 <script src="/converter/fs22/engine/fs22-fs19-engine.js"></script>
 <script>
+  // Compatibilidade com o nome global esperado pela interface.
+  window.__FS22ConversionEngine = window.ConversionEngine || null;
+</script>
+<script>
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================

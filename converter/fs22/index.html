@@ -1137,20 +1137,35 @@
   </div>
 
   
-<script src="/converter/fs22/engine/zip-engine.js"></script>
-<script src="/converter/fs22/engine/xml-engine.js"></script>
-<script src="/converter/fs22/engine/i3d-engine.js"></script>
-<script src="/converter/fs22/engine/mod-scanner.js"></script>
-<script src="/converter/fs22/engine/package-engine.js"></script>
-<script src="/converter/fs22/engine/wheelxml-engine.js"></script>
-<script src="/converter/fs22/engine/wheel-manager.js"></script>
-<script src="/converter/fs22/engine/vehicle-engine.js"></script>
-<script src="/converter/fs22/engine/compatibility-engine.js"></script>
-<script src="/converter/fs22/engine/wheelxml-swap.js"></script>
-<script src="/converter/fs22/engine/fs22-fs19-engine.js"></script>
 <script>
-  // Compatibilidade com o nome global esperado pela interface.
-  window.__FS22ConversionEngine = window.ConversionEngine || null;
+  window.__FS22_ENGINE_ERRORS__=[];
+  window.addEventListener("error",function(event){
+    const detail=(event.message||"Erro JavaScript")+(event.filename?" · "+event.filename.split("/").pop():"")+(event.lineno?":"+event.lineno:"");
+    window.__FS22_ENGINE_ERRORS__.push(detail);
+    window.__FS22_ENGINE_LOAD_ERROR__=detail;
+  },true);
+</script>
+<script src="/converter/fs22/engine/zip-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/zip-engine.js'"></script>
+<script src="/converter/fs22/engine/xml-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/xml-engine.js'"></script>
+<script src="/converter/fs22/engine/i3d-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/i3d-engine.js'"></script>
+<script src="/converter/fs22/engine/mod-scanner.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/mod-scanner.js'"></script>
+<script src="/converter/fs22/engine/package-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/package-engine.js'"></script>
+<script src="/converter/fs22/engine/wheelxml-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/wheelxml-engine.js'"></script>
+<script src="/converter/fs22/engine/wheel-manager.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/wheel-manager.js'"></script>
+<script src="/converter/fs22/engine/vehicle-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/vehicle-engine.js'"></script>
+<script src="/converter/fs22/engine/compatibility-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/compatibility-engine.js'"></script>
+<script src="/converter/fs22/engine/wheelxml-swap.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/wheelxml-swap.js'"></script>
+<script src="/converter/fs22/engine/fs22-fs19-engine.js" onerror="window.__FS22_ENGINE_LOAD_ERROR__='Falha ao carregar /converter/fs22/engine/fs22-fs19-engine.js'"></script>
+<script>
+  window.__FS22ConversionEngine=window.ConversionEngine||null;
+  if(!window.__FS22_ENGINE_LOAD_ERROR__&&window.__FS22_ENGINE_ERRORS__.length){
+    window.__FS22_ENGINE_LOAD_ERROR__=window.__FS22_ENGINE_ERRORS__.slice(0,3).join(" | ");
+  }
+  if(!window.__FS22_ENGINE_LOAD_ERROR__&&(!window.__FS22ConversionEngine||
+     typeof window.__FS22ConversionEngine.convert!=="function"||
+     typeof window.__FS22ConversionEngine.analyze!=="function")){
+    window.__FS22_ENGINE_LOAD_ERROR__="O motor carregou sem disponibilizar as funções convert() e analyze().";
+  }
 </script>
 <script>
     // =========================================================================
@@ -1520,7 +1535,7 @@
       fs22Client = window.__FS22_SUPABASE_CLIENT__ || null;
       fs22BridgeMode = !!(window.__FS22_BRIDGE_MODE__ || window.__FS22_OWNER_MODE__);
       if (!window.__FS22ConversionEngine || typeof window.__FS22ConversionEngine.convert !== 'function') {
-        showToast('O motor real do Conversor FS22 não foi carregado. Atualize a página.');
+        showToast(window.__FS22_ENGINE_LOAD_ERROR__ ? 'Falha no motor FS22: '+window.__FS22_ENGINE_LOAD_ERROR__ : 'O motor real do Conversor FS22 não foi carregado. Atualize a página.');
         return;
       }
 

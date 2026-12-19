@@ -844,18 +844,18 @@ const FS22toFS20 = (() => {
   async function warnFs22OnlyData(out, rep){
     const hits = new Map();
     for (const n of Object.keys(out.files)){
-      if (out.files[n].dir || !/\\.(xml|i3d)$/i.test(n)) continue;
+      if (out.files[n].dir || !/\.(xml|i3d)$/i.test(n)) continue;
       const t = await out.file(n).async('string');
-      for (const m of t.matchAll(/\\$data\\/[^"'<>\\s]*wheels?\\/[^"'<>\\s]+/gi)){
+      for (const m of t.matchAll(/\$data\/[^"'<> \t\r\n]*wheels?\/[^"'<> \t\r\n]+/gi)){
         if (!hits.has(m[0])) hits.set(m[0], new Set());
         hits.get(m[0]).add(n);
       }
     }
     if (!hits.size) return;
-    const xmls = [...hits.keys()].filter(k => /\\.xml$/i.test(k));
-    const ex = [...hits.entries()].slice(0, 5).map(([k, v]) => `${k} (em ${[...v].slice(0, 2).join(', ')})`).join('; ');
-    rep.push(['warn', `${hits.size} referência(s) de roda encontrada(s) em $data no mod`
-      + (xmls.length ? ` — ${xmls.length} são XMLs de roda` : '') + `. Verifique a referência antes de continuar ou substitua a roda. Ex.: ${ex}`]);
+    const xmls = [...hits.keys()].filter(k => /\.xml$/i.test(k));
+    const ex = [...hits.entries()].slice(0, 5).map(([k, v]) => \`\${k} (em \${[...v].slice(0, 2).join(', ')})\`).join('; ');
+    rep.push(['warn', \`\${hits.size} referência(s) de roda encontrada(s) em $data no mod\`
+      + (xmls.length ? \` — \${xmls.length} são XMLs de roda\` : '') + \`. Verifique a referência antes de continuar ou substitua a roda. Ex.: \${ex}\`]);
   }
 
   /* ---------- pipeline principal ---------- */

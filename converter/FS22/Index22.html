@@ -829,7 +829,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <span class="block text-[11px] font-semibold text-zinc-500">Limite do plano gratuito</span>
-            <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">Até 2 mods por lote</span>
+            <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">2 operações diárias • 1 mod por operação</span>
           </div>
           <span id="plan-modal-status-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
             Ativo
@@ -1618,7 +1618,7 @@
         updateProgressUI(100, 'Conversão concluída!');
         await new Promise((r) => setTimeout(r, 350));
 
-        // O plano gratuito limita a quantidade de mods por lote, não a quantidade de lotes.
+        // Cada operação FS22 processa exatamente um mod; o saldo diário é validado no servidor.
 
         convertedResults = results;
         buttonState = 'ready';

@@ -81,13 +81,27 @@
       if (relativePath && /^wheels\//i.test(relativePath)) directCandidates.push(relativePath);
     }
     directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
+    // A biblioteca original pode armazenar texturas em DDS enquanto o I3D
+    // recebido referencia PNG (ou vice-versa). Tenta primeiro o caminho exato
+    // e depois a extensão equivalente, preservando a mesma pasta.
+    const candidatesByPath = [];
     for (const candidate of directCandidates) {
+      candidatesByPath.push(candidate);
+      if (/\\.png$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\\.png$/i, '.dds'));
+      else if (/\\.dds$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\\.dds$/i, '.png'));
+    }
+    for (const candidate of candidatesByPath) {
       const found = index.byLower.get(candidate.toLowerCase());
       if (found) return found;
     }
 
     const key = base(value);
-    const candidates = index.byBase.get(key) || [];
+    const alternateKey = /\\.png$/i.test(key) ? key.replace(/\\.png$/i, '.dds')
+      : /\\.dds$/i.test(key) ? key.replace(/\\.dds$/i, '.png') : null;
+    const candidates = [
+      ...(index.byBase.get(key) || []),
+      ...(alternateKey ? (index.byBase.get(alternateKey) || []) : [])
+    ];
     if (!candidates.length) return null;
     if (candidates.length === 1) return candidates[0];
 

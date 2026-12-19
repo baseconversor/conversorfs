@@ -1130,9 +1130,9 @@
       if (typeof xmlContent !== 'string' || !xmlContent) return false;
 
       // Os mods usam tanto o bloco <wheels> quanto elementos <wheel .../>.
-      const wheelsBlocks = xmlContent.match(/<wheels\\b[^>]*>[\\s\\S]*?<\\/wheels\\s*>/gi) || [];
-      const wheelElements = xmlContent.match(/<wheel\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/wheel\\s*>)/gi) || [];
-      return [...wheelsBlocks, ...wheelElements].some((section) => /\\$data\\b/i.test(section));
+      const wheelsBlocks = xmlContent.match(/<wheels\b[^>]*>[\s\S]*?<\/wheels\s*>/gi) || [];
+      const wheelElements = xmlContent.match(/<wheel\b[^>]*(?:\/>|>[\s\S]*?<\/wheel\s*>)/gi) || [];
+      return [...wheelsBlocks, ...wheelElements].some((section) => /\$data\b/i.test(section));
     }
 
     function promptWheelsDataWarning(modFileName) {

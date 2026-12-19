@@ -174,8 +174,14 @@
       const check=()=>{
         try{
           const win=frame.contentWindow;
+          if(prop==="__FS22ConversionEngine"&&win&&win.__FS22_ENGINE_LOAD_ERROR__){
+            reject(new Error(win.__FS22_ENGINE_LOAD_ERROR__));return;
+          }
           const value=win&&(win[prop]||(prop==="__FS22ConversionEngine"?win.ConversionEngine:null));
-          if(value){resolve(value);return;}
+          const valid=prop==="__FS22ConversionEngine"
+            ? value&&typeof value.convert==="function"&&typeof value.analyze==="function"
+            : value&&typeof value.runWorker==="function"&&typeof value.reserve==="function"&&typeof value.finalize==="function";
+          if(valid){resolve(value);return;}
         }catch(e){}
         if(Date.now()-start>(timeout||45000)){reject(new Error("Não foi possível carregar o motor "+prop+"."));return;}
         setTimeout(check,200);
@@ -260,7 +266,7 @@
       else detectedSource=null;
       $("sourceVersion").value=detectedSource||"auto";
       $("detectedPill").textContent=detectedSource||"Versão manual";
-      $("convertBtn").disabled=!engines;
+      $("convertBtn").disabled=!engines||(!detectedSource&&$("sourceVersion").value==="auto");
       if(detectedSource)setStatus("Versão identificada: "+detectedSource+". Confira e inicie a conversão.","success");
       else setStatus("Não foi possível identificar a origem pelos arquivos Shapes. Selecione a versão manualmente.");
     }catch(error){
@@ -276,7 +282,11 @@
   $("dropZone").addEventListener("drop",e=>chooseFile(e.dataTransfer.files&&e.dataTransfer.files[0]));
   $("formatPng").addEventListener("click",()=>{textureFormat="png";$("formatPng").classList.add("active");$("formatAst").classList.remove("active");});
   $("formatAst").addEventListener("click",()=>{textureFormat="ast";$("formatAst").classList.add("active");$("formatPng").classList.remove("active");});
-  $("sourceVersion").addEventListener("change",()=>{if(selectedFile)setStatus("Origem selecionada: "+$("sourceVersion").value+".");});
+  $("sourceVersion").addEventListener("change",()=>{
+    const manual=$("sourceVersion").value!=="auto";
+    $("convertBtn").disabled=!engines||!selectedFile||(!detectedSource&&!manual);
+    if(selectedFile)setStatus("Origem selecionada: "+$("sourceVersion").value+".");
+  });
 
   async function validateArchiveRoot(file){
     const zip=await JSZip.loadAsync(file,{checkCRC32:true});

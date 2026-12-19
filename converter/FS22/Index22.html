@@ -825,8 +825,8 @@
       <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <span class="block text-[11px] font-semibold text-zinc-500">Saldo disponível hoje</span>
-            <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">5 de 5 conversões</span>
+            <span class="block text-[11px] font-semibold text-zinc-500">Limite do plano gratuito</span>
+            <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">Até 2 mods por lote</span>
           </div>
           <span id="plan-modal-status-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
             Ativo
@@ -1086,28 +1086,7 @@
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
-    const DAILY_LIMIT = 2;
-    const FS22_QUOTA_KEY = 'conversorfs_fs22_quota_v1';
-    const FS22_QUOTA_WINDOW = 20 * 60 * 60 * 1000;
-    function loadFS22Quota() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(FS22_QUOTA_KEY) || 'null');
-        if (saved && Number.isFinite(saved.resetAt) && saved.resetAt > Date.now()) {
-          return Math.max(0, Math.min(DAILY_LIMIT, Number(saved.remaining) || 0));
-        }
-      } catch (_) {}
-      try { localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: DAILY_LIMIT, resetAt: Date.now() + FS22_QUOTA_WINDOW})); } catch (_) {}
-      return DAILY_LIMIT;
-    }
-    function saveFS22Quota() {
-      let resetAt = Date.now() + FS22_QUOTA_WINDOW;
-      try {
-        const saved = JSON.parse(localStorage.getItem(FS22_QUOTA_KEY) || 'null');
-        if (saved && Number.isFinite(saved.resetAt) && saved.resetAt > Date.now()) resetAt = saved.resetAt;
-        localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: remainingConversions, resetAt}));
-      } catch (_) {}
-    }
-    let remainingConversions = loadFS22Quota();
+    const FREE_MAX_MODS_PER_BATCH = 2;
     let selectedFiles = [];
     let convertedResults = [];
     let selectedTextureFormat = 'PNG';
@@ -1181,18 +1160,12 @@
       const progressBar = document.getElementById('plan-modal-progress-bar');
       const benefitsList = document.getElementById('plan-modal-benefits');
 
-      const pct = Math.max(0, Math.min(100, (remainingConversions / DAILY_LIMIT) * 100));
-      quotaText.textContent = `${remainingConversions} de ${DAILY_LIMIT} conversões`;
-      progressBar.style.width = `${pct}%`;
-
-      if (remainingConversions === 0) {
-        statusPill.textContent = 'Limite atingido';
-      } else {
-        statusPill.textContent = 'Ativo';
-      }
+      quotaText.textContent = 'Até 2 mods por lote';
+      progressBar.style.width = '100%';
+      statusPill.textContent = 'Plano gratuito';
 
       const benefits = [
-        `Até ${DAILY_LIMIT} conversões gratuitas por período de 20 horas`,
+        'Até 2 mods por conversão no plano gratuito',
         'Seleção em lote de múltiplos arquivos .FS22',
         'Suporte para texturas PNG e AST no FS19',
         'Detecção automática de rodas ($data) no XML',
@@ -1279,11 +1252,7 @@
     // =========================================================================
     function handleMainButtonClick() {
       if (buttonState === 'idle') {
-        if (remainingConversions <= 0) {
-          showToast('Você atingiu o limite gratuito de 2 conversões.');
-          openPlanDetailsModal();
-          return;
-        }
+        
         zipInput.click();
       } else if (buttonState === 'selected') {
         startBatchConversion();
@@ -1323,9 +1292,9 @@
         return;
       }
 
-      if (validFiles.length > remainingConversions) {
-        showToast(`Você selecionou ${validFiles.length} mods, mas possui ${remainingConversions} conversões disponíveis.`);
-        selectedFiles = validFiles.slice(0, remainingConversions);
+      if (validFiles.length > FREE_MAX_MODS_PER_BATCH) {
+        showToast('O plano gratuito do FS22 permite converter até 2 mods por lote. Os 2 primeiros foram selecionados.');
+        selectedFiles = validFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
       } else {
         selectedFiles = validFiles;
       }
@@ -1507,6 +1476,12 @@
 
     async function startBatchConversion() {
       if (selectedFiles.length === 0 || buttonState === 'converting') return;
+      if (selectedFiles.length > FREE_MAX_MODS_PER_BATCH) {
+        showToast('O plano gratuito do FS22 permite no máximo 2 mods por lote.');
+        selectedFiles = selectedFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
+        processSelectedFiles(selectedFiles);
+        return;
+      }
 
       buttonState = 'converting';
       btnSelect.classList.remove('is-ready');
@@ -1622,10 +1597,7 @@
         updateProgressUI(100, 'Conversão concluída!');
         await new Promise((r) => setTimeout(r, 350));
 
-        // Atualiza saldo de conversões disponíveis
-        remainingConversions = Math.max(0, remainingConversions - results.length);
-        saveFS22Quota();
-        updateQuotaDisplay();
+        // O plano gratuito limita a quantidade de mods por lote, não a quantidade de lotes.
 
         convertedResults = results;
         buttonState = 'ready';
@@ -1772,11 +1744,8 @@
     function updateQuotaDisplay() {
       const quotaBadge = document.getElementById('quota-badge');
       const quotaSubtitle = document.getElementById('quota-subtitle');
-      quotaBadge.textContent = `${remainingConversions} / ${DAILY_LIMIT}`;
-      quotaSubtitle.textContent =
-        remainingConversions === 0
-          ? 'Limite gratuito atingido • Toque para detalhes'
-          : 'Toque para ver detalhes do plano';
+      quotaBadge.textContent = '2 MODS';
+      quotaSubtitle.textContent = 'Limite do plano gratuito por lote';
     }
 
     function handleBack() {

@@ -86,18 +86,38 @@
 
     const key = base(value);
     const candidates = index.byBase.get(key) || [];
-    if (candidates.length === 1) return candidates[0];
     if (!candidates.length) return null;
+    if (candidates.length === 1) return candidates[0];
 
-    const tokens = value.toLowerCase().split('/').filter(x =>
+    // Prioriza o maior trecho de caminho coincidente, não apenas o nome do arquivo.
+    // Ex.: $data/shared/Wheels/Michelin/roda.xml deve preferir
+    // wheels/Michelin/roda.xml a outro roda.xml de fabricante diferente.
+    const requestedParts = value.toLowerCase().split('/').filter(x =>
       x && x !== '$data' && x !== 'shared' && x !== 'wheels' && x !== '.' && x !== '..'
     );
-    const scored = candidates.map(path => ({
-      path,
-      score: tokens.reduce((score, token) =>
-        score + (token.length > 2 && path.toLowerCase().includes(token) ? 1 : 0), 0)
-    })).sort((a, b) => b.score - a.score);
-    return scored.length === 1 || scored[0].score > scored[1].score ? scored[0].path : null;
+    const scored = candidates.map(path => {
+      const libraryParts = path.toLowerCase().split('/').filter(Boolean);
+      let suffixScore = 0;
+      let a = requestedParts.length - 1;
+      let b = libraryParts.length - 1;
+      while (a >= 0 && b >= 0 && requestedParts[a] === libraryParts[b]) {
+        suffixScore++;
+        a--;
+        b--;
+      }
+      const tokenScore = requestedParts.reduce((score, token) =>
+        score + (token.length > 2 && libraryParts.some(part => part === token) ? 1 : 0), 0);
+      return { path, suffixScore, tokenScore };
+    }).sort((a, b) =>
+      b.suffixScore - a.suffixScore || b.tokenScore - a.tokenScore
+    );
+
+    if (scored.length === 1) return scored[0].path;
+    const best = scored[0], second = scored[1];
+    return best.suffixScore > second.suffixScore ||
+      (best.suffixScore === second.suffixScore && best.tokenScore > second.tokenScore)
+      ? best.path
+      : null;
   }
 
   function extractReferences(text) {
@@ -178,10 +198,14 @@
 
     // Percorre a árvore inteira de dependências: XML -> I3D -> SHAPES/texturas/XMLs relacionados.
     const copied = new Map();
+    const queued = new Set();
     const queue = roots.map(root => root.source);
+    for (const source of queue) queued.add(source.toLowerCase());
     const rootMap = new Map(roots.map(root => [root.request.toLowerCase(), root.source]));
     const storage = client.storage.from(BUCKET);
     let downloadErrors = 0;
+    let scannedDocuments = 0;
+    let unresolvedDependencies = 0;
 
     while (queue.length) {
       const source = queue.shift();
@@ -196,13 +220,24 @@
         continue;
       }
 
-      const extension = source.toLowerCase().split('.').pop();
+      const lowerSource = source.toLowerCase();
+      const isTextDocument = /\\.(?:xml|i3d)$/i.test(lowerSource);
       let content = null;
-      if (extension === 'xml' || extension === 'i3d') {
+      if (isTextDocument) {
+        scannedDocuments++;
         content = await data.text();
         for (const reference of extractReferences(content)) {
           const dependency = choose(reference, index, source);
-          if (dependency && !copied.has(dependency.toLowerCase())) queue.push(dependency);
+          if (dependency) {
+            const dependencyKey = dependency.toLowerCase();
+            if (!copied.has(dependencyKey) && !queued.has(dependencyKey)) {
+              queued.add(dependencyKey);
+              queue.push(dependency);
+            }
+          } else if (!isUrl(reference) && /\\.(?:i3d\\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(reference)) {
+            unresolvedDependencies++;
+            add('warn', 'Biblioteca: dependência não encontrada para ' + source + ' → ' + reference);
+          }
         }
       }
       copied.set(key, { source, blob: data, text: content });
@@ -245,8 +280,8 @@
     }
 
     add('ok', 'Biblioteca de rodas: ' + roots.length + ' roda(s) localizada(s); ' +
-      copied.size + ' arquivo(s) de dependência copiados para ' + DEST +
-      '/ (XML, I3D, SHAPES e texturas quando presentes).');
+      copied.size + ' arquivo(s) copiados após examinar ' + scannedDocuments +
+      ' XML/I3D e suas dependências em cadeia para ' + DEST + '/.');
     if (missing.length) {
       add('warn', 'Biblioteca de rodas: ' + missing.length +
         ' referência(s) sem correspondência segura foram mantidas no mod.');
@@ -255,8 +290,15 @@
       add('warn', 'Biblioteca de rodas: ' + downloadErrors +
         ' arquivo(s) não puderam ser baixados; confira os avisos antes de usar o mod.');
     }
+    if (unresolvedDependencies) {
+      add('warn', 'Biblioteca de rodas: ' + unresolvedDependencies +
+        ' dependência(s) referenciada(s) nos XML/I3D não foram localizadas na biblioteca.');
+    }
 
-    return { found: roots.length, missing: missing.length, copied: copied.size, downloadErrors };
+    return {
+      found: roots.length, missing: missing.length, copied: copied.size,
+      downloadErrors, scannedDocuments, unresolvedDependencies
+    };
   }
 
   installWheelOption();

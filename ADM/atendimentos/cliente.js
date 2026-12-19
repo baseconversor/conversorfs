@@ -211,8 +211,26 @@
     }
     const pr = await db.from('profiles').select('username,display_name').eq('id',user.id).maybeSingle();
     profile = pr.data || {};
-    try { await loadExistingTicket(); }
-    catch (error) { console.error(error); toast('Erro ao carregar atendimentos: '+(error.message || 'verifique sua conexão'),5000); await newChat(); }
+    try {
+      await loadExistingTicket();
+      const params = new URLSearchParams(window.location.search);
+      const source = params.get('origem');
+      const requestedTopic = params.get('assunto');
+      if (source === 'fs22' && state.step === 'choose_topic' && ['bug','outro'].includes(requestedTopic)) {
+        await handleSelectTopic(requestedTopic);
+        const input = $('clientTextInput');
+        setTimeout(() => {
+          if (!input || state.step !== 'collecting') return;
+          input.value = 'Estou usando o Conversor FS22. Página: https://conversorfs.com.br/conversor/fs22/\\n\\n';
+          input.focus();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, 400);
+      }
+    } catch (error) {
+      console.error(error);
+      toast('Erro ao carregar atendimentos: '+(error.message || 'verifique sua conexão'),5000);
+      await newChat();
+    }
   }
   document.addEventListener('DOMContentLoaded',() => {
     $('btnClientRestart').addEventListener('click',newChat);

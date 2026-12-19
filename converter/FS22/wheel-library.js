@@ -39,8 +39,8 @@
     return scores.length===1||scores[0].score>scores[1].score?scores[0].path:null;
   }
   function refs(text){
-    const out=new Set(),re=/["']([^"'<> \r\n]+\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache))["']/gi;
-    for(const m of String(text).matchAll(re))out.add(m[1]);return [...out];
+    const out=new Set(),re=/(?:\$data[s]?\/|\.\.?\/)?[^"'<> \s=]+?\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache)/gi;
+    for(const m of String(text).matchAll(re))out.add(m[0]);return [...out];
   }
   async function apply(zip,report,client){
     const rep=Array.isArray(report)?report:[],add=(level,msg)=>rep.push([level,msg]);
@@ -68,7 +68,7 @@
     const resolve=(raw,source)=>{let target=null;if(/^\$data[s]?\//i.test(raw)&&/wheels?\//i.test(raw)){const found=choose(raw,index);target=found&&sourceToDest.get(found.toLowerCase());}else{const direct=join(dir(source),raw);target=direct&&sourceToDest.get((index.byLower.get(direct.toLowerCase())||'').toLowerCase());if(!target){const found=choose(raw,index);target=found&&sourceToDest.get(found.toLowerCase());}}return target||null;};
     for(const item of copied.values()){
       const destination=sourceToDest.get(item.source.toLowerCase());let payload=item.blob;
-      if(item.text!==null)payload=item.text.replace(/(["'])([^"'<> \r\n]+\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache))(["'])/gi,(whole,q,raw,q2)=>{if(/^[a-z]+:\/\//i.test(raw))return whole;const target=resolve(raw,item.source);return target?q+relative(dir(destination),target)+q2:whole;});
+      if(item.text!==null)payload=item.text.replace(/(?:\$data[s]?\/|\.\.?\/)?[^"'<> \s=]+?\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache)/gi,(raw)=>{if(/^[a-z]+:\/\//i.test(raw))return raw;const target=resolve(raw,item.source);return target?relative(dir(destination),target):raw;});
       zip.file(destination,payload);
     }
     for(const name of xmls){

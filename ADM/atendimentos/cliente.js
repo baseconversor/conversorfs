@@ -19,9 +19,35 @@
   const fmt = value => esc(value).replace(/\*(.*?)\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
   const size = bytes => bytes < 1024 ? bytes+' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
   const safeName = name => String(name || 'arquivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+  async function copyToastText(value) {
+    const text = String(value ?? '');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.left = '-9999px';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('O navegador bloqueou a cópia.');
+      }
+      return true;
+    } catch (error) {
+      console.warn('Não foi possível copiar o aviso:', error);
+      return false;
+    }
+  }
   function toast(message, duration) {
-    toastText = message; $('clientToastBanner').textContent = message; $('clientToastBanner').classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('clientToastBanner').classList.add('hidden'), 4000);
+    toastText = String(message ?? '');
+    const banner = $('clientToastBanner');
+    banner.textContent = toastText; banner.title = 'Toque para copiar a mensagem'; banner.style.pointerEvents = 'auto';
+    banner.classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => banner.classList.add('hidden'), 4000);
   }
   function localMessage(from,text,extra) {
     state.messages.push(Object.assign({id:'local-'+Date.now()+'-'+Math.random(),from:from,text:text,created_at:new Date().toISOString(),attachment:null},extra || {}));
@@ -249,9 +275,12 @@
       $('clientAttachThumb').innerHTML=pendingFile.previewUrl?'<img src="'+esc(pendingFile.previewUrl)+'" class="w-full h-full object-cover" alt="Prévia">':'<span class="text-[10px] font-bold text-iosBlue">ARQ</span>';
       $('clientAttachBar').classList.remove('hidden');
     });
-    $('clientToastBanner').addEventListener('click',() => {
+    $('clientToastBanner').addEventListener('click', async () => {
       if (!toastText) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(toastText).catch(()=>{});
+      if (await copyToastText(toastText)) {
+        const banner = $('clientToastBanner'); banner.textContent = 'Texto copiado!';
+        setTimeout(() => { if (!banner.classList.contains('hidden')) banner.textContent = toastText; }, 900);
+      }
     });
     init();
   });

@@ -19,6 +19,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- Motor real de conversão FS22 → FS19 (independente, mesma pasta) -->
   <script src="/converter/FS22/fs22-fs19-engine.js"></script>
+  <script src="/converter/FS22/wheel-library.js"></script>
 
   <style>
     /* ==========================================================================
@@ -981,7 +982,7 @@
           Este mod puxa rodas do diretório padrão (<code class="font-mono text-[#0077C8]">$data</code>).
         </p>
         <p>
-          Por esse motivo, o mod ficará <strong>sem roda</strong> no FS19 e as rodas deverão ser <strong>trocadas manualmente</strong>. Deseja continuar mesmo assim?
+          O Conversor FS vai procurar uma roda equivalente na biblioteca automática. Se encontrar, ela será incluída no ZIP; se não encontrar, a referência será mantida e você receberá um aviso. Deseja continuar mesmo assim?
         </p>
       </div>
 
@@ -1096,6 +1097,7 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
         storage: window.conversorFsAuthStorage, storageKey: 'fs20-conversor-auth' }
     });
+    window.fs22Supabase = fs22Supabase;
     let fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false };
     let selectedFiles = [];
     let convertedResults = [];
@@ -1568,6 +1570,17 @@
           );
           if (!conversion || !conversion.zip || typeof conversion.zip.generateAsync !== 'function') {
             throw new Error('O motor FS22 não retornou um pacote convertido válido.');
+          }
+
+          // Procura rodas na biblioteca e incorpora dependências em rodaconversorfs/.
+          // Falha na biblioteca gera aviso, mas nunca interrompe a conversão.
+          if (window.FS22WheelLibrary && typeof window.FS22WheelLibrary.apply === 'function') {
+            try {
+              await window.FS22WheelLibrary.apply(conversion.zip, conversion.report, fs22Supabase);
+            } catch (wheelError) {
+              console.warn('Biblioteca automática de rodas:', wheelError);
+              conversion.report.push(['warn', 'Biblioteca de rodas indisponível nesta operação: ' + (wheelError?.message || 'erro desconhecido') + '. A conversão continuou sem substituir as rodas.']);
+            }
           }
 
           // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.

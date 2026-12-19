@@ -1174,7 +1174,7 @@
       const benefitsList = document.getElementById('plan-modal-benefits');
 
       quotaText.textContent = fs22Quota.unlimited
-        ? 'Acesso ilimitado do proprietário'
+        ? 'Acesso do plano Tudo Ilimitado'
         : fs22Quota.remaining + ' de 2 operações disponíveis hoje';
       progressBar.style.width = (fs22Quota.unlimited ? 100 : (fs22Quota.remaining / 2) * 100) + '%';
       statusPill.textContent = fs22Quota.unlimited ? 'Acesso ilimitado' : 'Plano gratuito';
@@ -1796,13 +1796,14 @@
         fs22Quota = {
           remaining: Number(row.remaining ?? 0),
           operations_used: Number(row.used ?? 0),
+          unlimited: !!row.unlimited,
           pending: Number(row.pending ?? 0),
           reset_at: row.resets_at || null
         };
-        quotaBadge.textContent = fs22Quota.remaining + ' / 2';
-        quotaSubtitle.textContent = fs22Quota.remaining > 0
+        quotaBadge.textContent = fs22Quota.unlimited ? 'ILIMITADO' : fs22Quota.remaining + ' / 2';
+        quotaSubtitle.textContent = fs22Quota.unlimited ? 'Acesso Tudo Ilimitado ativo' : (fs22Quota.remaining > 0
           ? fs22Quota.remaining + ' operação(ões) • renova às 06:00'
-          : 'Limite diário atingido • saldo volta às 06:00';
+          : 'Limite diário atingido • saldo volta às 06:00');
       } catch (error) {
         console.error('FS22 quota:', error);
         quotaBadge.textContent = '-- / 2';

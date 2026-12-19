@@ -98,7 +98,7 @@ h3:first-child{margin-top:0}
 #ovl.on{display:flex}
 #ovl .bar{width:min(320px,80vw);height:6px;background:#122012;border-radius:6px;overflow:hidden}
 #ovl .bar i{display:block;height:100%;width:0;background:var(--g);transition:width .15s}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#000;border:1px solid var(--g2);color:var(--tx);padding:9px 14px;border-radius:10px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#000;border:1px solid var(--g2);color:var(--tx);padding:9px 14px;border-radius:10px;z-index:60;opacity:0;pointer-events:auto;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 #toast.err{border-color:var(--err);color:#ffd0d0}
 .note{border:1px dashed var(--line);border-radius:8px;padding:8px;color:var(--mut);font-size:12px;margin:8px 0}
@@ -256,9 +256,11 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const sleep = (ms = 0) => new Promise(r => setTimeout(r, ms));
 let toastTimer = 0;
-function toast(msg, err = false, ms = 2800) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', ms);
+function toast(msg, err = false, ms = 4000) {
+  const t = $('#toast'), copyText = String(msg ?? ''); t.textContent = copyText; t.className = 'on' + (err ? ' err' : '');
+  t.title = 'Toque para copiar esta mensagem'; t.style.cursor = 'pointer'; t.style.pointerEvents = 'auto';
+  t.onclick = async () => { try { if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(copyText); else { const field=document.createElement('textarea'); field.value=copyText; field.style.position='fixed'; field.style.opacity='0'; document.body.appendChild(field); field.select(); document.execCommand('copy'); field.remove(); } t.textContent='Texto copiado!'; setTimeout(()=>{ if(t.isConnected && t.textContent==='Texto copiado!') t.textContent=copyText; },1000); } catch(e) { console.warn('Falha ao copiar toast',e); } };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 4000);
 }
 function overlay(text, pct) {
   const o = $('#ovl');

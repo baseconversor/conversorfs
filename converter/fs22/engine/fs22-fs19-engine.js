@@ -905,7 +905,17 @@ const FS22toFS20 = (() => {
       if (x.i3d){ out.file(x.r, convertI3D(stripBOM(txt), o, ctx, rep, x.r)); continue; }
       let doc = null;
       try { doc = convertVehicle(txt, o, ctx, rep, x.r); }
-      catch(e){ rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]); out.file(x.r, x.buf); continue; }
+      catch(e){
+        // XMLs auxiliares de áudio/som podem usar formato proprietário ou conter erros
+        // que não participam da conversão do veículo. Preserve-os sem bloquear o ZIP.
+        if (/(^|\\/)(?:l?sounds?|audio)(?:\\/|$)/i.test(x.r) || /sound/i.test(x.r)) {
+          rep.push(['warn', `${x.r}: XML auxiliar de som inválido (${e.message}) — copiado sem alterações`]);
+        } else {
+          rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]);
+        }
+        out.file(x.r, x.buf);
+        continue;
+      }
       if (doc) out.file(x.r, serialize(doc, {keepXsi:o.fs19Struct}));
       else {                                    // xml que não é veículo (ex.: vehicleShaderDirt.xml)
         try { const d = parseXML(txt); fixRefsXML(d, mkFix(ctx, x.r)); out.file(x.r, /\.dds/i.test(txt) ? serialize(d, {keepXsi:o.fs19Struct}) : stripBOM(txt)); }

@@ -343,6 +343,64 @@
       zip.file(name, content);
     }
 
+
+    // Segunda etapa: somente depois de inserir todos os arquivos, reconstrói
+    // o índice do ZIP e atualiza referências em TODOS os XMLs/I3Ds.
+    // A busca é global por nome/base do arquivo, não depende do caminho antigo.
+    const zipIndex = new Map();
+    const zipEntries = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+    for (const path of zipEntries) {
+      const key = base(path);
+      const list = zipIndex.get(key) || [];
+      list.push(path);
+      zipIndex.set(key, list);
+    }
+
+    function zipTarget(raw) {
+      let value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
+      if (!value || isUrl(value) || /^\$data[s]?\/(?:shared\/xml\/schema|shaders?)(?:\/|$)/i.test(value)) return null;
+      value = value.replace(/^\$data[s]?\//i, '').replace(/^\.\//, '');
+      const exactName = base(value);
+      const exact = zipIndex.get(exactName) || [];
+      if (exact.length === 1) return exact[0];
+      if (exact.length > 1) {
+        const suffix = value.toLowerCase();
+        const ranked = exact.filter(path => path.toLowerCase().endsWith('/' + suffix));
+        if (ranked.length === 1) return ranked[0];
+        return null;
+      }
+      const stem = exactName.replace(/\.(png|dds)$/i, '');
+      if (!/\.(png|dds)$/i.test(exactName)) return null;
+      const alternatives = [...(zipIndex.get(stem + '.png') || []), ...(zipIndex.get(stem + '.dds') || [])];
+      if (alternatives.length === 1) return alternatives[0];
+      if (alternatives.length > 1) {
+        const wantedExt = /\.png$/i.test(exactName) ? 'png' : 'dds';
+        const preferred = alternatives.filter(path => /\.([^.]+)$/i.exec(path)?.[1]?.toLowerCase() === wantedExt);
+        if (preferred.length === 1) return preferred[0];
+      }
+      return null;
+    }
+
+    let zipReferencesUpdated = 0;
+    for (const path of zipEntries) {
+      if (!/\.(?:xml|i3d)$/i.test(path)) continue;
+      const file = zip.file(path);
+      if (!file) continue;
+      const original = await file.async('string');
+      const rewritten = original.replace(PATH_REF, raw => {
+        const target = zipTarget(raw);
+        if (!target || target.toLowerCase() === path.toLowerCase()) return raw;
+        const next = relative(dir(path), target);
+        if (next !== raw) zipReferencesUpdated++;
+        return next;
+      });
+      if (rewritten !== original) zip.file(path, rewritten);
+    }
+    if (zipReferencesUpdated) {
+      add('ok', 'Referências do ZIP: ' + zipReferencesUpdated +
+        ' caminho(s) atualizado(s) após inserir todos os arquivos; busca global por nome e equivalência PNG/DDS concluída.');
+    }
+
     add('ok', 'Biblioteca de rodas: ' + roots.length + ' roda(s) localizada(s); ' +
       copied.size + ' arquivo(s) copiados após examinar ' + scannedDocuments +
       ' XML/I3D e suas dependências em cadeia para ' + DEST + '/.');

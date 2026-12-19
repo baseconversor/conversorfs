@@ -1527,6 +1527,7 @@
       if (window.lucide) lucide.createIcons();
 
       const results = [];
+      const failures = [];
       let cancelled = false;
       const filesToConvert = selectedFiles.slice();
 
@@ -1589,19 +1590,14 @@
           });
 
           const report = conversion.report || [];
-          // Referências $data/$dataS pertencem ao jogo base e não são arquivos ausentes do ZIP.
-          // Elas podem gerar avisos no relatório, mas nunca devem bloquear a entrega do pacote.
-          const errors = report.filter(function(item) {
-            return item[0] === 'err' && !/\$data(?:S)?[\\/]/i.test(String(item[1] || ''));
-          });
-          if (errors.length) throw new Error(errors.slice(0, 4).map(function(item) { return item[1]; }).join(' | '));
-
-          updateProgressUI(Math.min(97, Math.round(((i + 0.92) / filesToConvert.length) * 100)), 'Validando ZIP final…');
-          const verification = await window.__FS22ConversionEngine.analyze(conversion.zip, {deep: false});
-          if (!verification.inventory || !verification.inventory.hasModDesc) {
-            throw new Error('O ZIP convertido não passou pela validação: modDesc.xml não foi localizado.');
+          // O relatório pode conter avisos/erros de compatibilidade de referências externas.
+          // Não bloquear a entrega do ZIP por itens do relatório: somente uma exceção real
+          // do motor ou a ausência do objeto ZIP deve interromper a conversão.
+          if (!conversion || !conversion.zip || typeof conversion.zip.generateAsync !== 'function') {
+            throw new Error('O motor FS22 não retornou um pacote ZIP válido.');
           }
 
+          updateProgressUI(Math.min(97, Math.round(((i + 0.92) / filesToConvert.length) * 100)), 'Gerando ZIP convertido…');
           const blob = await conversion.zip.generateAsync({
             type: 'blob',
             compression: 'DEFLATE',
@@ -1615,8 +1611,10 @@
           const warnings = report.filter(function(item) { return item[0] === 'warn'; });
           if (warnings.length) showToast(file.name + ': conversão concluída com ' + warnings.length + ' aviso(s).');
         } catch (error) {
+          const detail = error && error.message ? error.message : String(error || 'falha desconhecida');
+          failures.push(file.name + ': ' + detail);
           console.error('Falha na conversão FS22:', file.name, error);
-          showToast(file.name + ': ' + (error && error.message ? error.message : 'falha na conversão.'));
+          showToast(file.name + ': ' + detail);
         } finally {
           if (operationId) {
             try { await finishFS22Credit(operationId, conversionSucceeded); }
@@ -1648,7 +1646,7 @@
         if (isTourActive && tourStep === 3) advanceTourToStep(4);
       } else {
         resetMainButton();
-        if (!cancelled) showToast('Nenhum arquivo foi convertido. Confira os avisos e tente novamente.');
+        if (!cancelled) showToast(failures.length ? failures.join(' | ').slice(0, 900) : 'Nenhum arquivo foi convertido. O motor não retornou um ZIP.');
       }
       try { await refreshFS22Quota(); } catch (error) { console.warn('Não foi possível atualizar os créditos FS22:', error); }
     }

@@ -234,7 +234,7 @@
       // (por exemplo, referências indevidas em estados/luzes).
       for(const wheelPath of wheelXmls){
         const variants=[wheelPath,'./'+wheelPath].map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-        for(const v of variants)src=src.replace(new RegExp('\\s+filename=(["\\'])'+v+'\\1','gi'),'');
+        for(const v of variants)src=src.replace(new RegExp("\\s+filename=(['\\\"])"+v+"\\\\1","gi"),'');
       }
       FS.xml.parse(src);ws.write(file,src);filesChanged++;configsRemoved+=ranges.length;
     }

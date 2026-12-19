@@ -545,7 +545,7 @@
          SUBTÍTULO EXPLICATIVO
          ====================================================================== -->
     <p class="text-center text-[13px] leading-relaxed text-zinc-700 font-medium px-3">
-      Transforme mods do FS22 para FS19 diretamente em pacotes compactados <span class="font-bold text-zinc-900">.FS22</span>.
+      Transforme mods do FS22 para FS19 diretamente em pacotes compactados <span class="font-bold text-zinc-900">.ZIP</span>.
     </p>
 
     <!-- ======================================================================
@@ -709,7 +709,7 @@
           </div>
           <div class="min-w-0">
             <h3 class="font-extrabold text-sm text-zinc-900 leading-tight truncate">
-              Como instalar o mod .FS22 no jogo
+              Como instalar o mod convertido no FS19
             </h3>
             <p id="install-guide-subtitle" class="text-[11px] text-zinc-500 font-medium truncate">
               Toque para expandir o passo a passo
@@ -723,7 +723,7 @@
 
       <div id="install-guide-content" class="hidden px-5 pb-5 pt-0 space-y-3.5 border-t border-zinc-200/80">
         <div class="bg-[#F8F9FA] border border-zinc-200/80 rounded-xl p-3 text-xs text-zinc-600 leading-relaxed mt-3.5">
-          O arquivo <span class="font-bold text-zinc-900">.FS22</span> reúne todas as texturas e configurações do veículo ou implemento prontas para o FS19 ler direto sem precisar descompactar.
+          O arquivo <span class="font-bold text-zinc-900">.ZIP</span> contém os arquivos do mod convertidos para o FS19. Extraia o pacote e coloque a pasta do mod no diretório mods do jogo.
         </div>
 
         <ol class="space-y-2.5 text-xs text-zinc-700">
@@ -737,7 +737,7 @@
           </li>
           <li class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
-            <span>Pegue o arquivo <strong class="text-zinc-900">.FS22 convertido</strong> baixado e mova-o para dentro da pasta <strong class="text-zinc-900">mods</strong>.</span>
+            <span>Extraia o arquivo <strong class="text-zinc-900">.ZIP convertido para FS19</strong> e mova a pasta do mod para dentro de <strong class="text-zinc-900">mods</strong>.</span>
           </li>
           <li class="flex items-start gap-2.5">
             <span class="w-5 h-5 rounded-full bg-zinc-900 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">4</span>
@@ -981,7 +981,7 @@
         <p class="font-bold text-zinc-900">
           Este mod puxa rodas do diretório padrão (<code class="font-mono text-[#0077C8]">$data</code>).
         </p>
-        <p>
+        <p id="wheels-warning-description">
           O Conversor FS vai procurar uma roda equivalente na biblioteca automática. Se encontrar, ela será incluída no ZIP; se não encontrar, a referência será mantida e você receberá um aviso. Deseja continuar mesmo assim?
         </p>
       </div>
@@ -1058,7 +1058,7 @@
       Selecione o arquivo FS22
     </h4>
     <p id="tour-step-desc" class="text-xs text-zinc-200 leading-relaxed">
-      Toque no botão azul destacado acima para escolher o mod .FS22 do seu celular.
+      Toque no botão azul destacado acima para escolher o mod .FS22 ou .ZIP do seu celular.
     </p>
     <div id="tour-step-next-row" class="hidden pt-1">
       <button
@@ -1140,7 +1140,14 @@
     function promptWheelsDataWarning(modFileName) {
       const modal = document.getElementById('wheels-warning-modal');
       const nameEl = document.getElementById('wheels-warning-mod-name');
+      const descriptionEl = document.getElementById('wheels-warning-description');
+      const autoSwapEnabled = Boolean(document.getElementById('fs22-auto-wheel-swap')?.checked);
       if (nameEl) nameEl.textContent = modFileName || 'Mod selecionado';
+      if (descriptionEl) {
+        descriptionEl.textContent = autoSwapEnabled
+          ? 'O Conversor FS vai procurar uma roda equivalente na biblioteca automática. Se encontrar, ela será incluída no ZIP; se não encontrar, a referência será mantida e você receberá um aviso. Deseja continuar mesmo assim?'
+          : 'A substituição automática de rodas está desativada. O Conversor FS não vai consultar a biblioteca nem adicionar arquivos de rodas; as referências $data serão mantidas no ZIP. Deseja continuar mesmo assim?';
+      }
 
       modal.classList.remove('hidden');
       document.body.classList.add('modal-open');
@@ -1585,7 +1592,7 @@
 
           // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.
           const textureFiles = Object.keys(conversion.zip.files).filter((name) =>
-            !conversion.zip.files[name].dir && /\\.(dds|ast|astc|png|jpe?g)$/i.test(name)
+            !conversion.zip.files[name].dir && /\.(dds|ast|astc|png|jpe?g)$/i.test(name)
           );
           let finalZipBytes;
           let textureSummary = 'Nenhuma textura compatível encontrada; pacote estrutural mantido.';
@@ -1946,7 +1953,7 @@
         targetId: 'tour-step-button',
         badge: 'Passo 4 de 7',
         title: 'Baixe o mod convertido',
-        desc: 'Toque no botão verde para salvar o arquivo .FS22 convertido na pasta Download.',
+        desc: 'Toque no botão verde para baixar o pacote .ZIP convertido para FS19.',
         showNext: false,
         showFinish: false
       },
@@ -1970,7 +1977,7 @@
         targetId: 'install-guide-card',
         badge: 'Passo 7 de 7',
         title: 'Como instalar no jogo',
-        desc: 'Mova o arquivo .FS22 baixado para Download/mods e abra o jogo normalmente!',
+        desc: 'Extraia o .ZIP convertido, mova a pasta do mod para Download/mods e abra o FS19.',
         showNext: false,
         showFinish: true
       }

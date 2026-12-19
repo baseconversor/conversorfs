@@ -1620,7 +1620,11 @@
         if (window.lucide) lucide.createIcons();
         const issueLines = conversionIssues.filter((line) => !line.includes('textura(s) convertida(s)'));
         if (issueLines.length) {
-          showToast(`Conversão concluída com ${issueLines.length} aviso(s)/erro(s). Toque para copiar o relatório.`, conversionIssues.join('\\n'));
+          const hasMissingFiles = issueLines.some((line) => /não existem no zip|não existe no zip|citado\(s\)/i.test(line));
+          const shortMessage = hasMissingFiles
+            ? 'Conversão concluída com arquivos referenciados ausentes. Toque para copiar os detalhes.'
+            : 'Conversão concluída com avisos. Toque para copiar os detalhes.';
+          showToast(shortMessage, conversionIssues.join('\\n'));
         } else {
           showToast(`Conversão concluída. ${convertedTextureCount} textura(s) processada(s) em ${selectedTextureFormat}.`);
         }

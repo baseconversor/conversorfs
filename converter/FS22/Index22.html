@@ -1099,6 +1099,14 @@
       try { localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: DAILY_LIMIT, resetAt: Date.now() + FS22_QUOTA_WINDOW})); } catch (_) {}
       return DAILY_LIMIT;
     }
+    function saveFS22Quota() {
+      let resetAt = Date.now() + FS22_QUOTA_WINDOW;
+      try {
+        const saved = JSON.parse(localStorage.getItem(FS22_QUOTA_KEY) || 'null');
+        if (saved && Number.isFinite(saved.resetAt) && saved.resetAt > Date.now()) resetAt = saved.resetAt;
+        localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: remainingConversions, resetAt}));
+      } catch (_) {}
+    }
     let remainingConversions = loadFS22Quota();
     let selectedFiles = [];
     let convertedResults = [];
@@ -1616,7 +1624,7 @@
 
         // Atualiza saldo de conversões disponíveis
         remainingConversions = Math.max(0, remainingConversions - results.length);
-        try { localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: remainingConversions, resetAt: Date.now() + FS22_QUOTA_WINDOW})); } catch (_) {}
+        saveFS22Quota();
         updateQuotaDisplay();
 
         convertedResults = results;

@@ -24,12 +24,12 @@
   }
 
   class Workspace {
-    constructor(name, original, entries) { this.name = name; this.original = original; this.entries = entries; this.changes = new Map(); }
-    list() { return [...new Set([...this.entries.keys(), ...this.changes.keys()])].sort(); }
-    has(p) { return this.changes.has(p) || this.entries.has(p); }
+    constructor(name, original, entries) { this.name = name; this.original = original; this.entries = entries; this.changes = new Map(); this.deletes = new Set(); }
+    list() { return [...new Set([...this.entries.keys(), ...this.changes.keys()])].filter(p => !this.deletes.has(p)).sort(); }
+    has(p) { return !this.deletes.has(p) && (this.changes.has(p) || this.entries.has(p)); }
     size(p) { return this.changes.has(p) ? this.changes.get(p).length : this.entries.get(p).size; }
     async read(p) {
-      if (this.changes.has(p)) return this.changes.get(p);
+      if (this.deletes.has(p)) throw new Error('Arquivo removido da sessão: ' + p);\n      if (this.changes.has(p)) return this.changes.get(p);
       if (!this.entries.has(p)) throw new Error('Arquivo não encontrado no ZIP: ' + p);
       return this.entries.get(p).zf.async('uint8array');
     }
@@ -40,11 +40,11 @@
       try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(b); }
       catch { throw new Error(`${p}: não é texto UTF-8 (binário ou outra codificação)`); }
     }
-    write(p, data) { const n = norm(p); if (!n) throw new Error('Caminho inválido: ' + p); this.changes.set(n, typeof data === 'string' ? new TextEncoder().encode(data) : data); }
+    write(p, data) { const n = norm(p); if (!n) throw new Error('Caminho inválido: ' + p); this.deletes.delete(n); this.changes.set(n, typeof data === 'string' ? new TextEncoder().encode(data) : data); }\n    delete(p) { const n = norm(p); if (!n) throw new Error('Caminho inválido: ' + p); this.changes.delete(n); this.deletes.add(n); }
     revert(p) { this.changes.delete(p); }
     async build(type = 'uint8array') {
       const zip = await JSZip.loadAsync(this.original.slice());
-      for (const [p, data] of this.changes) {
+      for (const p of this.deletes) zip.remove(p);\n      for (const [p, data] of this.changes) {
         const old = zip.files[p];
         zip.file(p, data, { createFolders: false, date: old ? new Date() : undefined });
       }

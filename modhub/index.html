@@ -1910,6 +1910,7 @@ html[data-theme="light"] #mods-grid .modhub-favorite-button[aria-pressed="true"]
             toastMessage.textContent = copyText;
             toast.title = 'Toque para copiar esta mensagem';
             toast.style.cursor = 'pointer';
+            toast.style.pointerEvents = 'auto';
             toast.onclick = () => copyToastMessage(toast, copyText);
 
             toast.classList.remove("translate-y-24", "opacity-0");

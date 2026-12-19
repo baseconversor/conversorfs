@@ -67,12 +67,12 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  <div class="grid">
   <div class="panel"><div class="section-title"><span class="section-icon">⌁</span><div><h2>Gerar códigos promocionais</h2><p class="hint">Crie benefícios de uso único e copie os códigos gerados.</p></div></div>
    <form id="codeForm">
-    <div class="field"><label for="codePlan">Plano do benefício</label><select id="codePlan"><option value="zip">ZIP</option><option value="apk">APK</option><option value="universal">Universal</option><option value="fs22">FS22</option></select></div>
+    <div class="field"><label for="codePlan">Plano do benefício</label><select id="codePlan"><option value="zip">ZIP</option><option value="apk">APK</option><option value="universal">Universal</option><option value="fs22">FS22</option><option value="unlimited">Tudo Ilimitado</option></select></div>
     <div class="row"><div class="field"><label for="codeDays">Duração (dias)</label><input id="codeDays" type="number" min="1" max="3650" value="30" required></div><div class="field"><label for="codeQuantity">Quantidade</label><input id="codeQuantity" type="number" min="1" max="100" value="1" required></div></div>
     <div class="actions"><button class="btn primary" id="generateCodes" type="submit">＋ Gerar códigos</button></div>
    </form><div class="status" id="codesStatus"></div><div class="code-result" id="newCodes" hidden><strong>Códigos gerados — copie e guarde</strong><pre id="newCodesText"></pre><button class="btn" id="copyCodes" type="button">Copiar todos</button></div>
   </div>
-  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato ZIP, APK, UNI ou FS22 com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado.<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
+  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato ZIP, APK, UNI, FS22 ou UNL com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado.<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
  </div>
  <div class="panel" style="margin-top:14px"><div class="section-head"><div><h2>Códigos emitidos</h2><p class="hint">Consulte o estado e cancele códigos ainda não utilizados.</p></div><button class="btn" id="reloadCodes">↻ Atualizar</button></div>
  <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Duração</th><th>Criado em</th><th>Estado</th><th>Resgatado por</th><th>Ação</th></tr></thead><tbody id="codesBody"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody></table></div></div>

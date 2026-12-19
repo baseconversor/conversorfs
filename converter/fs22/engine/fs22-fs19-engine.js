@@ -908,7 +908,7 @@ const FS22toFS20 = (() => {
       catch(e){
         // XMLs auxiliares de áudio/som podem usar formato proprietário ou conter erros
         // que não participam da conversão do veículo. Preserve-os sem bloquear o ZIP.
-        if (/(^|\\/)(?:l?sounds?|audio)(?:\\/|$)/i.test(x.r) || /sound/i.test(x.r)) {
+        if (/(^|[\\/])(?:l?sounds?|audio)(?:[\\/]|$)/i.test(x.r) || /sound/i.test(x.r)) {
           rep.push(['warn', `${x.r}: XML auxiliar de som inválido (${e.message}) — copiado sem alterações`]);
         } else {
           rep.push(['err', `${x.r}: ${e.message} — copiado sem alterações`]);

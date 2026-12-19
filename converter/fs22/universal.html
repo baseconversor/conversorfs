@@ -13,7 +13,6 @@
   <script id="universal-owner-access">
   window.__FS_UNIVERSAL_AUTH_PROMISE__=(async function(){
     "use strict";
-    const OWNER_USER_ID="ebec9bc5-346b-4c37-a3d5-3a879ab43538";
     try{
       if(!window.supabase?.createClient)throw new Error("Sistema de autenticação indisponível.");
       const client=window.supabase.createClient(
@@ -23,7 +22,6 @@
       );
       const {data:{session},error}=await client.auth.getSession();
       if(error||!session){window.location.replace("/login");return false;}
-      if(session.user?.id!==OWNER_USER_ID){window.location.replace("/app");return false;}
       const {data:ownerTag,error:tagError}=await client.from("user_tags")
         .select("tag").eq("user_id",session.user.id).eq("tag","dono").maybeSingle();
       if(tagError||!ownerTag){window.location.replace("/app");return false;}

@@ -193,13 +193,14 @@
     } catch (error) { console.error(error); toast('Não foi possível encerrar: '+(error.message || 'tente novamente'),5000); }
   }
   async function loadExistingTicket() {
-    const result = await db.from('conversor_support_tickets').select('*').eq('user_id',user.id).in('status',['open','in_progress']).order('last_message_at',{ascending:false}).limit(1);
+    const result = await db.from('conversor_support_tickets').select('*').eq('user_id',user.id).order('last_message_at',{ascending:false}).limit(1);
     if (result.error) throw result.error;
     if (result.data && result.data.length) {
       ticket = result.data[0]; state.topic = topicByCategory(ticket.category);
-      state.step = 'human_wait'; state.sentCount = 1;
+      state.step = (ticket.status === 'closed' || ticket.status === 'resolved') ? 'closed' : 'human_wait';
+      state.sentCount = 1;
       await loadTicketMessages(); updateFooter();
-      $('clientChatSubtitle').textContent = 'Atendimento em andamento';
+      $('clientChatSubtitle').textContent = state.step === 'closed' ? 'Histórico do atendimento' : 'Atendimento em andamento';
     } else await newChat();
   }
   async function init() {
@@ -226,7 +227,14 @@
     }
   }
   document.addEventListener('DOMContentLoaded',() => {
-    $('btnClientRestart').addEventListener('click',newChat);
+    $('btnClientRestart').addEventListener('click',() => {
+      const referrer = document.referrer;
+      if (referrer) {
+        try { if (new URL(referrer).origin === window.location.origin && referrer !== window.location.href) { window.history.back(); return; } } catch (_) {}
+      }
+      if (window.history.length > 1) { window.history.back(); return; }
+      window.location.assign('/app');
+    });
     $('btnClientNewAfterClose').addEventListener('click',newChat);
     $('btnClientFinishReport').addEventListener('click',finishQuickReport);
     $('btnClientSendMsg').addEventListener('click',handleSend);

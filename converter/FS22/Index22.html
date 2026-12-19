@@ -1078,7 +1078,7 @@
   </div>
 
   <!-- Toast discreto para avisos -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-80 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-200">
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-80 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 cursor-pointer select-text transition-all duration-200" role="button" tabindex="0" title="Toque para copiar a mensagem" aria-label="Copiar mensagem de aviso">
     Mensagem
   </div>
 
@@ -1438,6 +1438,53 @@
       btnSelectBadge.textContent = `${percent}%`;
     }
 
+    // Usa o mesmo motor compartilhado do Conversor de Texturas (PNG/AST).
+    // O worker atualiza as referências XML/I3D e cancela o pacote se alguma textura falhar.
+    function convertTexturesWithSharedEngine(zipBuffer, format, onProgress) {
+      return new Promise((resolve, reject) => {
+        let worker;
+        let settled = false;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (worker) worker.terminate();
+          callback(value);
+        };
+        try {
+          worker = new Worker('/converter/shared/texture-worker.js');
+          worker.onmessage = (event) => {
+            const message = event.data || {};
+            if (message.type === 'progress') {
+              if (typeof onProgress === 'function') onProgress(message.label || 'Convertendo texturas...', message.value || 0);
+              return;
+            }
+            if (message.type === 'done') {
+              if (!message.result || !message.result.zip) {
+                finish(reject, new Error('O motor de texturas não retornou um ZIP válido.'));
+                return;
+              }
+              finish(resolve, message.result);
+              return;
+            }
+            if (message.type === 'error') {
+              finish(reject, new Error(message.message || 'Falha no motor de texturas.'));
+            }
+          };
+          worker.onerror = (event) => {
+            finish(reject, new Error(event.message || 'Falha ao executar o motor compartilhado de texturas.'));
+          };
+          worker.postMessage({
+            type: 'convert',
+            buffer: zipBuffer,
+            format: String(format || 'PNG').toLowerCase(),
+            scale: 1
+          }, [zipBuffer]);
+        } catch (error) {
+          finish(reject, error);
+        }
+      });
+    }
+
     async function startBatchConversion() {
       if (selectedFiles.length === 0 || buttonState === 'converting') return;
 
@@ -1453,6 +1500,8 @@
       if (window.lucide) lucide.createIcons();
 
       const results = [];
+      const conversionIssues = [];
+      let convertedTextureCount = 0;
 
       try {
         for (let i = 0; i < selectedFiles.length; i++) {
@@ -1495,22 +1544,51 @@
           const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
           updateProgressUI(midProgress, 'Executando motor FS22 → FS19...');
 
-          // Executa o motor real da própria pasta FS22 e empacota o resultado convertido.
+          // Primeiro converte a estrutura FS22 → FS19 no motor independente desta pasta.
           const conversion = await window.ConversionEngine.convertToFS19(
             file,
             { keepDDS: true },
             (progress) => {
               const pct = Math.round(midProgress + Math.max(0, Math.min(1, progress || 0)) * (90 - midProgress));
-              updateProgressUI(pct, `Convertendo ${file.name}...`);
+              updateProgressUI(pct, `Convertendo estrutura de ${file.name}...`);
             }
           );
           if (!conversion || !conversion.zip || typeof conversion.zip.generateAsync !== 'function') {
             throw new Error('O motor FS22 não retornou um pacote convertido válido.');
           }
-          const outBlob = await conversion.zip.generateAsync({
-            type: 'blob',
-            compression: 'DEFLATE'
-          });
+
+          // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.
+          const textureFiles = Object.keys(conversion.zip.files).filter((name) =>
+            !conversion.zip.files[name].dir && /\\.(dds|ast|astc|png|jpe?g)$/i.test(name)
+          );
+          let finalZipBytes;
+          let textureSummary = 'Nenhuma textura compatível encontrada; pacote estrutural mantido.';
+          if (textureFiles.length > 0) {
+            updateProgressUI(92, `Preparando texturas ${selectedTextureFormat}...`);
+            const convertedStructure = await conversion.zip.generateAsync({ type: 'arraybuffer' });
+            const textureResult = await convertTexturesWithSharedEngine(
+              convertedStructure,
+              selectedTextureFormat,
+              (label, progress) => {
+                const pct = Math.round(92 + Math.max(0, Math.min(1, progress)) * 6);
+                updateProgressUI(pct, `${file.name}: ${label}`);
+              }
+            );
+            finalZipBytes = textureResult.zip;
+            convertedTextureCount += Number(textureResult.converted || 0);
+            textureSummary = `${textureResult.converted || 0} textura(s) convertida(s) para ${selectedTextureFormat}; ${textureResult.refs || 0} referência(s) atualizada(s).`;
+          } else {
+            finalZipBytes = await conversion.zip.generateAsync({ type: 'uint8array' });
+          }
+
+          if (Array.isArray(conversion.report)) {
+            conversion.report
+              .filter((entry) => Array.isArray(entry) && ['err', 'warn'].includes(entry[0]))
+              .forEach((entry) => conversionIssues.push(`${file.name}: ${entry[1]}`));
+          }
+          if (textureSummary) conversionIssues.push(`${file.name}: ${textureSummary}`);
+
+          const outBlob = new Blob([finalZipBytes], { type: 'application/zip' });
           const cleanBaseName = file.name.replace(/\.(zip|fs22)$/i, '');
           const outputName = `${cleanBaseName}_FS19.zip`;
 
@@ -1547,6 +1625,12 @@
 
         renderConvertedQueue();
         if (window.lucide) lucide.createIcons();
+        const issueLines = conversionIssues.filter((line) => !line.includes('textura(s) convertida(s)'));
+        if (issueLines.length) {
+          showToast(`Conversão concluída com ${issueLines.length} aviso(s)/erro(s). Toque para copiar o relatório.`, conversionIssues.join('\\n'));
+        } else {
+          showToast(`Conversão concluída. ${convertedTextureCount} textura(s) processada(s) em ${selectedTextureFormat}.`);
+        }
 
         if (isTourActive && tourStep === 3) {
           advanceTourToStep(4);
@@ -1555,7 +1639,7 @@
         console.error(err);
         btnSelectIcon.classList.remove('animate-spin');
         resetMainButton();
-        showToast('Erro ao ler o arquivo. Verifique se é um .ZIP ou .FS22 válido.');
+        showToast(err && err.message ? `Falha na conversão FS22: ${err.message}` : 'Falha desconhecida na conversão FS22.');
       }
     }
 
@@ -1687,9 +1771,10 @@
     // TOAST DISCRETO
     // =========================================================================
     let toastTimeout = null;
-    function showToast(message) {
+    function showToast(message, copyText = message) {
       const toast = document.getElementById('toast');
-      toast.textContent = message;
+      toast.textContent = String(message || 'Aviso');
+      toast.dataset.copyText = String(copyText || message || 'Aviso');
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
 
@@ -1697,8 +1782,40 @@
       toastTimeout = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2800);
+      }, 4000);
     }
+
+    async function copyToastMessage() {
+      const toast = document.getElementById('toast');
+      const content = toast.dataset.copyText || toast.textContent;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(content);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = content;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('Cópia não autorizada pelo navegador.');
+        }
+        showToast('Mensagem copiada!', 'Mensagem copiada!');
+      } catch (error) {
+        showToast('Não foi possível copiar automaticamente. Segure a mensagem para copiar.', content);
+      }
+    }
+
+    const toastElement = document.getElementById('toast');
+    toastElement.addEventListener('click', copyToastMessage);
+    toastElement.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        copyToastMessage();
+      }
+    });
 
     // =========================================================================
     // TUTORIAL INTERATIVO DE 7 PASSOS

@@ -61,7 +61,7 @@ async function init(){
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session){location.href='/login';return}
  try{
-  const {data,error:fnError}=await client.functions.invoke('admin-dashboard',{body:{action:'users'}});
+  const {data,error:fnError}=await client.functions.invoke('admin-dashboard',{body:{action:'verify_owner'}});
   if(fnError||data?.error)throw new Error(data?.error||fnError.message);
   $('app').hidden=false;
  }catch(e){$('denied').hidden=false;console.error(e)}

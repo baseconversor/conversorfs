@@ -110,9 +110,35 @@
     return [...found];
   }
 
+  function installWheelOption() {
+    const mount = () => {
+      if (document.getElementById('fs22-auto-wheel-swap')) return;
+      const button = document.getElementById('btn-select');
+      if (!button) return;
+      const option = document.createElement('label');
+      option.id = 'fs22-auto-wheel-option';
+      option.className = 'flex items-start gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 cursor-pointer';
+      option.innerHTML = `
+        <input id="fs22-auto-wheel-swap" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
+        <span class="min-w-0">
+          <span class="block text-[12px] font-bold text-zinc-900">Substituir rodas automaticamente</span>
+          <span class="mt-0.5 block text-[11px] leading-relaxed text-zinc-500">Quando marcada, busca as rodas na biblioteca e adiciona os arquivos e dependências ao mod. Desmarcada, não altera nem adiciona arquivos de rodas.</span>
+        </span>`;
+      button.insertAdjacentElement('afterend', option);
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mount, { once: true });
+    } else mount();
+  }
+
   async function apply(zip, report, client) {
     const rep = Array.isArray(report) ? report : [];
     const add = (level, message) => rep.push([level, message]);
+
+    const wheelOption = document.getElementById('fs22-auto-wheel-swap');
+    if (!wheelOption || !wheelOption.checked) {
+      return { found: 0, missing: 0, copied: 0, skipped: true };
+    }
 
     if (!client || !client.storage) {
       add('warn', 'Biblioteca de rodas: sessão indisponível; as referências $data foram mantidas.');
@@ -233,5 +259,6 @@
     return { found: roots.length, missing: missing.length, copied: copied.size, downloadErrors };
   }
 
+  installWheelOption();
   window.FS22WheelLibrary = { apply };
 })();

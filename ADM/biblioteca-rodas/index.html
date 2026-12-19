@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c"><meta name="robots" content="noindex,nofollow">
+<title>Importar biblioteca de rodas | Conversor FS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.57/dist/zip.min.js"></script>
+<link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script><script src="/auth-storage.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090a0c;--panel:#111318;--panel2:#181c23;--border:#282e38;--text:#f5f7fa;--muted:#98a2b3;--accent:#ff7714;--soft:rgba(255,119,20,.13);--good:#37c98b;--bad:#ff6868}
+html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--panel2:#f7f8fa;--border:#e2e6ed;--text:#202631;--muted:#687386;--accent:#ed6b12;--soft:rgba(237,107,18,.10);--good:#14885c;--bad:#d84b4b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,var(--soft),transparent 34%),var(--bg);color:var(--text);font-family:Inter,sans-serif}
+header{border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 90%,transparent);position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
+.wrap{width:min(960px,100%);margin:auto;padding:16px 22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:12px}.mark{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--accent);color:#171717;font:900 17px 'Plus Jakarta Sans'}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--accent);margin-bottom:4px}.top h1{font:800 18px 'Plus Jakarta Sans';margin:0}
+.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:11px;padding:11px 14px;font:700 12px Inter;cursor:pointer}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn:disabled{opacity:.5;cursor:not-allowed}
+main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 0 20px}.intro h2{font:800 clamp(23px,4vw,30px) 'Plus Jakarta Sans';margin:0 0 8px;letter-spacing:-.04em}.intro p,.hint{font-size:12px;line-height:1.65;color:var(--muted);margin:0}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:14px}.panel h3{font:800 15px 'Plus Jakarta Sans';margin:0 0 7px}
+.drop{display:block;border:1px dashed color-mix(in srgb,var(--accent) 65%,var(--border));border-radius:15px;background:var(--panel2);padding:22px;text-align:center;cursor:pointer}.drop strong{display:block;margin-bottom:6px}.drop input{display:block;width:100%;max-width:360px;margin:13px auto 0;color:var(--muted);font:12px Inter}
+.meta{margin-top:12px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.progress{height:11px;border-radius:20px;background:var(--panel2);overflow:hidden;border:1px solid var(--border);margin:14px 0 8px}.bar{height:100%;width:0;background:var(--accent);transition:width .18s}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.stat{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;font:800 20px 'Plus Jakarta Sans';margin-top:5px}
+.status{padding:12px;border-radius:11px;background:var(--panel2);font-size:12px;line-height:1.6;color:var(--muted);margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.status.good{color:var(--good)}.status.bad{color:var(--bad)}
+.log{max-height:240px;overflow:auto;font:11px/1.7 ui-monospace,monospace;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.denied{max-width:500px;margin:70px auto;text-align:center;padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:18px}
+@media(max-width:600px){.wrap{padding:14px}.top h1{font-size:15px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:18px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><div class="mark">FS</div><div><div class="eyebrow">CONVERSOR FS · ADMIN</div><h1>Importar biblioteca de rodas</h1></div></div><button class="btn" id="back">← Painel ADM</button></div></header>
+<main class="wrap" id="app" hidden>
+<section class="intro"><div class="eyebrow">SUPABASE STORAGE</div><h2>Enviar arquivo wheels.zip</h2><p>O ZIP será extraído no navegador e cada arquivo será enviado separadamente para o bucket privado <b>biblioteca-rodas</b>. A estrutura final começa em <b>wheels/</b>, sem pastas extras.</p></section>
+<section class="panel">
+<h3>1. Selecione o arquivo ZIP</h3>
+<label class="drop" for="zipFile"><strong>Escolher wheels.zip</strong><span class="hint">Funciona também no celular. Mantenha esta página aberta durante o envio.</span><input id="zipFile" type="file" accept=".zip,application/zip"></label>
+<div class="meta" id="fileMeta">Nenhum arquivo selecionado.</div>
+<div class="actions"><button class="btn primary" id="start" disabled>Iniciar importação</button></div>
+<div class="status" id="notice">O importador preserva nomes e subpastas. Arquivos já existentes serão ignorados; se o envio for interrompido, selecione o mesmo ZIP novamente para continuar.</div>
+</section>
+<section class="panel">
+<h3>2. Progresso do envio</h3>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="hint" id="progressText">Aguardando arquivo.</div>
+<div class="stats"><div class="stat"><small>Enviados nesta sessão</small><strong id="sent">0</strong></div><div class="stat"><small>Já existiam / ignorados</small><strong id="skipped">0</strong></div><div class="stat"><small>Falhas</small><strong id="failed">0</strong></div></div>
+<div class="status" id="result">Nenhuma importação iniciada.</div>
+</section>
+<section class="panel"><h3>Registro da operação</h3><div class="log" id="log">Aguardando início…</div></section>
+</main>
+<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Esta ferramenta está disponível somente para a conta com a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
+<script>
+(()=>{
+const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',BUCKET='biblioteca-rodas';
+const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+const $=id=>document.getElementById(id);let selected=null,busy=false;
+const say=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status'+(kind?' '+kind:'')};
+const log=msg=>{$('log').textContent+=('\n'+msg);$('log').scrollTop=$('log').scrollHeight};
+function counts(a,b,c){$('sent').textContent=a;$('skipped').textContent=b;$('failed').textContent=c}
+async function init(){
+ if(!client){$('denied').hidden=false;return}
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session){location.href='/login';return}
+ try{
+  const {data,error:fnError}=await client.functions.invoke('admin-dashboard',{body:{action:'users'}});
+  if(fnError||data?.error)throw new Error(data?.error||fnError.message);
+  $('app').hidden=false;
+ }catch(e){$('denied').hidden=false;console.error(e)}
+}
+$('back').onclick=()=>location.href='/ADM/paineladm/';
+$('zipFile').addEventListener('change',e=>{
+ selected=e.target.files?.[0]||null;
+ $('start').disabled=!selected||busy;
+ $('fileMeta').textContent=selected?selected.name+' · '+(selected.size/1024/1024).toFixed(1)+' MB':'Nenhum arquivo selecionado.';
+ $('progressText').textContent='Arquivo pronto para análise.';
+});
+async function listExisting(){
+ const found=new Set();
+ async function walk(folder){
+  let offset=0;
+  while(true){
+   const {data,error}=await client.storage.from(BUCKET).list(folder,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+   if(error)throw error;
+   const rows=data||[];
+   for(const item of rows){
+    const path=folder?folder+'/'+item.name:item.name;
+    if(item.id===null){await walk(path)}else found.add(path);
+   }
+   if(rows.length<100)break;
+   offset+=rows.length;
+  }
+ }
+ await walk('wheels');
+ return found;
+}
+function safePath(raw){
+ let p=String(raw||'').replace(/\\/g,'/').replace(/^\/+/, '');
+ const parts=p.split('/').filter(Boolean);
+ if(parts.some(x=>x==='.'||x==='..'))return null;
+ const i=parts.findIndex(x=>x.toLowerCase()==='wheels');
+ if(i<0||i===parts.length-1)return null;
+ p=parts.slice(i).join('/');
+ if(p.startsWith('wheels/__MACOSX/')||p.endsWith('/.DS_Store')||p.includes('/._'))return null;
+ return p;
+}
+async function run(){
+ if(!selected||busy)return;
+ if(!window.zip?.ZipReader){say('result','O leitor de ZIP não carregou. Atualize a página e tente novamente.','bad');return}
+ busy=true;$('start').disabled=true;$('zipFile').disabled=true;
+ let sent=0,skipped=0,failed=0,processed=0;
+ counts(0,0,0);$('bar').style.width='0%';$('log').textContent='';
+ try{
+  say('result','Lendo a estrutura do ZIP…');
+  const reader=new zip.ZipReader(new zip.BlobReader(selected));
+  const entries=await reader.getEntries();
+  const files=entries.filter(e=>!e.directory&&safePath(e.filename));
+  if(!files.length)throw new Error('Não encontrei arquivos dentro da pasta wheels/ no ZIP.');
+  log('Arquivos encontrados em wheels/: '+files.length);
+  say('result','Consultando arquivos que já estão no Supabase…');
+  const existing=await listExisting();
+  log('Arquivos já existentes no bucket: '+existing.size);
+  let totalBytes=0;
+  for(const entry of files){if(Number.isFinite(entry.uncompressedSize))totalBytes+=entry.uncompressedSize}
+  $('progressText').textContent=files.length+' arquivos · '+(totalBytes/1024/1024).toFixed(1)+' MB descompactados';
+  for(let i=0;i<files.length;i++){
+   const entry=files[i],path=safePath(entry.filename);
+   processed++;
+   if(existing.has(path)){skipped++;counts(sent,skipped,failed);log('IGNORADO (já existe): '+path)}
+   else{
+    try{
+     const blob=await entry.getData(new zip.BlobWriter());
+     const {error}=await client.storage.from(BUCKET).upload(path,blob,{cacheControl:'3600',upsert:false,contentType:blob.type||'application/octet-stream'});
+     if(error)throw error;
+     sent++;existing.add(path);log('ENVIADO: '+path+' ('+(blob.size/1024).toFixed(0)+' KB)');
+    }catch(err){failed++;log('FALHA: '+path+' — '+(err?.message||String(err)))}
+    counts(sent,skipped,failed);
+   }
+   $('bar').style.width=((processed/files.length)*100).toFixed(1)+'%';
+   $('progressText').textContent=processed+' de '+files.length+' arquivos processados';
+   if(i%5===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  await reader.close();
+  const summary='Importação finalizada. Enviados: '+sent+' · Já existentes: '+skipped+' · Falhas: '+failed+'.';
+  say('result',summary,failed?'bad':'good');log(summary);
+  if(failed)log('Para retomar, selecione o mesmo ZIP e inicie novamente. Os objetos enviados serão pulados.');
+ }catch(err){say('result','Não foi possível concluir: '+(err?.message||String(err)),'bad');log('ERRO: '+(err?.message||String(err)))}
+ finally{busy=false;$('zipFile').disabled=false;$('start').disabled=!selected}
+}
+$('start').onclick=run;
+init();
+})();
+</script>
+</body></html>

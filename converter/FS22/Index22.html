@@ -1508,6 +1508,7 @@
       const results = [];
       const conversionIssues = [];
       let convertedTextureCount = 0;
+      let fs22OperationId = null;
 
       try {
         for (let i = 0; i < selectedFiles.length; i++) {
@@ -1548,14 +1549,9 @@
           }
 
           // Consome no servidor: cada operação é 1 mod e o dia vira às 06:00 em Brasília.
-          const quotaResult = await consumeFs22Operation();
-          if (!quotaResult.allowed) {
-            btnSelectIcon.classList.remove('animate-spin');
-            resetMainButton();
-            showToast('Você já utilizou as 2 operações de hoje. Seu saldo volta às 06:00.');
-            openPlanDetailsModal();
-            return;
-          }
+          const quotaResult = await reserveFs22Operation();
+          fs22OperationId = quotaResult.operation_id;
+          await loadFs22Quota();
 
           const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
           updateProgressUI(midProgress, 'Executando motor FS22 → FS19...');
@@ -1615,6 +1611,12 @@
           });
         }
 
+        if (fs22OperationId) {
+          await finalizeFs22Operation(fs22OperationId, true);
+          fs22OperationId = null;
+          await loadFs22Quota();
+        }
+
         updateProgressUI(100, 'Conversão concluída!');
         await new Promise((r) => setTimeout(r, 350));
 
@@ -1655,9 +1657,18 @@
         }
       } catch (err) {
         console.error(err);
+        if (fs22OperationId) {
+          try { await finalizeFs22Operation(fs22OperationId, false); }
+          catch (finalizeError) { console.error('Falha ao liberar reserva FS22:', finalizeError); }
+          fs22OperationId = null;
+          await loadFs22Quota();
+        }
         btnSelectIcon.classList.remove('animate-spin');
         resetMainButton();
-        showToast(err && err.message ? `Falha na conversão FS22: ${err.message}` : 'Falha desconhecida na conversão FS22.');
+        const errorMessage = err && err.message ? err.message : 'Falha desconhecida na conversão FS22.';
+        showToast(/2 créditos FS22|2 operações/i.test(errorMessage)
+          ? 'Limite diário atingido. Seu saldo volta às 06:00.'
+          : `Falha na conversão FS22: ${errorMessage}`);
       }
     }
 
@@ -1778,15 +1789,19 @@
           quotaSubtitle.textContent = 'Entre na sua conta para consultar o saldo';
           return;
         }
-        const { data, error } = await fs22Supabase.rpc('get_fs22_daily_quota');
+        const { data, error } = await fs22Supabase.rpc('fs22_status_creditos');
         if (error) throw error;
-        const row = Array.isArray(data) ? data[0] : data;
-        if (!row) throw new Error('Saldo FS22 não retornado pelo servidor.');
-        fs22Quota = row;
-        quotaBadge.textContent = row.unlimited ? '∞' : row.remaining + ' / 2';
-        if (row.unlimited) quotaSubtitle.textContent = 'Acesso ilimitado do proprietário';
-        else if (row.remaining > 0) quotaSubtitle.textContent = row.remaining + ' operação(ões) • renovação diária às 06:00';
-        else quotaSubtitle.textContent = 'Limite diário atingido • saldo volta às 06:00';
+        const row = data || {};
+        fs22Quota = {
+          remaining: Number(row.remaining ?? 0),
+          operations_used: Number(row.used ?? 0),
+          pending: Number(row.pending ?? 0),
+          reset_at: row.resets_at || null
+        };
+        quotaBadge.textContent = fs22Quota.remaining + ' / 2';
+        quotaSubtitle.textContent = fs22Quota.remaining > 0
+          ? fs22Quota.remaining + ' operação(ões) • renova às 06:00'
+          : 'Limite diário atingido • saldo volta às 06:00';
       } catch (error) {
         console.error('FS22 quota:', error);
         quotaBadge.textContent = '-- / 2';
@@ -1794,18 +1809,24 @@
       }
     }
 
-    async function consumeFs22Operation() {
+    async function reserveFs22Operation() {
       if (!fs22Supabase) throw new Error('Autenticação FS22 indisponível. Atualize a página.');
       const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
-      const { data, error } = await fs22Supabase.rpc('consume_fs22_daily_operation');
-      if (error) throw new Error('Não foi possível validar o saldo FS22: ' + error.message);
-      const row = Array.isArray(data) ? data[0] : data;
-      if (!row) throw new Error('O servidor não retornou a validação da operação FS22.');
-      fs22Quota = row;
-      await loadFs22Quota();
-      return row;
+      const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito');
+      if (error) throw new Error(error.message || 'Não foi possível reservar uma operação FS22.');
+      if (!data?.authorized || !data?.operation_id) throw new Error('O servidor não autorizou esta operação FS22.');
+      return data;
+    }
+
+    async function finalizeFs22Operation(operationId, success) {
+      const { data, error } = await fs22Supabase.rpc('fs22_finalizar_credito', {
+        p_operation_id: operationId,
+        p_success: Boolean(success)
+      });
+      if (error) throw new Error(error.message || 'Não foi possível finalizar a operação FS22.');
+      return data;
     }
 
     function updateQuotaDisplay() {

@@ -71,9 +71,11 @@
   function choose(raw, index, sourcePath) {
     let value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
     if (!value || isUrl(value)) return null;
-    value = value.replace(/^\$data[s]?\//i, '').replace(/^\.\//, '');
+    value = value.replace(/^\$data[s]?\/shared\/wheels?\//i, '')
+      .replace(/^\$data[s]?\//i, '').replace(/^\.\//, '');
     const directCandidates = [];
     if (/^wheels\//i.test(value)) directCandidates.push(value);
+    else directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
     if (sourcePath) {
       const relativePath = join(dir(sourcePath), value);
       if (relativePath && /^wheels\//i.test(relativePath)) directCandidates.push(relativePath);
@@ -169,11 +171,27 @@
     const zipNames = Object.keys(zip.files).filter(name => !zip.files[name].dir);
     const modXmlFiles = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
     const requests = [];
+    const localWheelDocs = new Map();
 
+    // Além das referências $data, o mod pode apontar para XMLs locais em wheels/.
+    // Esses XMLs são a origem real das referências de pneus, aros e cubos.
     for (const name of modXmlFiles) {
       const content = await zip.file(name).async('string');
       for (const match of content.matchAll(WHEEL_REF)) {
         requests.push({ from: name, raw: match[0] });
+      }
+      for (const match of content.matchAll(/filename\s*=\s*["']([^"']+\.xml)["']/gi)) {
+        const raw = norm(match[1]);
+        if (!/(?:^|\/)wheels?\//i.test(raw) || /^\$data[s]?\//i.test(raw)) continue;
+        const parts = norm(dir(name) + '/' + raw).split('/');
+        const clean = [];
+        for (const part of parts) {
+          if (!part || part === '.') continue;
+          if (part === '..') clean.pop();
+          else clean.push(part);
+        }
+        const localPath = clean.join('/');
+        if (zip.file(localPath)) localWheelDocs.set(localPath, await zip.file(localPath).async('string'));
       }
     }
 
@@ -181,13 +199,33 @@
     for (const request of requests) {
       if (!uniqueRoots.has(request.raw.toLowerCase())) uniqueRoots.set(request.raw.toLowerCase(), request);
     }
-    if (!uniqueRoots.size) return { found: 0, missing: 0, copied: 0 };
 
     const roots = [], missing = [];
     for (const request of uniqueRoots.values()) {
       const source = choose(request.raw, index);
       if (source) roots.push({ source, request: request.raw });
       else missing.push(request.raw);
+    }
+
+    // Lê cada XML local de roda e transforma suas dependências $data em raízes
+    // da busca na biblioteca (pneu, aro, hub, I3D, SHAPES e texturas).
+    for (const [localPath, content] of localWheelDocs) {
+      for (const reference of extractReferences(content)) {
+        const source = choose(reference, index, localPath);
+        if (source) roots.push({ source, request: reference, localFrom: localPath });
+        else if (/^\$data[s]?\/.*\.(?:i3d|xml|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache)$/i.test(reference)) {
+          missing.push(reference);
+        }
+      }
+    }
+
+    const uniqueSources = new Map();
+    for (const root of roots) if (!uniqueSources.has(root.source.toLowerCase())) uniqueSources.set(root.source.toLowerCase(), root);
+    roots.length = 0;
+    roots.push(...uniqueSources.values());
+    if (!roots.length) {
+      if (missing.length) add('warn', 'Biblioteca de rodas: ' + missing.length + ' dependência(s) não foram localizadas; a conversão continuou.');
+      return { found: 0, missing: missing.length, copied: 0 };
     }
 
     if (!roots.length) {
@@ -266,6 +304,16 @@
         });
       }
       zip.file(destination, payload);
+    }
+
+    // Reescreve dependências dos XMLs locais de rodas sem mover esses XMLs.
+    for (const [localPath, original] of localWheelDocs) {
+      const rewritten = original.replace(PATH_REF, raw => {
+        if (isUrl(raw)) return raw;
+        const target = resolveReference(raw, localPath);
+        return target ? relative(dir(localPath), target) : raw;
+      });
+      zip.file(localPath, rewritten);
     }
 
     // Atualiza no mod convertido as referências $data das rodas localizadas.

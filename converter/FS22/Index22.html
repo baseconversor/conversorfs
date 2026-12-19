@@ -15,7 +15,7 @@
   <!-- JSZip para leitura e empacotamento real de arquivos ZIP no navegador -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- Motor real de conversão FS22 → FS19 (independente, mesma pasta) -->
-  <script src="./fs22-fs19-engine.js"></script>
+  <script src="/converter/FS22/fs22-fs19-engine.js"></script>
 
   <style>
     /* ==========================================================================
@@ -1086,8 +1086,20 @@
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
-    const DAILY_LIMIT = 5;
-    let remainingConversions = DAILY_LIMIT;
+    const DAILY_LIMIT = 2;
+    const FS22_QUOTA_KEY = 'conversorfs_fs22_quota_v1';
+    const FS22_QUOTA_WINDOW = 20 * 60 * 60 * 1000;
+    function loadFS22Quota() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FS22_QUOTA_KEY) || 'null');
+        if (saved && Number.isFinite(saved.resetAt) && saved.resetAt > Date.now()) {
+          return Math.max(0, Math.min(DAILY_LIMIT, Number(saved.remaining) || 0));
+        }
+      } catch (_) {}
+      try { localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: DAILY_LIMIT, resetAt: Date.now() + FS22_QUOTA_WINDOW})); } catch (_) {}
+      return DAILY_LIMIT;
+    }
+    let remainingConversions = loadFS22Quota();
     let selectedFiles = [];
     let convertedResults = [];
     let selectedTextureFormat = 'PNG';
@@ -1172,7 +1184,7 @@
       }
 
       const benefits = [
-        `Até ${DAILY_LIMIT} conversões de mods .ZIP FS19 por dia`,
+        `Até ${DAILY_LIMIT} conversões gratuitas por período de 20 horas`,
         'Seleção em lote de múltiplos arquivos .FS22',
         'Suporte para texturas PNG e AST no FS19',
         'Detecção automática de rodas ($data) no XML',
@@ -1260,7 +1272,7 @@
     function handleMainButtonClick() {
       if (buttonState === 'idle') {
         if (remainingConversions <= 0) {
-          showToast('Você atingiu o limite diário de 5 conversões.');
+          showToast('Você atingiu o limite gratuito de 2 conversões.');
           openPlanDetailsModal();
           return;
         }
@@ -1604,6 +1616,7 @@
 
         // Atualiza saldo de conversões disponíveis
         remainingConversions = Math.max(0, remainingConversions - results.length);
+        try { localStorage.setItem(FS22_QUOTA_KEY, JSON.stringify({remaining: remainingConversions, resetAt: Date.now() + FS22_QUOTA_WINDOW})); } catch (_) {}
         updateQuotaDisplay();
 
         convertedResults = results;
@@ -1754,17 +1767,24 @@
       quotaBadge.textContent = `${remainingConversions} / ${DAILY_LIMIT}`;
       quotaSubtitle.textContent =
         remainingConversions === 0
-          ? 'Limite diário atingido • Toque para detalhes'
+          ? 'Limite gratuito atingido • Toque para detalhes'
           : 'Toque para ver detalhes do plano';
     }
 
     function handleBack() {
-      if (buttonState !== 'idle') {
-        resetMainButton();
-        showToast('Seleção reiniciada.');
-      } else {
-        showToast('Você já está na tela inicial do Conversor FS.');
-      }
+      const currentUrl = location.href;
+      try {
+        const previous = document.referrer ? new URL(document.referrer) : null;
+        if (window.history.length > 1) {
+          window.history.back();
+          return;
+        }
+        if (previous && previous.origin === location.origin && previous.href !== currentUrl) {
+          location.assign(previous.href);
+          return;
+        }
+      } catch (_) {}
+      location.assign('/mprincipal.html');
     }
 
     // =========================================================================

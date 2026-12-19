@@ -87,8 +87,8 @@
     const candidatesByPath = [];
     for (const candidate of directCandidates) {
       candidatesByPath.push(candidate);
-      if (/\\.png$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\\.png$/i, '.dds'));
-      else if (/\\.dds$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\\.dds$/i, '.png'));
+      if (/\.png$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\.png$/i, '.dds'));
+      else if (/\.dds$/i.test(candidate)) candidatesByPath.push(candidate.replace(/\.dds$/i, '.png'));
     }
     for (const candidate of candidatesByPath) {
       const found = index.byLower.get(candidate.toLowerCase());
@@ -96,8 +96,8 @@
     }
 
     const key = base(value);
-    const alternateKey = /\\.png$/i.test(key) ? key.replace(/\\.png$/i, '.dds')
-      : /\\.dds$/i.test(key) ? key.replace(/\\.dds$/i, '.png') : null;
+    const alternateKey = /\.png$/i.test(key) ? key.replace(/\.png$/i, '.dds')
+      : /\.dds$/i.test(key) ? key.replace(/\.dds$/i, '.png') : null;
     const candidates = [
       ...(index.byBase.get(key) || []),
       ...(alternateKey ? (index.byBase.get(alternateKey) || []) : [])
@@ -286,7 +286,9 @@
               queued.add(dependencyKey);
               queue.push(dependency);
             }
-          } else if (!isUrl(reference) && /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(reference)) {
+          } else if (!isUrl(reference) &&
+            /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|gdm|gls|anim|cache)$/i.test(reference) &&
+            !/(?:^|\/)(?:shaders?|shared\/xml\/schema)(?:\/|$)/i.test(reference)) {
             unresolvedDependencies++;
             add('warn', 'Biblioteca: dependência não encontrada para ' + source + ' → ' + reference);
           }

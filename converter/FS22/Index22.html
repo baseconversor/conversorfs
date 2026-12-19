@@ -964,7 +964,7 @@
   <!-- ========================================================================
        MODAL DE AVISO DE RODAS ($data EM <wheels>)
        ======================================================================== -->
-  <div id="wheels-warning-modal" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+  <div id="wheels-warning-modal" class="hidden fixed inset-0 z-[10000] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4 my-auto">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
@@ -1127,9 +1127,12 @@
     // VERIFICAÇÃO DE <wheels> COM $data NOS XMLs DO MOD
     // =========================================================================
     function hasWheelsPullingData(xmlContent) {
-      const wheelsBlocks = xmlContent.match(/<wheels\b[\s\S]*?<\/wheels>/gi);
-      if (!wheelsBlocks) return false;
-      return wheelsBlocks.some((block) => /\$data\b/i.test(block));
+      if (typeof xmlContent !== 'string' || !xmlContent) return false;
+
+      // Os mods usam tanto o bloco <wheels> quanto elementos <wheel .../>.
+      const wheelsBlocks = xmlContent.match(/<wheels\\b[^>]*>[\\s\\S]*?<\\/wheels\\s*>/gi) || [];
+      const wheelElements = xmlContent.match(/<wheel\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/wheel\\s*>)/gi) || [];
+      return [...wheelsBlocks, ...wheelElements].some((section) => /\\$data\\b/i.test(section));
     }
 
     function promptWheelsDataWarning(modFileName) {
@@ -1218,10 +1221,8 @@
     // =========================================================================
     function openSupportModal() {
       if (isTourActive) return;
-      const modal = document.getElementById('support-modal');
-      modal.classList.remove('hidden');
-      document.body.classList.add('modal-open');
-      if (window.lucide) lucide.createIcons();
+      // Abre o atendimento persistente diretamente, sem cartão intermediário.
+      window.location.assign('/atendimento');
     }
 
     function closeSupportModal() {
@@ -1524,10 +1525,10 @@
           const arrayBuffer = await file.arrayBuffer();
           const inputZip = await JSZip.loadAsync(arrayBuffer);
 
-          // Mantém a confirmação de referências de rodas do jogo; continuar não bloqueia a conversão.
+          // O aviso acontece antes da reserva: cancelar não consome crédito.
           let foundWheelsWithData = false;
           const xmlEntries = Object.keys(inputZip.files).filter(
-            (name) => !inputZip.files[name].dir && name.toLowerCase().endsWith('.xml')
+            (name) => !inputZip.files[name].dir && /\\.xml$/i.test(name)
           );
 
           for (const xmlPath of xmlEntries) {
@@ -1543,12 +1544,12 @@
             if (!shouldContinue) {
               btnSelectIcon.classList.remove('animate-spin');
               resetMainButton();
-              showToast('Conversão cancelada pelo usuário.');
+              showToast('Operação cancelada. Nenhum crédito foi utilizado.');
               return;
             }
           }
 
-          // Consome no servidor: cada operação é 1 mod e o dia vira às 06:00 em Brasília.
+          // O crédito só é reservado depois que o usuário escolhe Continuar.
           const quotaResult = await reserveFs22Operation();
           fs22OperationId = quotaResult.operation_id;
           await loadFs22Quota();

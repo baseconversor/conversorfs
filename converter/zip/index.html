@@ -1121,16 +1121,43 @@
 
     // Toast visual discreto
     let toastTimer = null;
+    async function copyToastMessage(toast, text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+        }
+        const target = toast.querySelector('#toast-msg') || toast;
+        const previous = target.textContent;
+        target.textContent = 'Texto copiado!';
+        setTimeout(() => { if (target.isConnected && target.textContent === 'Texto copiado!') target.textContent = previous; }, 1000);
+      } catch (error) {
+        console.warn('Não foi possível copiar o aviso:', error);
+      }
+    }
+
     function showToast(msg) {
       const toast = document.getElementById('toast');
-      toast.textContent = msg;
+      const copyText = String(msg ?? '');
+      toast.textContent = copyText;
+      toast.title = 'Toque para copiar esta mensagem';
+      toast.style.cursor = 'pointer';
+      toast.onclick = () => copyToastMessage(toast, copyText);
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2800);
+      }, 4000);
     }
 
     // Botão Voltar

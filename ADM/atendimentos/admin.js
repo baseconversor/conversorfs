@@ -19,7 +19,7 @@
   };
   function toast(message,duration) {
     toastText=message; $('adminToastBanner').textContent=message; $('adminToastBanner').classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('adminToastBanner').classList.add('hidden'),duration||4000);
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('adminToastBanner').classList.add('hidden'),4000);
   }
   function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
   function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]+(s[1]||'')[0]).toUpperCase();}

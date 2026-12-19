@@ -41,7 +41,7 @@
       catch { throw new Error(`${p}: não é texto UTF-8 (binário ou outra codificação)`); }
     }
     write(p, data) { const n = norm(p); if (!n) throw new Error('Caminho inválido: ' + p); this.deletes.delete(n); this.changes.set(n, typeof data === 'string' ? new TextEncoder().encode(data) : data); }\n    delete(p) { const n = norm(p); if (!n) throw new Error('Caminho inválido: ' + p); this.changes.delete(n); this.deletes.add(n); }
-    revert(p) { this.changes.delete(p); }
+    revert(p) { this.changes.delete(p); this.deletes.delete(p); }
     async build(type = 'uint8array') {
       const zip = await JSZip.loadAsync(this.original.slice());
       for (const p of this.deletes) zip.remove(p);\n      for (const [p, data] of this.changes) {

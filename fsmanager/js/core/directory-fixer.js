@@ -154,7 +154,7 @@
             let found=null,content='';
             for(const candidate of candidates){try{content=await ws.text(candidate);found=candidate;break;}catch(_){}}
             const label=(content.match(BRAND_RE)||a.value.match(BRAND_RE)||[])[0];
-            if(label)wheels.push({file,ref:a.value,target:found||a.value,brand:label.toLowerCase(),nodeId:n.id,tag:n.name,config:(()=>{for(let q=n.parent;q;q=q.parent)if(/^wheelConfiguration$/i.test(q.name))return FS.xml.attr(q,'name')||FS.xml.attr(q,'saveId')||'Configuração';return 'Configuração não identificada';})()});
+            wheels.push({file,ref:a.value,target:found||a.value,brand:(label||'personalizada').toLowerCase(),nodeId:n.id,tag:n.name,config:(()=>{for(let q=n.parent;q;q=q.parent)if(/^wheelConfiguration$/i.test(q.name))return FS.xml.attr(q,'name')||FS.xml.attr(q,'saveId')||'Configuração';return 'Configuração não identificada';})()});
           }
         }else{
           for(const n of doc.nodes){

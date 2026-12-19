@@ -853,9 +853,9 @@ const FS22toFS20 = (() => {
     }
     if (!hits.size) return;
     const xmls = [...hits.keys()].filter(k => /\.xml$/i.test(k));
-    const ex = [...hits.entries()].slice(0, 5).map(([k, v]) => \`\${k} (em \${[...v].slice(0, 2).join(', ')})\`).join('; ');
-    rep.push(['warn', \`\${hits.size} referência(s) de roda encontrada(s) em $data no mod\`
-      + (xmls.length ? \` — \${xmls.length} são XMLs de roda\` : '') + \`. Verifique a referência antes de continuar ou substitua a roda. Ex.: \${ex}\`]);
+    const ex = [...hits.entries()].slice(0, 5).map(([k, v]) => k + ' (em ' + [...v].slice(0, 2).join(', ') + ')').join('; ');
+    rep.push(['warn', hits.size + ' referência(s) de roda encontrada(s) em $data no mod'
+      + (xmls.length ? ' — ' + xmls.length + ' são XMLs de roda' : '') + '. Verifique a referência antes de continuar ou substitua a roda. Ex.: ' + ex]);
   }
 
   /* ---------- pipeline principal ---------- */

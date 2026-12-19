@@ -221,7 +221,7 @@
         const input = $('clientTextInput');
         setTimeout(() => {
           if (!input || state.step !== 'collecting') return;
-          input.value = 'Estou usando o Conversor FS22. Página: https://conversorfs.com.br/conversor/fs22/\\n\\n';
+          input.value = 'Estou usando o Conversor FS22. Página: https://conversorfs.com.br/conversor/fs22/\n\n';
           input.focus();
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }, 400);

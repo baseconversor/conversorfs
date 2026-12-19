@@ -17,9 +17,33 @@
     outro:{id:'outro',icon:'❔',label:'Outro Assunto'},
     suporte:{id:'outro',icon:'❔',label:'Suporte'}
   };
+  async function copyToastText(value) {
+    const text = String(value ?? '');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.left = '-9999px';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('O navegador bloqueou a cópia.');
+      }
+      return true;
+    } catch (error) {
+      console.warn('Não foi possível copiar o aviso:', error);
+      return false;
+    }
+  }
   function toast(message,duration) {
-    toastText=message; $('adminToastBanner').textContent=message; $('adminToastBanner').classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('adminToastBanner').classList.add('hidden'),4000);
+    toastText=String(message ?? '');
+    const banner=$('adminToastBanner'); banner.textContent=toastText; banner.title='Toque para copiar a mensagem'; banner.style.pointerEvents='auto'; banner.classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>banner.classList.add('hidden'),4000);
   }
   function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
   function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]+(s[1]||'')[0]).toUpperCase();}
@@ -219,7 +243,7 @@
     $('btnQuickResetPass').addEventListener('click',()=>executeQuickAction('send_password_reset'));
     $('btnQuickToggleBan').addEventListener('click',()=>executeQuickAction('toggle_ban'));
     $('btnQuickToggleClose').addEventListener('click',()=>executeQuickAction('toggle_close'));
-    $('adminToastBanner').addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(toastText).catch(()=>{});});
+    $('adminToastBanner').addEventListener('click',async()=>{if(!toastText)return;if(await copyToastText(toastText)){const banner=$('adminToastBanner');banner.textContent='Texto copiado!';setTimeout(()=>{if(!banner.classList.contains('hidden'))banner.textContent=toastText;},900);}});
     const input=$('adminChatInput');
     input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,96)+'px';});
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendOwnerMessage();}});

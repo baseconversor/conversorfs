@@ -21,7 +21,7 @@
   const safeName = name => String(name || 'arquivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
   function toast(message, duration) {
     toastText = message; $('clientToastBanner').textContent = message; $('clientToastBanner').classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('clientToastBanner').classList.add('hidden'), duration || 4000);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('clientToastBanner').classList.add('hidden'), 4000);
   }
   function localMessage(from,text,extra) {
     state.messages.push(Object.assign({id:'local-'+Date.now()+'-'+Math.random(),from:from,text:text,created_at:new Date().toISOString(),attachment:null},extra || {}));

@@ -1184,7 +1184,7 @@
 
       quotaText.textContent = fs22Quota.unlimited
         ? 'Acesso do plano Tudo Ilimitado'
-        : fs22Quota.remaining + ' de 2 operações disponíveis hoje';
+        : fs22Quota.remaining + ' de 2 conversões disponíveis • renovação às 06:00 do dia seguinte ao último uso';
       progressBar.style.width = (fs22Quota.unlimited ? 100 : (fs22Quota.remaining / 2) * 100) + '%';
       statusPill.textContent = fs22Quota.unlimited ? 'Acesso ilimitado' : 'Plano gratuito';
 

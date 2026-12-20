@@ -193,7 +193,7 @@ body {
   <!-- Stacked Deck Stage -->
   <div id="plansDeck" class="deck-stage max-w-4xl mx-auto select-none">
 
-   <!-- CARD: PLANO ZIP -->
+   <!-- CARD: FS ZIP -->
    <article id="card-zip" data-plan="zip" data-pos="left" onclick="handleDeckCardClick(event, 'zip')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
     <div>
      <div class="flex items-center justify-between gap-2">
@@ -206,11 +206,11 @@ body {
      <ul class="space-y-3 text-sm text-slate-700 mt-6">
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Até 40 mods por operação</span>
+       <span>Até 50 mods por operação</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Tamanho de arquivo ilimitado</span>
+       <span>Operações ilimitadas</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
@@ -218,7 +218,7 @@ body {
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Conversor APK com limites Free</span>
+       <span>Outros modos continuam gratuitos</span>
       </li>
      </ul>
     </div>
@@ -238,7 +238,7 @@ body {
     </div>
    </article>
 
-   <!-- CARD: PLANO UNIVERSAL -->
+   <!-- CARD: PLANO FS UNIVERSAL -->
    <article id="card-universal" data-plan="universal" data-pos="center" onclick="handleDeckCardClick(event, 'universal')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[490px] overflow-hidden">
     <!-- Top Center Pill Badge -->
     <div class="flex justify-center -mt-7 mb-3">
@@ -258,12 +258,12 @@ body {
       <i class="fa-solid fa-crown text-xl text-orange-500"></i>
      </div>
 
-     <p class="text-xs text-slate-500 mt-1.5">Todos os benefícios em um único plano.</p>
+     <p class="text-xs text-slate-500 mt-1.5">FS APK e FS ZIP liberados, com os benefícios dos dois planos.</p>
 
      <ul class="space-y-3 text-sm text-slate-800 mt-5">
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Até 40 mods por operação</span>
+       <span>Até 5 mods por operação</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
@@ -279,7 +279,7 @@ body {
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Acesso completo aos dois conversores</span>
+       <span>Acesso ao FS APK e FS ZIP</span>
       </li>
      </ul>
     </div>
@@ -299,7 +299,7 @@ body {
     </div>
    </article>
 
-   <!-- CARD: PLANO APK -->
+   <!-- CARD: FS APK -->
    <article id="card-apk" data-plan="apk" data-pos="right" onclick="handleDeckCardClick(event, 'apk')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
     <div>
      <div class="flex items-center justify-between gap-2">
@@ -324,7 +324,7 @@ body {
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Conversor ZIP com limites Free</span>
+       <span>Pastas modificadas liberadas</span>
       </li>
      </ul>
     </div>
@@ -346,7 +346,7 @@ body {
 
   </div>
 
-  <!-- CARD: PLANO FS22 — AINDA NÃO DISPONÍVEL PARA VENDA -->
+  <!-- CARD: FS 22 PRO — AINDA NÃO DISPONÍVEL PARA VENDA -->
   <section id="card-fs22" class="max-w-xl mx-auto mt-10 rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
    <div class="flex items-center justify-between gap-3">
     <div>
@@ -355,15 +355,17 @@ body {
     </div>
     <span class="rounded-xl bg-slate-100 px-3 py-2 text-2xl text-slate-700"><i class="fa-solid fa-tractor"></i></span>
    </div>
-   <p class="text-sm text-slate-600 mt-3">Acesso dedicado ao conversor FS22 → FS19.</p>
+   <p class="text-sm text-slate-600 mt-3">Acesso ao conversor FS22 PRO.</p>
    <div class="mt-5 flex items-baseline gap-2">
     <span class="text-4xl font-extrabold text-slate-900">R$ 22,00</span>
     <span class="text-xs text-slate-500">/ 15 dias</span>
    </div>
-   <div class="mt-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-center">
-    <p class="text-sm font-extrabold text-amber-800">Ainda não disponível para venda</p>
-    <p class="text-xs text-amber-700 mt-1">Estamos preparando o lançamento do Plano FS22. A compra ainda não está liberada.</p>
-   </div>
+   <ul class="mt-5 space-y-3 text-sm text-slate-700">
+    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-orange-500 mt-1"></i><span>Operações ilimitadas</span></li>
+    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-orange-500 mt-1"></i><span>Até 5 mods por operação</span></li>
+    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-orange-500 mt-1"></i><span>Outros modos continuam gratuitos</span></li>
+   </ul>
+   <button type="button" onclick="selectPlan('fs22')" class="mt-6 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Escolher FS 22 PRO</button>
   </section>
 
   <!-- Hint -->
@@ -440,7 +442,7 @@ const PLAN_LABELS = {
  zip: 'Plano ZIP',
  universal: 'Plano Universal',
  apk: 'Plano APK',
- fs22: 'Plano FS22'
+ fs22: 'FS 22 PRO'
 };
 
 // Ordem inicial do deck: esquerda = zip, centro = universal, direita = apk

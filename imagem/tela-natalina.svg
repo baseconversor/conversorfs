@@ -67,7 +67,7 @@
   <g id="logoAndHatWrapper">
     <g id="appLogoGroup" class="logo-group-anim" transform="translate(270, 330)" filter="url(#dropShadowStrong)">
       <circle cx="0" cy="0" r="132" fill="#09090B" />
-      <image id="customLogoImage" href="/imagem/icon.png?v=20261208" xlink:href="/imagem/icon.png?v=20261208" x="-128" y="-128" width="256" height="256" preserveAspectRatio="xMidYMid slice" clip-path="url(#emblemInnerClip)" />
+      <image id="customLogoImage" href="/imagem/icone.png?v=20261208" xlink:href="/imagem/icone.png?v=20261208" x="-128" y="-128" width="256" height="256" preserveAspectRatio="xMidYMid slice" clip-path="url(#emblemInnerClip)" />
     </g>
     <g id="santaHatGroup" class="santa-hat-anim" transform="translate(118, 174)" filter="url(#dropShadowStrong)">
       <path d="M 38 78 C 12 34 45 -30 108 -32 C 145 -33 174 -10 186 16 C 144 12 92 28 52 74 Z" fill="url(#santaHatGrad)" />

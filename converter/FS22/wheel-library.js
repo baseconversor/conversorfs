@@ -276,7 +276,11 @@
       const content = await zip.file(name).async('string');
       for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
         const raw = match[1].trim();
-        if (/^\$data[s]?\//i.test(raw)) requests.push({ raw, from: name });
+        if (/^\$data[s]?\//i.test(raw)) {
+          const localWheel = findZipWheelFile(raw, name, zip);
+          if (localWheel) zipWheelMap.set(raw.toLowerCase(), localWheel);
+          else requests.push({ raw, from: name });
+        }
         else {
           const localPath = resolveZipPath(name, raw, zip);
           if (localPath) localQueue.push(localPath);

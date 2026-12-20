@@ -154,6 +154,35 @@
     return matches.length === 1 ? matches[0] : null;
   }
 
+  // Reconhece rodas que já vieram dentro do ZIP, mesmo quando o mod usa
+  // nomes sem ponto (ex.: roda1xml) e o XML referencia roda1.xml.
+  function wheelFileKey(path) {
+    return base(path).replace(/[^a-z0-9]/gi, '').toLowerCase();
+  }
+
+  function findZipWheelFile(raw, from, zip) {
+    const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
+    if (!/^\\$data[s]?\\/shared\\/wheels?\\//i.test(value)) return null;
+    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir);
+    const wanted = wheelFileKey(value);
+    let matches = names.filter(name => wheelFileKey(name) === wanted);
+    if (!matches.length) return null;
+    if (matches.length === 1) return matches[0];
+
+    // Se houver nomes repetidos, usa fabricante/modelo presentes no caminho
+    // original como critério. Nunca escolhe arbitrariamente entre rodas iguais.
+    const parts = value.split('/').filter(Boolean);
+    const hints = parts.slice(0, -1).filter(part =>
+      !/^\\$data[s]?$/i.test(part) && !/^shared$/i.test(part) && !/^wheels?$/i.test(part)
+    ).map(part => part.toLowerCase());
+    const scored = matches.map(path => {
+      const pathParts = norm(path).toLowerCase().split('/');
+      return { path, score: hints.reduce((n, hint) => n + (pathParts.includes(hint) ? 1 : 0), 0) };
+    }).sort((a, b) => b.score - a.score);
+    return scored.length && scored[0].score > 0 &&
+      (scored.length === 1 || scored[0].score > scored[1].score) ? scored[0].path : null;
+  }
+
   async function inspectWheelDependencies(zip) {
     const queue = [], visited = new Set(), external = [];
     const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\.(?:xml|i3d)$/i.test(name));
@@ -235,6 +264,7 @@
     const zipNames = Object.keys(zip.files).filter(name => !zip.files[name].dir);
     const modXmlFiles = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
     const requests = [];
+    const zipWheelMap = new Map();
     const localWheelDocs = new Map();
 
     // Parte das rodas efetivamente referenciadas no mod. XMLs locais são
@@ -408,6 +438,8 @@
         // Usa o vínculo exato da referência original; se houver variação de caixa
         // ou separador, resolve pelo caminho completo e contexto do XML, nunca só
         // pelo nome-base. Só altera quando o destino foi realmente copiado.
+        const localWheel = zipWheelMap.get(raw.toLowerCase());
+        if (localWheel) return relative(dir(name), localWheel);
         const source = rootMap.get(raw.toLowerCase()) || choose(raw, index, name);
         const destination = source && sourceToDest.get(source.toLowerCase());
         return destination ? relative(dir(name), destination) : raw;

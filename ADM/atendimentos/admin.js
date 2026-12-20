@@ -48,8 +48,8 @@
   function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
   function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]||'U').toUpperCase();}
   function avatarInitial(customer){return String(customer&&customer.initials||customer&&customer.fullName||customer&&customer.username||'U').trim().charAt(0).toUpperCase()||'U';}
-  async function enableAdminNotifications(){if(!('Notification' in window)){toast('Este navegador não oferece notificações.');return;}const permission=await Notification.requestPermission();if(permission==='granted'){localStorage.setItem('fs_support_admin_notifications','1');toast('Notificações de atendimento ativadas neste dispositivo.');}else toast('Permita notificações nas configurações do navegador.');}
-  function notifyAdmin(title,body,ticketId){if(localStorage.getItem('fs_support_admin_notifications')!=='1'||Notification.permission!=='granted')return;const options={body,tag:'support-'+ticketId,data:{url:'/ADM/atendimentos/indexadm.html'}};if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>new Notification(title,options));}else new Notification(title,options);}
+  async function enableAdminNotifications(){if(!('Notification' in window))return;const permission=await Notification.requestPermission();if(permission==='granted'){localStorage.setItem('fs_support_admin_notifications','1');const btn=$('btnAdminNotifications');if(btn)btn.textContent='Notificações ativadas';} }
+  function notifyAdmin(title,body,ticketId){if(localStorage.getItem('fs_support_admin_notifications')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;if(!document.hidden&&state.subView==='chat'&&state.selectedChatId===ticketId)return;const options={body,tag:'support-'+ticketId,data:{url:'/ADM/atendimentos/indexadm.html?atendimento='+encodeURIComponent(ticketId)}};if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{});}else if(document.hidden)new Notification(title,options);}
   function avatarColor(id){const colors=['from-sky-500 to-indigo-600','from-fuchsia-500 to-purple-600','from-emerald-500 to-teal-600','from-orange-500 to-red-600','from-cyan-500 to-blue-600'];let n=0;for(let i=0;i<(id||'').length;i++)n=(n+id.charCodeAt(i))%colors.length;return colors[n];}
   async function attachmentUrl(att){if(!att||!att.path)return null;const r=await db.storage.from(BUCKET).createSignedUrl(att.path,3600);return r.data&&r.data.signedUrl?r.data.signedUrl:null;}
   function syncArchive(c){c.archived=(c.status==='closed'||c.status==='resolved')&&!c.unreadByAdmin;}
@@ -86,9 +86,9 @@
   function subscribeRealtime(){
     if(channel)db.removeChannel(channel);
     channel=db.channel('conversor-support-admin')
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_tickets'},payload=>{notifyAdmin('Novo atendimento aberto','Uma pessoa abriu um novo atendimento no Conversor FS.',payload.new.id);queueRefresh();})
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_tickets'},queueRefresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_tickets'},queueRefresh)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_messages'},payload=>{if(payload.new.sender_id!==adminUser.id)notifyAdmin('Nova mensagem no atendimento','Você recebeu uma nova mensagem de um cliente.',payload.new.ticket_id);queueRefresh();})
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_messages'},payload=>{if(payload.new.sender_id!==adminUser.id)notifyAdmin('Nova mensagem no atendimento','Você recebeu uma mensagem de um cliente.',payload.new.ticket_id);queueRefresh();})
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_messages'},queueRefresh)
       .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Conexão em tempo real instável. Tentando reconectar...');});
   }
@@ -238,7 +238,7 @@
   }
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',()=>{
-    const notifyBtn=$('btnAdminNotifications');if(notifyBtn)notifyBtn.addEventListener('click',enableAdminNotifications);
+    const notifyBtn=$('btnAdminNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableAdminNotifications);if(localStorage.getItem('fs_support_admin_notifications')==='1'&&('Notification'in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
     $('btnOpenArchivedBox').addEventListener('click',()=>setSubView('archived'));
     $('btnBackFromArchived').addEventListener('click',()=>setSubView('inbox'));
     $('btnAdminBackToList').addEventListener('click',()=>{togglePlusSheet(false);setSubView(state.previousListView||'inbox');});

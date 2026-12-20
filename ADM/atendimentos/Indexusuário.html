@@ -114,6 +114,10 @@
     .dot-1 { animation: typingDot 1.2s infinite 0s; }
     .dot-2 { animation: typingDot 1.2s infinite 0.2s; }
     .dot-3 { animation: typingDot 1.2s infinite 0.4s; }
+
+    html, body { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+    body { position:fixed; inset:0 auto auto 0; width:100%; height:var(--chat-vh, 100dvh); }
+    main { min-height:0; height:100%; }
   </style>
   <meta name="robots" content="noindex,nofollow">
 </head>

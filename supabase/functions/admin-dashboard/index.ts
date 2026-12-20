@@ -1,0 +1,177 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const URL = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ALLOWED = new Set(["https://conversorfs.com.br","https://www.conversorfs.com.br","https://conversorfs.vercel.app"]);
+const cors = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : "https://conversorfs.com.br",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store"
+});
+const json = (data: unknown, status = 200, origin: string | null = null) => new Response(JSON.stringify(data), {status,headers:cors(origin)});
+const auth = createClient(URL, ANON, {auth:{persistSession:false,autoRefreshToken:false}});
+const admin = createClient(URL, SERVICE, {auth:{persistSession:false,autoRefreshToken:false}});
+
+async function sha(value:string) {
+  const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function newCode(plan: string) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const raw = [...bytes].map(v => alphabet[v & 31]).join("");
+  const prefix = plan === "universal" ? "UNI" : plan === "unlimited" ? "UNL" : plan.toUpperCase();
+  return prefix + "-" + raw.slice(0,5) + "-" + raw.slice(5);
+}
+async function requireOwner(token:string) {
+  const {data,error}=await auth.auth.getUser(token);
+  if(error||!data.user) throw new Error("Sessão inválida ou expirada.");
+  const {data:tag,error:tagError}=await admin.from("user_tags").select("id").eq("user_id",data.user.id).eq("tag","dono").maybeSingle();
+  if(tagError) throw tagError;
+  if(!tag) throw new Error("Acesso permitido somente para contas com a tag dono.");
+  return data.user;
+}
+async function allUsers() {
+  const users:any[]=[];
+  for(let page=1;page<=100;page++){
+    const {data,error}=await admin.auth.admin.listUsers({page,perPage:1000});
+    if(error) throw error;
+    users.push(...data.users);
+    if(data.users.length<1000) break;
+  }
+  const ids=users.map(u=>u.id);
+  const profileMap=new Map<string,any>();
+  for(let i=0;i<ids.length;i+=500){
+    const {data,error}=await admin.from("profiles").select("id,username,display_name").in("id",ids.slice(i,i+500));
+    if(error) throw error;
+    for(const p of data??[]) profileMap.set(p.id,p);
+  }
+  const tagMap=new Set<string>();
+  for(let i=0;i<ids.length;i+=500){
+    const {data,error}=await admin.from("user_tags").select("user_id").eq("tag","dono").in("user_id",ids.slice(i,i+500));
+    if(error) throw error;
+    for(const t of data??[]) tagMap.add(t.user_id);
+  }
+  const now=Date.now();
+  return users.map(u=>{
+    const p=profileMap.get(u.id);
+    const banned=Boolean(u.app_metadata?.conversorfs_banned) || Boolean(u.banned_until && new Date(u.banned_until).getTime()>now);
+    return {id:u.id,email:u.email??"",username:p?.username??"",display_name:p?.display_name??"",created_at:u.created_at,banned,is_owner:tagMap.has(u.id),ban_reason:u.app_metadata?.conversorfs_ban_reason??""};
+  }).sort((a,b)=>(a.display_name||a.username||a.email).localeCompare(b.display_name||b.username||b.email,"pt-BR"));
+}
+Deno.serve(async(req:Request)=>{
+  const origin=req.headers.get("origin");
+  if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
+  if(req.method!=="POST") return json({error:"Método não permitido."},405,origin);
+  const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
+  if(!token) return json({error:"Faça login para continuar."},401,origin);
+  try{
+    const actor=await requireOwner(token);
+    const body=await req.json();
+    const action=String(body.action??"");
+
+    if(action==="verify_owner") return json({success:true,user_id:actor.id},200,origin);
+
+    if(action==="users") return json({users:await allUsers()},200,origin);
+
+    if(action==="subscriptions"){
+      const now=new Date().toISOString();
+      const {data,error}=await admin.from("conversor_subscriptions")
+        .select("id,user_id,plan_id,status,renewal_type,starts_at,expires_at,created_at")
+        .eq("status","active").or("expires_at.is.null,expires_at.gt."+now)
+        .order("expires_at",{ascending:true});
+      if(error) throw error;
+      const rows=data??[];
+      const ids=[...new Set(rows.map(x=>x.user_id))];
+      const {data:profiles,error:profileError}=ids.length?await admin.from("profiles").select("id,username,display_name").in("id",ids):{data:[],error:null};
+      if(profileError) throw profileError;
+      const pmap=new Map((profiles??[]).map(p=>[p.id,p]));
+      return json({subscriptions:rows.map(x=>({...x,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??""}))},200,origin);
+    }
+
+    if(action==="cancel_subscription"){
+      const id=String(body.id??"").trim();
+      if(!id) return json({error:"Assinatura não informada."},400,origin);
+      const {data,error}=await admin.from("conversor_subscriptions")
+        .update({status:"cancelled",updated_at:new Date().toISOString()})
+        .eq("id",id).eq("status","active")
+        .select("id,user_id,plan_id,status,expires_at").maybeSingle();
+      if(error) throw error;
+      if(!data) return json({error:"Esta assinatura já foi cancelada, expirou ou não existe."},409,origin);
+      return json({success:true,subscription:data},200,origin);
+    }
+
+    if(action==="create_codes"){
+      const plan=String(body.plan_id??"");
+      const days=Number(body.duration_days);
+      const quantity=Number(body.quantity??1);
+      if(!["zip","apk","universal","fs22","unlimited"].includes(plan)) return json({error:"Selecione ZIP, APK, Universal, FS22 ou Tudo Ilimitado."},400,origin);
+      if(!Number.isInteger(days)||days<1||days>3650) return json({error:"A duração deve ser de 1 a 3650 dias."},400,origin);
+      if(!Number.isInteger(quantity)||quantity<1||quantity>100) return json({error:"Gere entre 1 e 100 códigos por vez."},400,origin);
+      const generated=Array.from({length:quantity},()=>newCode(plan));
+      const rows=await Promise.all(generated.map(async code=>({code_hash:await sha(code),plan_id:plan,duration_days:days,created_by:actor.id})));
+      const {data,error}=await admin.from("conversor_redeem_codes").insert(rows).select("id,plan_id,duration_days,created_at");
+      if(error) throw error;
+      return json({success:true,codes:generated,records:data??[]},200,origin);
+    }
+
+    if(action==="codes"){
+      const {data,error}=await admin.from("conversor_redeem_codes")
+        .select("id,plan_id,duration_days,created_at,redeemed_by,redeemed_at,canceled_at")
+        .order("created_at",{ascending:false}).limit(300);
+      if(error) throw error;
+      const rows=data??[];
+      const ids=[...new Set(rows.map(x=>x.redeemed_by).filter(Boolean))] as string[];
+      const {data:profiles,error:profileError}=ids.length?await admin.from("profiles").select("id,username").in("id",ids):{data:[],error:null};
+      if(profileError) throw profileError;
+      const map=new Map((profiles??[]).map(p=>[p.id,p.username]));
+      return json({codes:rows.map(x=>({...x,redeemed_username:x.redeemed_by?map.get(x.redeemed_by)??"":""}))},200,origin);
+    }
+
+    if(action==="cancel_code"){
+      const id=String(body.id??"");
+      if(!id) return json({error:"Código não informado."},400,origin);
+      const {data,error}=await admin.from("conversor_redeem_codes").update({canceled_at:new Date().toISOString()})
+        .eq("id",id).is("redeemed_at",null).is("canceled_at",null).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) return json({error:"Este código já foi resgatado, cancelado ou não existe."},409,origin);
+      return json({success:true},200,origin);
+    }
+
+    if(action==="ban"||action==="unban"){
+      const userId=String(body.user_id??"");
+      if(!userId||userId===actor.id) return json({error:"Não é permitido banir a própria conta."},400,origin);
+      const {data:target,error:targetError}=await admin.auth.admin.getUserById(userId);
+      if(targetError||!target.user) return json({error:"Usuário não encontrado."},404,origin);
+      const {data:ownerTag,error:ownerTagError}=await admin.from("user_tags").select("id").eq("user_id",userId).eq("tag","dono").maybeSingle();
+      if(ownerTagError) throw ownerTagError;
+      if(ownerTag) return json({error:"Contas com a tag dono não podem ser banidas."},403,origin);
+      if(action==="ban"){
+        const reason=String(body.reason??"").trim().slice(0,500);
+        const {error}=await admin.auth.admin.updateUserById(userId,{
+          ban_duration:"876000h",
+          app_metadata:{...(target.user.app_metadata??{}),conversorfs_banned:true,conversorfs_ban_reason:reason}
+        });
+        if(error) throw error;
+      }else{
+        const {error}=await admin.auth.admin.updateUserById(userId,{
+          ban_duration:"none",
+          app_metadata:{...(target.user.app_metadata??{}),conversorfs_banned:false,conversorfs_ban_reason:null}
+        });
+        if(error) throw error;
+      }
+      return json({success:true},200,origin);
+    }
+
+    return json({error:"Ação administrativa desconhecida."},400,origin);
+  }catch(error){
+    console.error("admin-dashboard:",error);
+    const message=error instanceof Error?error.message:"Falha ao executar operação administrativa.";
+    const status=message.includes("Acesso permitido")?403:message.includes("Sessão inválida")?401:500;
+    return json({error:message},status,origin);
+  }
+});

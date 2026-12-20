@@ -188,15 +188,9 @@
     const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\.(?:xml|i3d)$/i.test(name));
     for (const name of names) {
       const content = await zip.file(name).async('string');
-      for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const raw = match[1];
-        if (/^\$data[s]?\//i.test(raw)) {
-          if (!findZipWheelFile(raw, name, zip)) external.push({ from: name, ref: raw });
-        }
-        else {
-          const local = resolveZipPath(name, raw, zip);
-          if (local) queue.push(local);
-        }
+      for (const raw of extractReferences(content)) {
+        if (!isWheelRootReference(raw)) continue;
+        if (!findZipWheelFile(raw, name, zip)) external.push({ from: name, ref: raw });
       }
     }
     while (queue.length) {
@@ -319,10 +313,15 @@
       const content = await file.async('string');
       localWheelDocs.set(localPath, content);
       for (const raw of extractReferences(content)) {
-        if (!isAssetReference(raw) || !/^\$data[s]?\//i.test(raw)) continue;
-        const source = choose(raw, index, localPath);
-        if (source) rootSources.set(source.toLowerCase(), source);
-        else unresolved.push({ from: localPath, ref: raw });
+        if (!isAssetReference(raw)) continue;
+        if (/^\$data[s]?\//i.test(raw)) {
+          const source = choose(raw, index, localPath);
+          if (source) rootSources.set(source.toLowerCase(), source);
+          else unresolved.push({ from: localPath, ref: raw });
+        } else if (/\.(?:xml|i3d)$/i.test(raw)) {
+          const nestedLocal = resolveZipPath(localPath, raw, zip);
+          if (nestedLocal && !localVisited.has(nestedLocal.toLowerCase())) localQueue.push(nestedLocal);
+        }
       }
     }
 

@@ -46,7 +46,10 @@
     clearTimeout(toastTimer); toastTimer=setTimeout(()=>banner.classList.add('hidden'),4000);
   }
   function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
-  function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]+(s[1]||'')[0]).toUpperCase();}
+  function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]||'U').toUpperCase();}
+  function avatarInitial(customer){return String(customer&&customer.initials||customer&&customer.fullName||customer&&customer.username||'U').trim().charAt(0).toUpperCase()||'U';}
+  async function enableAdminNotifications(){if(!('Notification' in window)){toast('Este navegador não oferece notificações.');return;}const permission=await Notification.requestPermission();if(permission==='granted'){localStorage.setItem('fs_support_admin_notifications','1');toast('Notificações de atendimento ativadas neste dispositivo.');}else toast('Permita notificações nas configurações do navegador.');}
+  function notifyAdmin(title,body,ticketId){if(localStorage.getItem('fs_support_admin_notifications')!=='1'||Notification.permission!=='granted')return;const options={body,tag:'support-'+ticketId,data:{url:'/ADM/atendimentos/indexadm.html'}};if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>new Notification(title,options));}else new Notification(title,options);}
   function avatarColor(id){const colors=['from-sky-500 to-indigo-600','from-fuchsia-500 to-purple-600','from-emerald-500 to-teal-600','from-orange-500 to-red-600','from-cyan-500 to-blue-600'];let n=0;for(let i=0;i<(id||'').length;i++)n=(n+id.charCodeAt(i))%colors.length;return colors[n];}
   async function attachmentUrl(att){if(!att||!att.path)return null;const r=await db.storage.from(BUCKET).createSignedUrl(att.path,3600);return r.data&&r.data.signedUrl?r.data.signedUrl:null;}
   function syncArchive(c){c.archived=(c.status==='closed'||c.status==='resolved')&&!c.unreadByAdmin;}
@@ -83,7 +86,9 @@
   function subscribeRealtime(){
     if(channel)db.removeChannel(channel);
     channel=db.channel('conversor-support-admin')
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_tickets'},payload=>{notifyAdmin('Novo atendimento aberto','Uma pessoa abriu um novo atendimento no Conversor FS.',payload.new.id);queueRefresh();})
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_tickets'},queueRefresh)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_messages'},payload=>{if(payload.new.sender_id!==adminUser.id)notifyAdmin('Nova mensagem no atendimento','Você recebeu uma nova mensagem de um cliente.',payload.new.ticket_id);queueRefresh();})
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_messages'},queueRefresh)
       .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Conexão em tempo real instável. Tentando reconectar...');});
   }
@@ -114,7 +119,7 @@
     if(!rows.length){container.innerHTML='<div class="py-16 px-6 text-center text-iosMuted text-sm">'+(archivedView?'Nenhuma conversa arquivada.':'Nenhum atendimento pendente no momento.')+'</div>';return;}
     container.innerHTML=rows.map(c=>{
       const last=c.messages[c.messages.length-1], closed=c.status==='closed'||c.status==='resolved';
-      return '<button type="button" data-conv-id="'+esc(c.id)+'" class="admin-conv-row w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-gradient-to-br '+c.customer.avatarBg+' flex items-center justify-center text-sm font-bold text-white shrink-0">'+esc(c.customer.initials)+'</div><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><span class="text-[15px] font-semibold text-white truncate">'+esc(c.customer.username)+'</span>'+(closed?'<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9.5px] text-iosMuted font-semibold shrink-0">Encerrado</span>':'<span class="px-1.5 py-0.5 rounded bg-iosGreen/20 text-[9.5px] text-iosGreen font-semibold shrink-0">'+(c.status==='in_progress'?'Em andamento':'Aberto')+'</span>')+'</div><span class="text-xs '+(c.unreadByAdmin?'text-iosGreen font-semibold':'text-iosMuted')+' shrink-0">'+(last?last.time:'')+'</span></div><div class="flex items-center justify-between gap-2 mt-0.5"><p class="text-[13px] text-iosMuted truncate"><span class="text-white/80 font-medium">'+c.topic.icon+' '+esc(c.topic.label)+':</span> '+esc(last?last.text:'')+'</p>'+(c.unreadByAdmin?'<span class="w-2.5 h-2.5 rounded-full bg-iosGreen shrink-0"></span>':'')+'</div></div></button>';
+      return '<button type="button" data-conv-id="'+esc(c.id)+'" class="admin-conv-row w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex items-center gap-3"><div class="w-12 h-12 rounded-full bg-gradient-to-br '+c.customer.avatarBg+' flex items-center justify-center text-sm font-bold text-white shrink-0">'+esc(avatarInitial(c.customer))+'</div><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><span class="text-[15px] font-semibold text-white truncate">'+esc(c.customer.username)+'</span>'+(closed?'<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9.5px] text-iosMuted font-semibold shrink-0">Encerrado</span>':'<span class="px-1.5 py-0.5 rounded bg-iosGreen/20 text-[9.5px] text-iosGreen font-semibold shrink-0">'+(c.status==='in_progress'?'Em andamento':'Aberto')+'</span>')+'</div><span class="text-xs '+(c.unreadByAdmin?'text-iosGreen font-semibold':'text-iosMuted')+' shrink-0">'+(last?last.time:'')+'</span></div><div class="flex items-center justify-between gap-2 mt-0.5"><p class="text-[13px] text-iosMuted truncate"><span class="text-white/80 font-medium">'+c.topic.icon+' '+esc(c.topic.label)+':</span> '+esc(last?last.text:'')+'</p>'+(c.unreadByAdmin?'<span class="w-2.5 h-2.5 rounded-full bg-iosGreen shrink-0"></span>':'')+'</div></div></button>';
     }).join('');
     container.querySelectorAll('.admin-conv-row').forEach(btn=>btn.addEventListener('click',()=>{state.selectedChatId=btn.getAttribute('data-conv-id');setSubView('chat');}));
   }
@@ -232,6 +237,7 @@
     catch(e){console.error(e);$('adminConversationsList').textContent='Não foi possível carregar os atendimentos: '+(e.message||'');}
   }
   document.addEventListener('DOMContentLoaded',()=>{
+    const notifyBtn=$('btnAdminNotifications');if(notifyBtn)notifyBtn.addEventListener('click',enableAdminNotifications);
     $('btnOpenArchivedBox').addEventListener('click',()=>setSubView('archived'));
     $('btnBackFromArchived').addEventListener('click',()=>setSubView('inbox'));
     $('btnAdminBackToList').addEventListener('click',()=>{togglePlusSheet(false);setSubView(state.previousListView||'inbox');});

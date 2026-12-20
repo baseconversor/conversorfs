@@ -958,8 +958,8 @@ zipInput.addEventListener("change",async()=>{
       showAPKSelectionNotice("Seu plano permite até "+max+" mod(s) por operação. "+removed+" arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.");
     }
     if(account.plan?.id==="free"&&!account.is_owner){
-      const oversized=files.filter(file=>file.size>70*1024*1024);
-      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "));
+      const oversized=files.filter(file=>file.size>100*1024*1024);
+      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "));
     }
     const premium=canCustomizeAPK(account);
     $("premiumDestination").hidden=!premium;
@@ -1881,9 +1881,9 @@ async function convertMod(){
   if(!selectedFiles.length&&!selectedFile){status("Selecione um arquivo ZIP primeiro.","error");return;}
   if(isConverting)return;
   const requestedFiles=selectedFiles.length?[...selectedFiles]:[selectedFile];
-  const oversized=requestedFiles.filter(file=>file.size>70*1024*1024);
+  const oversized=requestedFiles.filter(file=>file.size>100*1024*1024);
   if(accountCache?.plan?.id==="free"&&!accountCache?.is_owner&&oversized.length){
-    status("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
+    status("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
   }
   isConverting=true;updateConvertButtonState();
   $("convertBtn").disabled=true;zipInput.disabled=true;

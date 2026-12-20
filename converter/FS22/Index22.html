@@ -1128,13 +1128,12 @@
     // =========================================================================
     // VERIFICAÇÃO DE <wheels> COM $data NOS XMLs DO MOD
     // =========================================================================
-    function hasWheelsPullingData(xmlContent) {
-      if (typeof xmlContent !== 'string' || !xmlContent) return false;
-
-      // Os mods usam tanto o bloco <wheels> quanto elementos <wheel .../>.
-      const wheelsBlocks = xmlContent.match(/<wheels\b[^>]*>[\s\S]*?<\/wheels\s*>/gi) || [];
-      const wheelElements = xmlContent.match(/<wheel\b[^>]*(?:\/>|>[\s\S]*?<\/wheel\s*>)/gi) || [];
-      return [...wheelsBlocks, ...wheelElements].some((section) => /\$data\b/i.test(section));
+    async function hasWheelsPullingData(zip) {
+      if (window.FS22WheelLibrary && typeof window.FS22WheelLibrary.inspectWheelDependencies === 'function') {
+        const result = await window.FS22WheelLibrary.inspectWheelDependencies(zip);
+        return Boolean(result && result.hasExternal);
+      }
+      return false;
     }
 
     function promptWheelsDataWarning(modFileName) {
@@ -1543,18 +1542,7 @@
           const inputZip = await JSZip.loadAsync(arrayBuffer);
 
           // O aviso acontece antes da reserva: cancelar não consome crédito.
-          let foundWheelsWithData = false;
-          const xmlEntries = Object.keys(inputZip.files).filter(
-            (name) => !inputZip.files[name].dir && /\.xml$/i.test(name)
-          );
-
-          for (const xmlPath of xmlEntries) {
-            const xmlText = await inputZip.files[xmlPath].async('string');
-            if (hasWheelsPullingData(xmlText)) {
-              foundWheelsWithData = true;
-              break;
-            }
-          }
+          const foundWheelsWithData = await hasWheelsPullingData(inputZip);
 
           if (foundWheelsWithData) {
             const shouldContinue = await promptWheelsDataWarning(file.name);

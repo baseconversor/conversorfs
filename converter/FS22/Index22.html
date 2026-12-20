@@ -1818,12 +1818,13 @@
           operations_used: Number(row.used ?? 0),
           unlimited: !!row.unlimited,
           pending: Number(row.pending ?? 0),
-          reset_at: row.resets_at || null
+          reset_at: row.resets_at || null,
+          shared_remaining: row.shared_remaining == null ? null : Number(row.shared_remaining)
         };
         quotaBadge.textContent = fs22Quota.unlimited ? 'ILIMITADO' : fs22Quota.remaining + ' / 2';
         quotaSubtitle.textContent = fs22Quota.unlimited ? 'Acesso Tudo Ilimitado ativo' : (fs22Quota.remaining > 0
-          ? fs22Quota.remaining + ' operação(ões) • renova às 06:00'
-          : 'Limite diário atingido • saldo volta às 06:00');
+          ? fs22Quota.remaining + ' operação(ões) FS22 • saldo geral: ' + (fs22Quota.shared_remaining ?? '—') + ' / 5 • renova às 06:00'
+          : 'Limite FS22 atingido • saldo geral: ' + (fs22Quota.shared_remaining ?? '—') + ' / 5 • volta às 06:00');
       } catch (error) {
         console.error('FS22 quota:', error);
         quotaBadge.textContent = '-- / 2';

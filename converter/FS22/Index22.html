@@ -1567,7 +1567,7 @@
           }
 
           // O crédito só é reservado depois que o usuário escolhe Continuar.
-          const quotaResult = await reserveFs22Operation();
+          const quotaResult = await reserveFs22Operation(file.size);
           fs22OperationId = quotaResult.operation_id;
           await loadFs22Quota();
 
@@ -1840,12 +1840,12 @@
       }
     }
 
-    async function reserveFs22Operation() {
+    async function reserveFs22Operation(fileSizeBytes) {
       if (!fs22Supabase) throw new Error('Autenticação FS22 indisponível. Atualize a página.');
       const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
-      const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito');
+      const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito', { p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024) });
       if (error) throw new Error(error.message || 'Não foi possível reservar uma operação FS22.');
       if (!data?.authorized || !data?.operation_id) throw new Error('O servidor não autorizou esta operação FS22.');
       return data;

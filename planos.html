@@ -197,7 +197,7 @@ body {
    <article id="card-zip" data-plan="zip" data-pos="left" onclick="handleDeckCardClick(event, 'zip')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
     <div>
      <div class="flex items-center justify-between gap-2">
-      <span class="font-display text-2xl font-bold text-orange-600">PLANO ZIP</span>
+      <span class="font-display text-2xl font-bold text-orange-600">FS ZIP</span>
       <i class="fa-solid fa-file-zipper text-xl text-orange-500"></i>
      </div>
 
@@ -254,7 +254,7 @@ body {
 
     <div>
      <div class="flex items-center justify-between gap-2">
-      <span class="font-display text-2xl sm:text-[28px] font-bold text-orange-600">UNIVERSAL</span>
+      <span class="font-display text-2xl sm:text-[28px] font-bold text-orange-600">FS UNIVERSAL</span>
       <i class="fa-solid fa-crown text-xl text-orange-500"></i>
      </div>
 
@@ -263,11 +263,11 @@ body {
      <ul class="space-y-3 text-sm text-slate-800 mt-5">
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Até 5 mods por operação</span>
+       <span>Até 50 mods por operação</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Tamanho de arquivo ilimitado</span>
+       <span>Pastas modificadas liberadas</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
@@ -303,7 +303,7 @@ body {
    <article id="card-apk" data-plan="apk" data-pos="right" onclick="handleDeckCardClick(event, 'apk')" class="deck-card rounded-3xl p-7 flex flex-col justify-between min-h-[470px]">
     <div>
      <div class="flex items-center justify-between gap-2">
-      <span class="font-display text-2xl font-bold text-orange-600">PLANO APK</span>
+      <span class="font-display text-2xl font-bold text-orange-600">FS APK</span>
       <i class="fa-solid fa-mobile-screen-button text-xl text-orange-500"></i>
      </div>
 
@@ -312,11 +312,11 @@ body {
      <ul class="space-y-3 text-sm text-slate-700 mt-6">
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Até 40 mods por operação</span>
+       <span>Até 50 mods por operação</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
-       <span>Tamanho de arquivo ilimitado</span>
+       <span>Outros modos continuam gratuitos</span>
       </li>
       <li class="flex items-start gap-2.5">
        <i class="fa-solid fa-check text-orange-500 mt-1"></i>
@@ -368,6 +368,18 @@ body {
    <button type="button" onclick="selectPlan('fs22')" class="mt-6 w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Escolher FS 22 PRO</button>
   </section>
 
+<!-- Informações dos planos gratuito e dono -->
+  <section class="max-w-5xl mx-auto grid gap-4 md:grid-cols-2 mt-10">
+   <article class="rounded-2xl border border-slate-200 bg-white p-6">
+    <h2 class="font-display text-2xl font-bold text-slate-900">GRATUITO</h2>
+    <p class="mt-2 text-sm text-slate-600">ZIP e APK com 4 créditos compartilhados entre os dois conversores. O saldo recarrega 12 horas após o uso do último crédito.</p>
+    <p class="mt-2 text-sm text-slate-600">FS 22 gratuito: 2 operações, com 1 mod por operação. O saldo recarrega 24 horas após a última operação.</p>
+   </article>
+   <article class="rounded-2xl border border-slate-200 bg-white p-6">
+    <h2 class="font-display text-2xl font-bold text-slate-900">FS DONO</h2>
+    <p class="mt-2 text-sm text-slate-600">FS APK, FS ZIP e FS 22 PRO liberados. Todos os recursos liberados.</p>
+   </article>
+  </section>
   <!-- Hint -->
   <div class="flex items-center justify-center mt-3">
    <span class="text-[11px] text-slate-500 font-medium">Toque nos cards acima ou deslize para alternar</span>

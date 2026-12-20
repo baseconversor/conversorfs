@@ -5,7 +5,6 @@
   const BUCKET = 'biblioteca-rodas';
   const ROOT = 'wheels';
   const DEST = 'rodaconversorfs';
-  const WHEEL_REF = /\$data[s]?\/[^"'<> \t\r\n]*wheels?\/[^"'<> \t\r\n]+?\.xml/gi;
   const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache)/gi;
   let cachedIndex = null;
 
@@ -184,31 +183,19 @@
   }
 
   async function inspectWheelDependencies(zip) {
-    const queue = [], visited = new Set(), external = [];
-    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\.(?:xml|i3d)$/i.test(name));
+    const external = [];
+    const names = Object.keys(zip.files).filter(name =>
+      !zip.files[name].dir && /\.(?:xml|i3d)$/i.test(name)
+    );
     for (const name of names) {
       const content = await zip.file(name).async('string');
       for (const raw of extractReferences(content)) {
-        if (!isWheelRootReference(raw)) continue;
-        if (!findZipWheelFile(raw, name, zip)) external.push({ from: name, ref: raw });
-      }
-    }
-    while (queue.length) {
-      const path = queue.shift(), key = path.toLowerCase();
-      if (visited.has(key)) continue;
-      visited.add(key);
-      const file = zip.file(path); if (!file) continue;
-      const content = await file.async('string');
-      for (const ref of extractReferences(content)) {
-        if (/^\$data[s]?\//i.test(ref)) {
-          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(ref) && !findZipWheelFile(ref, path, zip)) external.push({ from: path, ref });
-        } else if (/\.(?:xml|i3d)$/i.test(ref)) {
-          const local = resolveZipPath(path, ref, zip);
-          if (local) queue.push(local);
+        if (isWheelRootReference(raw) && !findZipWheelFile(raw, name, zip)) {
+          external.push({ from: name, ref: raw });
         }
       }
     }
-    return { hasExternal: external.length > 0, external, scanned: visited.size };
+    return { hasExternal: external.length > 0, external, scanned: names.length };
   }
 
   function extractReferences(text) {

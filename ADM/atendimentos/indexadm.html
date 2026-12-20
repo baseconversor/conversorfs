@@ -96,6 +96,10 @@
     .msg-pop {
       animation: msgSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    html, body { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+    body { position:fixed; inset:0 auto auto 0; width:100%; height:var(--chat-vh, 100dvh); }
+    main { min-height:0; height:100%; }
   </style>
   <meta name="robots" content="noindex,nofollow">
 </head>

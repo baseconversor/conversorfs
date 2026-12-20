@@ -2150,15 +2150,16 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
 
 <style id="conversorfs-christmas-splash">
 #cfsChristmasSplash{position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
-#cfsChristmasSplash img{display:block;width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100dvh;object-fit:contain;transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .3s ease-out}
-#cfsChristmasSplash.cfs-leaving img{transform:scale(1.65);opacity:0}
-@media(prefers-reduced-motion:reduce){#cfsChristmasSplash img{transition-duration:.01ms}}
+#cfsChristmasSvgMount{display:flex;align-items:center;justify-content:center;width:100%;height:100%;transition:transform .65s cubic-bezier(.4,0,.2,1),opacity .3s ease-out}
+#cfsChristmasSvgMount svg{display:block;width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100dvh;object-fit:contain}
+#cfsChristmasSplash.cfs-leaving #cfsChristmasSvgMount{transform:scale(1.65);opacity:0}
+@media(prefers-reduced-motion:reduce){#cfsChristmasSvgMount{transition-duration:.01ms}}
 </style>
 </head>
 <body>
 
 <div id="cfsChristmasSplash" role="button" tabindex="0" aria-label="Entrar no Conversor FS">
-  <img src="/imagem/tela-natalina.svg" alt="Tela de entrada natalina Conversor FS" />
+  <div id="cfsChristmasSvgMount" aria-hidden="true"></div>
 </div>
 
   <header class="topbar">
@@ -3079,6 +3080,23 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
 
 
 <script src="/error-ptbr.js" defer></script>
-<script id="conversorfs-christmas-splash-controller">(()=>{const splash=document.getElementById("cfsChristmasSplash");if(!splash)return;let closing=false;const enter=()=>{if(closing)return;closing=true;splash.classList.add("cfs-leaving");window.setTimeout(()=>splash.remove(),700)};splash.addEventListener("click",enter);splash.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();enter()}})})();</script>
+<script id="conversorfs-christmas-splash-controller">(()=>{
+  const splash=document.getElementById("cfsChristmasSplash");
+  const mount=document.getElementById("cfsChristmasSvgMount");
+  if(!splash||!mount)return;
+  let closing=false;
+  const enter=()=>{if(closing)return;closing=true;splash.classList.add("cfs-leaving");window.setTimeout(()=>splash.remove(),700)};
+  splash.addEventListener("click",enter);
+  splash.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();enter()}});
+  fetch("/imagem/tela-natalina.svg?v=20261220-2",{cache:"no-cache"})
+    .then(response=>{if(!response.ok)throw new Error("Não foi possível carregar a tela natalina.");return response.text()})
+    .then(source=>{
+      const parsed=new DOMParser().parseFromString(source,"image/svg+xml");
+      const svg=parsed.documentElement;
+      if(svg.localName!=="svg"||parsed.querySelector("parsererror"))throw new Error("O arquivo da tela natalina não contém um SVG válido.");
+      mount.appendChild(document.importNode(svg,true));
+    })
+    .catch(error=>{console.error("[Conversor FS] Falha ao carregar SVG natalino:",error);splash.remove()});
+})();</script>
 </body>
 </html>

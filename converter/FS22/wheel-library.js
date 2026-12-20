@@ -230,46 +230,59 @@
     const requests = [];
     const localWheelDocs = new Map();
 
-    // Segue qualquer XML local referenciado por <wheel filename>, em qualquer pasta.
+    // Parte das rodas efetivamente referenciadas no mod. XMLs locais são
+    // percorridos recursivamente; referências $data entram na fila da biblioteca.
     const localQueue = [];
     for (const name of modXmlFiles) {
       const content = await zip.file(name).async('string');
       for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const localPath = resolveZipPath(name, match[1], zip);
-        if (localPath) localQueue.push(localPath);
+        const raw = match[1].trim();
+        if (/^\$data[s]?\//i.test(raw)) requests.push({ raw, from: name });
+        else {
+          const localPath = resolveZipPath(name, raw, zip);
+          if (localPath) localQueue.push(localPath);
+        }
       }
     }
     while (localQueue.length) {
       const localPath = localQueue.shift();
       if (localWheelDocs.has(localPath)) continue;
-      const file = zip.file(localPath); if (!file) continue;
+      const file = zip.file(localPath);
+      if (!file) continue;
       const content = await file.async('string');
       localWheelDocs.set(localPath, content);
-      for (const match of content.matchAll(/(?:<wheel|<tire|<outerRim|<innerRim|<hub)\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const local = resolveZipPath(localPath, match[1], zip);
-        if (local && !localWheelDocs.has(local)) localQueue.push(local);
+      for (const reference of extractReferences(content)) {
+        if (/^\$data[s]?\//i.test(reference)) {
+          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(reference)) {
+            requests.push({ raw: reference, from: localPath });
+          }
+        } else if (/\.xml$/i.test(reference)) {
+          const local = resolveZipPath(localPath, reference, zip);
+          if (local && !localWheelDocs.has(local)) localQueue.push(local);
+        }
       }
     }
 
     const uniqueRoots = new Map();
     for (const request of requests) {
-      if (!uniqueRoots.has(request.raw.toLowerCase())) uniqueRoots.set(request.raw.toLowerCase(), request);
+      const key = request.raw.toLowerCase();
+      if (!uniqueRoots.has(key)) uniqueRoots.set(key, request);
     }
 
     const roots = [], missing = [];
     for (const request of uniqueRoots.values()) {
-      const source = choose(request.raw, index);
-      if (source) roots.push({ source, request: request.raw });
+      const source = choose(request.raw, index, request.from);
+      if (source) roots.push({ source, request: request.raw, from: request.from });
       else missing.push(request.raw);
     }
 
-    // Lê cada XML local de roda e transforma suas dependências $data em raízes
-    // da busca na biblioteca (pneu, aro, hub, I3D, SHAPES e texturas).
+    // Dependências externas adicionais encontradas em XMLs locais de roda.
     for (const [localPath, content] of localWheelDocs) {
       for (const reference of extractReferences(content)) {
+        if (!/^\$data[s]?\//i.test(reference)) continue;
         const source = choose(reference, index, localPath);
         if (source) roots.push({ source, request: reference, localFrom: localPath });
-        else if (/^\$data[s]?\/.*\.(?:i3d|xml|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache)$/i.test(reference)) {
+        else if (/\.(?:i3d|xml|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(reference)) {
           missing.push(reference);
         }
       }
@@ -386,62 +399,7 @@
     }
 
 
-    // Segunda etapa: somente depois de inserir todos os arquivos, reconstrói
-    // o índice do ZIP e atualiza referências em TODOS os XMLs/I3Ds.
-    // A busca é global por nome/base do arquivo, não depende do caminho antigo.
-    const zipIndex = new Map();
-    const zipEntries = Object.keys(zip.files).filter(path => !zip.files[path].dir);
-    for (const path of zipEntries) {
-      const key = base(path);
-      const list = zipIndex.get(key) || [];
-      list.push(path);
-      zipIndex.set(key, list);
-    }
-
-    function zipTarget(raw) {
-      let value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
-      if (!value || isUrl(value) || /^\$data[s]?\/(?:shared\/xml\/schema|shaders?)(?:\/|$)/i.test(value)) return null;
-      value = value.replace(/^\$data[s]?\//i, '').replace(/^\.\//, '');
-      const exactName = base(value);
-      const exact = zipIndex.get(exactName) || [];
-      if (exact.length === 1) return exact[0];
-      if (exact.length > 1) {
-        const suffix = value.toLowerCase();
-        const ranked = exact.filter(path => path.toLowerCase().endsWith('/' + suffix));
-        if (ranked.length === 1) return ranked[0];
-        return null;
-      }
-      const stem = exactName.replace(/\.(png|dds)$/i, '');
-      if (!/\.(png|dds)$/i.test(exactName)) return null;
-      const alternatives = [...(zipIndex.get(stem + '.png') || []), ...(zipIndex.get(stem + '.dds') || [])];
-      if (alternatives.length === 1) return alternatives[0];
-      if (alternatives.length > 1) {
-        const wantedExt = /\.png$/i.test(exactName) ? 'png' : 'dds';
-        const preferred = alternatives.filter(path => /\.([^.]+)$/i.exec(path)?.[1]?.toLowerCase() === wantedExt);
-        if (preferred.length === 1) return preferred[0];
-      }
-      return null;
-    }
-
-    let zipReferencesUpdated = 0;
-    for (const path of zipEntries) {
-      if (!/\.(?:xml|i3d)$/i.test(path)) continue;
-      const file = zip.file(path);
-      if (!file) continue;
-      const original = await file.async('string');
-      const rewritten = original.replace(PATH_REF, raw => {
-        const target = zipTarget(raw);
-        if (!target || target.toLowerCase() === path.toLowerCase()) return raw;
-        const next = relative(dir(path), target);
-        if (next !== raw) zipReferencesUpdated++;
-        return next;
-      });
-      if (rewritten !== original) zip.file(path, rewritten);
-    }
-    if (zipReferencesUpdated) {
-      add('ok', 'Referências do ZIP: ' + zipReferencesUpdated +
-        ' caminho(s) atualizado(s) após inserir todos os arquivos; busca global por nome e equivalência PNG/DDS concluída.');
-    }
+    // As referências são reescritas apenas dentro da árvore importada e nos XMLs locais de roda.
 
     add('ok', 'Biblioteca de rodas: ' + roots.length + ' roda(s) localizada(s); ' +
       copied.size + ' arquivo(s) copiados após examinar ' + scannedDocuments +

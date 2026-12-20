@@ -1827,8 +1827,7 @@
           unlimited: !!row.unlimited,
           pending: Number(row.pending ?? 0),
           reset_at: row.resets_at || null,
-          shared_remaining: row.shared_remaining == null ? null : Number(row.shared_remaining)
-        };
+          };
         quotaBadge.textContent = fs22Quota.unlimited ? 'ILIMITADO' : fs22Quota.remaining + ' / 2';
         quotaSubtitle.textContent = fs22Quota.unlimited ? 'Acesso Tudo Ilimitado ativo' : (fs22Quota.remaining > 0
           ? fs22Quota.remaining + ' de 2 conversões FS22 • renovação às 06:00 após o último uso'
@@ -1970,7 +1969,7 @@
         targetId: 'quota-card',
         badge: 'Passo 5 de 7',
         title: 'Acompanhe suas conversões',
-        desc: 'Toque no cartão "Conversões disponíveis" para conferir as 2 operações diárias e a renovação às 06:00.',
+        desc: 'Toque no cartão "Conversões disponíveis" para conferir as 2 conversões gratuitas e renovação às 06:00 do dia seguinte ao último uso.',
         showNext: false,
         showFinish: false
       },

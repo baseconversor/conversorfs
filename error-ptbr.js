@@ -58,9 +58,9 @@
       return 'Não foi possível concluir esta ação porque faltam dados necessários. Atualize a página e tente novamente.';
     if (/request timeout|timed out/i.test(original))
       return 'A solicitação demorou muito para responder. Tente novamente.';
-    if (/internal server error|\bhttp\\s*500\b/i.test(original))
+    if (/internal server error|\bhttp\s*500\b/i.test(original))
       return 'O servidor encontrou um problema. Tente novamente em instantes.';
-    if (/\bhttp\\s*404\b|not found/i.test(original))
+    if (/\bhttp\s*404\b|not found/i.test(original))
       return 'O conteúdo solicitado não foi encontrado.';
     for (const [pattern, replacement] of rules) {
       if (pattern.test(original)) return typeof replacement === 'function' ? replacement(...original.match(pattern)) : replacement;

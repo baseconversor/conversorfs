@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       `(expires_at.is.null,expires_at.gt.${now})`
     );
     subscriptionUrl.searchParams.set('order', 'created_at.desc');
-    subscriptionUrl.searchParams.set('limit', '1');
+    subscriptionUrl.searchParams.set('limit', '100');
 
     const subscriptionResponse = await fetch(subscriptionUrl, {
       headers: {
@@ -81,7 +81,30 @@ export default async function handler(req, res) {
     }
 
     const subscriptions = await subscriptionResponse.json();
-    const subscription = subscriptions[0] || null;
+
+    // Carrega a matriz oficial de planos e mantém as assinaturas independentes.
+    const plansUrl = new URL(`${SUPABASE_URL}/rest/v1/conversor_plans`);
+    plansUrl.searchParams.set('select', 'id,name,price,max_mods_per_batch,max_file_size_mb,daily_mod_limit,allows_zip,allows_apk');
+    plansUrl.searchParams.set('active', 'eq.true');
+    const plansResponse = await fetch(plansUrl, {
+      headers: {
+        apikey: SUPABASE_SECRET_KEY,
+        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+      }
+    });
+    if (!plansResponse.ok) throw new Error('Falha ao consultar planos');
+    const planRows = await plansResponse.json();
+    const planMap = new Map(planRows.map(plan => [plan.id, plan]));
+
+    const conversionType = String(req.query?.conversion_type || '').toLowerCase();
+    const eligibleSubscriptions = subscriptions.filter(item => {
+      const itemPlan = planMap.get(item.plan_id);
+      if (!itemPlan) return false;
+      if (conversionType === 'zip') return itemPlan.allows_zip === true;
+      if (conversionType === 'apk') return itemPlan.allows_apk === true;
+      return true;
+    });
+    const subscription = eligibleSubscriptions[0] || null;
 
     // Confirma o pagamento exato do checkout; assinatura antiga não conta.
     let paymentConfirmed = false;
@@ -115,29 +138,7 @@ export default async function handler(req, res) {
 
     // 3. Determinar o plano do usuário
     const planId = subscription?.plan_id || 'free';
-
-    const planUrl = new URL(
-      `${SUPABASE_URL}/rest/v1/conversor_plans`
-    );
-
-    planUrl.searchParams.set('select', '*');
-    planUrl.searchParams.set('id', `eq.${planId}`);
-    planUrl.searchParams.set('active', 'eq.true');
-    planUrl.searchParams.set('limit', '1');
-
-    const planResponse = await fetch(planUrl, {
-      headers: {
-        apikey: SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
-      }
-    });
-
-    if (!planResponse.ok) {
-      throw new Error('Falha ao consultar plano');
-    }
-
-    const plans = await planResponse.json();
-    const plan = plans[0];
+    const plan = planMap.get(planId);
 
     if (!plan) {
       throw new Error('Plano não encontrado ou inativo');
@@ -150,6 +151,7 @@ export default async function handler(req, res) {
       },
       plan,
       subscription,
+      subscriptions: subscriptions.map(item => ({ ...item, plan: planMap.get(item.plan_id) || null })),
       payment_confirmed: paymentConfirmed
     });
 

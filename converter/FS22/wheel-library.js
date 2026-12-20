@@ -136,6 +136,45 @@
       : null;
   }
 
+  function resolveZipPath(from, raw, zip) {
+    const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
+    if (!value || isUrl(value) || /^\$data[s]?\//i.test(value)) return null;
+    const candidates = [join(dir(from), value), value];
+    for (const candidate of candidates) if (candidate && zip.file(candidate)) return candidate;
+    const suffix = value.replace(/^\.\//, '').toLowerCase();
+    const matches = Object.keys(zip.files).filter(name => !zip.files[name].dir &&
+      (name.toLowerCase() === suffix || name.toLowerCase().endsWith('/' + suffix)));
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  async function inspectWheelDependencies(zip) {
+    const queue = [], visited = new Set(), external = [];
+    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\.(?:xml|i3d)$/i.test(name));
+    for (const name of names) {
+      const content = await zip.file(name).async('string');
+      for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
+        const local = resolveZipPath(name, match[1], zip);
+        if (local) queue.push(local);
+      }
+    }
+    while (queue.length) {
+      const path = queue.shift(), key = path.toLowerCase();
+      if (visited.has(key)) continue;
+      visited.add(key);
+      const file = zip.file(path); if (!file) continue;
+      const content = await file.async('string');
+      for (const ref of extractReferences(content)) {
+        if (/^\$data[s]?\//i.test(ref)) {
+          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(ref)) external.push({ from: path, ref });
+        } else if (/\.xml$/i.test(ref)) {
+          const local = resolveZipPath(path, ref, zip);
+          if (local) queue.push(local);
+        }
+      }
+    }
+    return { hasExternal: external.length > 0, external, scanned: visited.size };
+  }
+
   function extractReferences(text) {
     const found = new Set();
     const source = String(text || '');
@@ -187,25 +226,24 @@
     const requests = [];
     const localWheelDocs = new Map();
 
-    // Além das referências $data, o mod pode apontar para XMLs locais em wheels/.
-    // Esses XMLs são a origem real das referências de pneus, aros e cubos.
+    // Segue qualquer XML local referenciado por <wheel filename>, em qualquer pasta.
+    const localQueue = [];
     for (const name of modXmlFiles) {
       const content = await zip.file(name).async('string');
-      for (const match of content.matchAll(WHEEL_REF)) {
-        requests.push({ from: name, raw: match[0] });
+      for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
+        const localPath = resolveZipPath(name, match[1], zip);
+        if (localPath) localQueue.push(localPath);
       }
-      for (const match of content.matchAll(/filename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const raw = norm(match[1]);
-        if (!/(?:^|\/)wheels?\//i.test(raw) || /^\$data[s]?\//i.test(raw)) continue;
-        const parts = norm(dir(name) + '/' + raw).split('/');
-        const clean = [];
-        for (const part of parts) {
-          if (!part || part === '.') continue;
-          if (part === '..') clean.pop();
-          else clean.push(part);
-        }
-        const localPath = clean.join('/');
-        if (zip.file(localPath)) localWheelDocs.set(localPath, await zip.file(localPath).async('string'));
+    }
+    while (localQueue.length) {
+      const localPath = localQueue.shift();
+      if (localWheelDocs.has(localPath)) continue;
+      const file = zip.file(localPath); if (!file) continue;
+      const content = await file.async('string');
+      localWheelDocs.set(localPath, content);
+      for (const match of content.matchAll(/(?:<wheel|<tire|<outerRim|<innerRim|<hub)\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
+        const local = resolveZipPath(localPath, match[1], zip);
+        if (local && !localWheelDocs.has(local)) localQueue.push(local);
       }
     }
 
@@ -424,5 +462,5 @@
   }
 
   installWheelOption();
-  window.FS22WheelLibrary = { apply };
+  window.FS22WheelLibrary = { apply, inspectWheelDependencies };
 })();

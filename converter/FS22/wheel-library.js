@@ -248,239 +248,222 @@
     } else mount();
   }
 
+  function isAssetReference(raw) {
+    const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
+    if (!value || isUrl(value)) return false;
+    if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(value)) return false;
+    // Shaders e esquemas pertencentes ao próprio jogo não fazem parte da biblioteca de rodas.
+    if (/(?:^|\/)(?:shaders?|shader_cache|shared\/xml\/schema)(?:\/|$)/i.test(value)) return false;
+    return true;
+  }
+
+  function isWheelRootReference(raw) {
+    return /\$data[s]?\/(?:shared\/)?wheels?\//i.test(String(raw || ''));
+  }
+
   async function apply(zip, report, client) {
     const rep = Array.isArray(report) ? report : [];
     const add = (level, message) => rep.push([level, message]);
-
     const wheelOption = document.getElementById('fs22-auto-wheel-swap');
     if (!wheelOption || !wheelOption.checked) {
       return { found: 0, missing: 0, copied: 0, skipped: true };
     }
-
     if (!client || !client.storage) {
-      add('warn', 'Biblioteca de rodas: sessão indisponível; as referências $data foram mantidas.');
+      add('warn', 'Biblioteca de rodas: sessão indisponível; nenhuma referência foi alterada.');
       return { found: 0, missing: 0, copied: 0 };
     }
 
     const index = await listLibrary(client);
+    const storage = client.storage.from(BUCKET);
     const zipNames = Object.keys(zip.files).filter(name => !zip.files[name].dir);
-    const modXmlFiles = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
-    const requests = [];
-    const zipWheelMap = new Map();
+    const documents = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
+    const missing = [];
+    const downloadErrors = [];
+    const unresolved = [];
+    const rootBindings = new Map(); // chave: arquivo ZIP + referência original
+    const rootSources = new Map();
     const localWheelDocs = new Map();
-
-    // Parte das rodas efetivamente referenciadas no mod. XMLs locais são
-    // percorridos recursivamente; referências $data entram na fila da biblioteca.
     const localQueue = [];
-    for (const name of modXmlFiles) {
-      const content = await zip.file(name).async('string');
-      for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const raw = match[1].trim();
-        if (/^\$data[s]?\//i.test(raw)) {
-          const localWheel = findZipWheelFile(raw, name, zip);
-          if (localWheel) zipWheelMap.set(raw.toLowerCase(), localWheel);
-          else requests.push({ raw, from: name });
+    const localVisited = new Set();
+
+    // 1) Examina TODOS os XML/I3D do mod. Só inicia importação por referências
+    // explícitas a rodas $data; outros recursos do jogo não são tratados como rodas.
+    for (const documentPath of documents) {
+      const content = await zip.file(documentPath).async('string');
+      for (const raw of extractReferences(content)) {
+        if (!isWheelRootReference(raw)) continue;
+        const local = findZipWheelFile(raw, documentPath, zip);
+        if (local) {
+          localQueue.push(local);
+          rootBindings.set(documentPath.toLowerCase() + '|' + raw.toLowerCase(), { local });
+          continue;
         }
-        else {
-          const localPath = resolveZipPath(name, raw, zip);
-          if (localPath) localQueue.push(localPath);
+        const source = choose(raw, index, documentPath);
+        if (!source) {
+          missing.push({ from: documentPath, ref: raw });
+          continue;
         }
+        rootBindings.set(documentPath.toLowerCase() + '|' + raw.toLowerCase(), { source });
+        rootSources.set(source.toLowerCase(), source);
       }
     }
+
+    // 2) Percorre rodas que já estavam dentro do ZIP e identifica suas dependências.
     while (localQueue.length) {
       const localPath = localQueue.shift();
-      if (localWheelDocs.has(localPath)) continue;
+      const key = localPath.toLowerCase();
+      if (localVisited.has(key)) continue;
+      localVisited.add(key);
       const file = zip.file(localPath);
       if (!file) continue;
       const content = await file.async('string');
       localWheelDocs.set(localPath, content);
-      for (const reference of extractReferences(content)) {
-        if (/^\$data[s]?\//i.test(reference)) {
-          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(reference)) {
-            requests.push({ raw: reference, from: localPath });
-          }
-        } else if (/\.(?:xml|i3d)$/i.test(reference)) {
-          const local = resolveZipPath(localPath, reference, zip);
-          if (local && !localWheelDocs.has(local)) localQueue.push(local);
-        }
+      for (const raw of extractReferences(content)) {
+        if (!isAssetReference(raw) || !/^\$data[s]?\//i.test(raw)) continue;
+        const source = choose(raw, index, localPath);
+        if (source) rootSources.set(source.toLowerCase(), source);
+        else unresolved.push({ from: localPath, ref: raw });
       }
     }
 
-    const uniqueRoots = new Map();
-    for (const request of requests) {
-      const key = request.raw.toLowerCase();
-      if (!uniqueRoots.has(key)) uniqueRoots.set(key, request);
-    }
-
-    const roots = [], missing = [];
-    for (const request of uniqueRoots.values()) {
-      const source = choose(request.raw, index, request.from);
-      if (source) roots.push({ source, request: request.raw, from: request.from });
-      else missing.push(request.raw);
-    }
-
-    // Dependências externas adicionais encontradas em XMLs locais de roda.
-    for (const [localPath, content] of localWheelDocs) {
-      for (const reference of extractReferences(content)) {
-        if (!/^\$data[s]?\//i.test(reference)) continue;
-        const source = choose(reference, index, localPath);
-        if (source) roots.push({ source, request: reference, localFrom: localPath });
-        else if (/\.(?:i3d|xml|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(reference)) {
-          missing.push(reference);
-        }
-      }
-    }
-
-    // Preserva o vínculo de CADA referência original com seu arquivo da biblioteca
-    // antes de deduplicar downloads. Várias referências podem compartilhar arquivo,
-    // mas nenhuma delas pode perder o mapeamento usado para reescrever o XML.
-    const rootMap = new Map();
-    for (const root of roots) {
-      const key = root.request.toLowerCase();
-      if (!rootMap.has(key)) rootMap.set(key, root.source);
-    }
-    const uniqueSources = new Map();
-    for (const root of roots) if (!uniqueSources.has(root.source.toLowerCase())) uniqueSources.set(root.source.toLowerCase(), root);
-    roots.length = 0;
-    roots.push(...uniqueSources.values());
-    if (!roots.length) {
-      if (missing.length) add('warn', 'Biblioteca de rodas: ' + missing.length + ' dependência(s) não foram localizadas; a conversão continuou.');
-      return { found: 0, missing: missing.length, copied: 0 };
-    }
-
-    if (!roots.length) {
-      add('warn', 'Biblioteca de rodas: nenhuma das ' + missing.length +
-        ' referência(s) $data foi localizada; a conversão continuou.');
-      return { found: 0, missing: missing.length, copied: 0 };
-    }
-
-    // Percorre a árvore inteira de dependências: XML -> I3D -> SHAPES/texturas/XMLs relacionados.
+    // 3) Fila recursiva: cada XML/I3D importado é lido e todas as suas
+    // dependências são resolvidas individualmente. Arquivos binários são copiados.
+    const queue = [...rootSources.values()];
+    const queued = new Set(queue.map(path => path.toLowerCase()));
     const copied = new Map();
-    const queued = new Set();
-    const queue = roots.map(root => root.source);
-    for (const source of queue) queued.add(source.toLowerCase());
-    const storage = client.storage.from(BUCKET);
-    let downloadErrors = 0;
-    let scannedDocuments = 0;
-    let unresolvedDependencies = 0;
-
+    const visitedDocuments = new Set();
     while (queue.length) {
       const source = queue.shift();
       const key = source.toLowerCase();
       if (copied.has(key)) continue;
-
       const { data, error } = await storage.download(source);
       if (error || !data) {
-        downloadErrors++;
-        add('warn', 'Biblioteca: não foi possível baixar ' + source + ': ' +
-          (error && error.message ? error.message : 'arquivo vazio'));
+        downloadErrors.push({ source, reason: error?.message || 'arquivo vazio' });
         continue;
       }
-
-      const lowerSource = source.toLowerCase();
-      const isTextDocument = /\.(?:xml|i3d)$/i.test(lowerSource);
-      let content = null;
-      if (isTextDocument) {
-        scannedDocuments++;
-        content = await data.text();
-        for (const reference of extractReferences(content)) {
-          const dependency = choose(reference, index, source);
+      let textContent = null;
+      if (/\.(?:xml|i3d)$/i.test(source)) {
+        visitedDocuments.add(key);
+        textContent = await data.text();
+        for (const raw of extractReferences(textContent)) {
+          if (!isAssetReference(raw)) continue;
+          // Referência relativa é resolvida em relação à pasta do documento da biblioteca.
+          const dependency = choose(raw, index, source);
           if (dependency) {
-            const dependencyKey = dependency.toLowerCase();
-            if (!copied.has(dependencyKey) && !queued.has(dependencyKey)) {
-              queued.add(dependencyKey);
+            const depKey = dependency.toLowerCase();
+            if (!copied.has(depKey) && !queued.has(depKey)) {
+              queued.add(depKey);
               queue.push(dependency);
             }
-          } else if (!isUrl(reference) &&
-            /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|gdm|gls|anim|cache)$/i.test(reference) &&
-            !/(?:^|\/)(?:shaders?|shared\/xml\/schema)(?:\/|$)/i.test(reference)) {
-            unresolvedDependencies++;
-            add('warn', 'Biblioteca: dependência não encontrada para ' + source + ' → ' + reference);
+          } else if (/^\$data[s]?\//i.test(raw)) {
+            unresolved.push({ from: source, ref: raw });
           }
         }
       }
-      copied.set(key, { source, blob: data, text: content });
+      copied.set(key, { source, blob: data, text: textContent });
     }
 
+    // 4) Define os destinos somente depois de saber quais arquivos realmente foram copiados.
     const sourceToDest = new Map();
     for (const item of copied.values()) {
       const suffix = item.source.slice(ROOT.length).replace(/^\/+/, '');
       sourceToDest.set(item.source.toLowerCase(), DEST + '/' + suffix);
     }
 
-    function resolveReference(raw, source) {
-      const targetSource = choose(raw, index, source);
-      return targetSource ? sourceToDest.get(targetSource.toLowerCase()) || null : null;
+    function findCopiedTarget(raw, from) {
+      const source = choose(raw, index, from);
+      return source ? sourceToDest.get(source.toLowerCase()) || null : null;
     }
 
-    // A correção de caminhos acontece por último, depois que todas as rodas e
-    // dependências já foram copiadas para o ZIP. Assim os destinos refletem a
-    // estrutura final real do pacote.
-    // Reescreve todas as referências internas dos arquivos importados.
+    // 5) Reescreve XML/I3D importados. Cada caminho é calculado a partir da
+    // pasta do arquivo que contém a referência, usando o destino real no ZIP.
     for (const item of copied.values()) {
       const destination = sourceToDest.get(item.source.toLowerCase());
       let payload = item.blob;
       if (item.text !== null) {
-        payload = item.text.replace(PATH_REF, raw => {
+        const rewritten = item.text.replace(PATH_REF, raw => {
           if (isUrl(raw)) return raw;
-          const target = resolveReference(raw, item.source);
+          const target = findCopiedTarget(raw, item.source);
           return target ? relative(dir(destination), target) : raw;
         });
+        payload = rewritten;
       }
       zip.file(destination, payload);
     }
 
-    // Reescreve dependências dos XMLs locais de rodas sem mover esses XMLs.
+    // 6) Reescreve as referências $data nos documentos originais do mod.
+    // Não toca em referências locais já válidas nem em $data que não foi copiado.
+    let rewrittenOriginals = 0;
+    for (const documentPath of documents) {
+      const original = await zip.file(documentPath).async('string');
+      const rewritten = original.replace(PATH_REF, raw => {
+        if (isUrl(raw) || !/^\$data[s]?\//i.test(raw)) return raw;
+        const binding = rootBindings.get(documentPath.toLowerCase() + '|' + raw.toLowerCase());
+        if (binding?.local) return relative(dir(documentPath), binding.local);
+        const target = findCopiedTarget(raw, documentPath);
+        return target ? relative(dir(documentPath), target) : raw;
+      });
+      if (rewritten !== original) {
+        zip.file(documentPath, rewritten);
+        rewrittenOriginals++;
+      }
+    }
+
+    // 7) Atualiza dependências $data de rodas que já existiam localmente no ZIP.
     for (const [localPath, original] of localWheelDocs) {
       const rewritten = original.replace(PATH_REF, raw => {
-        if (isUrl(raw)) return raw;
-        const target = resolveReference(raw, localPath);
+        if (isUrl(raw) || !/^\$data[s]?\//i.test(raw)) return raw;
+        const target = findCopiedTarget(raw, localPath);
         return target ? relative(dir(localPath), target) : raw;
       });
-      zip.file(localPath, rewritten);
+      if (rewritten !== original) zip.file(localPath, rewritten);
     }
 
-
-
-    // Atualiza no mod convertido as referências $data das rodas localizadas.
-    for (const name of modXmlFiles) {
-      let content = await zip.file(name).async('string');
-      content = content.replace(WHEEL_REF, raw => {
-        // Usa o vínculo exato da referência original; se houver variação de caixa
-        // ou separador, resolve pelo caminho completo e contexto do XML, nunca só
-        // pelo nome-base. Só altera quando o destino foi realmente copiado.
-        const localWheel = zipWheelMap.get(raw.toLowerCase());
-        if (localWheel) return relative(dir(name), localWheel);
-        const source = rootMap.get(raw.toLowerCase()) || choose(raw, index, name);
-        const destination = source && sourceToDest.get(source.toLowerCase());
-        return destination ? relative(dir(name), destination) : raw;
-      });
-      zip.file(name, content);
+    // 8) Verificação final: todos os caminhos internos gerados precisam existir no ZIP.
+    const validationErrors = [];
+    for (const name of Object.keys(zip.files).filter(path =>
+      !zip.files[path].dir && /\.(?:xml|i3d)$/i.test(path) &&
+      (path.startsWith(DEST + '/') || localWheelDocs.has(path))
+    )) {
+      const content = await zip.file(name).async('string');
+      for (const raw of extractReferences(content)) {
+        if (/^\$data[s]?\//i.test(raw) || isUrl(raw)) continue;
+        if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(raw)) continue;
+        const resolved = resolveZipPath(name, raw, zip);
+        if (!resolved) validationErrors.push({ from: name, ref: raw });
+      }
     }
 
-
-
-    // As referências são reescritas apenas dentro da árvore importada e nos XMLs locais de roda.
-
-    add('ok', 'Biblioteca de rodas: ' + roots.length + ' roda(s) localizada(s); ' +
-      copied.size + ' arquivo(s) copiados após examinar ' + scannedDocuments +
-      ' XML/I3D e suas dependências em cadeia para ' + DEST + '/.');
-    if (missing.length) {
-      add('warn', 'Biblioteca de rodas: ' + missing.length +
-        ' referência(s) sem correspondência segura foram mantidas no mod.');
+    const uniqueMissing = new Map();
+    for (const item of [...missing, ...unresolved]) {
+      uniqueMissing.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
     }
-    if (downloadErrors) {
-      add('warn', 'Biblioteca de rodas: ' + downloadErrors +
-        ' arquivo(s) não puderam ser baixados; confira os avisos antes de usar o mod.');
+    add('ok', 'Biblioteca de rodas: ' + rootSources.size + ' arquivo(s) de referência localizados; ' +
+      copied.size + ' arquivo(s) copiados para ' + DEST + '/. Foram analisados ' +
+      visitedDocuments.size + ' XML/I3D da biblioteca e atualizados ' +
+      rewrittenOriginals + ' documento(s) original(is).');
+    if (uniqueMissing.size) {
+      add('warn', 'Biblioteca de rodas: ' + uniqueMissing.size +
+        ' dependência(s) não tiveram correspondência segura e mantiveram o caminho original.');
     }
-    if (unresolvedDependencies) {
-      add('warn', 'Biblioteca de rodas: ' + unresolvedDependencies +
-        ' dependência(s) referenciada(s) nos XML/I3D não foram localizadas na biblioteca.');
+    if (downloadErrors.length) {
+      add('warn', 'Biblioteca de rodas: falha ao baixar ' + downloadErrors.length +
+        ' arquivo(s); consulte os detalhes do relatório.');
+    }
+    if (validationErrors.length) {
+      add('warn', 'Biblioteca de rodas: ' + validationErrors.length +
+        ' referência(s) internas ainda não apontam para um arquivo existente no ZIP.');
     }
 
     return {
-      found: roots.length, missing: missing.length, copied: copied.size,
-      downloadErrors, scannedDocuments, unresolvedDependencies
+      found: rootSources.size,
+      missing: uniqueMissing.size,
+      copied: copied.size,
+      downloadErrors: downloadErrors.length,
+      scannedDocuments: visitedDocuments.size,
+      unresolvedDependencies: unresolved.length,
+      validationErrors: validationErrors.length,
+      rewrittenDocuments: rewrittenOriginals
     };
   }
 

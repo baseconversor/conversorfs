@@ -2149,26 +2149,9 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
   <meta name="robots" content="noindex,nofollow">
 
 <style id="conversorfs-christmas-splash">
-#cfsChristmasSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#24201a 0%,#111113 42%,#050506 100%);color:#fff;cursor:pointer;isolation:isolate;opacity:1;transition:opacity .65s ease,visibility .65s ease}
-#cfsChristmasSplash::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,transparent),radial-gradient(2px 2px at 78% 13%,#ffd98b 98%,transparent),radial-gradient(1px 1px at 89% 72%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 21% 82%,#ffd98b 98%,transparent),radial-gradient(1px 1px at 54% 9%,#fff 98%,transparent),radial-gradient(2px 2px at 7% 58%,#fff 98%,transparent),radial-gradient(1px 1px at 68% 88%,#ffd98b 98%,transparent);opacity:.7;animation:cfsTwinkle 3.8s ease-in-out infinite alternate}
-#cfsChristmasSplash .cfs-snow{position:absolute;inset:-10%;pointer-events:none;background-image:radial-gradient(2px 2px at 18% 22%,#fff9 98%,transparent),radial-gradient(3px 3px at 42% 8%,#fff8 98%,transparent),radial-gradient(2px 2px at 72% 31%,#fff9 98%,transparent),radial-gradient(2px 2px at 88% 61%,#fff8 98%,transparent),radial-gradient(3px 3px at 31% 76%,#fff8 98%,transparent);background-size:260px 260px;animation:cfsSnow 18s linear infinite}
-#cfsChristmasSplash .cfs-content{position:relative;z-index:1;width:min(88vw,470px);padding:34px 22px;text-align:center;display:flex;align-items:center;flex-direction:column;animation:cfsRise .9s cubic-bezier(.2,.8,.2,1) both}
-#cfsChristmasSplash .cfs-emblem{position:relative;width:clamp(190px,52vw,260px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin:0 auto 34px;background:radial-gradient(circle,#29231a 0%,#151416 68%);border:2px solid rgba(255,197,105,.8);box-shadow:0 0 0 9px rgba(255,190,91,.07),0 0 55px rgba(255,164,57,.22),inset 0 0 30px #000}
-#cfsChristmasSplash .cfs-emblem img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 9px 15px #0009)}
-#cfsChristmasSplash .cfs-hat{position:absolute;top:-28px;right:5px;width:112px;height:78px;transform:rotate(17deg);filter:drop-shadow(0 8px 7px #0009);animation:cfsHat .8s .35s cubic-bezier(.2,1.5,.5,1) both}
-#cfsChristmasSplash .cfs-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:clamp(2rem,8vw,3.1rem);line-height:1.05;font-weight:800;letter-spacing:.075em;color:#f6cc83;text-shadow:0 2px 0 #7d4b17,0 0 24px #e7a94c55;margin-bottom:20px}
-#cfsChristmasSplash .cfs-message{max-width:360px;font-size:clamp(.98rem,3.8vw,1.12rem);line-height:1.75;font-weight:600;color:#eee6d8}
-#cfsChristmasSplash .cfs-brand{margin-top:42px;font-size:.8rem;letter-spacing:.24em;font-weight:800;color:#f5c77d}
-#cfsChristmasSplash .cfs-tagline{margin-top:8px;font-size:.68rem;letter-spacing:.13em;color:#bcb6aa}
-#cfsChristmasSplash .cfs-tap{margin-top:45px;font-size:.72rem;letter-spacing:.13em;color:#c7c0b5;animation:cfsPulse 1.8s ease-in-out infinite}
-#cfsChristmasSplash .cfs-copy{margin-top:24px;font-size:.62rem;color:#77736d;letter-spacing:.08em}
-#cfsChristmasSplash.cfs-leaving{opacity:0;visibility:hidden;pointer-events:none}
-@keyframes cfsTwinkle{from{opacity:.35}to{opacity:.9}}@keyframes cfsSnow{from{transform:translateY(-2%)}to{transform:translateY(5%)}}
-@keyframes cfsRise{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes cfsHat{from{opacity:0;transform:translateY(-18px) rotate(3deg) scale(.65)}to{opacity:1;transform:translateY(0) rotate(17deg) scale(1)}}
-@keyframes cfsPulse{0%,100%{opacity:.48}50%{opacity:1}}
-@media(max-height:700px){#cfsChristmasSplash .cfs-content{padding:18px}#cfsChristmasSplash .cfs-emblem{width:clamp(145px,37vh,205px);margin-bottom:20px}#cfsChristmasSplash .cfs-hat{width:88px;height:62px;top:-22px}#cfsChristmasSplash .cfs-brand{margin-top:24px}#cfsChristmasSplash .cfs-tap{margin-top:24px}}
-@media(prefers-reduced-motion:reduce){#cfsChristmasSplash *,#cfsChristmasSplash::before{animation:none!important;transition:none!important}}
+#cfsChristmasSplash{position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#cfsChristmasSplash #splashSvg{display:block;width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100vh;max-height:100dvh;touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){#cfsChristmasSplash #splashSvg *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
@@ -2225,34 +2208,119 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
         <h3>Suporte</h3>
         <p>Precisa de ajuda? Fale diretamente com a equipe do Conversor FS.</p>
         <button type="button" class="btn btn-lime settings-action" id="settingsSupportBtn">Falar com suporte</button>
-      </div>
-      <div class="settings-section" id="adminSettingsSection" style="display:none">
-        <h3>Administração</h3>
-        <p>Acesso rápido ao painel administrativo do Conversor FS.</p>
-        <a href="/admin" id="adminNotificationsBtn" class="btn btn-lime settings-action" style="text-decoration:none">Abrir painel administrativo</a>
-      </div>
-    </section>
-  </div>
-
-  <main class="main" id="top">
-    <div class="greeting">
-      <h1>Olá, <span id="userName">Carregando...</span></h1>
-    </div>
-
-    <section class="converter-card">
-      <div class="converter-bg-tool" aria-hidden="true">🛠️</div>
-
-      <div class="converter-head">
-        <h2><span class="word-first">Conversor</span><span class="word-de">de</span><span class="word-mods">Mods</span></h2>
-      </div>
-      <p class="converter-card-description">Converta FS25, FS22 e FS19 → FS20 em uma única etapa.</p>
-
-      <button type="button" class="btn btn-lime btn-hero" id="openConverterModalBtn">
-        Converter Mod
-      </button>
-    </section>
-
-    <section class="modhub-integrated" aria-labelledby="latestModsHeading">
+      </d<div id="cfsChristmasSplash" role="button" tabindex="0" aria-label="Entrar no Conversor FS">
+<svg id="splashSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 960" width="540" height="960" role="img" aria-label="Tela de entrada natalina Conversor FS">
+  <defs>
+    <style>
+      @keyframes twinkle {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.35; transform: scale(0.85); }
+      }
+      @keyframes badgeEntrance {
+        0% { opacity: 0; transform: translate(270px, 340px) scale(0.85); }
+        100% { opacity: 1; transform: translate(270px, 330px) scale(1); }
+      }
+      @keyframes hatPop {
+        0% { opacity: 0; transform: translate(118px, 174px) rotate(-10deg) scale(0.8); }
+        100% { opacity: 1; transform: translate(118px, 174px) rotate(0deg) scale(1); }
+      }
+      @keyframes textFadeUp {
+        0% { opacity: 0; transform: translateY(14px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes pulseHint {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+      }
+      @keyframes enterAppZoom {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(1.65); opacity: 0; }
+      }
+      .star-twinkle { animation: twinkle 2.6s infinite ease-in-out; transform-box: fill-box; transform-origin: center; }
+      .logo-group-anim { animation: badgeEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .santa-hat-anim { animation: hatPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; transform-origin: 205px 300px; }
+      .text-reveal { animation: textFadeUp 0.8s ease-out 0.2s both; }
+      .tap-pulse { animation: pulseHint 2.2s infinite ease-in-out; }
+      .splash-exiting { pointer-events: none; }
+      .splash-exiting #logoAndHatWrapper { transform-origin: 270px 330px; animation: enterAppZoom 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+      .splash-exiting .text-reveal, .splash-exiting #footerGroup { opacity: 0; transition: opacity 0.3s ease-out; }
+    </style>
+    <radialGradient id="centerGlow" cx="50%" cy="35%" r="42%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16" />
+      <stop offset="60%" stop-color="#DC2626" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldMetallic" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FEF9C3" /><stop offset="35%" stop-color="#FACC15" />
+      <stop offset="75%" stop-color="#D97706" /><stop offset="100%" stop-color="#92400E" />
+    </linearGradient>
+    <linearGradient id="santaHatGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#F87171" /><stop offset="50%" stop-color="#DC2626" /><stop offset="100%" stop-color="#7F1D1D" />
+    </linearGradient>
+    <linearGradient id="santaFluff" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" /><stop offset="70%" stop-color="#F1F5F9" /><stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <filter id="dropShadowStrong" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.9" />
+    </filter>
+    <clipPath id="emblemInnerClip"><circle cx="0" cy="0" r="126" /></clipPath>
+  </defs>
+  <rect width="540" height="960" fill="#000000" />
+  <rect width="540" height="960" fill="url(#centerGlow)" />
+  <g opacity="0.6">
+    <circle class="star-twinkle" cx="95" cy="150" r="2.2" fill="#FACC15" />
+    <circle class="star-twinkle" cx="445" cy="135" r="2.5" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="72" cy="430" r="2" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="470" cy="390" r="2.4" fill="#FACC15" />
+    <circle class="star-twinkle" cx="115" cy="690" r="2" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="430" cy="655" r="2.2" fill="#FACC15" />
+  </g>
+  <g id="logoAndHatWrapper">
+    <g id="appLogoGroup" class="logo-group-anim" transform="translate(270, 330)" filter="url(#dropShadowStrong)">
+      <circle cx="0" cy="0" r="132" fill="#09090B" />
+      <image id="customLogoImage" href="/imagem/icon.png?v=20261208" xlink:href="/imagem/icon.png?v=20261208" x="-128" y="-128" width="256" height="256" preserveAspectRatio="xMidYMid slice" clip-path="url(#emblemInnerClip)" />
+    </g>
+    <g id="santaHatGroup" class="santa-hat-anim" transform="translate(118, 174)" filter="url(#dropShadowStrong)">
+      <path d="M 38 78 C 12 34 45 -30 108 -32 C 145 -33 174 -10 186 16 C 144 12 92 28 52 74 Z" fill="url(#santaHatGrad)" />
+      <path d="M 68 -16 C 22 -12 -8 26 -12 90 C -13 104 -2 110 8 104 C 16 98 22 70 38 58 Z" fill="#7F1D1D" />
+      <path d="M 48 24 C 62 -6 96 -20 134 -12" stroke="#FECACA" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.65" />
+      <g transform="rotate(-24 112 62)">
+        <path d="M 10 56 Q 112 34 214 56" stroke="url(#santaFluff)" stroke-width="40" stroke-linecap="round" fill="none" />
+        <circle cx="24" cy="56" r="17" fill="#FFFFFF" /><circle cx="56" cy="49" r="18" fill="#F8FAFC" />
+        <circle cx="94" cy="45" r="19" fill="#FFFFFF" /><circle cx="132" cy="46" r="19" fill="#F8FAFC" />
+        <circle cx="168" cy="50" r="18" fill="#FFFFFF" /><circle cx="198" cy="57" r="15" fill="#E2E8F0" />
+      </g>
+      <g transform="translate(-8, 116)">
+        <circle cx="0" cy="0" r="24" fill="url(#santaFluff)" /><circle cx="-6" cy="-6" r="13" fill="#FFFFFF" />
+        <circle cx="8" cy="-4" r="11" fill="#F8FAFC" /><circle cx="-4" cy="8" r="12" fill="#E2E8F0" />
+      </g>
+    </g>
+  </g>
+  <g class="text-reveal">
+    <line x1="160" y1="535" x2="380" y2="535" stroke="url(#goldMetallic)" stroke-width="1.5" opacity="0.55" />
+    <text x="270" y="595" text-anchor="middle" fill="url(#goldMetallic)" font-family="'Cinzel', Georgia, serif" font-size="48" font-weight="900" letter-spacing="2">FELIZ NATAL</text>
+    <text x="270" y="638" text-anchor="middle" fill="#E2E8F0" font-family="'Inter', sans-serif" font-size="18" font-weight="500">Que a magia do Natal renove</text>
+    <text x="270" y="664" text-anchor="middle" fill="#E2E8F0" font-family="'Inter', sans-serif" font-size="18" font-weight="500">nossas forças para um ano ainda melhor!</text>
+    <line x1="160" y1="696" x2="380" y2="696" stroke="url(#goldMetallic)" stroke-width="1.5" opacity="0.55" />
+  </g>
+  <g id="footerGroup">
+    <text x="270" y="835" text-anchor="middle" class="tap-pulse" fill="#FACC15" font-family="'Inter', sans-serif" font-size="16" font-weight="700" letter-spacing="0.8">Toque na tela para iniciar</text>
+    <text x="270" y="925" text-anchor="middle" fill="#94A3B8" font-family="'Inter', sans-serif" font-size="13" font-weight="700" letter-spacing="2.5">2026 CONVERSORFS</text>
+  </g>
+  <script type="application/ecmascript"><![CDATA[
+    (function () {
+      const svg = document.getElementById('splashSvg');
+      if (!svg) return;
+      let isEntering = false;
+      svg.addEventListener('click', function () {
+        if (isEntering) return;
+        isEntering = true;
+        svg.classList.add('splash-exiting');
+      });
+    })();
+  ]]></script>
+</svg>
+</div>dhub-integrated" aria-labelledby="latestModsHeading">
       <div class="modhub-section-header">
         <div class="modhub-section-title">
           <h2 id="latestModsHeading">Novidades</h2>
@@ -3097,10 +3165,9 @@ html[data-theme="light"] body .bottom-pill-nav button.pill-nav-item svg {
   const decode=value=>{const raw=atob((value+'='.repeat((4-value.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
   async function refreshPush(){
     if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){pushBtn.disabled=true;pushStatus.textContent='Este navegador não oferece notificações push. Use o Chrome atualizado no Android.';return;}
-    if(Notification.permission==='denied'){pushBtn.disabled=true;pushBtn.textContent='Notificações bloqueadas';pushStatus.textContent='Libere a permissão nas configurações do Chrome.';return;}
-    const reg=await navigator.serviceWorker.getRegistration('/'),sub=reg?await reg.pushManager.getSubscription():null;
-    pushBtn.disabled=false;pushBtn.textContent=sub?'Desativar notificações':'Ativar notificações';
-    pushStatus.textContent=sub?'Notificações ativadas neste dispositivo.':'Ative para receber avisos mesmo com o site fechado.';
+    if(Notific<script id="conversorfs-christmas-splash-controller">
+(()=>{const splash=document.getElementById('cfsChristmasSplash');const svg=document.getElementById('splashSvg');if(!splash||!svg)return;let leaving=false;const enter=()=>{if(leaving)return;leaving=true;svg.dispatchEvent(new MouseEvent('click',{bubbles:true}));window.setTimeout(()=>splash.remove(),700)};splash.addEventListener('click',enter);splash.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}})})();
+</script>itivo.':'Ative para receber avisos mesmo com o site fechado.';
   }
   pushBtn?.addEventListener('click',async()=>{
     pushBtn.disabled=true;

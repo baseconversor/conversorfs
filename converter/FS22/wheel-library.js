@@ -413,23 +413,6 @@
       return targetSource ? sourceToDest.get(targetSource.toLowerCase()) || null : null;
     }
 
-    // Atualiza no mod convertido as referências $data das rodas localizadas.
-    for (const name of modXmlFiles) {
-      let content = await zip.file(name).async('string');
-      content = content.replace(WHEEL_REF, raw => {
-        // Usa o vínculo exato da referência original; se houver variação de caixa
-        // ou separador, resolve pelo caminho completo e contexto do XML, nunca só
-        // pelo nome-base. Só altera quando o destino foi realmente copiado.
-        const localWheel = zipWheelMap.get(raw.toLowerCase());
-        if (localWheel) return relative(dir(name), localWheel);
-        const source = rootMap.get(raw.toLowerCase()) || choose(raw, index, name);
-        const destination = source && sourceToDest.get(source.toLowerCase());
-        return destination ? relative(dir(name), destination) : raw;
-      });
-      zip.file(name, content);
-    }
-
-
     // A correção de caminhos acontece por último, depois que todas as rodas e
     // dependências já foram copiadas para o ZIP. Assim os destinos refletem a
     // estrutura final real do pacote.
@@ -455,6 +438,24 @@
         return target ? relative(dir(localPath), target) : raw;
       });
       zip.file(localPath, rewritten);
+    }
+
+
+
+    // Atualiza no mod convertido as referências $data das rodas localizadas.
+    for (const name of modXmlFiles) {
+      let content = await zip.file(name).async('string');
+      content = content.replace(WHEEL_REF, raw => {
+        // Usa o vínculo exato da referência original; se houver variação de caixa
+        // ou separador, resolve pelo caminho completo e contexto do XML, nunca só
+        // pelo nome-base. Só altera quando o destino foi realmente copiado.
+        const localWheel = zipWheelMap.get(raw.toLowerCase());
+        if (localWheel) return relative(dir(name), localWheel);
+        const source = rootMap.get(raw.toLowerCase()) || choose(raw, index, name);
+        const destination = source && sourceToDest.get(source.toLowerCase());
+        return destination ? relative(dir(name), destination) : raw;
+      });
+      zip.file(name, content);
     }
 
 

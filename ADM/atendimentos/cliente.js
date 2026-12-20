@@ -42,6 +42,22 @@
       return false;
     }
   }
+  async function enableClientNotifications(){
+    if(!('Notification' in window)){toast('Este navegador não oferece notificações.');return;}
+    const permission=await Notification.requestPermission();
+    if(permission==='granted'){
+      localStorage.setItem('fs_support_client_notifications','1');
+      const btn=$('btnClientNotifications');if(btn)btn.textContent='Notificações ativadas';
+      toast('Você receberá avisos de novas mensagens neste dispositivo.');
+    }else toast('Permita notificações nas configurações do navegador.');
+  }
+  function notifyClientMessage(){
+    if(localStorage.getItem('fs_support_client_notifications')!=='1'||Notification.permission!=='granted')return;
+    const title='Nova mensagem do Conversor FS';
+    const options={body:'A equipe respondeu ao seu atendimento. Toque para abrir a conversa.',tag:'support-reply-'+(ticket&&ticket.id||'chat'),data:{url:'/ADM/atendimentos/Indexusuário.html'}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>new Notification(title,options));}
+    else new Notification(title,options);
+  }
   function toast(message, duration) {
     toastText = String(message ?? '');
     const banner = $('clientToastBanner');
@@ -120,7 +136,7 @@
         const row = payload.new;
         if (row.sender_id === user.id) return;
         const exists = state.messages.some(m => m.id === row.id);
-        if (!exists) state.messages.push(mapMessage(row));
+        if (!exists) { state.messages.push(mapMessage(row)); notifyClientMessage(); }
         state.step = ticket.status === 'closed' || ticket.status === 'resolved' ? 'closed' : 'human_wait';
         await renderMessages(); await markIncomingRead(); updateFooter();
       })
@@ -253,6 +269,7 @@
     }
   }
   document.addEventListener('DOMContentLoaded',() => {
+    const notifyBtn=$('btnClientNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableClientNotifications);if(localStorage.getItem('fs_support_client_notifications')==='1'&&('Notification' in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
     $('btnClientRestart').addEventListener('click',() => {
       const referrer = document.referrer;
       if (referrer) {

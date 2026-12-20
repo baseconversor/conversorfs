@@ -862,18 +862,18 @@
     let modQueue = []; // [{ id, file, cleanName, sizeMB, status: 'pending' | 'converting' | 'done', blob, outputName, downloaded }]
     let buttonState = 'select'; // 'select' | 'confirm' | 'loading' | 'ready'
 
-    // Limite diário de conversões (5 por dia no plano gratuito; -1 = ilimitado)
+    // Limite gratuito compartilhado: 4 conversões em um ciclo de 20 horas; -1 = ilimitado
     const DAILY_LIMIT = 4;
     let remainingConversions = 4;
     let currentPlan = {
       name: 'Plano Gratuito',
       isUnlimited: false,
-      dailyLimit: 5,
+      dailyLimit: 4,
       benefits: [
-        'Até 5 conversões de mods .ZIP por dia',
+        '4 conversões gratuitas compartilhadas entre ZIP e APK',
         'Suporte aos formatos de textura PNG e AST',
         'Empacotamento automático pronto para pasta mods',
-        'Renovação automática do limite a cada 24 horas'
+        'Renovação automática do limite após 20 horas'
       ]
     };
 
@@ -1382,7 +1382,7 @@
     // Valida 1 ou vários arquivos .ZIP e coloca o botão no estado de confirmação
     function processSelectedZips(files) {
       if (!currentPlan.isUnlimited && remainingConversions <= 0) {
-        showToast('Suas 5 conversões diárias acabaram. Veja seu plano abaixo!');
+        showToast('Suas 4 conversões gratuitas acabaram. Veja seu plano abaixo!');
         return;
       }
 
@@ -2316,7 +2316,7 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
     const id=String(info?.plan?.id||'free').toLowerCase(),owner=!!info?.is_owner;
     let benefits;
     if(owner)benefits=['Acesso permanente aos métodos ZIP e APK','Conversões ilimitadas','Sem limites de tamanho ou quantidade','Acesso de proprietário'];
-    else if(id==='universal')benefits=['Até 40 mods por operação nos métodos ZIP e APK','Conversões ZIP e APK ilimitadas','Tamanho de arquivo ilimitado','Texturas PNG e AST'];
+    else if(id==='universal')benefits=['Até 50 mods por operação nos métodos ZIP e APK','Conversões ZIP e APK ilimitadas','Tamanho de arquivo ilimitado','Texturas PNG e AST'];
     else if(id==='zip')benefits=['Conversões ZIP ilimitadas','Texturas PNG e AST','Método APK sujeito ao limite gratuito'];
     else if(id==='apk')benefits=['Conversões APK ilimitadas','Método ZIP sujeito ao limite gratuito','Texturas PNG e AST'];
     else benefits=['4 tickets gratuitos compartilhados entre ZIP e APK','Até 2 mods por operação','Até 70 MB por mod','Texturas PNG e AST'];

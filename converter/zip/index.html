@@ -2304,7 +2304,7 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
     if(accountCache&&!force)return accountCache;
     const {data,error}=await db.auth.getSession();
     if(error||!data?.session)throw Error('Faça login para utilizar o conversor.');
-    const response=await fetch('/api/account',{headers:{Authorization:'Bearer '+data.session.access_token}});
+    const response=await fetch('/api/account?conversion_type=zip',{headers:{Authorization:'Bearer '+data.session.access_token}});
     const info=await response.json().catch(()=>null);
     if(!response.ok||!info?.success)throw Error(info?.error||'Não foi possível consultar seu plano.');
     const owner=await db.from('user_tags').select('tag').eq('user_id',data.session.user.id).eq('tag','dono').maybeSingle();

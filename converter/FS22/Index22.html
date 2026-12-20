@@ -1308,7 +1308,7 @@
       }
     }
 
-    function processSelectedFiles(files) {
+    async function processSelectedFiles(files) {
       const validFiles = files.filter((f) => /\.(zip|fs22)$/i.test(f.name));
       if (validFiles.length === 0) {
         showToast('Selecione apenas arquivos .ZIP ou .FS22 válidos.');
@@ -1319,6 +1319,14 @@
         showToast('O FS22 permite selecionar apenas 1 mod por operação. Apenas o primeiro arquivo foi selecionado.');
       }
       selectedFiles = validFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
+
+      // O limite de tamanho é aplicado somente ao acesso gratuito do FS22.
+      await loadFs22Quota();
+      if (!fs22Quota.unlimited && selectedFiles.some((file) => file.size > 100 * 1024 * 1024)) {
+        selectedFiles = [];
+        showToast('O plano gratuito permite arquivos de até 100 MB.');
+        return;
+      }
 
       if (selectedFiles.length === 0) {
         openPlanDetailsModal();

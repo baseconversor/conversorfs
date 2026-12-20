@@ -238,6 +238,7 @@
   }
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',()=>{
+    const syncAdminViewport=()=>{const vv=window.visualViewport;const h=vv?vv.height:window.innerHeight;document.documentElement.style.setProperty('--chat-vh',h+'px');document.body.style.height=h+'px';document.body.style.top=(vv?vv.offsetTop:0)+'px';};syncAdminViewport();if(window.visualViewport){window.visualViewport.addEventListener('resize',syncAdminViewport);window.visualViewport.addEventListener('scroll',syncAdminViewport);}window.addEventListener('resize',syncAdminViewport);$('adminChatInput').addEventListener('focus',()=>{syncAdminViewport();setTimeout(()=>{const area=$('adminChatScrollArea');if(area)area.scrollTop=area.scrollHeight;window.scrollTo(0,0);},180);});
     const notifyBtn=$('btnAdminNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableAdminNotifications);if(localStorage.getItem('fs_support_admin_notifications')==='1'&&('Notification'in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
     $('btnOpenArchivedBox').addEventListener('click',()=>setSubView('archived'));
     $('btnBackFromArchived').addEventListener('click',()=>setSubView('inbox'));

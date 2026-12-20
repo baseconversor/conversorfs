@@ -20,4 +20,29 @@
     });
   });
   window.ConversorFSTheme={set:applyTheme,get:()=>document.documentElement.getAttribute("data-theme")||"dark"};
+
+  function installGlobalBackButton(){
+    if(document.getElementById("fs-global-back")) return;
+    const button=document.createElement("button");
+    button.id="fs-global-back";
+    button.type="button";
+    button.className="fs-global-back";
+    button.setAttribute("aria-label","Voltar");
+    button.title="Voltar";
+    button.innerHTML='<span aria-hidden="true">‹</span><span class="fs-global-back-label">Voltar</span>';
+    button.addEventListener("click",function(){
+      if(window.history.length>1){
+        window.history.back();
+      }else{
+        window.location.href="/";
+      }
+    });
+    document.body.appendChild(button);
+  }
+
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",installGlobalBackButton,{once:true});
+  }else{
+    installGlobalBackButton();
+  }
 })();

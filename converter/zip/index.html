@@ -2319,9 +2319,9 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
     else if(id==='universal')benefits=['Até 50 mods por operação nos métodos ZIP e APK','Conversões ZIP e APK ilimitadas','Tamanho de arquivo ilimitado','Texturas PNG e AST'];
     else if(id==='zip')benefits=['Conversões ZIP ilimitadas','Texturas PNG e AST','Método APK sujeito ao limite gratuito'];
     else if(id==='apk')benefits=['Conversões APK ilimitadas','Método ZIP sujeito ao limite gratuito','Texturas PNG e AST'];
-    else benefits=['5 créditos gratuitos compartilhados entre FS22, APK e ZIP','Até 2 mods por operação','Até 100 MB por mod','Texturas PNG e AST'];
+    else benefits=['4 créditos gratuitos compartilhados entre ZIP e APK','Até 2 mods por operação','Até 100 MB por mod','Texturas PNG e AST'];
     currentPlan={name:owner?'Acesso do Proprietário':(info?.plan?.name||({free:'Plano Gratuito',zip:'Plano ZIP',apk:'Plano APK',universal:'Plano Universal'}[id]||'Plano Gratuito')),
-      isUnlimited:owner||!!status?.unlimited,dailyLimit:5,benefits};
+      isUnlimited:owner||!!status?.unlimited,dailyLimit:4,benefits};
     if(status?.remaining!=null)remainingConversions=Number(status.remaining);
     else if(currentPlan.isUnlimited)remainingConversions=-1;
     updateQuotaCard();

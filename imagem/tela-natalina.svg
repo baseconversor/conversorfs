@@ -1,0 +1,100 @@
+<svg id="splashSvg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 540 960" width="540" height="960" role="img" aria-label="Tela de entrada natalina Conversor FS">
+  <defs>
+    <style>
+      @keyframes twinkle {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.35; transform: scale(0.85); }
+      }
+      @keyframes badgeEntrance {
+        0% { opacity: 0; transform: translate(270px, 340px) scale(0.85); }
+        100% { opacity: 1; transform: translate(270px, 330px) scale(1); }
+      }
+      @keyframes hatPop {
+        0% { opacity: 0; transform: translate(118px, 174px) rotate(-10deg) scale(0.8); }
+        100% { opacity: 1; transform: translate(118px, 174px) rotate(0deg) scale(1); }
+      }
+      @keyframes textFadeUp {
+        0% { opacity: 0; transform: translateY(14px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes pulseHint {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+      }
+      @keyframes enterAppZoom {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(1.65); opacity: 0; }
+      }
+      .star-twinkle { animation: twinkle 2.6s infinite ease-in-out; transform-box: fill-box; transform-origin: center; }
+      .logo-group-anim { animation: badgeEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .santa-hat-anim { animation: hatPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; transform-origin: 205px 300px; }
+      .text-reveal { animation: textFadeUp 0.8s ease-out 0.2s both; }
+      .tap-pulse { animation: pulseHint 2.2s infinite ease-in-out; }
+      .splash-exiting { pointer-events: none; }
+      .splash-exiting #logoAndHatWrapper { transform-origin: 270px 330px; animation: enterAppZoom 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+      .splash-exiting .text-reveal, .splash-exiting #footerGroup { opacity: 0; transition: opacity 0.3s ease-out; }
+    </style>
+    <radialGradient id="centerGlow" cx="50%" cy="35%" r="42%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.16" />
+      <stop offset="60%" stop-color="#DC2626" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldMetallic" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FEF9C3" /><stop offset="35%" stop-color="#FACC15" />
+      <stop offset="75%" stop-color="#D97706" /><stop offset="100%" stop-color="#92400E" />
+    </linearGradient>
+    <linearGradient id="santaHatGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#F87171" /><stop offset="50%" stop-color="#DC2626" /><stop offset="100%" stop-color="#7F1D1D" />
+    </linearGradient>
+    <linearGradient id="santaFluff" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" /><stop offset="70%" stop-color="#F1F5F9" /><stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <filter id="dropShadowStrong" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.9" />
+    </filter>
+    <clipPath id="emblemInnerClip"><circle cx="0" cy="0" r="126" /></clipPath>
+  </defs>
+  <rect width="540" height="960" fill="#000000" />
+  <rect width="540" height="960" fill="url(#centerGlow)" />
+  <g opacity="0.6">
+    <circle class="star-twinkle" cx="95" cy="150" r="2.2" fill="#FACC15" />
+    <circle class="star-twinkle" cx="445" cy="135" r="2.5" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="72" cy="430" r="2" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="470" cy="390" r="2.4" fill="#FACC15" />
+    <circle class="star-twinkle" cx="115" cy="690" r="2" fill="#FFFFFF" />
+    <circle class="star-twinkle" cx="430" cy="655" r="2.2" fill="#FACC15" />
+  </g>
+  <g id="logoAndHatWrapper">
+    <g id="appLogoGroup" class="logo-group-anim" transform="translate(270, 330)" filter="url(#dropShadowStrong)">
+      <circle cx="0" cy="0" r="132" fill="#09090B" />
+      <image id="customLogoImage" href="/imagem/icon.png?v=20261208" xlink:href="/imagem/icon.png?v=20261208" x="-128" y="-128" width="256" height="256" preserveAspectRatio="xMidYMid slice" clip-path="url(#emblemInnerClip)" />
+    </g>
+    <g id="santaHatGroup" class="santa-hat-anim" transform="translate(118, 174)" filter="url(#dropShadowStrong)">
+      <path d="M 38 78 C 12 34 45 -30 108 -32 C 145 -33 174 -10 186 16 C 144 12 92 28 52 74 Z" fill="url(#santaHatGrad)" />
+      <path d="M 68 -16 C 22 -12 -8 26 -12 90 C -13 104 -2 110 8 104 C 16 98 22 70 38 58 Z" fill="#7F1D1D" />
+      <path d="M 48 24 C 62 -6 96 -20 134 -12" stroke="#FECACA" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.65" />
+      <g transform="rotate(-24 112 62)">
+        <path d="M 10 56 Q 112 34 214 56" stroke="url(#santaFluff)" stroke-width="40" stroke-linecap="round" fill="none" />
+        <circle cx="24" cy="56" r="17" fill="#FFFFFF" /><circle cx="56" cy="49" r="18" fill="#F8FAFC" />
+        <circle cx="94" cy="45" r="19" fill="#FFFFFF" /><circle cx="132" cy="46" r="19" fill="#F8FAFC" />
+        <circle cx="168" cy="50" r="18" fill="#FFFFFF" /><circle cx="198" cy="57" r="15" fill="#E2E8F0" />
+      </g>
+      <g transform="translate(-8, 116)">
+        <circle cx="0" cy="0" r="24" fill="url(#santaFluff)" /><circle cx="-6" cy="-6" r="13" fill="#FFFFFF" />
+        <circle cx="8" cy="-4" r="11" fill="#F8FAFC" /><circle cx="-4" cy="8" r="12" fill="#E2E8F0" />
+      </g>
+    </g>
+  </g>
+  <g class="text-reveal">
+    <line x1="160" y1="535" x2="380" y2="535" stroke="url(#goldMetallic)" stroke-width="1.5" opacity="0.55" />
+    <text x="270" y="595" text-anchor="middle" fill="url(#goldMetallic)" font-family="'Cinzel', Georgia, serif" font-size="48" font-weight="900" letter-spacing="2">FELIZ NATAL</text>
+    <text x="270" y="638" text-anchor="middle" fill="#E2E8F0" font-family="'Inter', sans-serif" font-size="18" font-weight="500">Que a magia do Natal renove</text>
+    <text x="270" y="664" text-anchor="middle" fill="#E2E8F0" font-family="'Inter', sans-serif" font-size="18" font-weight="500">nossas forças para um ano ainda melhor!</text>
+    <line x1="160" y1="696" x2="380" y2="696" stroke="url(#goldMetallic)" stroke-width="1.5" opacity="0.55" />
+  </g>
+  <g id="footerGroup">
+    <text x="270" y="835" text-anchor="middle" class="tap-pulse" fill="#FACC15" font-family="'Inter', sans-serif" font-size="16" font-weight="700" letter-spacing="0.8">Toque na tela para iniciar</text>
+    <text x="270" y="925" text-anchor="middle" fill="#94A3B8" font-family="'Inter', sans-serif" font-size="13" font-weight="700" letter-spacing="2.5">2026 CONVERSORFS</text>
+  </g>
+  
+</svg>

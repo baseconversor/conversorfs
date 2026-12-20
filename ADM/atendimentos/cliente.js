@@ -43,20 +43,20 @@
     }
   }
   async function enableClientNotifications(){
-    if(!('Notification' in window)){toast('Este navegador não oferece notificações.');return;}
+    if(!('Notification' in window))return;
     const permission=await Notification.requestPermission();
     if(permission==='granted'){
       localStorage.setItem('fs_support_client_notifications','1');
       const btn=$('btnClientNotifications');if(btn)btn.textContent='Notificações ativadas';
-      toast('Você receberá avisos de novas mensagens neste dispositivo.');
-    }else toast('Permita notificações nas configurações do navegador.');
+    }
   }
   function notifyClientMessage(){
-    if(localStorage.getItem('fs_support_client_notifications')!=='1'||Notification.permission!=='granted')return;
+    if(localStorage.getItem('fs_support_client_notifications')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
+    if(!document.hidden&&document.hasFocus())return;
     const title='Nova mensagem do Conversor FS';
     const options={body:'A equipe respondeu ao seu atendimento. Toque para abrir a conversa.',tag:'support-reply-'+(ticket&&ticket.id||'chat'),data:{url:'/ADM/atendimentos/Indexusuário.html'}};
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>new Notification(title,options));}
-    else new Notification(title,options);
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{});}
+    else if(document.hidden)new Notification(title,options);
   }
   function toast(message, duration) {
     toastText = String(message ?? '');
@@ -271,6 +271,9 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',() => {
     const notifyBtn=$('btnClientNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableClientNotifications);if(localStorage.getItem('fs_support_client_notifications')==='1'&&('Notification' in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
+    const syncChatViewport=()=>{const vv=window.visualViewport;const h=vv?vv.height:window.innerHeight;document.documentElement.style.setProperty('--chat-vh',h+'px');document.body.style.height=h+'px';document.body.style.top=(vv?vv.offsetTop:0)+'px';};
+    syncChatViewport();if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport);}window.addEventListener('resize',syncChatViewport);
+    $('clientTextInput').addEventListener('focus',()=>{syncChatViewport();setTimeout(()=>{const area=$('clientScrollArea');if(area)area.scrollTop=area.scrollHeight;window.scrollTo(0,0);},180);});
     $('btnClientRestart').addEventListener('click',() => {
       const referrer = document.referrer;
       if (referrer) {

@@ -77,8 +77,15 @@
     if (/^wheels\//i.test(value)) directCandidates.push(value);
     else directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
     if (sourcePath) {
-      const relativePath = join(dir(sourcePath), value);
-      if (relativePath && /^wheels\//i.test(relativePath)) directCandidates.push(relativePath);
+      // Resolve ../ relativos ao arquivo de origem, mantendo wheels/ como raiz.
+      const parts = (dir(sourcePath).replace(/^wheels\/?/i, '') + '/' + value).split('/');
+      const stack = ['wheels'];
+      for (const part of parts) {
+        if (!part || part === '.') continue;
+        if (part === '..') { if (stack.length > 1) stack.pop(); }
+        else stack.push(part);
+      }
+      directCandidates.push(stack.join('/'));
     }
     directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
     // A biblioteca original pode armazenar texturas em DDS enquanto o I3D
@@ -256,7 +263,7 @@
           if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(reference)) {
             requests.push({ raw: reference, from: localPath });
           }
-        } else if (/\.xml$/i.test(reference)) {
+        } else if (/\.(?:xml|i3d)$/i.test(reference)) {
           const local = resolveZipPath(localPath, reference, zip);
           if (local && !localWheelDocs.has(local)) localQueue.push(local);
         }

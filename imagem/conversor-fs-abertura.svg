@@ -128,7 +128,7 @@
       <image
         id="customLogoImage"
         href="logo.png"
-        xlink:href="logo.png"
+        xlink:href="imagem/icon.png"
         x="-128"
         y="-128"
         width="256"

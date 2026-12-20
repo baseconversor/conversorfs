@@ -177,7 +177,7 @@
       for (const ref of extractReferences(content)) {
         if (/^\$data[s]?\//i.test(ref)) {
           if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(ref)) external.push({ from: path, ref });
-        } else if (/\.xml$/i.test(ref)) {
+        } else if (/\.(?:xml|i3d)$/i.test(ref)) {
           const local = resolveZipPath(path, ref, zip);
           if (local) queue.push(local);
         }

@@ -127,7 +127,7 @@
       <circle cx="0" cy="0" r="132" fill="#09090B" />
       <image
         id="customLogoImage"
-        href="logo.png"
+        href="/imagem/icone.png"
         xlink:href="imagem/icon.png"
         x="-128"
         y="-128"

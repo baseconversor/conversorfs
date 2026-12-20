@@ -917,7 +917,7 @@ async function refreshAPKQuota(){
     const data=result.data||{};
     if(data.unlimited){el.innerHTML="<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>";return;}
     if(data.cooldown_until){el.innerHTML="<span>Conversões gratuitas restantes</span><strong>0 de 5</strong><small>Nova liberação em "+formatAPKRemaining(data.cooldown_until)+"</small>";return;}
-    el.innerHTML="<span>Conversões gratuitas restantes</span><strong>"+(data.remaining==null?5:data.remaining)+" de 4</strong><small>Limite compartilhado entre ZIP e APK</small>";
+    el.innerHTML="<span>Conversões gratuitas restantes</span><strong>"+(data.remaining==null?5:data.remaining)+" de 4</strong><small>Saldo compartilhado entre FS22, APK e ZIP</small>";
   }catch(error){el.textContent=error.message||"Entre na sua conta para consultar o limite gratuito.";}
 }
 function showAPKSelectionNotice(message){

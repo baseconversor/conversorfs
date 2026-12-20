@@ -2355,8 +2355,8 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
     let accepted=Number.isFinite(max)?zips.slice(0,max):zips;
     if(accepted.length<zips.length)showToast('Seu plano permite até '+accepted.length+' mod(s) por operação.');
     if(planId==='free'&&!info?.is_owner){
-      const valid=accepted.filter(file=>file.size<=70*1024*1024);
-      if(valid.length<accepted.length)showToast('No plano gratuito, cada mod pode ter no máximo 70 MB.');
+      const valid=accepted.filter(file=>file.size<=100*1024*1024);
+      if(valid.length<accepted.length)showToast('No plano gratuito, cada mod pode ter no máximo 100 MB.');
       accepted=valid;
     }
     if(!accepted.length){resetMainButton();return;}
@@ -2371,7 +2371,7 @@ onmessage=async ev=>{const m=ev.data||{};if(m.type!=='convert')return;try{const 
   async function reserve(files){
     const info=await account(true),id=String(info.plan?.id||'free').toLowerCase();
     if(id==='free'&&!info.is_owner){
-      if(files.some(file=>file.size>70*1024*1024))throw Error('Cada mod do plano gratuito pode ter no máximo 70 MB.');
+      if(files.some(file=>file.size>100*1024*1024))throw Error('Cada mod do plano gratuito pode ter no máximo 100 MB.');
       if(files.length>2)throw Error('O plano gratuito permite até 2 mods por operação.');
     }
     const max=info.is_owner?Infinity:(info.plan?.max_mods_per_batch!=null?Number(info.plan.max_mods_per_batch):(id==='free'?2:Infinity));

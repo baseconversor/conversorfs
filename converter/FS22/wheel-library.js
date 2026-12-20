@@ -295,6 +295,14 @@
       }
     }
 
+    // Preserva o vínculo de CADA referência original com seu arquivo da biblioteca
+    // antes de deduplicar downloads. Várias referências podem compartilhar arquivo,
+    // mas nenhuma delas pode perder o mapeamento usado para reescrever o XML.
+    const rootMap = new Map();
+    for (const root of roots) {
+      const key = root.request.toLowerCase();
+      if (!rootMap.has(key)) rootMap.set(key, root.source);
+    }
     const uniqueSources = new Map();
     for (const root of roots) if (!uniqueSources.has(root.source.toLowerCase())) uniqueSources.set(root.source.toLowerCase(), root);
     roots.length = 0;
@@ -315,7 +323,6 @@
     const queued = new Set();
     const queue = roots.map(root => root.source);
     for (const source of queue) queued.add(source.toLowerCase());
-    const rootMap = new Map(roots.map(root => [root.request.toLowerCase(), root.source]));
     const storage = client.storage.from(BUCKET);
     let downloadErrors = 0;
     let scannedDocuments = 0;
@@ -398,7 +405,10 @@
     for (const name of modXmlFiles) {
       let content = await zip.file(name).async('string');
       content = content.replace(WHEEL_REF, raw => {
-        const source = rootMap.get(raw.toLowerCase());
+        // Usa o vínculo exato da referência original; se houver variação de caixa
+        // ou separador, resolve pelo caminho completo e contexto do XML, nunca só
+        // pelo nome-base. Só altera quando o destino foi realmente copiado.
+        const source = rootMap.get(raw.toLowerCase()) || choose(raw, index, name);
         const destination = source && sourceToDest.get(source.toLowerCase());
         return destination ? relative(dir(name), destination) : raw;
       });

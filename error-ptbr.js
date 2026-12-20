@@ -70,6 +70,7 @@
 
   function translateNode(node) {
     if (!node || node.nodeType !== Node.TEXT_NODE || !node.nodeValue) return;
+    if (node.parentElement && node.parentElement.closest('script,style,textarea,code,pre')) return;
     const next = translate(node.nodeValue);
     if (next !== node.nodeValue) node.nodeValue = next;
   }

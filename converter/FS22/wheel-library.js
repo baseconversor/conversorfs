@@ -153,8 +153,12 @@
     for (const name of names) {
       const content = await zip.file(name).async('string');
       for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
-        const local = resolveZipPath(name, match[1], zip);
-        if (local) queue.push(local);
+        const raw = match[1];
+        if (/^\$data[s]?\//i.test(raw)) external.push({ from: name, ref: raw });
+        else {
+          const local = resolveZipPath(name, raw, zip);
+          if (local) queue.push(local);
+        }
       }
     }
     while (queue.length) {

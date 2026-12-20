@@ -268,12 +268,13 @@ async function loadAccountPlan(accessToken) {
     const subscription = result.subscription;
     const planId = String(plan.id || "free").toLowerCase();
     const planNames = {free:"Free", zip:"ZIP", apk:"APK", universal:"Universal"};
-    $("planName").textContent = planNames[planId] || plan.name || planId.toUpperCase();
-    $("planStart").textContent = subscription ? formatDate(subscription.starts_at) : "Não se aplica";
-    $("planExpiry").textContent = subscription
+    const isOwner = !!result.is_owner;
+    $("planName").textContent = isOwner ? "Acesso do proprietário" : (planNames[planId] || plan.name || planId.toUpperCase());
+    $("planStart").textContent = isOwner ? "Acesso permanente" : (subscription ? formatDate(subscription.starts_at) : "Não se aplica");
+    $("planExpiry").textContent = isOwner ? "Sem vencimento" : (subscription
       ? (subscription.expires_at ? formatDate(subscription.expires_at) : "Sem vencimento informado")
-      : "Sem vencimento";
-    $("planBadge").textContent = subscription ? "ASSINATURA ATIVA" : "PLANO GRATUITO";
+      : "Sem vencimento");
+    $("planBadge").textContent = isOwner ? "PROPRIETÁRIO" : (subscription ? "ASSINATURA ATIVA" : "PLANO GRATUITO");
     $("planLoading").style.display = "none";
     $("planContent").style.display = "block";
   } catch (error) {

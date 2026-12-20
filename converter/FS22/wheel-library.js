@@ -162,7 +162,7 @@
 
   function findZipWheelFile(raw, from, zip) {
     const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
-    if (!/^\\$data[s]?\\/shared\\/wheels?\\//i.test(value)) return null;
+    if (!/^\$data[s]?\/shared\/wheels?\//i.test(value)) return null;
     const names = Object.keys(zip.files).filter(name => !zip.files[name].dir);
     const wanted = wheelFileKey(value);
     let matches = names.filter(name => wheelFileKey(name) === wanted);
@@ -173,7 +173,7 @@
     // original como critério. Nunca escolhe arbitrariamente entre rodas iguais.
     const parts = value.split('/').filter(Boolean);
     const hints = parts.slice(0, -1).filter(part =>
-      !/^\\$data[s]?$/i.test(part) && !/^shared$/i.test(part) && !/^wheels?$/i.test(part)
+      !/^\$data[s]?$/i.test(part) && !/^shared$/i.test(part) && !/^wheels?$/i.test(part)
     ).map(part => part.toLowerCase());
     const scored = matches.map(path => {
       const pathParts = norm(path).toLowerCase().split('/');
@@ -190,7 +190,9 @@
       const content = await zip.file(name).async('string');
       for (const match of content.matchAll(/<wheel\b[^>]*\bfilename\s*=\s*["']([^"']+\.xml)["']/gi)) {
         const raw = match[1];
-        if (/^\$data[s]?\//i.test(raw)) external.push({ from: name, ref: raw });
+        if (/^\$data[s]?\//i.test(raw)) {
+          if (!findZipWheelFile(raw, name, zip)) external.push({ from: name, ref: raw });
+        }
         else {
           const local = resolveZipPath(name, raw, zip);
           if (local) queue.push(local);
@@ -205,7 +207,7 @@
       const content = await file.async('string');
       for (const ref of extractReferences(content)) {
         if (/^\$data[s]?\//i.test(ref)) {
-          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(ref)) external.push({ from: path, ref });
+          if (/\.(?:xml|i3d|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|gdm|gls|anim|cache|i3d\.shapes)$/i.test(ref) && !findZipWheelFile(ref, path, zip)) external.push({ from: path, ref });
         } else if (/\.(?:xml|i3d)$/i.test(ref)) {
           const local = resolveZipPath(path, ref, zip);
           if (local) queue.push(local);

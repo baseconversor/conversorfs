@@ -236,6 +236,7 @@
     try{await loadInbox();subscribeRealtime();setSubView('inbox');}
     catch(e){console.error(e);$('adminConversationsList').textContent='Não foi possível carregar os atendimentos: '+(e.message||'');}
   }
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',()=>{
     const notifyBtn=$('btnAdminNotifications');if(notifyBtn)notifyBtn.addEventListener('click',enableAdminNotifications);
     $('btnOpenArchivedBox').addEventListener('click',()=>setSubView('archived'));

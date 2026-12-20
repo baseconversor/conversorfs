@@ -137,7 +137,22 @@ export default async function handler(req, res) {
     }
 
     // 3. Determinar o plano do usuário
-    const planId = subscription?.plan_id || 'free';
+    const ownerTagUrl = new URL(`${SUPABASE_URL}/rest/v1/user_tags`);
+    ownerTagUrl.searchParams.set('select', 'id');
+    ownerTagUrl.searchParams.set('user_id', `eq.${user.id}`);
+    ownerTagUrl.searchParams.set('tag', 'eq.dono');
+    ownerTagUrl.searchParams.set('limit', '1');
+    const ownerTagResponse = await fetch(ownerTagUrl, {
+      headers: {
+        apikey: SUPABASE_SECRET_KEY,
+        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+      }
+    });
+    if (!ownerTagResponse.ok) throw new Error('Falha ao verificar permissões da conta');
+    const ownerTags = await ownerTagResponse.json();
+    const isOwner = ownerTags.length > 0;
+
+    const planId = isOwner ? 'unlimited' : (subscription?.plan_id || 'free');
     const plan = planMap.get(planId);
 
     if (!plan) {
@@ -151,6 +166,7 @@ export default async function handler(req, res) {
       },
       plan,
       subscription,
+      is_owner: isOwner,
       subscriptions: subscriptions.map(item => ({ ...item, plan: planMap.get(item.plan_id) || null })),
       payment_confirmed: paymentConfirmed
     });

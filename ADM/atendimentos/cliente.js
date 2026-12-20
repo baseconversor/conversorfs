@@ -268,6 +268,7 @@
       await newChat();
     }
   }
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',() => {
     const notifyBtn=$('btnClientNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableClientNotifications);if(localStorage.getItem('fs_support_client_notifications')==='1'&&('Notification' in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
     $('btnClientRestart').addEventListener('click',() => {

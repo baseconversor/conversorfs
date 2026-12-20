@@ -62,7 +62,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 </section>
 <section class="section" id="section-subscriptions" hidden>
  <div class="panel"><div class="section-head"><div class="section-title"><span class="section-icon">◇</span><div><h2>Assinaturas</h2><p class="hint">Acompanhe cada assinatura separadamente, incluindo ZIP, APK, Universal e FS22.</p></div></div><button class="btn" id="reloadSubs">↻ Atualizar</button></div>
- <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Plano</th><th>Status</th><th>Início</th><th>Vencimento</th></tr></thead><tbody id="subsBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div><div class="status" id="subsStatus"></div></div>
+ <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Plano</th><th>Status</th><th>Início</th><th>Vencimento</th><th>Ação</th></tr></thead><tbody id="subsBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div><div class="status" id="subsStatus"></div></div>
 </section>
 <section class="section" id="section-codes" hidden>
  <div class="grid">
@@ -127,8 +127,9 @@ function renderUsers(){
 }
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
- if(!subs.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhuma assinatura ativa encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(({unlimited:'TUDO ILIMITADO',universal:'UNIVERSAL',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||String(s.plan_id).toUpperCase()))+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td>';body.append(tr);});
+ if(!subs.length){body.innerHTML='<tr><td colspan="6" class="muted">Nenhuma assinatura ativa encontrada.</td></tr>';return;}
+ subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(({unlimited:'TUDO ILIMITADO',universal:'UNIVERSAL',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||String(s.plan_id).toUpperCase()))+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td><button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button></td>';body.append(tr);});
+ body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }
 function codeState(c){if(c.canceled_at)return '<span class="pill blocked">CANCELADO</span>';if(c.redeemed_at)return '<span class="pill">RESGATADO</span>';return '<span class="pill active">DISPONÍVEL</span>';}
 function renderCodes(){
@@ -140,6 +141,13 @@ function renderCodes(){
 async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
 async function refreshCodes(){const r=await admin({action:'codes'});codes=r.codes||[];renderCodes();updateStats();}
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
+async function cancelSubscription(id){
+ const s=subs.find(x=>x.id===id);if(!s)return;
+ const plan=({unlimited:'Tudo Ilimitado',universal:'Universal',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());
+ if(!confirm('Remover a assinatura '+plan+' deste usuário? O acesso será encerrado imediatamente. O histórico de pagamentos será preservado.'))return;
+ try{await admin({action:'cancel_subscription',id});status('subsStatus','Assinatura removida. O histórico foi preservado.');await refreshSubs();}
+ catch(e){status('subsStatus',e.message,true);}
+}
 async function banUser(id){const u=users.find(x=>x.id===id);if(!u||!confirm('Banir '+(u.username?'@'+u.username:u.email)+'? A pessoa não poderá iniciar novas sessões.'))return;const reason=prompt('Motivo do banimento (opcional):')||'';try{await admin({action:'ban',user_id:id,reason});status('usersStatus','Usuário banido com sucesso.');await refreshUsers();}catch(e){status('usersStatus',e.message,true);}}
 async function unbanUser(id){if(!confirm('Deseja retirar o banimento deste usuário?'))return;try{await admin({action:'unban',user_id:id});status('usersStatus','Banimento removido.');await refreshUsers();}catch(e){status('usersStatus',e.message,true);}}
 async function cancelCode(id){if(!confirm('Cancelar este código? Ele não poderá mais ser resgatado.'))return;try{await admin({action:'cancel_code',id});await refreshCodes();status('codesStatus','Código cancelado.');}catch(e){status('codesStatus',e.message,true);}}

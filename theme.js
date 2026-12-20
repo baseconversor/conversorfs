@@ -22,7 +22,15 @@
   window.ConversorFSTheme={set:applyTheme,get:()=>document.documentElement.getAttribute("data-theme")||"dark"};
 
   function installGlobalBackButton(){
-    if(document.getElementById("fs-global-back")) return;
+    const path=(window.location.pathname||"/").replace(/\\/+$/,"").toLowerCase()||"/";
+    const excludedPaths=new Set([
+      "/", "/index.html",
+      "/home", "/home.html",
+      "/cadastro", "/cadastro.html", "/login",
+      "/mprincipal", "/mprincipal.html"
+    ]);
+    if(excludedPaths.has(path) || document.getElementById("fs-global-back")) return;
+
     const button=document.createElement("button");
     button.id="fs-global-back";
     button.type="button";
@@ -34,7 +42,7 @@
       if(window.history.length>1){
         window.history.back();
       }else{
-        window.location.href="/";
+        window.location.href="/mprincipal";
       }
     });
     document.body.appendChild(button);

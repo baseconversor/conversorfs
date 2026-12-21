@@ -1566,7 +1566,7 @@
 
           // Primeiro converte a estrutura FS22 → FS19 no motor independente desta pasta.
           const conversion = await window.ConversionEngine.convertToFS19(
-            file,
+            inputZip,
             { keepDDS: true },
             (progress) => {
               const pct = Math.round(midProgress + Math.max(0, Math.min(1, progress || 0)) * (90 - midProgress));

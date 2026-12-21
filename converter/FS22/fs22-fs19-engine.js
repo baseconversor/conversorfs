@@ -861,7 +861,7 @@ const FS22toFS20 = (() => {
   /* ---------- pipeline principal ---------- */
   async function convert(file, opts, onProgress){
     const o = Object.assign({descVersion:44, halveTextures:true, addShader:false, convertShapes:true, keepDDS:false, fs19Struct:true}, opts||{});
-    const rep = [], inZip = await JSZip.loadAsync(file), out = new JSZip();
+    const rep = [], inZip = (file && file.files && typeof file.file === 'function') ? file : await JSZip.loadAsync(file), out = new JSZip();
     const names = Object.keys(inZip.files).filter(n=>!inZip.files[n].dir);
 
     // pasta raiz única dentro do zip? (ex.: "MeuMod/modDesc.xml")

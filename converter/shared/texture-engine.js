@@ -13,7 +13,7 @@ async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
    const ref=match[3].trim();if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))continue;
    const source=sourceFiles.find(f=>norm(f.name)===norm(root+ref));
    if(!source){report.warnings.push('Imagem declarada no modDesc não encontrada: '+ref);continue;}
-   const outputRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp)$/i,'.png');
+   const outputRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp|tga)$/i,'.png');
    const outputPath=source.name.replace(/\.[^.\/\\]*$/,'')+'.png';
    if(!done.has(norm(outputPath))){
     try{

@@ -107,7 +107,7 @@
               const value=useRelative?rel(FS.zip.dirname(file),found.path):found.path;
               if(clean(ref.value)!==value)changes.push({id:ref.node.id,attr:ref.attr,text:!!ref.text,value,old:ref.value,reason:found.reason,target:found.path,match:found.match||null});
             }else if(found.status==='ambiguo'||found.status==='faltando'){
-              const key=[file,ref.value,found.status,(found.candidates||[]).join('|')].join('::');
+              const key=[file,ref.value,found.status,(found.candidates||[]).join('|'),ref.node.id,ref.attr||'text'].join('::');
               const existing=unresolved.get(key);
               if(existing)existing.occurrences++;
               else unresolved.set(key,{file,ref:ref.value,status:found.status,candidates:found.candidates||[],reason:found.reason||null,attr:ref.attr||null,nodeId:ref.node.id,text:!!ref.text,schema:/\.xsd$/i.test(ref.value)||/schemaLocation/i.test(ref.attr||''),occurrences:1});

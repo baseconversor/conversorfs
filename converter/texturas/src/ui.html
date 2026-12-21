@@ -86,7 +86,7 @@ let picked = [], urls = [];
 
 function setFiles(list) {
   picked = Array.from(list);
-  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)';
+  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .png ou .ast (pode arrastar para cá)';
   $('go').disabled = !picked.length;
   $('download').hidden = true;
 }

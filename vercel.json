@@ -22,6 +22,10 @@
       "destination": "/admin/painel/index.html"
     },
     {
+      "source": "/admin/biblioteca-rodas",
+      "destination": "/admin/biblioteca-rodas/index.html"
+    },
+    {
       "source": "/privacidade",
       "destination": "/seguranca/privacidade.html"
     },

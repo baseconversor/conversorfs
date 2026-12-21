@@ -535,7 +535,7 @@
             selectedArchive = null;
 
             const zipFiles = files.filter(f => /\.zip$/i.test(f.name));
-            const ddsFiles = files.filter(f => /\.dds$/i.test(f.name));
+            const textureFiles = files.filter(f => /\.(dds|png|ast|astc)$/i.test(f.name));
             if (zipFiles.length) {
                 if (zipFiles.length !== 1 || files.length !== 1) {
                     showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS, PNG ou AST.');
@@ -546,7 +546,7 @@
                 try {
                     const zip = await JSZip.loadAsync(zipFile);
                     zip.forEach((relativePath, entry) => {
-                        if (!entry.dir && /\.dds$/i.test(relativePath)) {
+                        if (!entry.dir && /\.(dds|png|ast|astc)$/i.test(relativePath)) {
                             discoveredImages.push({
                                 name: relativePath,
                                 ext: (relativePath.split('.').pop() || '').toLowerCase(),
@@ -565,8 +565,8 @@
                     discoveredImages = [];
                 }
             } else if (textureFiles.length && textureFiles.length === files.length) {
-                discoveredImages = ddsFiles.map(file => ({
-                    name: file.name, ext: 'dds', size: file.size, file
+                discoveredImages = textureFiles.map(file => ({
+                    name: file.name, ext: (relativePath.split('.').pop() || '').toLowerCase(), size: file.size, file
                 }));
             } else {
                 showStatus('Formato inválido. Envie arquivos DDS, PNG ou AST, ou um único ZIP.');
@@ -722,9 +722,10 @@
         }
 
         async function ensureASTCDecoder() {
-            const hasAST = discoveredImages.some(item => /\\.(ast|astc)$/i.test(item.name)) ||
-                (selectedArchive && false);
+            const hasAST = discoveredImages.some(item => /\.(ast|astc)$/i.test(item.name));
+            /* ASTC decoder is required only for AST input. */
             if (!hasAST || typeof FSConv.decodeASTCBlocks === 'function') return;
+            /*
             const decoder = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
             await decoder.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
             FSConv.decodeASTCBlocks = (data, width, height, blockWidth, blockHeight) =>

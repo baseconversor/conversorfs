@@ -6,9 +6,8 @@
      r.report  -> [['ok'|'inf'|'warn'|'err', 'mensagem'], ...]
      r.zip     -> JSZip com o mod convertido  (await r.zip.generateAsync({type:'blob'}))
    Outras chamadas: ConversionEngine.analyze(file, {deep:true}) / verify(zip) / compare(a,b)
-   Troca de rodas (opcional): ConversionEngine.addPostProcessor(FS22WheelAuto.apply)
    Opcoes (perfil FS19 em ConversionEngine.FS19_PROFILE): descVersion, keepDDS, fs19Struct,
-     convertShapes (todos os .shapes v6/v7 -> v5), convertPlaceables, addShader, autoWheelSwap.
+     convertShapes (todos os .shapes v6/v7 -> v5), convertPlaceables, addShader.
    ====================================================================== */
 /* ===== js/lib/pathUtils.js ===== */
 /* ======================================================================
@@ -2013,7 +2012,6 @@ const ConversionReport = (() => {
    ====================================================================== */
 const ConversionEngine = (() => {
   const converters = new Map();
-  const postProcessors = [];
 
   function register(def){
     if (!def || !def.id || typeof def.convert !== 'function') throw new Error('conversor inválido');
@@ -2056,23 +2054,15 @@ const ConversionEngine = (() => {
             convert: async (file, opts, onProgress) => {
               const r = await FS22toFS20.convert(file, opts, onProgress);
               if (opts && opts.convertPlaceables) await PlaceableConverter.apply(r);   // pós-processa placeables simples (experimental)
-              if (!opts || opts.autoWheelSwap !== false){
-                for (const fn of postProcessors) await fn(r, opts || {});
-                const legacy = (typeof globalThis !== 'undefined') && globalThis.FS22WheelAuto;   // compatível com wheel-auto-engine.js
-                if (legacy && !postProcessors.includes(legacy.apply)) await legacy.apply(r);
-              }
               return r;
             }});
 
-  /* Pós-processadores: funções async (resultado, opções) chamadas depois da conversão (ex.: troca automática de rodas). */
-  const addPostProcessor = fn => { if (typeof fn !== 'function') throw new Error('pós-processador inválido'); postProcessors.push(fn); };
-
   /* Perfil FS22 → FS19: o que a interface do Conversor FS usa. */
   const FS19_PROFILE = {descVersion: 44, halveTextures: false, addShader: false, convertShapes: true,
-                        convertPlaceables: false, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'};
+                        convertPlaceables: false, keepDDS: true, fs19Struct: true, target: 'fs19'};
   const convertToFS19 = (file, opts, onProgress) => convert('fs22-to-fs20', file, Object.assign({}, FS19_PROFILE, opts || {}), onProgress);
 
-  return {register, listConverters, convert, convertToFS19, FS19_PROFILE, addPostProcessor, analyze, verify, compare};
+  return {register, listConverters, convert, convertToFS19, FS19_PROFILE, analyze, verify, compare};
 })();
 
 /* exporta os modulos para outros scripts / bundlers */

@@ -62,30 +62,25 @@
   function apply(src, changes) {
     const doc = parse(src), edits = [];
     for (const c of changes) {
-      const n = doc.nodes[c.id]; if (!n) throw new Error('Elemento XML não encontrado');
+      const n = doc.nodes[c.id];
+      if (!n) throw new Error('Elemento XML não encontrado');
       if (c.text) {
-        if (n.text === null || n.selfClosing) throw new Error(`<${n.name}> não possui texto editável`);
+        if (n.text === null || n.selfClosing) throw new Error('<' + n.name + '> não possui texto editável');
         edits.push([n.openEnd, n.closeStart, encode(c.value)]);
       } else {
         const a = n.attrs.find(x => x.name === c.attr);
         if (c.removeAttr) {
           if (!a) continue;
           const tag = src.slice(n.start, n.openEnd);
-          const escaped = c.attr.replace(/[.*+?^${}()|[\]\\]/g, '\\      } else {
-        const a = n.attrs.find(x => x.name === c.attr);
-        if (a) edits.push([a.vStart, a.vEnd, encode(c.value, a.quote)]);
-        else {
-          if (!/^[A-Za-z_][\w.\-:]*$/.test(c.attr)) throw new Error('Nome de atributo inválido');
-          edits.push([n.slashAt, n.slashAt, ` ${c.attr}="${encode(c.value, '"')}"`]);
-        }
-      }');
+          const escaped = c.attr.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
           const match = new RegExp('\\s+' + escaped + '\\s*=\\s*(?:"[^"]*"|\\x27[^\\x27]*\\x27)').exec(tag);
           if (!match) throw new Error('Não foi possível localizar o atributo ' + c.attr);
           edits.push([n.start + match.index, n.start + match.index + match[0].length, '']);
-        } else if (a) edits.push([a.vStart, a.vEnd, encode(c.value, a.quote)]);
-        else {
-          if (!/^[A-Za-z_][\\w.\\-:]*$/.test(c.attr)) throw new Error('Nome de atributo inválido');
-          edits.push([n.slashAt, n.slashAt, ` ${c.attr}="${encode(c.value, '"')}"`]);
+        } else if (a) {
+          edits.push([a.vStart, a.vEnd, encode(c.value, a.quote)]);
+        } else {
+          if (!/^[A-Za-z_][\w.\-:]*$/.test(c.attr)) throw new Error('Nome de atributo inválido');
+          edits.push([n.slashAt, n.slashAt, ' ' + c.attr + '="' + encode(c.value, '"') + '"']);
         }
       }
     }

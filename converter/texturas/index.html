@@ -566,7 +566,7 @@
                 }
             } else if (textureFiles.length && textureFiles.length === files.length) {
                 discoveredImages = textureFiles.map(file => ({
-                    name: file.name, ext: (relativePath.split('.').pop() || '').toLowerCase(), size: file.size, file
+                    name: file.name, ext: (file.name.split('.').pop() || '').toLowerCase(), size: file.size, file
                 }));
             } else {
                 showStatus('Formato inválido. Envie arquivos DDS, PNG ou AST, ou um único ZIP.');

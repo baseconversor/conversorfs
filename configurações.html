@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Configurações - Conversor FS</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -25,13 +27,13 @@
       background-color: #18181b;
     }
 
-    /* Variáveis de tema (padrão: Claro + FS19 Laranja) */
+    /* Variáveis de tema (padrão: Escuro + FS19 Laranja) */
     .settings-card {
       --card-bg: #ffffff;
       --text-primary: #111827;
       --text-secondary: #374151;
-      --accent-color: #f97316;
-      --accent-shadow: rgba(249, 115, 22, 0.35);
+      --accent-color: var(--fs-accent, #FF7714);
+      --accent-shadow: rgba(var(--fs-accent-rgb, 255, 119, 20), 0.35);
       --btn-inactive-bg: #f4f4f5;
       --btn-inactive-border: #e4e4e7;
       --btn-inactive-text: #18181b;
@@ -471,7 +473,7 @@
     (() => {
       const INSTALL_KEY = 'conversor_fs_installed';
       const GAME_ACCENTS = {
-        fs19: { color: '#f97316', shadow: 'rgba(249, 115, 22, 0.35)' },
+        fs19: { color: '#FF7714', shadow: 'rgba(255, 119, 20, 0.35)' },
         fs22: { color: '#2563eb', shadow: 'rgba(37, 99, 235, 0.35)' },
         fs25: { color: '#22c55e', shadow: 'rgba(34, 197, 94, 0.35)' }
       };
@@ -491,7 +493,8 @@
       const installStatus = document.getElementById('installStatus');
 
       let toastTimer = null;
-      let isDark = false;
+      let isDark = true;
+      let selectedGame = "fs19";
       let deferredPrompt = null;
       let isAppInstalled = readInstalledState();
 
@@ -545,9 +548,12 @@
         showToast('Aplicativo instalado!');
       });
 
-      // Tema Claro / Escuro
-      themeSwitch.addEventListener('click', () => {
-        isDark = !isDark;
+      // Sincroniza os controles com as preferências globais salvas.
+      function renderAppearance() {
+        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'dark', game: 'fs19' };
+        isDark = prefs.mode === 'dark';
+        selectedGame = prefs.game || 'fs19';
+        const accent = GAME_ACCENTS[selectedGame] || GAME_ACCENTS.fs19;
         themeSwitch.classList.toggle('is-dark', isDark);
         themeSwitch.setAttribute('aria-checked', String(isDark));
         card.classList.toggle('dark-theme', isDark);
@@ -555,20 +561,28 @@
         iconSun.classList.toggle('hidden', isDark);
         iconMoon.classList.toggle('hidden', !isDark);
         themeLabel.textContent = isDark ? 'Tema Escuro' : 'Tema Claro';
+        gameSegmented.setAttribute('data-selected', selectedGame);
+        gameButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.game === selectedGame));
+        card.style.setProperty('--accent-color', accent.color);
+        card.style.setProperty('--accent-shadow', accent.shadow);
+      }
+      renderAppearance();
+
+      // Tema Claro / Escuro — salva e aplica em todas as páginas.
+      themeSwitch.addEventListener('click', () => {
+        isDark = !isDark;
+        window.ConversorFSTheme?.set(isDark ? 'dark' : 'light');
+        renderAppearance();
         showToast(isDark ? 'Tema escuro ativado' : 'Tema claro ativado');
       });
 
-      // Destaque FS19 / FS22 / FS25
+      // Destaque FS19 / FS22 / FS25 — salva e aplica em todo o site.
       gameButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const game = btn.dataset.game;
-          const accent = GAME_ACCENTS[game];
-          if (!accent) return;
-
-          gameButtons.forEach((b) => b.classList.toggle('active', b === btn));
-          gameSegmented.setAttribute('data-selected', game);
-          card.style.setProperty('--accent-color', accent.color);
-          card.style.setProperty('--accent-shadow', accent.shadow);
+          if (!GAME_ACCENTS[game]) return;
+          window.ConversorFSTheme?.setGame(game);
+          renderAppearance();
           showToast(`Destaque ${game.toUpperCase()} aplicado`);
         });
       });

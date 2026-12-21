@@ -162,5 +162,11 @@ async function decodePNG(u8) {
   }
   return { width, height, data: out };
 }
-Object.assign(FS, { classify, COLOR_TYPES, resize, reconstructZ, renormalize, deflate, inflate, crc32, encodePNG, decodePNG });
+
+async function decodeRaster(bytes) {
+ if(typeof createImageBitmap!=='function'||typeof OffscreenCanvas!=='function')throw new Error('Este navegador não oferece decodificação raster no worker.');
+ const bitmap=await createImageBitmap(new Blob([bytes]));
+ try{const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('Canvas de imagem indisponível no worker.');ctx.drawImage(bitmap,0,0);const pixels=ctx.getImageData(0,0,bitmap.width,bitmap.height);return{width:bitmap.width,height:bitmap.height,data:new Uint8Array(pixels.data)};}finally{if(bitmap.close)bitmap.close();}
+}
+Object.assign(FS, { classify, COLOR_TYPES, resize, reconstructZ, renormalize, deflate, inflate, crc32, encodePNG, decodePNG, decodeRaster });
 })(typeof self !== 'undefined' ? self : globalThis);

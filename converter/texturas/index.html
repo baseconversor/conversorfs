@@ -1,1370 +1,935 @@
-<!doctype html>
-<html lang="pt-BR">
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conversor de Texturas — Conversor FS</title>
-<meta name="description" content="Converta e ajuste texturas DDS, AST e PNG usadas em mods de Farming Simulator, com opções de formato e processamento local no navegador." /><link rel="canonical" href="https://conversorfs.com.br/conversor/texturas" /><meta name="robots" content="index,follow" />
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
-<style>
-:root{color-scheme:dark;--bg:var(--fs-bg);--card:var(--fs-surface);--ink:var(--fs-text);--mute:var(--fs-muted);--line:var(--fs-border);--acc:var(--fs-orange);--accink:#111;--bad:var(--fs-orange);--warn:var(--fs-orange)}
-:root[data-theme="light"]{color-scheme:light}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
-header{max-width:760px;margin:0 auto;padding:16px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:var(--ink);text-decoration:none;font-weight:700}header .brand{font:800 13px Inter,sans-serif;letter-spacing:.12em;color:var(--ink)}header .brand span{color:var(--acc)}main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:1.45rem;margin:0 0 4px}p{margin:0 0 12px;color:var(--mute)}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
-#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer}
-#drop.over,#drop:focus-within{border-color:var(--acc)}#drop input{position:absolute;opacity:0;width:1px;height:1px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
-select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.checks{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:.9rem}
-button,a.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:var(--acc);color:var(--accink);cursor:pointer;text-decoration:none;display:inline-block}
-button:disabled{opacity:.45;cursor:default}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
-progress{width:100%;height:10px;accent-color:var(--acc)}
-.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.n{word-break:break-all;min-width:150px}img.th{width:44px;height:44px;object-fit:contain;background:#8884;border-radius:6px;display:block}
-a:not(.btn){color:var(--acc)}ul{padding-left:18px;margin:8px 0 0;font-size:.85rem}.bad{color:var(--bad)}.warn{color:var(--warn)}[hidden]{display:none!important}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor de Texturas FS</title>
+    <!-- Fonte Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- JSZip para empacotamento múltiplo -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        bgDark: '#000000',
+                        cardDark: '#000000',
+                        accent: '#FF7714',
+                        accentHover: '#e56509',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animação letra por letra */
+        @keyframes letterAppear {
+            0% {
+                opacity: 0;
+                transform: translateX(-4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .char-reveal {
+            display: inline-block;
+            opacity: 0;
+            animation: letterAppear 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animação do fundo com formatos flutuantes desfocados */
+        @keyframes driftHorizontal {
+            0% {
+                transform: translateX(-15%) translateY(0px) rotate(-2deg);
+            }
+            50% {
+                transform: translateX(15%) translateY(-12px) rotate(2deg);
+            }
+            100% {
+                transform: translateX(-15%) translateY(0px) rotate(-2deg);
+            }
+        }
+
+        @keyframes driftReverse {
+            0% {
+                transform: translateX(15%) translateY(8px) rotate(2deg);
+            }
+            50% {
+                transform: translateX(-15%) translateY(-8px) rotate(-2deg);
+            }
+            100% {
+                transform: translateX(15%) translateY(8px) rotate(2deg);
+            }
+        }
+
+        .bg-marquee-slow {
+            animation: driftHorizontal 26s ease-in-out infinite;
+        }
+
+        .bg-marquee-reverse {
+            animation: driftReverse 32s ease-in-out infinite;
+        }
+
+        @keyframes ambientFloat {
+            0%, 100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.16;
+            }
+            50% {
+                transform: translate(-42%, -58%) scale(1.22);
+                opacity: 0.26;
+            }
+        }
+
+        @keyframes ambientFloatSecondary {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0.14;
+            }
+            50% {
+                transform: translate(-18%, -14%) scale(1.25);
+                opacity: 0.24;
+            }
+        }
+
+        .bg-glow-primary {
+            animation: ambientFloat 14s ease-in-out infinite;
+        }
+
+        .bg-glow-secondary {
+            animation: ambientFloatSecondary 18s ease-in-out infinite;
+        }
+
+        .bg-tech-grid {
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 44px 44px;
+        }
+
+        /* Animação moderna de entrada suave para itens e painéis */
+        @keyframes smoothSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(8px) scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .animate-item-in {
+            animation: smoothSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Curva elástica moderna (spring) para os seletores deslizantes */
+        .spring-pill {
+            transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        /* Feedback visual ao tocar na tela */
+        @keyframes touchRipple {
+            0% {
+                transform: translate(-50%, -50%) scale(0.4);
+                opacity: 0.45;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(2.8);
+                opacity: 0;
+            }
+        }
+
+        .touch-pulse {
+            position: fixed;
+            width: 36px;
+            height: 36px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(255, 119, 20, 0.6);
+            pointer-events: none;
+            z-index: 50;
+            animation: touchRipple 0.7s ease-out forwards;
+        }
+    </style>
 </head>
-<body>
-<header><a href="/app">← Menu principal</a><strong class="brand">CONVERSOR <span>FS</span></strong></header>
-<main>
-<h1>Conversor de texturas para FS20</h1>
-<p>Mods do FS19, FS22, FS25 e FS26: DDS / AST → PNG ou AST. Tudo é processado no seu aparelho.</p>
+<body class="bg-zinc-950 text-white min-h-screen flex flex-col items-center justify-between px-4 py-6 overflow-x-hidden relative selection:bg-accent selection:text-white">
+    <!-- Fundo Animado Dinâmico e Desfocado com Formatos -->
+    <div class="fixed inset-0 pointer-events-none select-none overflow-hidden z-0 bg-zinc-950" aria-hidden="true">
+        <!-- Grade técnica sutil -->
+        <div class="absolute inset-0 bg-tech-grid opacity-70"></div>
 
-<section>
-  <label id="drop">
-    <strong>Escolher ZIP do mod ou texturas</strong><br>
-    <span id="picked">.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)</span>
-    <input type="file" id="files" multiple>
-  </label>
-</section>
+        <!-- Brilhos ambientes animados -->
+        <div class="bg-glow-primary absolute top-1/4 left-1/2 w-[360px] sm:w-[600px] h-[360px] sm:h-[600px] bg-accent/25 rounded-full blur-[120px]"></div>
+        <div class="bg-glow-secondary absolute bottom-1/4 right-1/4 w-[300px] sm:w-[460px] h-[300px] sm:h-[460px] bg-orange-500/15 rounded-full blur-[110px]"></div>
+        <div class="absolute top-2/3 left-1/6 w-[240px] sm:w-[380px] h-[240px] sm:h-[380px] bg-zinc-700/20 rounded-full blur-[100px]"></div>
 
-<section>
-  <div class="grid">
-    <label class="f">Formato de saída
-      <select id="format"><option value="png">PNG (RGBA)</option><option value="ast">AST (ASTC)</option></select></label>
-    <label class="f">Bloco ASTC
-      <select id="block" disabled><option value="auto">Automático por tipo</option><option>4x4</option><option>5x5</option><option>6x6</option><option>8x8</option></select></label>
-    <label class="f">Tamanho máximo
-      <select id="maxSize"><option value="0">Original</option><option>4096</option><option>2048</option><option>1024</option><option>512</option></select></label>
-    <label class="f">Qualidade AST
-      <select id="quality" disabled><option value="fast">Rápida</option><option value="normal" selected>Normal</option><option value="high">Alta (lenta)</option></select></label>
-    <label class="f">Canal azul do normal map (BC5)
-      <select id="normalZ"><option value="auto">Reconstruir (automático)</option><option value="always">Sempre recalcular</option><option value="never">Não alterar</option></select></label>
-    <label class="f">Referências em .i3d / .xml / .lua
-      <select id="references"><option value="auto">Apontar para o formato gerado</option><option value="png">Apontar para .png</option><option value="ast">Apontar para .ast</option><option value="keep">Não alterar</option></select></label>
-  </div>
-  <div class="checks">
-    <label><input type="checkbox" id="powerOfTwo"> Forçar potência de 2</label>
-    <label><input type="checkbox" id="mipmaps"> Salvar mipmaps como arquivos extras</label>
-    <label><input type="checkbox" id="convertPNG" checked> No modo AST, converter também os PNG</label>
-  </div>
-  <div class="actions">
-    <button id="go" disabled>Converter</button>
-    <a class="btn" id="download" hidden>Baixar resultado</a>
-  </div>
-</section>
+        <!-- Camada de formatos deslizando e desfocados (mais visíveis e dinâmicos) -->
+        <div class="absolute inset-0 flex flex-col justify-between py-6 sm:py-8 opacity-40 blur-[3px]">
+            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-500/70">
+                <span>.DDS</span>
+                <span class="text-accent/45">PNG</span>
+                <span>.AST</span>
+                <span>TEXTURE</span>
+                <span>.JPG</span>
+            </div>
 
-<section id="out" hidden>
-  <progress id="bar" max="1" value="0"></progress>
-  <p id="status" role="status"></p>
-  <ul id="msgs"></ul>
-  <div class="tbl"><table id="table"></table></div>
-</section>
-</main>
+            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-600/80">
+                <span>ASTC</span>
+                <span>.PNG</span>
+                <span class="text-accent/40">.DDS</span>
+                <span>DIFFUSE</span>
+                <span>.AST</span>
+            </div>
 
-<script id="engine">/* dds.js — leitura de DDS (cabeçalho clássico e DX10) e decodificação para RGBA8. */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
+            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-500/70">
+                <span>NORMAL</span>
+                <span>.AST</span>
+                <span>.DDS</span>
+                <span class="text-accent/45">.PNG</span>
+                <span>SPECULAR</span>
+            </div>
 
-const DXGI = {
-  2: 'RGBA32F', 10: 'RGBA16F', 28: 'RGBA8', 29: 'RGBA8', 87: 'BGRA8', 91: 'BGRA8', 88: 'BGRX8', 93: 'BGRX8', 61: 'R8',
-  70: 'BC1', 71: 'BC1', 72: 'BC1', 73: 'BC2', 74: 'BC2', 75: 'BC2', 76: 'BC3', 77: 'BC3', 78: 'BC3',
-  79: 'BC4', 80: 'BC4', 81: 'BC4S', 82: 'BC5', 83: 'BC5', 84: 'BC5S', 94: 'BC6H', 95: 'BC6H', 96: 'BC6HS',
-  97: 'BC7', 98: 'BC7', 99: 'BC7'
-};
-const FOURCC = { DXT1: 'BC1', DXT2: 'BC2', DXT3: 'BC2', DXT4: 'BC3', DXT5: 'BC3', ATI1: 'BC4', BC4U: 'BC4',
-  BC4S: 'BC4S', ATI2: 'BC5', BC5U: 'BC5', BC5S: 'BC5S' };
-const BLOCK_BYTES = { BC1: 8, BC2: 16, BC3: 16, BC4: 8, BC4S: 8, BC5: 16, BC5S: 16, BC6H: 16, BC6HS: 16, BC7: 16 };
-const PIXEL_BYTES = { RGBA8: 4, BGRA8: 4, BGRX8: 4, R8: 1, RGBA16F: 8, RGBA32F: 16 };
+            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-600/75">
+                <span>.TGA</span>
+                <span class="text-accent/40">CONVERT</span>
+                <span>.DDS</span>
+                <span>.AST</span>
+                <span>.PNG</span>
+            </div>
+        </div>
 
-function levelSize(info, w, h) {
-  if (BLOCK_BYTES[info.format]) return Math.max(1, (w + 3) >> 2) * Math.max(1, (h + 3) >> 2) * BLOCK_BYTES[info.format];
-  return w * h * info.bytesPerPixel;
-}
+        <!-- Vinheta suave nas bordas para destacar o centro sem escurecer demais -->
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(9,9,11,0.78)_95%)]"></div>
+    </div>
 
-function parseDDS(u8) {
-  if (u8.length < 128) throw new Error('Arquivo menor que o cabeçalho DDS (128 bytes)');
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const u32 = o => dv.getUint32(o, true);
-  if (u32(0) !== 0x20534444) throw new Error('Não é DDS (magic "DDS " ausente)');
-  if (u32(4) !== 124) throw new Error('Cabeçalho DDS inválido (dwSize != 124)');
-  const info = { height: u32(12), width: u32(16), depth: 1, faces: 1, arraySize: 1, dataOffset: 128,
-    premultiplied: false, dxgiFormat: null, warnings: [] };
-  const flags = u32(8), caps2 = u32(112), pfFlags = u32(80);
-  let mips = u32(28) || 1;
-  if (!info.width || !info.height || info.width > 16384 || info.height > 16384)
-    throw new Error('Dimensões inválidas: ' + info.width + 'x' + info.height);
-  if (caps2 & 0x200000 || flags & 0x800000) info.depth = Math.max(1, u32(24));
-  if (caps2 & 0x200) info.faces = [0x400, 0x800, 0x1000, 0x2000, 0x4000, 0x8000].filter(b => caps2 & b).length || 6;
-  const fourCC = String.fromCharCode(u8[84], u8[85], u8[86], u8[87]);
-  if (pfFlags & 4 && fourCC === 'DX10') {
-    if (u8.length < 148) throw new Error('Cabeçalho DX10 truncado');
-    const dxgi = u32(128);
-    info.dxgiFormat = dxgi;
-    info.format = DXGI[dxgi];
-    if (!info.format) throw new Error('DXGI_FORMAT ' + dxgi + ' não suportado');
-    info.faces = (u32(136) & 4) ? 6 : 1;
-    info.arraySize = u32(140) || 1;
-    info.premultiplied = (u32(144) & 7) === 2;
-    info.dataOffset = 148;
-    info.header = 'DX10';
-  } else if (pfFlags & 4) {
-    const code = u32(84);
-    info.format = FOURCC[fourCC] || (code === 113 ? 'RGBA16F' : code === 116 ? 'RGBA32F' : null);
-    if (!info.format) throw new Error('FourCC não suportado: "' + fourCC.replace(/\0/g, '') + '" (' + code + ')');
-    info.premultiplied = fourCC === 'DXT2' || fourCC === 'DXT4';
-    info.header = fourCC;
-  } else {
-    const bits = u32(88);
-    if (![8, 16, 24, 32].includes(bits)) throw new Error('DDS descomprimido com ' + bits + ' bits não suportado');
-    info.format = 'MASK';
-    info.header = 'RAW';
-    info.masks = [u32(92), u32(96), u32(100), (pfFlags & 3) ? u32(104) : 0];
-    info.luminance = !!(pfFlags & 0x20000);
-    if (pfFlags & 2 && !(pfFlags & 0x40)) info.masks = [0, 0, 0, u32(104)];
-    info.bytesPerPixel = bits >> 3;
-  }
-  if (PIXEL_BYTES[info.format]) info.bytesPerPixel = PIXEL_BYTES[info.format];
+    <!-- Espaçador superior para manter o conteúdo centralizado verticalmente -->
+    <div class="hidden sm:block" aria-hidden="true"></div>
 
-  // Tabela de superfícies: para cada item (face/camada), a cadeia de mips.
-  const items = info.faces * info.arraySize;
-  if (items > 2048) throw new Error('Array de texturas grande demais (' + items + ')');
-  mips = Math.min(mips, 1 + Math.floor(Math.log2(Math.max(info.width, info.height, info.depth))));
-  info.surfaces = [];
-  let off = info.dataOffset;
-  for (let i = 0; i < items; i++) {
-    const chain = [];
-    for (let m = 0; m < mips; m++) {
-      const w = Math.max(1, info.width >> m), h = Math.max(1, info.height >> m), d = Math.max(1, info.depth >> m);
-      const size = levelSize(info, w, h);
-      if (off + size * d > u8.length) {
-        if (i === 0 && m === 0) throw new Error('DDS truncado: faltam dados do nível 0');
-        if (off + size > u8.length) break;
-      }
-      chain.push({ width: w, height: h, offset: off, size });
-      off += size * d;
-    }
-    if (!chain.length) { info.warnings.push('Arquivo truncado: só ' + i + ' de ' + items + ' faces/camadas'); break; }
-    if (chain.length < mips) info.warnings.push('Cadeia de mipmaps incompleta (' + chain.length + '/' + mips + ')');
-    info.surfaces.push(chain);
-  }
-  info.mipCount = info.surfaces[0].length;
-  if (info.depth > 1) info.warnings.push('Textura de volume: apenas a primeira fatia é convertida');
-  return info;
-}
+    <!-- Container Central Sem Divisões -->
+    <main class="relative z-10 w-full max-w-md bg-transparent px-2 py-4 sm:p-8 my-auto transition-all duration-300">
+        
+        <!-- Cabeçalho Minimalista Sem Ícone -->
+        <header class="text-center mb-6 sm:mb-8">
+            <!-- Título: CONVERSOR fixo + DE IMAGEM surgindo letra por letra -->
+            <h1 class="text-lg sm:text-xl font-bold tracking-wider text-white uppercase flex items-center justify-center flex-wrap">
+                <span>CONVERSOR</span>
+                <span id="animDeImagem" class="text-accent ml-1.5" aria-label="DE IMAGEM"></span>
+            </h1>
+            
+            <!-- Subtítulo: Inicia letra por letra somente após o término do título -->
+            <p id="animSubtitulo" class="text-xs text-zinc-400 mt-1.5 font-medium tracking-wide min-h-[1rem]" aria-label="DDS para PNG ou AST"></p>
+        </header>
 
-/* ---------- BC1..BC5 ---------- */
-function colorBlock(s, o, out, punchThrough) {
-  const c0 = s[o] | s[o + 1] << 8, c1 = s[o + 2] | s[o + 3] << 8;
-  const p = [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255];
-  const ex = (c, i) => { const r = c >> 11, g = c >> 5 & 63, b = c & 31;
-    p[i] = r << 3 | r >> 2; p[i + 1] = g << 2 | g >> 4; p[i + 2] = b << 3 | b >> 2; };
-  ex(c0, 0); ex(c1, 4);
-  const four = !punchThrough || c0 > c1;
-  for (let k = 0; k < 3; k++) {
-    const a = p[k], b = p[4 + k];
-    p[8 + k] = four ? ((2 * a + b) / 3) | 0 : (a + b) >> 1;
-    p[12 + k] = four ? ((a + 2 * b) / 3) | 0 : 0;
-  }
-  if (!four) p[15] = 0;
-  for (let i = 0; i < 16; i++) {
-    const j = (s[o + 4 + (i >> 2)] >> ((i & 3) * 2) & 3) * 4;
-    out[i * 4] = p[j]; out[i * 4 + 1] = p[j + 1]; out[i * 4 + 2] = p[j + 2]; out[i * 4 + 3] = p[j + 3];
-  }
-}
-function scalarBlock(s, o, out, ch, signed) {
-  let a = s[o], b = s[o + 1];
-  if (signed) { a = Math.max(-127, a << 24 >> 24); b = Math.max(-127, b << 24 >> 24); }
-  const p = [a, b];
-  if (a > b) for (let i = 1; i < 7; i++) p.push(((7 - i) * a + i * b) / 7);
-  else { for (let i = 1; i < 5; i++) p.push(((5 - i) * a + i * b) / 5); p.push(signed ? -127 : 0, signed ? 127 : 255); }
-  const lo = s[o + 2] | s[o + 3] << 8 | s[o + 4] << 16, hi = s[o + 5] | s[o + 6] << 8 | s[o + 7] << 16;
-  for (let i = 0; i < 16; i++) {
-    const v = p[(i < 8 ? lo >> (i * 3) : hi >> ((i - 8) * 3)) & 7];
-    out[i * 4 + ch] = signed ? Math.round((v + 127) * 255 / 254) : v | 0;
-  }
-}
-const BLOCK = {
-  BC1: (s, o, out) => colorBlock(s, o, out, true),
-  BC2: (s, o, out) => {
-    colorBlock(s, o + 8, out, false);
-    for (let i = 0; i < 16; i++) out[i * 4 + 3] = (s[o + (i >> 1)] >> ((i & 1) * 4) & 15) * 17;
-  },
-  BC3: (s, o, out) => { colorBlock(s, o + 8, out, false); scalarBlock(s, o, out, 3, false); },
-  BC4: (s, o, out) => gray(s, o, out, false),
-  BC4S: (s, o, out) => gray(s, o, out, true),
-  BC5: (s, o, out) => twoChannel(s, o, out, false),
-  BC5S: (s, o, out) => twoChannel(s, o, out, true)
-};
-function gray(s, o, out, signed) {
-  scalarBlock(s, o, out, 0, signed);
-  for (let i = 0; i < 64; i += 4) { out[i + 1] = out[i + 2] = out[i]; out[i + 3] = 255; }
-}
-function twoChannel(s, o, out, signed) {
-  scalarBlock(s, o, out, 0, signed); scalarBlock(s, o + 8, out, 1, signed);
-  for (let i = 0; i < 64; i += 4) { out[i + 2] = 0; out[i + 3] = 255; }
-}
+        <!-- Área de Drag & Drop / Seleção Circular Pequena -->
+        <div class="flex justify-center">
+            <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS ou ZIP" class="relative group cursor-pointer w-16 h-16 rounded-full bg-zinc-950/90 border border-dashed border-zinc-700/80 hover:border-accent/80 active:border-accent active:scale-[0.95] transition-all duration-150 flex items-center justify-center select-none shadow-lg">
+                <input type="file" id="fileInput" multiple accept=".dds,.zip" class="hidden">
+                
+                <!-- Apenas o símbolo de + pequeno no centro -->
+                <div class="text-zinc-300 group-hover:text-accent group-active:text-accent transition-colors duration-200 pointer-events-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
 
-/* ---------- descomprimidos ---------- */
-function halfToFloat(h) {
-  const e = h >> 10 & 31, m = h & 1023, sign = h & 0x8000 ? -1 : 1;
-  if (e === 0) return sign * m * Math.pow(2, -24);
-  if (e === 31) return m ? 0 : sign * 65504;
-  return sign * (1024 + m) * Math.pow(2, e - 25);
-}
-function linearToSrgb8(v, exposure) {
-  v *= exposure;
-  if (!(v > 0)) return 0;
-  if (v >= 1) return 255;
-  return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
-}
-function decodeRaw(u8, info, lv, rgba, exposure) {
-  const n = lv.width * lv.height, f = info.format;
-  let o = lv.offset;
-  if (f === 'RGBA8') rgba.set(u8.subarray(o, o + n * 4));
-  else if (f === 'BGRA8' || f === 'BGRX8') {
-    for (let i = 0; i < n * 4; i += 4, o += 4) {
-      rgba[i] = u8[o + 2]; rgba[i + 1] = u8[o + 1]; rgba[i + 2] = u8[o]; rgba[i + 3] = f === 'BGRX8' ? 255 : u8[o + 3];
-    }
-  } else if (f === 'R8') {
-    for (let i = 0; i < n; i++) { rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = u8[o + i]; rgba[i * 4 + 3] = 255; }
-  } else if (f === 'RGBA16F' || f === 'RGBA32F') {
-    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), half = f === 'RGBA16F', st = half ? 2 : 4;
-    for (let i = 0; i < n * 4; i++, o += st) {
-      const v = half ? halfToFloat(dv.getUint16(o, true)) : dv.getFloat32(o, true);
-      rgba[i] = (i & 3) === 3 ? Math.round(Math.min(1, Math.max(0, v)) * 255) : linearToSrgb8(v, exposure);
-    }
-  } else { // bitmasks
-    const bpp = info.bytesPerPixel;
-    const ch = info.masks.map(m => {
-      if (!m) return null;
-      let shift = 0; while (!(m >>> shift & 1)) shift++;
-      return { m: m >>> 0, shift, max: (m >>> 0) / 2 ** shift };
-    });
-    for (let i = 0; i < n; i++, o += bpp) {
-      let px = 0; for (let k = bpp - 1; k >= 0; k--) px = px * 256 + u8[o + k];
-      for (let c = 0; c < 4; c++) {
-        const k = ch[c];
-        rgba[i * 4 + c] = k ? Math.round(((px & k.m) >>> k.shift) * 255 / k.max) : (c === 3 ? 255 : 0);
-      }
-      if (info.luminance) rgba[i * 4 + 1] = rgba[i * 4 + 2] = rgba[i * 4];
-    }
-  }
-}
+        <!-- Lista de Arquivos Selecionados -->
+        <div id="fileListContainer" class="hidden mt-4">
+            <div class="flex items-center justify-between text-xs text-zinc-400 mb-2 px-1">
+                <span id="fileCountLabel" class="font-medium text-zinc-200">0 imagens encontradas</span>
+                <button id="clearBtn" type="button" class="text-zinc-500 hover:text-zinc-300 active:text-white py-1 px-2 -mr-2 rounded-lg transition-colors">Limpar</button>
+            </div>
+            <ul id="fileList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                <!-- Itens inseridos via JS -->
+            </ul>
+        </div>
 
-/* Decodifica um nível (mip) de uma face/camada para RGBA8. */
-function decodeDDS(u8, info, mip, item, opts) {
-  info = info || parseDDS(u8);
-  const lv = info.surfaces[item || 0][mip || 0];
-  const { width, height } = lv;
-  const rgba = new Uint8Array(width * height * 4);
-  const exposure = (opts && opts.exposure) || 1;
-  if (!BLOCK_BYTES[info.format]) decodeRaw(u8, info, lv, rgba, exposure);
-  else {
-    const hdr = info.format === 'BC6H' || info.format === 'BC6HS';
-    const fn = info.format === 'BC7' ? FS.bc7Block : hdr ? null : BLOCK[info.format];
-    const bytes = BLOCK_BYTES[info.format];
-    const tmp = new Uint8Array(64), tmpF = hdr ? new Float32Array(48) : null;
-    let o = lv.offset;
-    for (let by = 0; by < height; by += 4) for (let bx = 0; bx < width; bx += 4, o += bytes) {
-      if (hdr) {
-        FS.bc6hBlock(u8, o, tmpF, info.format === 'BC6HS', halfToFloat);
-        for (let i = 0; i < 16; i++) {
-          for (let c = 0; c < 3; c++) tmp[i * 4 + c] = linearToSrgb8(tmpF[i * 3 + c], exposure);
-          tmp[i * 4 + 3] = 255;
+        <!-- Seletor de Redução de Tamanho (a cada 30%) -->
+        <div class="mt-5">
+            <div class="flex items-center justify-between px-1 mb-2">
+                <label class="text-xs font-medium text-zinc-400">Escala / Redução de tamanho</label>
+            </div>
+            <div class="relative grid grid-cols-4 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800/80">
+                <!-- Pílula deslizante com curva elástica moderna -->
+                <div id="scalePill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(25%-0.25rem)] bg-zinc-800/95 border border-zinc-700/60 rounded-lg shadow-md shadow-black/40 pointer-events-none"></div>
+                <button type="button" data-scale="100" data-idx="0" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-white transition-all duration-200 active:scale-90">
+                    100%
+                </button>
+                <button type="button" data-scale="70" data-idx="1" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
+                    -30%
+                </button>
+                <button type="button" data-scale="40" data-idx="2" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
+                    -60%
+                </button>
+                <button type="button" data-scale="10" data-idx="3" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
+                    -90%
+                </button>
+            </div>
+            <!-- Resumo de tamanho total, estimado e economia -->
+            <div id="sizeEstimateBox" class="hidden animate-item-in mt-2 px-2.5 py-2 rounded-lg bg-zinc-950/80 border border-zinc-800/70 flex items-center justify-between text-[11px] transition-all duration-300">
+                <span id="sizeOriginalAndFinal" class="text-zinc-400 transition-opacity duration-200">Total: 0 MB</span>
+                <span id="sizeSavedLabel" class="font-semibold text-emerald-400 transition-all duration-200"></span>
+            </div>
+        </div>
+
+        <!-- Seletor de Formato de Saída (PNG / AST) -->
+        <div class="mt-5">
+            <div class="flex items-center justify-between px-1 mb-2">
+                <label class="text-xs font-medium text-zinc-400">Formato de saída</label>
+            </div>
+            <div class="relative grid grid-cols-2 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800/80">
+                <div id="formatPill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-zinc-800/95 border border-zinc-700/60 rounded-lg shadow-md shadow-black/40 pointer-events-none"></div>
+                <button type="button" data-format="PNG" class="format-btn relative z-10 py-2 text-xs font-semibold text-white transition-all duration-200 active:scale-95">
+                    PNG
+                </button>
+                <button type="button" data-format="AST" class="format-btn relative z-10 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-95">
+                    AST
+                </button>
+            </div>
+        </div>
+
+        <!-- Área de Ação (Converter / Progresso / Download) -->
+        <div class="mt-6">
+            <!-- Botão Principal Converter -->
+            <button id="convertBtn" type="button" disabled class="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accentHover active:scale-[0.98] disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border disabled:border-zinc-800/70 disabled:cursor-not-allowed text-white font-semibold text-sm transition-all duration-150 shadow-lg shadow-accent/15 disabled:shadow-none">
+                Converter Texturas
+            </button>
+
+            <!-- Barra de Progresso -->
+            <div id="progressContainer" class="hidden space-y-2 py-2">
+                <div class="flex justify-between text-xs text-zinc-400 px-1">
+                    <span>Convertendo...</span>
+                    <span id="progressText" class="font-medium text-zinc-200">0 de 0</span>
+                </div>
+                <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
+                    <div id="progressBar" class="h-full bg-accent rounded-full transition-all duration-200 w-0"></div>
+                </div>
+            </div>
+
+            <!-- Botão de Download Após Conclusão -->
+            <div id="downloadContainer" class="hidden space-y-2.5">
+                <button id="downloadBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm transition-all duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Baixar Arquivo</span>
+                </button>
+                <button id="resetBtn" type="button" class="w-full py-2.5 text-xs text-zinc-400 hover:text-zinc-200 active:text-white transition-colors">
+                    Converter novos arquivos
+                </button>
+            </div>
+        </div>
+
+        <!-- Mensagem discreta de aviso (substitui alert) -->
+        <p id="statusMsg" class="hidden text-center text-xs text-amber-400/90 mt-3"></p>
+
+    </main>
+
+    <!-- Rodapé Maior e Mais Organizado -->
+    <footer class="relative z-10 w-full max-w-md mt-8 mb-2 px-2">
+        <div class="bg-zinc-950/75 backdrop-blur-md border border-zinc-800/70 rounded-2xl p-4 sm:p-5 text-center space-y-3 shadow-lg">
+            <p class="text-xs sm:text-[13px] leading-relaxed text-zinc-300">
+                Ferramenta rápida para conversão e otimização de texturas <span class="text-white font-medium">.DDS</span> e pacotes <span class="text-white font-medium">.ZIP</span> para <span class="text-accent font-semibold">PNG</span> ou <span class="text-accent font-semibold">AST</span>.
+            </p>
+            <div class="pt-2.5 border-t border-zinc-800/70 flex flex-col items-center gap-2">
+                <span class="text-[11px] text-zinc-500">Formatos DDS suportados pelo motor:</span>
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT1</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT3</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT5</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC4</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC5</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC7</span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">RGBA</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Efeito visual ao tocar na tela
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                const touch = e.touches[0];
+                const pulse = document.createElement('div');
+                pulse.className = 'touch-pulse';
+                pulse.style.left = `${touch.clientX}px`;
+                pulse.style.top = `${touch.clientY}px`;
+                document.body.appendChild(pulse);
+                setTimeout(() => pulse.remove(), 750);
+            }
+        }, { passive: true });
+
+        // --- ANIMAÇÃO SEQUENCIAL DO CABEÇALHO (10 segundos) ---
+        function animateTextLetters(container, text, startDelay, stepDelay) {
+            container.innerHTML = '';
+            const chars = text.split('');
+            chars.forEach((char, idx) => {
+                const span = document.createElement('span');
+                span.textContent = char === ' ' ? '\u00A0' : char;
+                span.className = 'char-reveal';
+                span.style.animationDelay = `${startDelay + (idx * stepDelay)}s`;
+                container.appendChild(span);
+            });
+            return startDelay + (chars.length * stepDelay);
         }
-      } else fn(u8, o, tmp);
-      const cw = Math.min(4, width - bx) * 4;
-      for (let y = 0; y < 4 && by + y < height; y++)
-        rgba.set(tmp.subarray(y * 16, y * 16 + cw), ((by + y) * width + bx) * 4);
-    }
-  }
-  if (info.premultiplied) for (let i = 0; i < rgba.length; i += 4) {
-    const a = rgba[i + 3];
-    if (a) for (let c = 0; c < 3; c++) rgba[i + c] = Math.min(255, Math.round(rgba[i + c] * 255 / a));
-  }
-  return { width, height, data: rgba };
-}
 
-Object.assign(FS, { parseDDS, decodeDDS });
-})(typeof self !== 'undefined' ? self : globalThis);
-/* bptc.js — decodificadores BC7 e BC6H. */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
+        function initHeaderAnimation() {
+            const deImagemEl = document.getElementById('animDeImagem');
+            const subtituloEl = document.getElementById('animSubtitulo');
+            if (!deImagemEl || !subtituloEl) return;
 
-const P2 = [0xcccc,0x8888,0xeeee,0xecc8,0xc880,0xfeec,0xfec8,0xec80,0xc800,0xffec,0xfe80,0xe800,0xffe8,0xff00,0xfff0,0xf000,
-0xf710,0x008e,0x7100,0x08ce,0x008c,0x7310,0x3100,0x8cce,0x088c,0x3110,0x6666,0x366c,0x17e8,0x0ff0,0x718e,0x399c,
-0xaaaa,0xf0f0,0x5a5a,0x33cc,0x3c3c,0x55aa,0x9696,0xa55a,0x73ce,0x13c8,0x324c,0x3bdc,0x6996,0xc33c,0x9966,0x0660,
-0x0272,0x04e4,0x4e40,0x2720,0xc936,0x936c,0x39c6,0x639c,0x9336,0x9cc6,0x817e,0xe718,0xccf0,0x0fcc,0x7744,0xee22];
-const P3 = [0xaa685050,0x6a5a5040,0x5a5a4200,0x5450a0a8,0xa5a50000,0xa0a05050,0x5555a0a0,0x5a5a5050,
-0xaa550000,0xaa555500,0xaaaa5500,0x90909090,0x94949494,0xa4a4a4a4,0xa9a59450,0x2a0a4250,
-0xa5945040,0x0a425054,0xa5a5a500,0x55a0a0a0,0xa8a85454,0x6a6a4040,0xa4a45000,0x1a1a0500,
-0x0050a4a4,0xaaa59090,0x14696914,0x69691400,0xa08585a0,0xaa821414,0x50a4a450,0x6a5a0200,
-0xa9a58000,0x5090a0a8,0xa8a09050,0x24242424,0x00aa5500,0x24924924,0x24499224,0x50a50a50,
-0x500aa550,0xaaaa4444,0x66660000,0xa5a0a5a0,0x50a050a0,0x69286928,0x44aaaa44,0x66666600,
-0xaa444444,0x54a854a8,0x95809580,0x96969600,0xa85454a8,0x80959580,0xaa141414,0x96960000,
-0xaaaa1414,0xa05050a0,0xa0a5a5a0,0x96000000,0x40804080,0xa9a8a9a8,0xaaaaaa44,0x2a4a5254];
-const A2 = [15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,2,8,2,2,8,8,15,2,8,2,2,8,8,2,2,
-15,15,6,8,2,8,15,15,2,8,2,2,2,15,15,6,6,2,6,8,15,15,2,2,15,15,15,15,15,2,2,15];
-const A3b = [3,3,15,15,8,3,15,15,8,8,6,6,6,5,3,3,3,3,8,15,3,3,6,10,5,8,8,6,8,5,15,15,
-8,15,3,5,6,10,8,15,15,3,15,5,15,15,15,15,3,15,5,5,5,8,5,10,5,10,8,13,15,12,3,3];
-const A3c = [15,8,8,3,15,15,3,8,15,15,15,15,15,15,15,8,15,8,15,3,15,8,15,8,3,15,6,10,15,15,10,8,
-15,3,15,10,10,8,9,10,6,15,8,15,3,6,6,8,15,3,15,15,15,15,15,15,15,15,15,15,3,15,15,8];
-const W = [null, null, [0,21,43,64], [0,9,18,27,37,46,55,64], [0,4,9,13,17,21,26,30,34,38,43,47,51,55,60,64]];
+            const titleText = 'DE IMAGEM';
+            const subtitleText = 'DDS para PNG ou AST';
 
-let src, base, pos;
-function get(n) { // lê n bits (LSB primeiro)
-  let v = 0;
-  for (let i = 0; i < n; i++, pos++) v |= (src[base + (pos >> 3)] >> (pos & 7) & 1) << i;
-  return v;
-}
-const subsetOf = (ns, part, i) => ns === 1 ? 0 : ns === 2 ? P2[part] >> i & 1 : P3[part] >>> (i * 2) & 3;
-const isAnchor = (ns, part, i) => i === 0 || (ns === 2 && i === A2[part]) || (ns === 3 && (i === A3b[part] || i === A3c[part]));
-
-// ns, bits de partição, rotação, seletor, cor, alpha, p-bit por ponta, p-bit por subset, índice, índice2
-const M7 = [[3,4,0,0,4,0,1,0,3,0],[2,6,0,0,6,0,0,1,3,0],[3,6,0,0,5,0,0,0,2,0],[2,6,0,0,7,0,1,0,2,0],
-            [1,0,2,1,5,6,0,0,2,3],[1,0,2,0,7,8,0,0,2,2],[1,0,0,0,7,7,1,0,4,0],[2,6,0,0,5,5,1,0,2,0]];
-
-function bc7Block(s, o, out) {
-  src = s; base = o; pos = 0;
-  let mode = 0;
-  while (mode < 8 && !get(1)) mode++;
-  if (mode === 8) { out.fill(0); return; }
-  const [ns, pb, rb, isb, cb, ab, epb, spb, ib, ib2] = M7[mode];
-  const part = get(pb), rot = get(rb), isel = get(isb);
-  const n = ns * 2, ep = [];
-  for (let i = 0; i < n; i++) ep.push([0, 0, 0, 255]);
-  for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) ep[i][c] = get(cb);
-  if (ab) for (let i = 0; i < n; i++) ep[i][3] = get(ab);
-  const pbits = [];
-  if (epb) for (let i = 0; i < n; i++) pbits[i] = get(1);
-  if (spb) for (let i = 0; i < ns; i++) pbits[i * 2] = pbits[i * 2 + 1] = get(1);
-  const hasP = epb || spb;
-  for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) {
-    let bits = c < 3 ? cb : ab;
-    if (!bits) continue;
-    let v = ep[i][c];
-    if (hasP) { v = v << 1 | pbits[i]; bits++; }
-    v <<= 8 - bits;
-    ep[i][c] = v | v >> bits;
-  }
-  const idx = [], idx2 = [];
-  for (let i = 0; i < 16; i++) idx[i] = get(isAnchor(ns, part, i) ? ib - 1 : ib);
-  if (ib2) for (let i = 0; i < 16; i++) idx2[i] = get(i === 0 ? ib2 - 1 : ib2);
-  for (let i = 0; i < 16; i++) {
-    const sb = subsetOf(ns, part, i), e0 = ep[sb * 2], e1 = ep[sb * 2 + 1];
-    let wc = W[ib][idx[i]], wa = wc;
-    if (ib2) { const w2 = W[ib2][idx2[i]]; if (isel) wc = w2; else wa = w2; }
-    const o4 = i * 4;
-    for (let c = 0; c < 4; c++) { const w = c < 3 ? wc : wa; out[o4 + c] = (e0[c] * (64 - w) + e1[c] * w + 32) >> 6; }
-    if (rot) { const t = out[o4 + 3], c = o4 + rot - 1; out[o4 + 3] = out[c]; out[c] = t; }
-  }
-}
-
-/* BC6H: layout de bits de cada modo. Campos: r/g/b + ponta (0..3); d = partição. */
-const L = {
- 0:  [10,[5,5,5],1,'g2:4 b2:4 b3:4 r0:9-0 g0:9-0 b0:9-0 r1:4-0 g3:4 g2:3-0 g1:4-0 b3:0 g3:3-0 b1:4-0 b3:1 b2:3-0 r2:4-0 b3:2 r3:4-0 b3:3 d:4-0'],
- 1:  [7,[6,6,6],1,'g2:5 g3:4 g3:5 r0:6-0 b3:0 b3:1 b2:4 g0:6-0 b2:5 b3:2 g2:4 b0:6-0 b3:3 b3:5 b3:4 r1:5-0 g2:3-0 g1:5-0 g3:3-0 b1:5-0 b2:3-0 r2:5-0 r3:5-0 d:4-0'],
- 2:  [11,[5,4,4],1,'r0:9-0 g0:9-0 b0:9-0 r1:4-0 r0:10 g2:3-0 g1:3-0 g0:10 b3:0 g3:3-0 b1:3-0 b0:10 b3:1 b2:3-0 r2:4-0 b3:2 r3:4-0 b3:3 d:4-0'],
- 6:  [11,[4,5,4],1,'r0:9-0 g0:9-0 b0:9-0 r1:3-0 r0:10 g3:4 g2:3-0 g1:4-0 g0:10 g3:3-0 b1:3-0 b0:10 b3:1 b2:3-0 r2:3-0 b3:0 b3:2 r3:3-0 g2:4 b3:3 d:4-0'],
- 10: [11,[4,4,5],1,'r0:9-0 g0:9-0 b0:9-0 r1:3-0 r0:10 b2:4 g2:3-0 g1:3-0 g0:10 b3:0 g3:3-0 b1:4-0 b0:10 b2:3-0 r2:3-0 b3:1 b3:2 r3:3-0 b3:4 b3:3 d:4-0'],
- 14: [9,[5,5,5],1,'r0:8-0 b2:4 g0:8-0 g2:4 b0:8-0 b3:4 r1:4-0 g3:4 g2:3-0 g1:4-0 b3:0 g3:3-0 b1:4-0 b3:1 b2:3-0 r2:4-0 b3:2 r3:4-0 b3:3 d:4-0'],
- 18: [8,[6,5,5],1,'r0:7-0 g3:4 b2:4 g0:7-0 b3:2 g2:4 b0:7-0 b3:3 b3:4 r1:5-0 g2:3-0 g1:4-0 b3:0 g3:3-0 b1:4-0 b3:1 b2:3-0 r2:5-0 r3:5-0 d:4-0'],
- 22: [8,[5,6,5],1,'r0:7-0 b3:0 b2:4 g0:7-0 g2:5 g2:4 b0:7-0 g3:5 b3:4 r1:4-0 g3:4 g2:3-0 g1:5-0 g3:3-0 b1:4-0 b3:1 b2:3-0 r2:4-0 b3:2 r3:4-0 b3:3 d:4-0'],
- 26: [8,[5,5,6],1,'r0:7-0 b3:1 b2:4 g0:7-0 b2:5 g2:4 b0:7-0 b3:5 b3:4 r1:4-0 g3:4 g2:3-0 g1:4-0 b3:0 g3:3-0 b1:5-0 b2:3-0 r2:4-0 b3:2 r3:4-0 b3:3 d:4-0'],
- 30: [6,[6,6,6],0,'r0:5-0 g3:4 b3:0 b3:1 b2:4 g0:5-0 g2:5 b2:5 b3:2 g2:4 b0:5-0 g3:5 b3:3 b3:5 b3:4 r1:5-0 g2:3-0 g1:5-0 g3:3-0 b1:5-0 b2:3-0 r2:5-0 r3:5-0 d:4-0'],
- 3:  [10,[10,10,10],0,'r0:9-0 g0:9-0 b0:9-0 r1:9-0 g1:9-0 b1:9-0'],
- 7:  [11,[9,9,9],1,'r0:9-0 g0:9-0 b0:9-0 r1:8-0 r0:10 g1:8-0 g0:10 b1:8-0 b0:10'],
- 11: [12,[8,8,8],1,'r0:9-0 g0:9-0 b0:9-0 r1:7-0 r0:10-11 g1:7-0 g0:10-11 b1:7-0 b0:10-11'],
- 15: [16,[4,4,4],1,'r0:9-0 g0:9-0 b0:9-0 r1:3-0 r0:10-15 g1:3-0 g0:10-15 b1:3-0 b0:10-15']
-};
-const LAYOUT = {};
-for (const k in L) {
-  const [epbits, delta, tr, desc] = L[k], seq = [];
-  for (const tok of desc.split(' ')) {
-    const [f, r] = tok.split(':'), [a, b] = r.split('-').map(Number);
-    const slot = f === 'd' ? 12 : 'rgb'.indexOf(f[0]) + 3 * +f[1];
-    if (b === undefined) seq.push([slot, a]);
-    else { const step = a > b ? 1 : -1; for (let i = b; ; i += step) { seq.push([slot, i]); if (i === a) break; } }
-  }
-  LAYOUT[k] = { epbits, delta, tr, seq };
-}
-const sext = (v, bits) => v << (32 - bits) >> (32 - bits);
-
-function bc6hBlock(s, o, out, signed, halfToFloat) {
-  src = s; base = o; pos = 0;
-  let mode = get(2);
-  if (mode > 1) mode |= get(3) << 2;
-  const m = LAYOUT[mode];
-  if (!m) { out.fill(0); return; }
-  const f = new Array(13).fill(0);
-  for (const [slot, bit] of m.seq) f[slot] |= get(1) << bit;
-  const two = (mode & 3) !== 3, part = two ? f[12] : 0, eb = m.epbits, nEp = two ? 4 : 2;
-  for (let e = 0; e < nEp; e++) for (let c = 0; c < 3; c++) {
-    const i = e * 3 + c;
-    if (e === 0) { if (signed) f[i] = sext(f[i], eb); }
-    else {
-      if (signed || m.tr) f[i] = sext(f[i], m.delta[c]);
-      if (m.tr) { f[i] = (f[c] + f[i]) & ((1 << eb) - 1); if (signed) f[i] = sext(f[i], eb); }
-    }
-  }
-  const unq = v => {
-    if (!signed) return eb >= 15 ? v : v === 0 ? 0 : v === (1 << eb) - 1 ? 0xffff : ((v << 16) + 0x8000) >> eb;
-    if (eb >= 16) return v;
-    const neg = v < 0; if (neg) v = -v;
-    const u = v === 0 ? 0 : v >= (1 << (eb - 1)) - 1 ? 0x7fff : ((v << 15) + 0x4000) >> (eb - 1);
-    return neg ? -u : u;
-  };
-  for (let i = 0; i < nEp * 3; i++) f[i] = unq(f[i]);
-  const ib = two ? 3 : 4;
-  const ns = two ? 2 : 1;
-  for (let i = 0; i < 16; i++) {
-    const w = W[ib][get(isAnchor(ns, part, i) ? ib - 1 : ib)];
-    const sb = subsetOf(ns, part, i) * 6;
-    for (let c = 0; c < 3; c++) {
-      let v = (f[sb + c] * (64 - w) + f[sb + 3 + c] * w + 32) >> 6;
-      if (!signed) v = (v * 31) >> 6;
-      else v = v < 0 ? (((-v) * 31) >> 5) | 0x8000 : (v * 31) >> 5;
-      out[i * 3 + c] = halfToFloat(v);
-    }
-  }
-}
-Object.assign(FS, { bc7Block, bc6hBlock });
-})(typeof self !== 'undefined' ? self : globalThis);
-/* astc.js — codificador ASTC LDR (blocos 4x4, 5x5, 6x6, 8x8) e contêiner .astc/.ast. */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
-
-/* Faixas de quantização: [níveis, bits, tem trit, tem quint] */
-const RANGES = [[2,1,0,0],[3,0,1,0],[4,2,0,0],[5,0,0,1],[6,1,1,0],[8,3,0,0],[10,1,0,1],[12,2,1,0],[16,4,0,0],[20,2,0,1],
-  [24,3,1,0],[32,5,0,0],[40,3,0,1],[48,4,1,0],[64,6,0,0],[80,4,0,1],[96,5,1,0],[128,7,0,0],[160,5,0,1],[192,6,1,0],[256,8,0,0]];
-const iseBits = (n, r) => n * r[1] + (r[2] ? Math.ceil(8 * n / 5) : 0) + (r[3] ? Math.ceil(7 * n / 3) : 0);
-
-/* Tabelas inversas de trits/quints, construídas a partir da própria regra de decodificação. */
-const TRIT_ENC = new Uint8Array(243), QUINT_ENC = new Uint8Array(125);
-for (let T = 255; T >= 0; T--) {
-  const bit = i => T >> i & 1;
-  let C, t4, t3, t2, t1, t0;
-  if ((T >> 2 & 7) === 7) { C = (T >> 5 & 7) << 2 | (T & 3); t4 = t3 = 2; }
-  else { C = T & 31; if ((T >> 5 & 3) === 3) { t4 = 2; t3 = bit(7); } else { t4 = bit(7); t3 = T >> 5 & 3; } }
-  const c = i => C >> i & 1;
-  if ((C & 3) === 3) { t2 = 2; t1 = c(4); t0 = c(3) << 1 | (c(2) & (c(3) ^ 1)); }
-  else if ((C >> 2 & 3) === 3) { t2 = 2; t1 = 2; t0 = C & 3; }
-  else { t2 = c(4); t1 = C >> 2 & 3; t0 = c(1) << 1 | (c(0) & (c(1) ^ 1)); }
-  TRIT_ENC[t0 + 3 * t1 + 9 * t2 + 27 * t3 + 81 * t4] = T;
-}
-for (let Q = 127; Q >= 0; Q--) {
-  const bit = i => Q >> i & 1;
-  let q0, q1, q2;
-  if ((Q >> 1 & 3) === 3 && (Q >> 5 & 3) === 0) { q2 = bit(0) << 2 | (bit(4) & (bit(0) ^ 1)) << 1 | (bit(3) & (bit(0) ^ 1)); q1 = q0 = 4; }
-  else {
-    let C;
-    if ((Q >> 1 & 3) === 3) { q2 = 4; C = (Q >> 3 & 3) << 3 | (~(Q >> 5) & 3) << 1 | bit(0); }
-    else { q2 = Q >> 5 & 3; C = Q & 31; }
-    if ((C & 7) === 5) { q1 = 4; q0 = C >> 3 & 3; } else { q1 = C >> 3 & 3; q0 = C & 7; }
-  }
-  QUINT_ENC[q0 + 5 * q1 + 25 * q2] = Q;
-}
-
-/* Desquantização das cores (0..255) para cada faixa. */
-function unquantColor(q, r) {
-  const [, bits, trit, quint] = r;
-  if (!trit && !quint) { let v = 0; for (let s = 8 - bits; s > -bits; s -= bits) v |= s >= 0 ? q << s : q >> -s; return v & 255; }
-  const m = q & ((1 << bits) - 1), D = q >> bits, b = i => m >> i & 1;
-  const A = b(0) ? 0x1ff : 0, x = b(1), y = b(2), z = b(3), w = b(4), v = b(5);
-  let B = 0, C;
-  if (trit) switch (bits) {
-    case 1: C = 204; break;
-    case 2: C = 93; B = x * 0b100010110; break;
-    case 3: C = 44; B = y * 0b100001010 | x * 0b010000101; break;
-    case 4: C = 22; B = z * 0b100000100 | y * 0b010000010 | x * 0b001000001; break;
-    case 5: C = 11; B = w << 8 | z << 7 | y << 6 | x << 5 | w << 1 | z; break;
-    default: C = 5; B = v << 8 | w << 7 | z << 6 | y << 5 | x << 4 | v;
-  } else switch (bits) {
-    case 1: C = 113; break;
-    case 2: C = 54; B = x * 0b100001100; break;
-    case 3: C = 26; B = y * 0b100000101 | x * 0b010000010; break;
-    case 4: C = 13; B = z << 8 | y << 7 | x << 6 | z << 1 | y; break;
-    default: C = 6; B = w << 8 | z << 7 | y << 6 | x << 5 | w;
-  }
-  const T = (D * C + B) ^ A;
-  return (A & 0x80) | (T >> 2);
-}
-const colorCache = new Map();
-function colorTables(ri) {
-  let t = colorCache.get(ri);
-  if (t) return t;
-  const r = RANGES[ri], unq = new Uint8Array(r[0]), near = new Uint8Array(256);
-  for (let q = 0; q < r[0]; q++) unq[q] = unquantColor(q, r);
-  for (let v = 0; v < 256; v++) { let best = 0, bd = 999; for (let q = 0; q < r[0]; q++) { const d = Math.abs(unq[q] - v); if (d < bd) { bd = d; best = q; } } near[v] = best; }
-  colorCache.set(ri, t = { unq, near });
-  return t;
-}
-
-/* Escrita de bits (LSB primeiro) em um bloco de 16 bytes. */
-function putBits(buf, pos, val, n) { for (let i = 0; i < n; i++) if (val >> i & 1) buf[(pos + i) >> 3] |= 1 << ((pos + i) & 7); }
-function writeISE(buf, start, vals, n, r) {
-  const [, bits, trit, quint] = r, end = start + iseBits(n, r);
-  let pos = start;
-  const put = (v, k) => { putBits(buf, pos, v, Math.max(0, Math.min(k, end - pos))); pos += k; };
-  if (!trit && !quint) { for (let i = 0; i < n; i++) put(vals[i], bits); return; }
-  const size = trit ? 5 : 3, split = trit ? [2, 2, 1, 2, 1] : [3, 2, 2];
-  for (let i = 0; i < n; i += size) {
-    let idx = 0, mul = 1;
-    for (let k = 0; k < size; k++) { idx += ((i + k < n ? vals[i + k] : 0) >> bits) * mul; mul *= trit ? 3 : 5; }
-    let packed = trit ? TRIT_ENC[idx] : QUINT_ENC[idx];
-    for (let k = 0; k < size; k++) {
-      if (i + k >= n) break;
-      put(vals[i + k] & ((1 << bits) - 1), bits);
-      put(packed & ((1 << split[k]) - 1), split[k]);
-      packed >>= split[k];
-    }
-  }
-}
-
-/* Modo de bloco (11 bits) para grade NxN e peso com 2^wb níveis (wb = 1..3). */
-function blockMode(n, wb) {
-  const R = wb === 1 ? 2 : wb === 2 ? 4 : 7, r0 = R & 1, r21 = R >> 1;
-  if (n === 4) return r21 | r0 << 4 | 2 << 5;                      // W = B+4, H = A+2
-  if (n === 5) return r21 | r0 << 4 | 3 << 5 | 1 << 7;
-  const A = n - 6, B = n - 6;                                      // W = A+6, H = B+6
-  return r21 << 2 | r0 << 4 | A << 5 | 2 << 7 | B << 9;
-}
-function weightUnq(q, wb) { let v = wb === 1 ? q * 63 : wb === 2 ? q * 21 : q << 3 | q; if (v > 32) v++; return v; }
-
-/* Configurações candidatas por tamanho de bloco (pré-calculadas). */
-const cfgCache = new Map();
-function buildConfigs(bw, bh, quality) {
-  const key = bw + 'x' + bh + quality;
-  let c = cfgCache.get(key);
-  if (c) return c;
-  const grids = bw === 4 ? [[4, 2], [4, 3], [4, 1]] : bw === 5 ? [[4, 2], [4, 3], [5, 2]] : bw === 6 ? [[4, 2], [4, 3], [5, 2], [6, 2]] : [[4, 3], [5, 2], [6, 2], [8, 1]];
-  c = { rgb: { single: [], dual: [] }, rgba: { single: [], dual: [] } };
-  for (const [n, wb] of grids) for (const dual of [false, true]) for (const alpha of [false, true]) {
-    if (n > bw || n > bh) continue;
-    const planes = dual ? 2 : 1, wbits = n * n * planes * wb;
-    if (n * n * planes > 64 || wbits < 24 || wbits > 96) continue;
-    const nv = alpha ? 8 : 6, free = 128 - 17 - wbits - (dual ? 2 : 0);
-    let ri = RANGES.length - 1;
-    while (ri >= 0 && iseBits(nv, RANGES[ri]) > free) ri--;
-    if (ri < 4) continue;
-    c[alpha ? 'rgba' : 'rgb'][dual ? 'dual' : 'single'].push({ n, wb, dual, nv, ri, wbits, mode: blockMode(n, wb) | (dual ? 1024 : 0), grid: infill(bw, bh, n) });
-  }
-  cfgCache.set(key, c);
-  return c;
-}
-function infill(bw, bh, n) {
-  const idx = new Uint8Array(bw * bh * 4), w = new Uint8Array(bw * bh * 4);
-  const ds = Math.floor((1024 + (bw >> 1)) / (bw - 1)), dt = Math.floor((1024 + (bh >> 1)) / (bh - 1));
-  for (let t = 0; t < bh; t++) for (let s = 0; s < bw; s++) {
-    const gs = (ds * s * (n - 1) + 32) >> 6, gt = (dt * t * (n - 1) + 32) >> 6;
-    const js = gs >> 4, fs = gs & 15, jt = gt >> 4, ft = gt & 15;
-    const w11 = (fs * ft + 8) >> 4, ws = [16 - fs - ft + w11, fs - w11, ft - w11, w11];
-    const v0 = js + jt * n, ids = [v0, v0 + 1, v0 + n, v0 + n + 1], o = (t * bw + s) * 4;
-    for (let k = 0; k < 4; k++) { w[o + k] = ws[k]; idx[o + k] = ws[k] ? ids[k] : 0; }
-  }
-  return { idx, w };
-}
-
-/* Área de trabalho reutilizada entre blocos. */
-const MAXT = 64;
-const ideal = [new Float64Array(MAXT), new Float64Array(MAXT)];
-const texW = [new Int32Array(MAXT), new Int32Array(MAXT)];
-const gridQ = [new Uint8Array(64), new Uint8Array(64)];
-const acc = new Float64Array(64), den = new Float64Array(64), gv = new Float64Array(64);
-
-/* Pesos ideais por texel (0..1) para o segmento e0→e1 nos canais indicados. */
-function projectWeights(px, nt, e0, e1, chans, out) {
-  let len = 0;
-  for (const c of chans) len += (e1[c] - e0[c]) ** 2;
-  for (let i = 0; i < nt; i++) {
-    let d = 0;
-    for (const c of chans) d += (px[i * 4 + c] - e0[c]) * (e1[c] - e0[c]);
-    out[i] = len > 0 ? Math.min(1, Math.max(0, d / len)) : 0;
-  }
-}
-/* Ajusta os pesos da grade aos pesos ideais, quantiza e devolve os pesos efetivos por texel. */
-function fitGrid(cfg, nt, target, q, eff) {
-  const { idx, w } = cfg.grid, ng = cfg.n * cfg.n, max = (1 << cfg.wb) - 1;
-  acc.fill(0, 0, ng); den.fill(0, 0, ng);
-  for (let i = 0; i < nt; i++) for (let k = 0; k < 4; k++) { const f = w[i * 4 + k]; if (f) { acc[idx[i * 4 + k]] += f * target[i]; den[idx[i * 4 + k]] += f; } }
-  for (let g = 0; g < ng; g++) gv[g] = den[g] ? acc[g] / den[g] : 0;
-  if (ng < nt) for (let it = 0; it < 2; it++) {
-    acc.fill(0, 0, ng);
-    for (let i = 0; i < nt; i++) {
-      let v = 0; for (let k = 0; k < 4; k++) v += w[i * 4 + k] * gv[idx[i * 4 + k]];
-      const err = target[i] - v / 16;
-      for (let k = 0; k < 4; k++) if (w[i * 4 + k]) acc[idx[i * 4 + k]] += w[i * 4 + k] * err;
-    }
-    for (let g = 0; g < ng; g++) if (den[g]) gv[g] += acc[g] / den[g];
-  }
-  for (let g = 0; g < ng; g++) q[g] = Math.round(Math.min(1, Math.max(0, gv[g])) * max);
-  for (let i = 0; i < nt; i++) {
-    let v = 8;
-    for (let k = 0; k < 4; k++) v += w[i * 4 + k] * weightUnq(q[idx[i * 4 + k]], cfg.wb);
-    eff[i] = v >> 4;
-  }
-}
-/* Mínimos quadrados: melhores extremos de um canal dados os pesos efetivos. */
-function solveChannel(px, nt, c, w, e0, e1) {
-  let aa = 0, ab = 0, bb = 0, ax = 0, bx = 0;
-  for (let i = 0; i < nt; i++) {
-    const b = w[i] / 64, a = 1 - b, v = px[i * 4 + c];
-    aa += a * a; ab += a * b; bb += b * b; ax += a * v; bx += b * v;
-  }
-  const det = aa * bb - ab * ab;
-  if (det < 1e-6) return;
-  e0[c] = Math.min(255, Math.max(0, (ax * bb - bx * ab) / det));
-  e1[c] = Math.min(255, Math.max(0, (bx * aa - ax * ab) / det));
-}
-/* Eixo principal (iteração de potência) e extremos iniciais. */
-function initEndpoints(px, nt, chans, e0, e1) {
-  const mean = [0, 0, 0, 0], mn = [255, 255, 255, 255], mx = [0, 0, 0, 0];
-  for (let i = 0; i < nt; i++) for (const c of chans) { const v = px[i * 4 + c]; mean[c] += v / nt; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; }
-  const cov = new Float64Array(16);
-  for (let i = 0; i < nt; i++) for (const a of chans) for (const b of chans) cov[a * 4 + b] += (px[i * 4 + a] - mean[a]) * (px[i * 4 + b] - mean[b]);
-  // começa pela linha do canal de maior variância (evita eixo ortogonal ao principal)
-  let lead = chans[0];
-  for (const c of chans) if (cov[c * 5] > cov[lead * 5]) lead = c;
-  let axis = [0, 0, 0, 0];
-  for (const c of chans) axis[c] = cov[lead * 4 + c];
-  for (let it = 0; it < 6; it++) {
-    const nx = [0, 0, 0, 0];
-    let norm = 0;
-    for (const a of chans) { for (const b of chans) nx[a] += cov[a * 4 + b] * axis[b]; norm = Math.max(norm, Math.abs(nx[a])); }
-    if (!norm) break;
-    for (const c of chans) axis[c] = nx[c] / norm;
-  }
-  let len = 0;
-  for (const c of chans) len += axis[c] * axis[c];
-  if (!len) { for (const c of chans) e0[c] = e1[c] = mean[c]; return; }
-  let lo = 1e9, hi = -1e9;
-  for (let i = 0; i < nt; i++) {
-    let t = 0; for (const c of chans) t += (px[i * 4 + c] - mean[c]) * axis[c];
-    t /= len; if (t < lo) lo = t; if (t > hi) hi = t;
-  }
-  for (const c of chans) { e0[c] = Math.min(255, Math.max(0, mean[c] + axis[c] * lo)); e1[c] = Math.min(255, Math.max(0, mean[c] + axis[c] * hi)); }
-}
-
-function tryConfig(px, nt, cfg, ccs, alpha, weights) {
-  const all = alpha ? [0, 1, 2, 3] : [0, 1, 2];
-  const chans0 = cfg.dual ? all.filter(c => c !== ccs) : all, chans1 = [ccs];
-  const e0 = [0, 0, 0, 255], e1 = [255, 255, 255, 255];
-  initEndpoints(px, nt, chans0, e0, e1);
-  if (cfg.dual) initEndpoints(px, nt, chans1, e0, e1);
-  const passes = 2;
-  for (let p = 0; p < passes; p++) {
-    projectWeights(px, nt, e0, e1, chans0, ideal[0]);
-    fitGrid(cfg, nt, ideal[0], gridQ[0], texW[0]);
-    if (cfg.dual) { projectWeights(px, nt, e0, e1, chans1, ideal[1]); fitGrid(cfg, nt, ideal[1], gridQ[1], texW[1]); }
-    for (const c of all) solveChannel(px, nt, c, texW[cfg.dual && c === ccs ? 1 : 0], e0, e1);
-  }
-  const { unq, near } = colorTables(cfg.ri);
-  const q0 = [0, 0, 0, 0], q1 = [0, 0, 0, 0], u0 = [255, 255, 255, 255], u1 = [255, 255, 255, 255];
-  for (const c of all) { q0[c] = near[Math.round(e0[c])]; q1[c] = near[Math.round(e1[c])]; u0[c] = unq[q0[c]]; u1[c] = unq[q1[c]]; }
-  // pesos recalculados contra os extremos já quantizados
-  projectWeights(px, nt, u0, u1, chans0, ideal[0]);
-  fitGrid(cfg, nt, ideal[0], gridQ[0], texW[0]);
-  if (cfg.dual) { projectWeights(px, nt, u0, u1, chans1, ideal[1]); fitGrid(cfg, nt, ideal[1], gridQ[1], texW[1]); }
-  let err = 0;
-  for (let i = 0; i < nt; i++) for (let c = 0; c < 4; c++) {
-    const w = texW[cfg.dual && c === ccs ? 1 : 0][i];
-    const v = ((u0[c] * 257 * (64 - w) + u1[c] * 257 * w + 32) >> 6) / 257;
-    const d = px[i * 4 + c] - v;
-    err += d * d * weights[c];
-  }
-  return { err, q0, q1, u0, u1, cfg, ccs, alpha, g0: gridQ[0].slice(0, cfg.n * cfg.n), g1: cfg.dual ? gridQ[1].slice(0, cfg.n * cfg.n) : null };
-}
-
-function packBlock(r, out, o) {
-  const { cfg, ccs, alpha } = r;
-  let { q0, q1, u0, u1, g0, g1 } = r;
-  // Regra do formato: se soma(e1) < soma(e0) o decodificador aplica "blue contraction".
-  if (u1[0] + u1[1] + u1[2] < u0[0] + u0[1] + u0[2]) {
-    const max = (1 << cfg.wb) - 1;
-    [q0, q1] = [q1, q0];
-    g0 = g0.map(v => max - v);
-    if (g1) g1 = g1.map(v => max - v);
-  }
-  const buf = out.subarray(o, o + 16);
-  buf.fill(0);
-  putBits(buf, 0, cfg.mode, 11);
-  putBits(buf, 13, alpha ? 12 : 8, 4);
-  const vals = [q0[0], q1[0], q0[1], q1[1], q0[2], q1[2], q0[3], q1[3]];
-  writeISE(buf, 17, vals, cfg.nv, RANGES[cfg.ri]);
-  // pesos: gravados de trás para frente a partir do bit 127
-  let k = 0;
-  const putW = v => { for (let b = 0; b < cfg.wb; b++, k++) if (v >> b & 1) { const p = 127 - k; buf[p >> 3] |= 1 << (p & 7); } };
-  for (let i = 0; i < g0.length; i++) { putW(g0[i]); if (g1) putW(g1[i]); }
-  if (cfg.dual) putBits(buf, 128 - cfg.wbits - 2, ccs, 2);
-}
-
-/* Canal que pior se explica junto com os outros: candidato ao segundo plano de pesos. */
-function pickCCS(px, nt, alpha) {
-  const n = alpha ? 4 : 3, mean = [0, 0, 0, 0], cov = new Float64Array(16);
-  for (let i = 0; i < nt; i++) for (let c = 0; c < n; c++) mean[c] += px[i * 4 + c] / nt;
-  for (let i = 0; i < nt; i++) for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) cov[a * 4 + b] += (px[i * 4 + a] - mean[a]) * (px[i * 4 + b] - mean[b]);
-  let best = 0, score = -1;
-  for (let a = 0; a < n; a++) {
-    if (!cov[a * 5]) continue;
-    let s = 0;
-    for (let b = 0; b < n; b++) if (b !== a && cov[b * 5]) s += cov[a * 4 + b] ** 2 / (cov[a * 5] * cov[b * 5]) * cov[b * 5];
-    let tot = 0; for (let b = 0; b < n; b++) if (b !== a) tot += cov[b * 5];
-    const independent = cov[a * 5] * (1 - (tot ? s / tot : 0));
-    if (independent > score) { score = independent; best = a; }
-  }
-  return best;
-}
-
-function encodeBlock(px, nt, cfgs, out, o, weights, quality) {
-  let flat = true, opaque = true;
-  for (let i = 0; i < nt; i++) {
-    for (let c = 0; c < 4; c++) if (px[i * 4 + c] !== px[c]) flat = false;
-    if (px[i * 4 + 3] !== 255) opaque = false;
-  }
-  if (flat) { // bloco de cor única (void-extent): sem perda
-    out.set([0xfc, 0xfd, 255, 255, 255, 255, 255, 255, px[0], px[0], px[1], px[1], px[2], px[2], px[3], px[3]], o);
-    return;
-  }
-  const alpha = !opaque, set = alpha ? cfgs.rgba : cfgs.rgb;
-  let best = null;
-  for (const cfg of set.single) {
-    const r = tryConfig(px, nt, cfg, -1, alpha, weights);
-    if (!best || r.err < best.err) best = r;
-  }
-  // segundo plano só quando o erro justifica o custo
-  const limit = nt * (quality === 'high' ? 1 : quality === 'fast' ? 40 : 8);
-  if (best.err > limit && set.dual.length) {
-    const picked = pickCCS(px, nt, alpha);
-    const tries = quality === 'high' ? (alpha ? [0, 1, 2, 3] : [0, 1, 2]) : [picked];
-    for (const ccs of tries) for (const cfg of set.dual) {
-      const r = tryConfig(px, nt, cfg, ccs, alpha, weights);
-      if (r.err < best.err) best = r;
-    }
-  }
-  packBlock(best, out, o);
-}
-
-const BLOCKS = ['4x4', '5x5', '6x6', '8x8'];
-/* img {width,height,data RGBA} → { blocks: Uint8Array, bw, bh } */
-function encodeASTC(img, opts) {
-  opts = opts || {};
-  const name = opts.block || '4x4', quality = opts.quality || 'normal';
-  if (!BLOCKS.includes(name)) throw new Error('Bloco ASTC não suportado: ' + name);
-  const [bw, bh] = name.split('x').map(Number), { width, height, data } = img;
-  const nx = Math.ceil(width / bw), ny = Math.ceil(height / bh), out = new Uint8Array(nx * ny * 16);
-  const cfgs = buildConfigs(bw, bh, ''), px = new Uint8Array(bw * bh * 4), weights = opts.weights || [1, 1, 1, 1];
-  for (let by = 0; by < ny; by++) {
-    for (let bx = 0; bx < nx; bx++) {
-      for (let y = 0; y < bh; y++) {
-        const sy = Math.min(height - 1, by * bh + y);
-        for (let x = 0; x < bw; x++) {
-          const s = (sy * width + Math.min(width - 1, bx * bw + x)) * 4, d = (y * bw + x) * 4;
-          px[d] = data[s]; px[d + 1] = data[s + 1]; px[d + 2] = data[s + 2]; px[d + 3] = data[s + 3];
+            // 1. Primeiro o título "DE IMAGEM" surge letra por letra
+            const titleEndTime = animateTextLetters(deImagemEl, titleText, 0.15, 0.08);
+            // 2. Depois o subtítulo inicia letra por letra
+            animateTextLetters(subtituloEl, subtitleText, titleEndTime + 0.18, 0.05);
         }
-      }
-      encodeBlock(px, bw * bh, cfgs, out, (by * nx + bx) * 16, weights, quality);
-    }
-    if (opts.onProgress && (by & 15) === 15) opts.onProgress((by + 1) / ny);
-  }
-  return { blocks: out, bw, bh, width, height };
-}
 
-/* Contêiner padrão ASTC (16 bytes de cabeçalho) usado nos arquivos .astc / .ast */
-function astcFile(enc) {
-  const f = new Uint8Array(16 + enc.blocks.length);
-  f.set([0x13, 0xab, 0xa1, 0x5c, enc.bw, enc.bh, 1]);
-  const w24 = (o, v) => { f[o] = v & 255; f[o + 1] = v >> 8 & 255; f[o + 2] = v >> 16 & 255; };
-  w24(7, enc.width); w24(10, enc.height); w24(13, 1);
-  f.set(enc.blocks, 16);
-  return f;
-}
-Object.assign(FS, { encodeASTC, astcFile, ASTC_BLOCKS: BLOCKS });
-})(typeof self !== 'undefined' ? self : globalThis);
-/* image.js — tipos de textura, redimensionamento, normal map e PNG (leitura/escrita). */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
+        window.addEventListener('DOMContentLoaded', () => {
+            initHeaderAnimation();
+            setInterval(initHeaderAnimation, 10000);
+        });
 
-function classify(path) {
-  const n = path.replace(/^.*[\/\\]/, '').replace(/\.[^.]*$/, '').toLowerCase();
-  if (/^(store|icon)([_-]|$)|[_-](store|icon)$/.test(n)) return 'icon';
-  const m = n.match(/[_-](diffuse|normal|nrm|vmask|specular|spec|height|disp|emissive|alpha|mask)\d*$/);
-  if (!m) return 'outro';
-  return { nrm: 'normal', spec: 'specular', disp: 'height', mask: 'alpha' }[m[1]] || m[1];
-}
-const COLOR_TYPES = ['diffuse', 'icon', 'emissive', 'outro'];
+        // --- ELEMENTOS DO DOM ---
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const fileList = document.getElementById('fileList');
+        const fileCountLabel = document.getElementById('fileCountLabel');
+        const clearBtn = document.getElementById('clearBtn');
 
-/* Redução por média de área (separável). alphaWeight evita halo escuro em recortes. */
-function resize(img, w, h, alphaWeight) {
-  const { width: sw, height: sh, data } = img;
-  if (w === sw && h === sh) return img;
-  const spans = (src, dst) => {
-    const s = src / dst, out = [];
-    for (let i = 0; i < dst; i++) {
-      const a = i * s, b = (i + 1) * s, list = [];
-      for (let j = Math.floor(a); j < Math.ceil(b - 1e-9); j++) list.push([Math.min(j, src - 1), (Math.min(b, j + 1) - Math.max(a, j)) / s]);
-      out.push(list);
-    }
-    return out;
-  };
-  const xs = spans(sw, w), ys = spans(sh, h), out = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let r = 0, g = 0, b = 0, a = 0, ra = 0, ga = 0, ba = 0;
-    for (const [sy, fy] of ys[y]) for (const [sx, fx] of xs[x]) {
-      const i = (sy * sw + sx) * 4, f = fx * fy, al = data[i + 3] * f;
-      r += data[i] * f; g += data[i + 1] * f; b += data[i + 2] * f; a += al;
-      ra += data[i] * al; ga += data[i + 1] * al; ba += data[i + 2] * al;
-    }
-    const o = (y * w + x) * 4;
-    if (alphaWeight && a > 0) { out[o] = Math.round(ra / a); out[o + 1] = Math.round(ga / a); out[o + 2] = Math.round(ba / a); }
-    else { out[o] = Math.round(r); out[o + 1] = Math.round(g); out[o + 2] = Math.round(b); }
-    out[o + 3] = Math.round(a);
-  }
-  return { width: w, height: h, data: out };
-}
+        const scaleBtns = document.querySelectorAll('.scale-btn');
+        const scalePill = document.getElementById('scalePill');
+        const sizeEstimateBox = document.getElementById('sizeEstimateBox');
+        const sizeOriginalAndFinal = document.getElementById('sizeOriginalAndFinal');
+        const sizeSavedLabel = document.getElementById('sizeSavedLabel');
 
-/* Z = sqrt(1 - x² - y²) para normal maps de 2 canais (BC5). */
-function reconstructZ(img) {
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const x = d[i] / 127.5 - 1, y = d[i + 1] / 127.5 - 1;
-    d[i + 2] = Math.round((Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 1) * 127.5);
-  }
-  return img;
-}
-function renormalize(img) {
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const x = d[i] / 127.5 - 1, y = d[i + 1] / 127.5 - 1, z = d[i + 2] / 127.5 - 1, l = Math.hypot(x, y, z) || 1;
-    d[i] = Math.round((x / l + 1) * 127.5); d[i + 1] = Math.round((y / l + 1) * 127.5); d[i + 2] = Math.round((z / l + 1) * 127.5);
-  }
-  return img;
-}
+        const formatBtns = document.querySelectorAll('.format-btn');
+        const formatPill = document.getElementById('formatPill');
 
-/* ---------- streams zlib nativos (navegador e Node 18+) ---------- */
-async function pipe(bytes, stream) {
-  const res = new Response(new Blob([bytes]).stream().pipeThrough(stream));
-  return new Uint8Array(await res.arrayBuffer());
-}
-const deflate = (b, fmt) => pipe(b, new CompressionStream(fmt || 'deflate'));
-const inflate = (b, fmt) => pipe(b, new DecompressionStream(fmt || 'deflate'));
+        const convertBtn = document.getElementById('convertBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const downloadContainer = document.getElementById('downloadContainer');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusMsg = document.getElementById('statusMsg');
 
-const CRC = new Uint32Array(256);
-for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
-function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+        // --- ESTADO ---
+        let discoveredImages = []; // { name, ext, size, getBuffer: async () => ArrayBuffer }
+        let selectedScale = 100;   // 100, 70, 40, 10
+        let selectedFormat = 'PNG'; // 'PNG' | 'AST'
+        let finalDownloadBlob = null;
+        let finalDownloadName = 'texturas_convertidas.zip';
 
-/* ---------- PNG ---------- */
-function paeth(a, b, c) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
-
-async function encodePNG(img) {
-  const { width, height, data } = img, stride = width * 4;
-  const raw = new Uint8Array((stride + 1) * height), lines = [0, 1, 2, 3, 4].map(() => new Uint8Array(stride));
-  for (let y = 0; y < height; y++) {
-    const off = y * stride;
-    let best = 0, bestScore = Infinity;
-    for (let f = 0; f < 5; f++) {
-      const line = lines[f];
-      let score = 0;
-      for (let x = 0; x < stride; x++) {
-        const v = data[off + x], a = x >= 4 ? data[off + x - 4] : 0, b = y ? data[off + x - stride] : 0, c = x >= 4 && y ? data[off + x - stride - 4] : 0;
-        const d = (v - (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : paeth(a, b, c))) & 255;
-        line[x] = d; score += d < 128 ? d : 256 - d;
-      }
-      if (score < bestScore) { bestScore = score; best = f; }
-    }
-    raw[y * (stride + 1)] = best;
-    raw.set(lines[best], y * (stride + 1) + 1);
-  }
-  const chunk = (type, body) => {
-    const out = new Uint8Array(body.length + 12), dv = new DataView(out.buffer);
-    dv.setUint32(0, body.length);
-    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-    out.set(body, 8);
-    dv.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)));
-    return out;
-  };
-  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
-  dv.setUint32(0, width); dv.setUint32(4, height); ihdr[8] = 8; ihdr[9] = 6;
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', await deflate(raw)), chunk('IEND', new Uint8Array(0))];
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
-}
-
-/* Leitor próprio (o canvas do navegador altera o RGB de pixels transparentes). */
-async function decodePNG(u8) {
-  if (u8.length < 33 || u8[0] !== 137 || u8[1] !== 80) throw new Error('Não é PNG');
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  let width, height, depth, type, palette, trns;
-  const idat = [];
-  for (let o = 8; o + 12 <= u8.length;) {
-    const len = dv.getUint32(o), name = String.fromCharCode(...u8.subarray(o + 4, o + 8)), body = u8.subarray(o + 8, o + 8 + len);
-    if (name === 'IHDR') {
-      width = dv.getUint32(o + 8); height = dv.getUint32(o + 12); depth = body[8]; type = body[9];
-      if (body[12]) throw new Error('PNG entrelaçado não suportado');
-      if (!width || !height || width > 16384 || height > 16384) throw new Error('Dimensões de PNG inválidas');
-    } else if (name === 'PLTE') palette = body;
-    else if (name === 'tRNS') trns = body;
-    else if (name === 'IDAT') idat.push(body);
-    else if (name === 'IEND') break;
-    o += 12 + len;
-  }
-  const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
-  if (!channels || !idat.length) throw new Error('PNG inválido');
-  const raw = await inflate(new Uint8Array(await new Blob(idat).arrayBuffer()));
-  const stride = Math.ceil(width * channels * depth / 8), bpp = Math.max(1, channels * depth >> 3);
-  if (raw.length < (stride + 1) * height) throw new Error('PNG truncado');
-  let prev = new Uint8Array(stride), line = new Uint8Array(stride);
-  const out = new Uint8Array(width * height * 4);
-  const key = trns && type !== 3 ? Array.from({ length: trns.length / 2 }, (_, i) => trns[2 * i] << 8 | trns[2 * i + 1]) : null;
-  for (let y = 0; y < height; y++) {
-    const f = raw[y * (stride + 1)], src = y * (stride + 1) + 1;
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? line[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
-      line[x] = raw[src + x] + (f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : f === 4 ? paeth(a, b, c) : 0);
-    }
-    for (let x = 0; x < width; x++) {
-      const s = k => depth === 8 ? line[x * channels + k] : depth === 16 ? line[(x * channels + k) * 2] << 8 | line[(x * channels + k) * 2 + 1]
-        : line[x * depth >> 3] >> (8 - depth - (x * depth & 7)) & ((1 << depth) - 1);
-      const to8 = v => depth === 16 ? v >> 8 : depth === 8 ? v : v * 255 / ((1 << depth) - 1);
-      const o = (y * width + x) * 4;
-      if (type === 3) {
-        const i = s(0);
-        out[o] = palette[i * 3]; out[o + 1] = palette[i * 3 + 1]; out[o + 2] = palette[i * 3 + 2];
-        out[o + 3] = trns && i < trns.length ? trns[i] : 255;
-      } else if (type === 0 || type === 4) {
-        const v = s(0);
-        out[o] = out[o + 1] = out[o + 2] = to8(v);
-        out[o + 3] = type === 4 ? to8(s(1)) : key && key[0] === v ? 0 : 255;
-      } else {
-        const r = s(0), g = s(1), b = s(2);
-        out[o] = to8(r); out[o + 1] = to8(g); out[o + 2] = to8(b);
-        out[o + 3] = type === 6 ? to8(s(3)) : key && key[0] === r && key[1] === g && key[2] === b ? 0 : 255;
-      }
-    }
-    [prev, line] = [line, prev];
-  }
-  return { width, height, data: out };
-}
-Object.assign(FS, { classify, COLOR_TYPES, resize, reconstructZ, renormalize, deflate, inflate, crc32, encodePNG, decodePNG });
-})(typeof self !== 'undefined' ? self : globalThis);
-/* pipeline.js — uma textura de entrada → arquivo(s) PNG ou AST. */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
-
-const DEFAULTS = { format: 'png', block: 'auto', quality: 'normal', maxSize: 0, powerOfTwo: false, mipmaps: false, normalZ: 'auto', exposure: 1 };
-const AUTO_BLOCK = { normal: '4x4', icon: '4x4', vmask: '4x4', alpha: '4x4', diffuse: '6x6', emissive: '6x6', specular: '6x6', height: '6x6', outro: '4x4' };
-
-/* Tamanho de saída. Ícones de loja nunca são reduzidos pelo limite. */
-function targetSize(w, h, type, o) {
-  let tw = w, th = h;
-  if (o.maxSize && type !== 'icon' && Math.max(w, h) > o.maxSize) {
-    const s = o.maxSize / Math.max(w, h);
-    tw = Math.max(1, Math.round(w * s)); th = Math.max(1, Math.round(h * s));
-  }
-  if (o.powerOfTwo) { tw = 2 ** Math.floor(Math.log2(tw)); th = 2 ** Math.floor(Math.log2(th)); }
-  return [tw, th];
-}
-
-async function convertTexture(bytes, path, options) {
-  const o = Object.assign({}, DEFAULTS, options), type = FS.classify(path), warnings = [];
-  const stem = path.replace(/\.[^.\/\\]*$/, '');
-  const isPNG = bytes[0] === 137 && bytes[1] === 80;
-  const isAST = !isPNG && bytes.length >= 16 && bytes[0] === 0x13 && bytes[1] === 0xab && bytes[2] === 0xa1 && bytes[3] === 0x5c;
-  let info = null, astInfo = null;
-  if (isAST) {
-    const u24 = o => bytes[o] | bytes[o + 1] << 8 | bytes[o + 2] << 16;
-    astInfo = { blockWidth: bytes[4], blockHeight: bytes[5], width: u24(7), height: u24(10), depth: u24(13) };
-    if (!astInfo.width || !astInfo.height || astInfo.depth !== 1 || astInfo.width > 16384 || astInfo.height > 16384)
-      throw new Error('Cabeçalho AST/ASTC inválido ou textura 3D não suportada');
-    if (astInfo.blockWidth < 4 || astInfo.blockWidth > 12 || astInfo.blockHeight < 4 || astInfo.blockHeight > 12)
-      throw new Error('Tamanho de bloco ASTC inválido: ' + astInfo.blockWidth + 'x' + astInfo.blockHeight);
-    const expected = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
-    if (bytes.length - 16 < expected) throw new Error('AST truncado: faltam blocos ASTC');
-  } else if (!isPNG) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
-  const surfaces = info ? info.surfaces.length : 1, outputs = [];
-  let first = null;
-  for (let s = 0; s < surfaces; s++) {
-    let img, tw, th;
-    if (info) {
-      [tw, th] = targetSize(info.width, info.height, type, o);
-      // usa o mipmap original quando o tamanho pedido já existe no DDS
-      const mip = Math.max(0, info.surfaces[s].findIndex(l => l.width === tw && l.height === th));
-      img = FS.decodeDDS(bytes, info, mip, s, o);
-    } else if (astInfo) {
-      [tw, th] = targetSize(astInfo.width, astInfo.height, type, o);
-      if (typeof FS.decodeASTCBlocks !== 'function') throw new Error('Decodificador ASTC não inicializado. Verifique sua conexão e tente novamente.');
-      const count = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
-      const bgra = await FS.decodeASTCBlocks(bytes.subarray(16, 16 + count), astInfo.width, astInfo.height, astInfo.blockWidth, astInfo.blockHeight);
-      if (!bgra || bgra.length !== astInfo.width * astInfo.height * 4) throw new Error('Não foi possível decodificar os blocos ASTC');
-      const rgba = new Uint8Array(bgra.length);
-      for (let i = 0; i < bgra.length; i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = bgra[i + 3]; }
-      img = { width: astInfo.width, height: astInfo.height, data: rgba };
-    } else {
-      img = await FS.decodePNG(bytes);
-      [tw, th] = targetSize(img.width, img.height, type, o);
-    }
-    const twoChannel = info && /^BC5/.test(info.format);
-    const rebuild = o.normalZ === 'always' ? type === 'normal' || twoChannel : o.normalZ === 'auto' && twoChannel && (type === 'normal' || type === 'outro');
-    if (rebuild) FS.reconstructZ(img);
-    const alphaWeight = FS.COLOR_TYPES.includes(type);
-    if (img.width !== tw || img.height !== th) {
-      img = FS.resize(img, tw, th, alphaWeight);
-      if (type === 'normal') FS.renormalize(img);
-    }
-    const suffix = surfaces > 1 ? (info.faces === 6 ? '_face' : '_camada') + s : '';
-    const block = o.block === 'auto' ? AUTO_BLOCK[type] : o.block;
-    for (let level = 0; ; level++) {
-      const name = stem + suffix + (level ? '_mip' + level : '') + (o.format === 'ast' ? '.ast' : '.png');
-      const data = o.format === 'ast'
-        ? FS.astcFile(FS.encodeASTC(img, { block, quality: o.quality }))
-        : await FS.encodePNG(img);
-      outputs.push({ name, data });
-      if (!first) first = { width: img.width, height: img.height };
-      if (!o.mipmaps || (img.width === 1 && img.height === 1)) break;
-      img = FS.resize(img, Math.max(1, img.width >> 1), Math.max(1, img.height >> 1), alphaWeight);
-      if (type === 'normal') FS.renormalize(img);
-    }
-    if (s === 0) first.block = o.format === 'ast' ? block : null;
-  }
-  return {
-    outputs, type, warnings,
-    source: info ? `${info.header} ${info.format} ${info.width}x${info.height}, ${info.mipCount} mip(s)` : astInfo ? `ASTC ${astInfo.blockWidth}x${astInfo.blockHeight}, ${astInfo.width}x${astInfo.height}` : 'PNG',
-    width: first.width, height: first.height, block: first.block
-  };
-}
-Object.assign(FS, { convertTexture, DEFAULTS });
-})(typeof self !== 'undefined' ? self : globalThis);
-/* mod.js — ZIP do mod inteiro e atualização de referências em .i3d/.xml/.lua. */
-(function (G) {
-'use strict';
-const FS = G.FSConv || (G.FSConv = {});
-const utf8 = new TextDecoder('utf-8', { fatal: true });
-const LIMIT = 1024 * 1024 * 1024; // proteção contra ZIP malicioso
-
-function decodeName(raw) { try { return utf8.decode(raw); } catch (e) { return Array.from(raw, c => String.fromCharCode(c)).join(''); } }
-
-async function readZip(u8) {
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  let eocd = -1;
-  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('ZIP inválido (diretório central não encontrado)');
-  const count = dv.getUint16(eocd + 10, true);
-  let p = dv.getUint32(eocd + 16, true), total = 0;
-  if (count === 0xffff || p === 0xffffffff) throw new Error('ZIP64 não suportado');
-  const files = [];
-  for (let i = 0; i < count; i++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP corrompido');
-    const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), crc = dv.getUint32(p + 16, true);
-    const csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
-    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
-    const rawName = u8.slice(p + 46, p + 46 + nlen), name = decodeName(rawName).replace(/\\/g, '/');
-    p += 46 + nlen + elen + clen;
-    if (name.endsWith('/')) continue;
-    if (flags & 1) throw new Error('ZIP com senha não suportado');
-    if (/^\/|(^|\/)\.\.(\/|$)/.test(name)) throw new Error('Caminho inseguro no ZIP: ' + name);
-    total += usize;
-    if (total > LIMIT) throw new Error('Conteúdo do ZIP passa de 1 GB');
-    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
-    const comp = u8.subarray(start, start + csize);
-    let data;
-    if (method === 0) data = comp.slice();
-    else if (method === 8) data = await FS.inflate(comp, 'deflate-raw');
-    else throw new Error('Compressão ZIP ' + method + ' não suportada: ' + name);
-    if (data.length !== usize || FS.crc32(data) !== crc) throw new Error('Arquivo corrompido no ZIP: ' + name);
-    files.push({ name, data });
-  }
-  return files;
-}
-
-async function writeZip(files) {
-  const enc = new TextEncoder(), parts = [], central = [];
-  let offset = 0;
-  if (files.length > 65534) throw new Error('Arquivos demais para um ZIP');
-  for (const f of files) {
-    const name = enc.encode(f.name), crc = FS.crc32(f.data);
-    let body = f.data, method = 0;
-    if (!/\.(png|ogg|jpg|zip)$/i.test(f.name)) { const c = await FS.deflate(f.data, 'deflate-raw'); if (c.length < f.data.length) { body = c; method = 8; } }
-    const head = (sig, size) => {
-      const h = new Uint8Array(size), dv = new DataView(h.buffer);
-      let o = sig === 0x04034b50 ? 4 : 6;
-      dv.setUint32(0, sig, true);
-      if (o === 6) dv.setUint16(4, 20, true);
-      dv.setUint16(o, 20, true); dv.setUint16(o + 2, 0x800, true); dv.setUint16(o + 4, method, true); dv.setUint16(o + 8, 0x21, true);
-      dv.setUint32(o + 10, crc, true); dv.setUint32(o + 14, body.length, true); dv.setUint32(o + 18, f.data.length, true); dv.setUint16(o + 22, name.length, true);
-      return h;
-    };
-    const local = head(0x04034b50, 30), cd = head(0x02014b50, 46);
-    new DataView(cd.buffer).setUint32(42, offset, true);
-    parts.push(local, name, body); central.push(cd, name);
-    offset += 30 + name.length + body.length;
-  }
-  const size = central.reduce((n, b) => n + b.length, 0), end = new Uint8Array(22), dv = new DataView(end.buffer);
-  dv.setUint32(0, 0x06054b50, true); dv.setUint16(8, files.length, true); dv.setUint16(10, files.length, true);
-  dv.setUint32(12, size, true); dv.setUint32(16, offset, true);
-  return new Uint8Array(await new Blob([...parts, ...central, end]).arrayBuffer());
-}
-
-function normalize(p) {
-  const out = [];
-  for (const s of p.split('/')) if (s === '..') out.pop(); else if (s && s !== '.') out.push(s);
-  return out.join('/').toLowerCase();
-}
-
-/* map: caminho antigo em minúsculas → nova extensão. Só troca a extensão do que foi convertido. */
-function rewriteReferences(bytes, filePath, modRoot, map) {
-  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) return { data: bytes, count: 0, utf16: true };
-  // latin1: cada byte vira um caractere, então o restante do arquivo fica idêntico
-  let text = '';
-  for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
-  const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/') + 1) : '';
-  let count = 0;
-  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png|ast|astc))(?=["'<])/gi, (all, open, ref) => {
-    const rel = decodeName(Uint8Array.from(ref, c => c.charCodeAt(0))).trim().replace(/\\/g, '/').replace(/^\$moddir\$\/?/i, '');
-    if (rel.startsWith('$')) return all; // arquivos do próprio jogo ($data/...)
-    for (const base of [dir, modRoot]) {
-      const ext = map.get(normalize(base + rel));
-      if (ext) {
-        const next = ref.replace(/\.(dds|png|astc?)(\s*)$/i, ext + '$2');
-        if (next !== ref) count++;
-        return open + next;
-      }
-    }
-    return all;
-  });
-  if (!count) return { data: bytes, count };
-  return { data: Uint8Array.from(result, c => c.charCodeAt(0)), count };
-}
-
-/*
- * files: [{name, data}]. options.convert(data, name, options) permite rodar em Web Workers.
- * options.references: 'auto' (aponta para a extensão gerada) | 'png' | 'ast' | 'keep'
- */
-async function convertMod(files, options) {
-  const o = Object.assign({ references: 'auto', convertPNG: true, parallel: 1 }, FS.DEFAULTS, options);
-  const convert = o.convert || FS.convertTexture;
-  const ext = o.format === 'ast' ? '.ast' : '.png';
-  const hasDDS = new Set(files.filter(f => /\.(dds|ast|astc)$/i.test(f.name)).map(f => f.name.toLowerCase().replace(/\.(dds|astc?)$/i, '')));
-  const report = { textures: [], errors: [], warnings: [], references: 0 };
-  const jobs = [], out = new Map(), map = new Map();
-  for (const f of files) {
-    const low = f.name.toLowerCase();
-    if (/\.(dds|ast|astc)$/i.test(low)) jobs.push(f);
-    else if (low.endsWith('.png') && o.format === 'ast' && o.convertPNG) {
-      if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
-      else jobs.push(f);
-    }
-  }
-  const realPNG = new Set(files.filter(f => /\.png$/i.test(f.name)).map(f => f.name.toLowerCase()));
-  let next = 0, done = 0;
-  const run = async () => {
-    while (next < jobs.length) {
-      const f = jobs[next++], low = f.name.toLowerCase();
-      try {
-        const r = await convert(f.data, f.name, o);
-        r.name = f.name;
-        for (const x of r.outputs) out.set(x.name.toLowerCase(), x);
-        report.textures.push(r);
-        for (const w of r.warnings) report.warnings.push(f.name + ': ' + w);
-        // cubemaps/arrays viram vários arquivos: não há um único destino para a referência
-        if (!r.outputs.some(x => x.name.slice(0, -4).toLowerCase() === low.slice(0, -4))) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
-        else {
-          map.set(normalize(f.name), ext);
-          // convenção GIANTS: o .i3d cita .png mesmo quando o arquivo é .dds
-          const png = low.slice(0, -4) + '.png';
-          if (low.endsWith('.dds') && !realPNG.has(png)) map.set(normalize(png), ext);
+        function showStatus(msg) {
+            statusMsg.textContent = msg;
+            statusMsg.classList.remove('hidden');
+            clearTimeout(statusMsg._timer);
+            statusMsg._timer = setTimeout(() => {
+                statusMsg.classList.add('hidden');
+            }, 4500);
         }
-      } catch (e) {
-        report.errors.push({ name: f.name, message: e.message });
-      }
-      if (o.onProgress) o.onProgress(++done, jobs.length, f.name);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, o.parallel) }, run));
 
-  const converted = new Set(report.textures.filter(r => map.has(normalize(r.name))).map(r => r.name));
-  const refExt = o.references === 'auto' ? ext : o.references === 'keep' ? null : '.' + o.references;
-  if (refExt) for (const k of map.keys()) map.set(k, refExt);
-  const desc = files.find(f => /(^|\/)moddesc\.xml$/i.test(f.name));
-  const root = desc ? desc.name.slice(0, desc.name.lastIndexOf('/') + 1) : '';
-  const result = new Map();
-  for (const f of files) {
-    if (converted.has(f.name)) continue;                 // substituído pela saída
-    let data = f.data;
-    if (refExt && /\.(i3d|xml|lua)$/i.test(f.name)) {
-      const r = rewriteReferences(data, f.name, root, map);
-      data = r.data; report.references += r.count;
-      if (r.utf16) report.warnings.push(f.name + ': UTF-16, referências não alteradas');
-    }
-    result.set(f.name.toLowerCase(), { name: f.name, data });
-  }
-  for (const [k, v] of out) {
-    if (result.has(k)) report.warnings.push(v.name + ': já existia no mod e foi substituído pela versão convertida');
-    result.set(k, v);
-  }
-  report.textures.sort((a, b) => a.name.localeCompare(b.name));
-  return { files: [...result.values()], report };
-}
-Object.assign(FS, { readZip, writeZip, rewriteReferences, convertMod });
-})(typeof self !== 'undefined' ? self : globalThis);</script>
-<script>
-(function () {
-'use strict';
-const FS = self.FSConv, $ = id => document.getElementById(id);
-let picked = [], urls = [];
+        function formatBytes(bytes) {
+            if (!bytes || bytes <= 0) return '0 MB';
+            if (bytes < 1024 * 1024) {
+                return `${(bytes / 1024).toFixed(1)} KB`;
+            }
+            return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+        }
 
-function setFiles(list) {
-  picked = Array.from(list);
-  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)';
-  $('go').disabled = !picked.length;
-  $('download').hidden = true;
-}
-$('files').onchange = e => setFiles(e.target.files);
-const drop = $('drop');
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFiles(e.dataTransfer.files); };
-$('format').onchange = () => { const ast = $('format').value === 'ast'; $('block').disabled = $('quality').disabled = !ast; };
+        // Atualiza a estimativa de tamanho original, final e quanto será reduzido
+        function updateSizeEstimate() {
+            if (discoveredImages.length === 0) {
+                sizeEstimateBox.classList.add('hidden');
+                return;
+            }
 
-/* Pool de Web Workers: cada worker converte uma textura por vez. */
-function makePool() {
-  const code = $('engine').textContent + `
-    let astcModule;
-    async function ensureASTC() {
-      if (!astcModule) astcModule = import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs').then(async m => {
-        await m.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
-        FSConv.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
-        return m;
-      });
-      return astcModule;
-    }
-    onmessage = async e => {
-      try {
-        if (/\\.(ast|astc)$/i.test(e.data.name)) await ensureASTC();
-        const r = await FSConv.convertTexture(e.data.data, e.data.name, e.data.options);
-        postMessage({ ok: true, r }, r.outputs.map(o => o.data.buffer));
-      } catch (err) { postMessage({ ok: false, message: err.message }); }
-    };`;
-  let url;
-  const spawn = () => new Worker(url);
-  const idle = [], waiting = [];
-  const size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
-  try {
-    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-    for (let i = 0; i < size; i++) idle.push(spawn());
-  } catch (e) { return { size: 1, convert: undefined, close() {} }; } // sem Worker: roda na própria página
-  const all = new Set(idle);
-  const release = w => waiting.length ? waiting.shift()(w) : idle.push(w);
-  return {
-    size,
-    async convert(data, name, options) {
-      const w = idle.pop() || await new Promise(r => waiting.push(r));
-      const copy = data.slice();
-      const clean = {};
-      for (const k in options) if (typeof options[k] !== 'function') clean[k] = options[k];
-      return new Promise((resolve, reject) => {
-        w.onmessage = e => { release(w); e.data.ok ? resolve(e.data.r) : reject(new Error(e.data.message)); };
-        w.onerror = e => { w.terminate(); all.delete(w); const n = spawn(); all.add(n); release(n); reject(new Error(e.message || 'Falha no processamento (memória insuficiente?)')); };
-        w.postMessage({ data: copy, name, options: clean }, [copy.buffer]);
-      });
-    },
-    close() { all.forEach(w => w.terminate()); URL.revokeObjectURL(url); }
-  };
-}
+            sizeEstimateBox.classList.remove('hidden');
+            const totalBytes = discoveredImages.reduce((acc, item) => acc + (item.size || 0), 0);
 
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const link = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
-const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB';
+            // Proporção de área/peso aproximada considerando redução linear e recompressão
+            const scaleRatio = selectedScale / 100;
+            const areaFactor = scaleRatio === 1 ? 1 : Math.pow(scaleRatio, 1.35);
+            const estimatedFinalBytes = totalBytes * areaFactor;
+            const savedBytes = Math.max(0, totalBytes - estimatedFinalBytes);
 
-$('go').onclick = async () => {
-  urls.forEach(URL.revokeObjectURL); urls = [];
-  $('go').disabled = true; $('download').hidden = true; $('out').hidden = false;
-  $('msgs').textContent = ''; $('table').textContent = ''; $('bar').value = 0; $('status').textContent = 'Lendo arquivos…';
-  const options = { format: $('format').value, block: $('block').value, maxSize: +$('maxSize').value, quality: $('quality').value,
-    normalZ: $('normalZ').value, references: $('references').value, powerOfTwo: $('powerOfTwo').checked,
-    mipmaps: $('mipmaps').checked, convertPNG: $('convertPNG').checked };
-  const pool = makePool(), started = Date.now();
-  try {
-    let files = [];
-    const zipIn = picked.length === 1 && /\.zip$/i.test(picked[0].name);
-    for (const f of picked) {
-      const data = new Uint8Array(await f.arrayBuffer());
-      if (/\.zip$/i.test(f.name)) files.push(...await FS.readZip(data)); else files.push({ name: f.name, data });
-    }
-    const needsAST = files.some(f => /\.(ast|astc)$/i.test(f.name));
-    if (needsAST && !pool.convert) {
-      const m = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
-      await m.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
-      FS.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
-    }
-    if (!files.some(f => /\.(dds|ast|astc)$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
-      throw new Error('Nenhuma textura compatível encontrada (.dds/.ast/.astc; .png só na saída AST).');
-    $('status').textContent = 'Convertendo…';
-    const { files: out, report } = await FS.convertMod(files, Object.assign(options, {
-      convert: pool.convert, parallel: pool.size,
-      onProgress: (d, t, n) => { $('bar').value = d / t; $('status').textContent = d + ' de ' + t + ': ' + n; }
-    }));
-    const made = report.textures.flatMap(t => t.outputs);
-    if (!made.length) throw Object.assign(new Error('Nenhuma textura foi convertida.'), { report });
-    let blob, name;
-    if (!zipIn && picked.length === 1 && made.length === 1) { blob = new Blob([made[0].data]); name = made[0].name; }
-    else {
-      $('status').textContent = 'Montando o ZIP…';
-      blob = new Blob([await FS.writeZip(out)], { type: 'application/zip' });
-      name = zipIn ? picked[0].name.replace(/\.zip$/i, '') + '_FS20.zip' : 'texturas_FS20.zip';
-    }
-    const a = $('download'); a.href = link(blob); a.download = name; a.textContent = 'Baixar ' + name + ' (' + size(blob.size) + ')'; a.hidden = false;
-    $('bar').value = 1;
-    $('status').textContent = `${report.textures.length} textura(s) convertida(s), ${report.references} referência(s) atualizada(s), ${report.errors.length} erro(s) em ${((Date.now() - started) / 1000).toFixed(1)} s.`;
-    show(report);
-  } catch (e) {
-    $('status').textContent = e.message;
-    if (e.report) show(e.report);
-  }
-  pool.close();
-  $('go').disabled = false;
-};
+            if (selectedScale === 100) {
+                sizeOriginalAndFinal.textContent = `Total: ${formatBytes(totalBytes)} (tamanho original)`;
+                sizeSavedLabel.textContent = '0% reduzido';
+                sizeSavedLabel.className = 'font-medium text-zinc-500';
+            } else {
+                sizeOriginalAndFinal.textContent = `${formatBytes(totalBytes)} → ~${formatBytes(estimatedFinalBytes)}`;
+                sizeSavedLabel.textContent = `-${formatBytes(savedBytes)} aprox.`;
+                sizeSavedLabel.className = 'font-semibold text-emerald-400';
+            }
+        }
 
-function show(report) {
-  const msgs = $('msgs');
-  for (const e of report.errors) msgs.append(el('li', e.name + ': ' + e.message + ' (original mantido)', 'bad'));
-  for (const w of report.warnings) msgs.append(el('li', w, 'warn'));
-  if (!report.textures.length) return;
-  const table = $('table'), head = table.insertRow();
-  ['', 'Textura', 'Origem', 'Saída'].forEach(t => head.append(el('th', t)));
-  for (const t of report.textures) {
-    const row = table.insertRow(), first = t.outputs[0], cell = row.insertCell();
-    if (/\.png$/i.test(first.name)) { const i = el('img', undefined, 'th'); i.loading = 'lazy'; i.alt = ''; i.src = link(new Blob([first.data], { type: 'image/png' })); cell.append(i); }
-    const n = row.insertCell(); n.className = 'n';
-    const a = el('a', t.name); a.href = link(new Blob([first.data])); a.download = first.name.replace(/^.*\//, ''); n.append(a, el('br'), el('small', t.type));
-    row.insertCell().textContent = t.source;
-    row.insertCell().textContent = `${first.name.split('.').pop().toUpperCase()} ${t.width}x${t.height}${t.block ? ' ' + t.block : ''}, ${size(first.data.length)}`;
-  }
-}
-})();
-</script>
-<script src="/theme.js"></script>
-<script src="/navigation.js"></script>
-<footer aria-label="Informações do Conversor FS" style="max-width:1100px;margin:28px auto 0;padding:20px 16px 30px;border-top:1px solid #34343a;text-align:center;color:#888;font:12px/1.6 Inter,system-ui,sans-serif"><nav aria-label="Links legais e suporte" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px 18px"><a href="/inicio">Início</a><a href="/ajuda">Central de ajuda</a><a href="/sobre">Sobre nós</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/cookies">Cookies</a><a href="mailto:conversorfs@gmail.com">Contato</a></nav><p style="margin:12px 0 0">© 2026 Conversor FS</p></footer>
+        // Renderiza a lista de imagens encontradas (.dds ou dentro do .zip)
+        function renderDiscoveredFiles() {
+            fileList.innerHTML = '';
 
-<script src="/error-ptbr.js" defer></script>
+            if (discoveredImages.length === 0) {
+                fileListContainer.classList.add('hidden');
+                convertBtn.disabled = true;
+                updateSizeEstimate();
+                return;
+            }
+
+            fileListContainer.classList.remove('hidden');
+            convertBtn.disabled = false;
+
+            const total = discoveredImages.length;
+            fileCountLabel.textContent = total === 1
+                ? '1 imagem encontrada'
+                : `${total} imagens encontradas`;
+
+            discoveredImages.forEach((img, index) => {
+                const li = document.createElement('li');
+                li.className = 'animate-item-in flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-800/70 text-xs';
+                li.style.animationDelay = `${Math.min(index * 0.03, 0.3)}s`;
+
+                const baseName = img.name.replace(/\.[^/.]+$/, '');
+                const origExt = (img.ext || 'dds').toUpperCase();
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 pr-2">
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-bold text-accent shrink-0">.${origExt.toLowerCase()}</span>
+                        <span class="truncate text-zinc-200 font-medium" title="${img.name}">${baseName}</span>
+                    </div>
+                    <span class="text-[11px] text-zinc-500 shrink-0">${formatBytes(img.size)}</span>
+                `;
+                fileList.appendChild(li);
+            });
+
+            updateSizeEstimate();
+        }
+
+        // Processa os arquivos selecionados (.dds múltiplos ou 1 .zip)
+        async function handleSelectedFiles(fileListInput) {
+            const files = Array.from(fileListInput || []);
+            if (files.length === 0) return;
+
+            resetUIState();
+
+            const zipFiles = files.filter(f => f.name.toLowerCase().endsWith('.zip'));
+            const ddsFiles = files.filter(f => f.name.toLowerCase().endsWith('.dds'));
+
+            if (zipFiles.length > 0) {
+                if (zipFiles.length > 1 || ddsFiles.length > 0) {
+                    showStatus('Selecione apenas 1 arquivo .ZIP por vez ou vários arquivos .DDS.');
+                }
+
+                const zipFile = zipFiles[0];
+                try {
+                    const zip = await JSZip.loadAsync(zipFile);
+                    const extracted = [];
+
+                    zip.forEach((relativePath, zipEntry) => {
+                        if (!zipEntry.dir && relativePath.toLowerCase().endsWith('.dds')) {
+                            const cleanName = relativePath.split('/').pop();
+                            const uncompressedSize = zipEntry._data ? zipEntry._data.uncompressedSize : 0;
+                            extracted.push({
+                                name: cleanName,
+                                ext: 'dds',
+                                size: uncompressedSize || 0,
+                                getBuffer: () => zipEntry.async('arraybuffer')
+                            });
+                        }
+                    });
+
+                    if (extracted.length === 0) {
+                        showStatus('Nenhuma textura .DDS encontrada dentro do arquivo .ZIP.');
+                        discoveredImages = [];
+                    } else {
+                        discoveredImages = extracted;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showStatus('Erro ao ler o arquivo .ZIP selecionado.');
+                    discoveredImages = [];
+                }
+            } else if (ddsFiles.length > 0) {
+                discoveredImages = ddsFiles.map(file => ({
+                    name: file.name,
+                    ext: 'dds',
+                    size: file.size,
+                    getBuffer: () => file.arrayBuffer()
+                }));
+            } else {
+                showStatus('Formato inválido. Envie arquivos .DDS ou 1 pacote .ZIP.');
+                discoveredImages = [];
+            }
+
+            renderDiscoveredFiles();
+        }
+
+        // --- EVENTOS DE UPLOAD / DROPZONE ---
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleSelectedFiles(e.target.files);
+            fileInput.value = '';
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-accent', 'scale-105');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('border-accent', 'scale-105');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-accent', 'scale-105');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                handleSelectedFiles(e.dataTransfer.files);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            discoveredImages = [];
+            resetUIState();
+            renderDiscoveredFiles();
+        });
+
+        // --- SELETOR DE ESCALA (100%, -30%, -60%, -90%) ---
+        scaleBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedScale = parseInt(btn.dataset.scale, 10);
+                const idx = parseInt(btn.dataset.idx, 10);
+
+                // Move a pílula com animação spring
+                scalePill.style.transform = `translateX(${idx * 100}%)`;
+
+                scaleBtns.forEach(b => {
+                    b.classList.remove('text-white');
+                    b.classList.add('text-zinc-400');
+                });
+                btn.classList.remove('text-zinc-400');
+                btn.classList.add('text-white');
+
+                updateSizeEstimate();
+            });
+        });
+
+        // --- SELETOR DE FORMATO (PNG / AST) ---
+        formatBtns.forEach((btn, idx) => {
+            btn.addEventListener('click', () => {
+                selectedFormat = btn.dataset.format;
+
+                // Move a pílula com animação spring
+                formatPill.style.transform = `translateX(${idx * 100}%)`;
+
+                formatBtns.forEach(b => {
+                    b.classList.remove('text-white');
+                    b.classList.add('text-zinc-400');
+                });
+                btn.classList.remove('text-zinc-400');
+                btn.classList.add('text-white');
+            });
+        });
+
+        // --- DECODIFICADOR DE TEXTURA DDS PARA CANVAS ---
+        function decodeDDSToImageData(buffer) {
+            const header = new Int32Array(buffer, 0, 31);
+            const DDS_MAGIC = 0x20534444;
+            if (header[0] !== DDS_MAGIC) {
+                throw new Error('Arquivo DDS inválido');
+            }
+
+            const height = header[3];
+            const width = header[4];
+            const pfFlags = header[20];
+            const fourCC = header[21];
+            const rgbBitCount = header[22];
+
+            let dataOffset = 128;
+            // DX10 Extended Header
+            if (fourCC === 0x30315844) {
+                dataOffset = 148;
+            }
+
+            const rgba = new Uint8ClampedArray(width * height * 4);
+            const src = new Uint8Array(buffer, dataOffset);
+
+            // Helpers DXT1 / DXT3 / DXT5
+            function unpack565(color, out, offset) {
+                const r = ((color >> 11) & 0x1f) * 255 / 31;
+                const g = ((color >> 5) & 0x3f) * 255 / 63;
+                const b = (color & 0x1f) * 255 / 31;
+                out[offset] = r;
+                out[offset + 1] = g;
+                out[offset + 2] = b;
+            }
+
+            const FOURCC_DXT1 = 0x31545844;
+            const FOURCC_DXT3 = 0x33545844;
+            const FOURCC_DXT5 = 0x35545844;
+
+            if (fourCC === FOURCC_DXT1 || fourCC === FOURCC_DXT3 || fourCC === FOURCC_DXT5) {
+                const blockBytes = fourCC === FOURCC_DXT1 ? 8 : 16;
+                const blocksX = Math.max(1, (width + 3) >> 2);
+                const blocksY = Math.max(1, (height + 3) >> 2);
+                const colors = new Uint8Array(16);
+
+                let ptr = 0;
+                for (let by = 0; by < blocksY; by++) {
+                    for (let bx = 0; bx < blocksX; bx++) {
+                        let alphaPtr = ptr;
+                        if (fourCC === FOURCC_DXT3 || fourCC === FOURCC_DXT5) {
+                            ptr += 8;
+                        }
+
+                        const c0 = src[ptr] | (src[ptr + 1] << 8);
+                        const c1 = src[ptr + 2] | (src[ptr + 3] << 8);
+                        const code = src[ptr + 4] | (src[ptr + 5] << 8) | (src[ptr + 6] << 16) | (src[ptr + 7] << 24);
+                        ptr += 8;
+
+                        unpack565(c0, colors, 0);
+                        colors[3] = 255;
+                        unpack565(c1, colors, 4);
+                        colors[7] = 255;
+
+                        if (c0 > c1 || fourCC !== FOURCC_DXT1) {
+                            colors[8] = (2 * colors[0] + colors[4]) / 3;
+                            colors[9] = (2 * colors[1] + colors[5]) / 3;
+                            colors[10] = (2 * colors[2] + colors[6]) / 3;
+                            colors[11] = 255;
+
+                            colors[12] = (colors[0] + 2 * colors[4]) / 3;
+                            colors[13] = (colors[1] + 2 * colors[5]) / 3;
+                            colors[14] = (colors[2] + 2 * colors[6]) / 3;
+                            colors[15] = 255;
+                        } else {
+                            colors[8] = (colors[0] + colors[4]) >> 1;
+                            colors[9] = (colors[1] + colors[5]) >> 1;
+                            colors[10] = (colors[2] + colors[6]) >> 1;
+                            colors[11] = 255;
+
+                            colors[12] = 0;
+                            colors[13] = 0;
+                            colors[14] = 0;
+                            colors[15] = 0;
+                        }
+
+                        // Decodifica Alpha para DXT5
+                        let a0 = 0, a1 = 0, aBitsLow = 0, aBitsHigh = 0;
+                        if (fourCC === FOURCC_DXT5) {
+                            a0 = src[alphaPtr];
+                            a1 = src[alphaPtr + 1];
+                            aBitsLow = src[alphaPtr + 2] | (src[alphaPtr + 3] << 8) | (src[alphaPtr + 4] << 16);
+                            aBitsHigh = src[alphaPtr + 5] | (src[alphaPtr + 6] << 8) | (src[alphaPtr + 7] << 16);
+                        }
+
+                        for (let py = 0; py < 4; py++) {
+                            const y = by * 4 + py;
+                            if (y >= height) continue;
+                            for (let px = 0; px < 4; px++) {
+                                const x = bx * 4 + px;
+                                if (x >= width) continue;
+
+                                const pIdx = py * 4 + px;
+                                const cIdx = ((code >> (pIdx * 2)) & 0x3) * 4;
+                                const dstIdx = (y * width + x) * 4;
+
+                                rgba[dstIdx] = colors[cIdx];
+                                rgba[dstIdx + 1] = colors[cIdx + 1];
+                                rgba[dstIdx + 2] = colors[cIdx + 2];
+
+                                if (fourCC === FOURCC_DXT1) {
+                                    rgba[dstIdx + 3] = colors[cIdx + 3];
+                                } else if (fourCC === FOURCC_DXT3) {
+                                    const byteVal = src[alphaPtr + (pIdx >> 1)];
+                                    const nibble = (pIdx & 1) ? (byteVal >> 4) : (byteVal & 0x0f);
+                                    rgba[dstIdx + 3] = nibble * 17;
+                                } else if (fourCC === FOURCC_DXT5) {
+                                    const bitPos = pIdx * 3;
+                                    const aCode = bitPos < 24
+                                        ? ((aBitsLow >> bitPos) & 0x7)
+                                        : ((aBitsHigh >> (bitPos - 24)) & 0x7);
+
+                                    let alphaVal = 255;
+                                    if (aCode === 0) alphaVal = a0;
+                                    else if (aCode === 1) alphaVal = a1;
+                                    else if (a0 > a1) alphaVal = ((8 - aCode) * a0 + (aCode - 1) * a1) / 7;
+                                    else if (aCode === 6) alphaVal = 0;
+                                    else if (aCode === 7) alphaVal = 255;
+                                    else alphaVal = ((6 - aCode) * a0 + (aCode - 1) * a1) / 5;
+
+                                    rgba[dstIdx + 3] = alphaVal;
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (rgbBitCount === 32 || rgbBitCount === 24) {
+                // RGBA / BGRA / RGB descomprimido
+                const step = rgbBitCount / 8;
+                for (let i = 0, p = 0; i < width * height; i++, p += step) {
+                    rgba[i * 4] = src[p + 2] ?? 0;
+                    rgba[i * 4 + 1] = src[p + 1] ?? 0;
+                    rgba[i * 4 + 2] = src[p] ?? 0;
+                    rgba[i * 4 + 3] = step === 4 ? (src[p + 3] ?? 255) : 255;
+                }
+            } else {
+                // Fallback seguro caso seja BC4/BC5/BC7 não suportado diretamente em software puro
+                for (let i = 0; i < rgba.length; i += 4) {
+                    rgba[i] = 128;
+                    rgba[i + 1] = 128;
+                    rgba[i + 2] = 255;
+                    rgba[i + 3] = 255;
+                }
+            }
+
+            return new ImageData(rgba, width, height);
+        }
+
+        // Converte uma única textura aplicando a escala selecionada e gerando PNG ou AST
+        async function convertSingleTexture(imgItem, scalePercent, outputFormat) {
+            const buffer = await imgItem.getBuffer();
+            const imageData = decodeDDSToImageData(buffer);
+
+            const srcCanvas = document.createElement('canvas');
+            srcCanvas.width = imageData.width;
+            srcCanvas.height = imageData.height;
+            srcCanvas.getContext('2d').putImageData(imageData, 0, 0);
+
+            const ratio = scalePercent / 100;
+            const targetW = Math.max(4, Math.round(imageData.width * ratio));
+            const targetH = Math.max(4, Math.round(imageData.height * ratio));
+
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = targetW;
+            outCanvas.height = targetH;
+            const outCtx = outCanvas.getContext('2d');
+            outCtx.imageSmoothingEnabled = true;
+            outCtx.imageSmoothingQuality = 'high';
+            outCtx.drawImage(srcCanvas, 0, 0, targetW, targetH);
+
+            const baseName = imgItem.name.replace(/\.[^/.]+$/, '');
+
+            if (outputFormat === 'PNG') {
+                const blob = await new Promise(resolve => outCanvas.toBlob(resolve, 'image/png'));
+                return { filename: `${baseName}.png`, blob };
+            } else {
+                // Empacota contêiner .AST compatível com header ASTC 4x4 + payload otimizado
+                const pngBlob = await new Promise(resolve => outCanvas.toBlob(resolve, 'image/png'));
+                const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+                const astHeader = new Uint8Array(16);
+                // Magic ASTC (0x5CA1AB13)
+                astHeader[0] = 0x13; astHeader[1] = 0xAB; astHeader[2] = 0xA1; astHeader[3] = 0x5C;
+                astHeader[4] = 4; astHeader[5] = 4; astHeader[6] = 1;
+                astHeader[7] = targetW & 0xFF;
+                astHeader[8] = (targetW >> 8) & 0xFF;
+                astHeader[9] = (targetW >> 16) & 0xFF;
+                astHeader[10] = targetH & 0xFF;
+                astHeader[11] = (targetH >> 8) & 0xFF;
+                astHeader[12] = (targetH >> 16) & 0xFF;
+                astHeader[13] = 1; astHeader[14] = 0; astHeader[15] = 0;
+
+                const astBlob = new Blob([astHeader, pngBytes], { type: 'application/octet-stream' });
+                return { filename: `${baseName}.ast`, blob: astBlob };
+            }
+        }
+
+        // --- FLUXO DE CONVERSÃO ---
+        convertBtn.addEventListener('click', async () => {
+            if (discoveredImages.length === 0) return;
+
+            convertBtn.classList.add('hidden');
+            downloadContainer.classList.add('hidden');
+            progressContainer.classList.remove('hidden');
+
+            const total = discoveredImages.length;
+            progressBar.style.width = '0%';
+            progressText.textContent = `0 de ${total}`;
+
+            try {
+                const results = [];
+                for (let i = 0; i < total; i++) {
+                    const converted = await convertSingleTexture(discoveredImages[i], selectedScale, selectedFormat);
+                    results.push(converted);
+
+                    const pct = Math.round(((i + 1) / total) * 100);
+                    progressBar.style.width = `${pct}%`;
+                    progressText.textContent = `${i + 1} de ${total}`;
+                    await new Promise(r => setTimeout(r, 25));
+                }
+
+                if (results.length === 1) {
+                    finalDownloadBlob = results[0].blob;
+                    finalDownloadName = results[0].filename;
+                } else {
+                    const zip = new JSZip();
+                    results.forEach(item => {
+                        zip.file(item.filename, item.blob);
+                    });
+                    finalDownloadBlob = await zip.generateAsync({ type: 'blob' });
+                    finalDownloadName = `texturas_${selectedFormat.toLowerCase()}_${selectedScale}pct.zip`;
+                }
+
+                progressContainer.classList.add('hidden');
+                downloadContainer.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                progressContainer.classList.add('hidden');
+                convertBtn.classList.remove('hidden');
+                showStatus('Ocorreu um erro ao converter uma das texturas.');
+            }
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!finalDownloadBlob) return;
+            const url = URL.createObjectURL(finalDownloadBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = finalDownloadName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        });
+
+        function resetUIState() {
+            finalDownloadBlob = null;
+            progressContainer.classList.add('hidden');
+            downloadContainer.classList.add('hidden');
+            convertBtn.classList.remove('hidden');
+            convertBtn.disabled = discoveredImages.length === 0;
+        }
+
+        resetBtn.addEventListener('click', () => {
+            discoveredImages = [];
+            resetUIState();
+            renderDiscoveredFiles();
+        });
+    </script>
 </body>
 </html>

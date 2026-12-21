@@ -69,8 +69,9 @@
             position: relative !important;
             z-index: 50 !important;
             border-radius: 1rem;
-            box-shadow: 0 0 0 3px #FF7714, 0 0 0 8px rgba(255, 119, 20, 0.22), 0 18px 40px rgba(0, 0, 0, 0.65);
-            background-color: #ffffff !important;
+            box-shadow: 0 0 0 3px var(--fs-accent), 0 0 0 8px color-mix(in srgb, var(--fs-accent) 22%, transparent), 0 18px 40px rgba(0, 0, 0, 0.65);
+            background-color: var(--fs-card) !important;
+            color: var(--fs-text) !important;
             transition: box-shadow 0.3s ease, transform 0.3s ease;
         }
         .dark .tutorial-highlight {
@@ -389,16 +390,8 @@
     <script src="/converter/texturas/src/pipeline.js"></script>
     <script src="/converter/texturas/src/mod.js"></script>
     <script>
-        // 1. Tema automático do sistema
-        const syncSystemTheme = (isLight) => {
-            document.documentElement.classList.toggle('dark', !isLight);
-        };
-        const themeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
-        if (themeQuery) {
-            syncSystemTheme(themeQuery.matches);
-            themeQuery.addEventListener('change', (e) => syncSystemTheme(e.matches));
-        }
-
+        // 1. O tema salvo nas Configurações é a única fonte de verdade.
+        // Não substituir pela preferência automática do aparelho.
         // 2. Feedback de toque
         document.addEventListener('touchstart', (e) => {
             const touch = e.touches?.[0];

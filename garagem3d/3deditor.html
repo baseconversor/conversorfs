@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <script src="/auth-guard.js"></script>
+<script src="/file-picker.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/imagem/icone.png?v=20261208" type="image/png" />
@@ -1025,7 +1026,7 @@ function renderMaterials() {
     d.appendChild(info);
     const act = document.createElement('div'); act.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:flex-end';
     if (m.texId && m.texPath && S.files.has(m.texPath)) {
-      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Trocar'; b.onclick = () => { pendingMat = m; $('#fImg').value = ''; $('#fImg').click(); }; act.appendChild(b);
+      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Trocar'; b.onclick = () => { pendingMat = m; $('#fImg').value = ''; window.CFSOpenFilePicker($('#fImg')); }; act.appendChild(b);
     } else if (!m.texId) {
       const ci = document.createElement('input'); ci.type = 'color'; ci.value = rgb2hex(m.color || [.62, .64, .62]);
       ci.oninput = () => { m.color = hex2rgb(ci.value); m.colorEdited = true; markDirty(); }; act.appendChild(ci);
@@ -1056,7 +1057,7 @@ function renderFiles() {
   h.innerHTML = '<h3>Cena aberta</h3>'; box.appendChild(h);
   const sel = document.createElement('select'); i3ds.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; sel.appendChild(o); }); sel.value = S.i3d || ''; box.appendChild(sel);
   sel.onchange = async () => { try { overlay('Abrindo cena…', .05); await loadScene(sel.value); showTab('parts'); } catch (e) { toast(e.message, true); } finally { overlay(null); } };
-  const add = document.createElement('button'); add.className = 'btn'; add.style.margin = '10px 0'; add.textContent = 'Adicionar/substituir arquivos no ZIP'; add.onclick = () => { $('#fAdd').value = ''; $('#fAdd').click(); }; box.appendChild(add);
+  const add = document.createElement('button'); add.className = 'btn'; add.style.margin = '10px 0'; add.textContent = 'Adicionar/substituir arquivos no ZIP'; add.onclick = () => { $('#fAdd').value = ''; window.CFSOpenFilePicker($('#fAdd')); }; box.appendChild(add);
   const t = document.createElement('table'); const tb = document.createElement('tbody');
   [...S.files.entries()].forEach(([p, u]) => { const tr = document.createElement('tr'); tr.innerHTML = '<td>' + esc(p) + '</td><td>' + fmtSize(u.length) + '</td>'; tb.appendChild(tr); });
   t.appendChild(tb); box.appendChild(t);
@@ -1112,7 +1113,7 @@ function showTab(t) {
   if (t === 'files') renderFiles(); if (t === 'tex') renderMaterials(); if (t === 'move') refreshMove();
 }
 $$('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
-const openDlg = () => { $('#fZip').value = ''; $('#fZip').click(); };
+const openDlg = () => { $('#fZip').value = ''; window.CFSOpenFilePicker($('#fZip')); };
 $('#bOpen').onclick = openDlg; $('#bOpen2').onclick = openDlg;
 $('#fZip').onchange = e => { if (e.target.files[0]) openZip(e.target.files[0]); };
 $('#bExport').onclick = exportZip;

@@ -6,10 +6,6 @@
       "destination": "/modhub/mod.html"
     },
     {
-      "source": "/editor3d",
-      "destination": "/ferramentas/modelagem-3d/model3d.html"
-    },
-    {
       "source": "/atendimento",
       "destination": "/admin/atendimentos/Indexusuário.html"
     },
@@ -99,7 +95,7 @@
     },
     {
       "source": "/garagem3d",
-      "destination": "/ferramentas/editor-3d/3deditor.html"
+      "destination": "/garagem3d/3deditor.html"
     },
     {
       "source": "/notificacoes",
@@ -244,11 +240,6 @@
     {
       "source": "/modhub/mod.html",
       "destination": "/modhub/mod",
-      "permanent": true
-    },
-    {
-      "source": "/3dmodelagem/model3d.html",
-      "destination": "/editor3d",
       "permanent": true
     },
     {
@@ -433,13 +424,28 @@
       "permanent": true
     },
     {
-      "source": "/garagem3d/3deditor.html",
+      "source": "/notificacoes.html",
+      "destination": "/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/editor3d",
       "destination": "/garagem3d",
       "permanent": true
     },
     {
-      "source": "/notificacoes.html",
-      "destination": "/notificacoes",
+      "source": "/3dmodelagem/model3d.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
+    {
+      "source": "/ferramentas/editor-3d/3deditor.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
+    {
+      "source": "/ferramentas/modelagem-3d/model3d.html",
+      "destination": "/garagem3d",
       "permanent": true
     }
   ],

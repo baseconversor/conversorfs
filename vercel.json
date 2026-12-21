@@ -11,15 +11,15 @@
     },
     {
       "source": "/atendimento",
-      "destination": "/ADM/atendimentos/Indexusuário.html"
+      "destination": "/admin/atendimentos/Indexusuário.html"
     },
     {
       "source": "/admin/atendimentos",
-      "destination": "/ADM/atendimentos/indexadm.html"
+      "destination": "/admin/atendimentos/indexadm.html"
     },
     {
       "source": "/admin",
-      "destination": "/ADM/paineladm/index.html"
+      "destination": "/admin/painel/index.html"
     },
     {
       "source": "/privacidade",
@@ -91,7 +91,7 @@
     },
     {
       "source": "/admin/notificacoes",
-      "destination": "/ADM/notificacoes.html"
+      "destination": "/admin/notificacoes/index.html"
     },
     {
       "source": "/garagem3d",

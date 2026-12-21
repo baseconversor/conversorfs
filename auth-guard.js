@@ -1,7 +1,7 @@
 /* Conversor FS — bloqueio global de páginas internas sem sessão válida. */
 (() => {
   "use strict";
-  const path = (location.pathname || "/").replace(/\\/+$/, "").toLowerCase() || "/";
+  const path = (location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
   const publicExact = new Set([
     "/", "/index.html", "/inicio", "/home.html",
     "/login", "/cadastro", "/cadastro.html", "/conta/cadastro.html",

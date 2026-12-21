@@ -985,3 +985,18 @@ html[data-fs-game] :where(input,select,textarea):focus {
   outline-color:var(--fs-accent) !important;
 }
 html[data-fs-game] :where(.site-footer .footer-brand strong span,.site-footer .social-icon-link) { color:var(--fs-accent) !important; }
+
+/* Compatibilidade com páginas que usam variáveis de destaque próprias. */
+html[data-fs-game] body {
+  --orange:var(--fs-accent);
+  --orange-dark:var(--fs-accent-hover);
+  --brand-accent:var(--fs-accent);
+  --accent:var(--fs-accent);
+  --accent-color:var(--fs-accent);
+  --g:var(--fs-accent);
+  --g2:var(--fs-accent-hover);
+  --g-rgb:var(--fs-accent-rgb);
+}
+html[data-fs-game="fs19"] body { --pri-grad:linear-gradient(180deg,#FF8A33 0%,#E56509 100%); }
+html[data-fs-game="fs22"] body { --pri-grad:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%); }
+html[data-fs-game="fs25"] body { --pri-grad:linear-gradient(180deg,#4ADE80 0%,#16A34A 100%); }

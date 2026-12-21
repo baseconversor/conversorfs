@@ -273,7 +273,7 @@
       const content = await zip.file(documentPath).async('string');
       for (const raw of extractReferences(content)) {
         if (!isWheelRootReference(raw)) continue;
-        const local = findZipWheelFile(raw, documentPath, zip);
+        const local = /\\$data[s]?\\/shared\\/assets\\/wheelChocks?\\//i.test(raw)\n          ? findZipAssetFile(raw, documentPath, zip)\n          : findZipWheelFile(raw, documentPath, zip);
         if (local) {
           localQueue.push(local);
           rootBindings.set(documentPath.toLowerCase() + '|' + raw.toLowerCase(), { local });

@@ -7,7 +7,7 @@
     },
     {
       "source": "/editor3d",
-      "destination": "/3dmodelagem/model3d.html"
+      "destination": "/ferramentas/modelagem-3d/model3d.html"
     },
     {
       "source": "/atendimento",
@@ -95,7 +95,7 @@
     },
     {
       "source": "/garagem3d",
-      "destination": "/garagem3d/3deditor.html"
+      "destination": "/ferramentas/editor-3d/3deditor.html"
     },
     {
       "source": "/notificacoes",

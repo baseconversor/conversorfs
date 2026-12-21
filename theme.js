@@ -35,6 +35,9 @@
     root.style.setProperty("--fs-accent-rgb", accent.rgb);
     root.classList.toggle("dark", selectedMode === "dark");
     root.classList.toggle("light", selectedMode === "light");
+    // Atualização imediata para componentes que dependem de JavaScript.
+    const detail = { mode: selectedMode, game: selectedGame, accent };
+    window.dispatchEvent(new CustomEvent("conversorfs:themechange", { detail }));
     try {
       localStorage.setItem(MODE_KEY, selectedMode);
       localStorage.setItem(GAME_KEY, selectedGame);
@@ -92,6 +95,12 @@
   // Mantém todas as abas sincronizadas quando uma preferência é alterada.
   window.addEventListener("storage", function (event) {
     if (event.key === MODE_KEY || event.key === GAME_KEY) read();
+  });
+  // Restaura o estado quando o navegador retorna a uma página pelo histórico/BFCache.
+  window.addEventListener("pageshow", read);
+  window.addEventListener("focus", read);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) read();
   });
 
   function installGlobalBackButton() {

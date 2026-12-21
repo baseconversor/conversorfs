@@ -23,15 +23,15 @@
     },
     {
       "source": "/privacidade",
-      "destination": "/privacidade.html"
+      "destination": "/seguranca/privacidade.html"
     },
     {
       "source": "/termos",
-      "destination": "/termos.html"
+      "destination": "/seguranca/termos.html"
     },
     {
       "source": "/cookies",
-      "destination": "/cookies.html"
+      "destination": "/seguranca/cookies.html"
     },
     {
       "source": "/sobre",
@@ -51,7 +51,7 @@
     },
     {
       "source": "/login",
-      "destination": "/cadastro.html"
+      "destination": "/conta/cadastro.html"
     },
     {
       "source": "/app",
@@ -59,7 +59,7 @@
     },
     {
       "source": "/conta",
-      "destination": "/conta.html"
+      "destination": "/conta/conta.html"
     },
     {
       "source": "/planos",
@@ -121,7 +121,7 @@
           "value": "login"
         }
       ],
-      "destination": "/cadastro.html"
+      "destination": "/conta/cadastro.html"
     },
     {
       "source": "/",
@@ -143,7 +143,7 @@
           "value": "account"
         }
       ],
-      "destination": "/conta.html"
+      "destination": "/conta/conta.html"
     },
     {
       "source": "/",

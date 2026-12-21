@@ -130,7 +130,7 @@ async function convertMod(files, options) {
         report.textures.push(r);
         for (const w of r.warnings) report.warnings.push(f.name + ': ' + w);
         // cubemaps/arrays viram vários arquivos: não há um único destino para a referência
-        if (!r.outputs.some(x => x.name.slice(0, -4).toLowerCase() === low.slice(0, -4))) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
+        if (!r.outputs.some(x => x.name.replace(/\.[^.\/\\]*$/, '').toLowerCase() === f.name.replace(/\.[^.\/\\]*$/, '').toLowerCase())) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
         else {
           map.set(normalize(f.name), ext);
           // convenção GIANTS: o .i3d cita .png mesmo quando o arquivo é .dds

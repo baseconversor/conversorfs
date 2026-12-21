@@ -12,7 +12,7 @@ async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
   for(const match of refs){
    const ref=match[3].trim();if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))continue;
    const source=sourceFiles.find(f=>norm(f.name)===norm(root+ref));
-   if(!source){report.warnings.push('Imagem declarada no modDesc não encontrada: '+ref);continue;}
+   if(!source)throw new Error('Imagem declarada no modDesc não encontrada: '+ref);
    const outputRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp|tga)$/i,'.png');
    const outputPath=source.name.replace(/\.[^.\/\\]*$/,'')+'.png';
    if(!done.has(norm(outputPath))){
@@ -21,7 +21,7 @@ async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
      const image=converted.outputs.find(x=>/\.png$/i.test(x.name));if(!image)throw new Error('PNG não foi gerado.');
      const ix=convertedFiles.findIndex(f=>norm(f.name)===norm(outputPath));if(ix>=0)convertedFiles.splice(ix,1);
      convertedFiles.push({name:image.name,data:image.data});done.add(norm(outputPath));
-    }catch(error){report.warnings.push('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);continue;}
+    }catch(error){throw new Error('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);}
    }
    replacements.set(norm(root+ref).replace(/\.[^.\/\\]*$/,''),outputRef);
    if(outputRef!==ref)report.references++;

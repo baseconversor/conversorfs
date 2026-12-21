@@ -770,8 +770,8 @@
 
   function setFsGameTheme(game) {
     const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs19";
-    document.documentElement.setAttribute("data-fs-game", valid);
-    try { localStorage.setItem(FS_GAME_STORAGE_KEY, valid); } catch {}
+    if (window.ConversorFSTheme?.setGame) window.ConversorFSTheme.setGame(valid);
+    else document.documentElement.setAttribute("data-fs-game", valid);
   }
 
   function selectTextureFormat(fmt) {

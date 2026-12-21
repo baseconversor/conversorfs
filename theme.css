@@ -1000,3 +1000,10 @@ html[data-fs-game] body {
 html[data-fs-game="fs19"] body { --pri-grad:linear-gradient(180deg,#FF8A33 0%,#E56509 100%); }
 html[data-fs-game="fs22"] body { --pri-grad:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%); }
 html[data-fs-game="fs25"] body { --pri-grad:linear-gradient(180deg,#4ADE80 0%,#16A34A 100%); }
+
+/* Garagem 3D: paleta independente do modo de luminosidade. */
+html[data-fs-game] body {
+  --g:var(--fs-accent);
+  --g2:var(--fs-accent-hover);
+  --g-rgb:var(--fs-accent-rgb);
+}

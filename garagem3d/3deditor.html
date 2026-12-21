@@ -387,7 +387,12 @@ function getKeys() {
   // residuais no final; esses bytes não fazem parte da tabela de chaves.
   const wordCount = Math.floor(u8.byteLength / Uint32Array.BYTES_PER_ELEMENT);
   if (wordCount < 4096) throw new Error('Tabela de chaves .shapes incompleta');
-  KEYS = new Uint32Array(u8.buffer, u8.byteOffset, 4096);
+  // Copia os 16.384 bytes para um buffer novo e alinhado. Assim, nenhum
+  // byte residual do Base64 nem offset do buffer original pode causar
+  // "byte length of Uint32Array should be a multiple of 4".
+  const aligned = new ArrayBuffer(4096 * Uint32Array.BYTES_PER_ELEMENT);
+  new Uint8Array(aligned).set(u8.subarray(0, 4096 * Uint32Array.BYTES_PER_ELEMENT));
+  KEYS = new Uint32Array(aligned);
   return KEYS;
 }
 

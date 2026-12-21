@@ -5,7 +5,7 @@
   const BUCKET = 'biblioteca-rodas';
   const ROOT = 'wheels';
   const DEST = 'rodaconversorfs';
-  const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache)/gi;
+  const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)/gi;
   let cachedIndex = null;
 
   const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+/, '');
@@ -232,14 +232,37 @@
   function isAssetReference(raw) {
     const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
     if (!value || isUrl(value)) return false;
-    if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(value)) return false;
+    if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i.test(value)) return false;
     // Shaders e esquemas pertencentes ao próprio jogo não fazem parte da biblioteca de rodas.
     if (/(?:^|\/)(?:shaders?|shader_cache|shared\/xml\/schema)(?:\/|$)/i.test(value)) return false;
     return true;
   }
 
   function isWheelRootReference(raw) {
-    return /\$data[s]?\/(?:shared\/)?wheels?\//i.test(String(raw || ''));
+    const value = String(raw || '');
+    return /\$data[s]?\/(?:shared\/)?wheels?\//i.test(value) ||
+      /\$data[s]?\/shared\/assets\/wheelChocks?\//i.test(value);
+  }
+
+  function findZipAssetFile(raw, from, zip) {
+    const value = norm(String(raw || '').trim().replace(/^['"]|['"]$/g, ''));
+    if (!value || isUrl(value)) return null;
+    const direct = resolveZipPath(from, value, zip);
+    if (direct) return direct;
+    const wanted = base(value);
+    const matches = Object.keys(zip.files).filter(name =>
+      !zip.files[name].dir && base(name) === wanted
+    );
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) {
+      const hints = value.toLowerCase().split('/').slice(0, -1).filter(part => part.length > 2);
+      const scored = matches.map(path => {
+        const parts = path.toLowerCase().split('/');
+        return { path, score: hints.reduce((n, hint) => n + (parts.includes(hint) ? 1 : 0), 0) };
+      }).sort((a, b) => b.score - a.score);
+      if (scored[0].score > 0 && (scored.length === 1 || scored[0].score > scored[1].score)) return scored[0].path;
+    }
+    return null;
   }
 
   async function apply(zip, report, client) {
@@ -273,7 +296,9 @@
       const content = await zip.file(documentPath).async('string');
       for (const raw of extractReferences(content)) {
         if (!isWheelRootReference(raw)) continue;
-        const local = /\\$data[s]?\\/shared\\/assets\\/wheelChocks?\\//i.test(raw)\n          ? findZipAssetFile(raw, documentPath, zip)\n          : findZipWheelFile(raw, documentPath, zip);
+        const local = /\$data[s]?\/shared\/assets\/wheelChocks?\//i.test(raw)
+          ? findZipAssetFile(raw, documentPath, zip)
+          : findZipWheelFile(raw, documentPath, zip);
         if (local) {
           localQueue.push(local);
           rootBindings.set(documentPath.toLowerCase() + '|' + raw.toLowerCase(), { local });
@@ -414,7 +439,7 @@
       const content = await zip.file(name).async('string');
       for (const raw of extractReferences(content)) {
         if (/^\$data[s]?\//i.test(raw) || isUrl(raw)) continue;
-        if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache)$/i.test(raw)) continue;
+        if (!/\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i.test(raw)) continue;
         const resolved = resolveZipPath(name, raw, zip);
         if (!resolved) validationErrors.push({ from: name, ref: raw });
       }

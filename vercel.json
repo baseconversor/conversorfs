@@ -58,6 +58,10 @@
       "destination": "/mprincipal.html"
     },
     {
+      "source": "/configuracoes",
+      "destination": "/configurações.html"
+    },
+    {
       "source": "/conta",
       "destination": "/conta/conta.html"
     },

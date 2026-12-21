@@ -110,7 +110,7 @@
               const key=[file,ref.value,found.status,(found.candidates||[]).join('|')].join('::');
               const existing=unresolved.get(key);
               if(existing)existing.occurrences++;
-              else unresolved.set(key,{file,ref:ref.value,status:found.status,candidates:found.candidates||[],reason:found.reason||null,attr:ref.attr||null,nodeId:ref.node.id,text:!!ref.text,schema:/\\.xsd$/i.test(ref.value)||/schemaLocation/i.test(ref.attr||''),occurrences:1});
+              else unresolved.set(key,{file,ref:ref.value,status:found.status,candidates:found.candidates||[],reason:found.reason||null,attr:ref.attr||null,nodeId:ref.node.id,text:!!ref.text,schema:/\.xsd$/i.test(ref.value)||/schemaLocation/i.test(ref.attr||''),occurrences:1});
             }
           }
         }

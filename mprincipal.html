@@ -2480,3 +2480,14 @@
   })();</script>
 </body>
 </html>
+
+<style id="main-live-game-accent">
+html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn,.settings-choice[aria-pressed="true"]) {
+  --lime:var(--fs-accent) !important;
+  border-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn) {
+  background-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.brand-main-row span,.footer-brand span,.accent-text) { color:var(--fs-accent) !important; }
+</style>

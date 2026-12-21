@@ -241,8 +241,8 @@
 
         <!-- Área de Drag & Drop / Seleção Circular Pequena -->
         <div class="flex justify-center">
-            <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS ou ZIP" class="relative group cursor-pointer w-16 h-16 rounded-full bg-zinc-950/90 border border-dashed border-zinc-700/80 hover:border-accent/80 active:border-accent active:scale-[0.95] transition-all duration-150 flex items-center justify-center select-none shadow-lg">
-                <input type="file" id="fileInput" multiple accept=".dds,.zip" class="hidden">
+            <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS, PNG, AST ou ZIP" class="relative group cursor-pointer w-16 h-16 rounded-full bg-zinc-950/90 border border-dashed border-zinc-700/80 hover:border-accent/80 active:border-accent active:scale-[0.95] transition-all duration-150 flex items-center justify-center select-none shadow-lg">
+                <input type="file" id="fileInput" multiple accept=".dds,.png,.ast,.astc,.zip" class="hidden">
                 <div class="text-zinc-300 group-hover:text-accent group-active:text-accent transition-colors duration-200 pointer-events-none">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
@@ -538,7 +538,7 @@
             const ddsFiles = files.filter(f => /\.dds$/i.test(f.name));
             if (zipFiles.length) {
                 if (zipFiles.length !== 1 || files.length !== 1) {
-                    showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS.');
+                    showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS, PNG ou AST.');
                     renderDiscoveredFiles();
                     return;
                 }
@@ -549,13 +549,13 @@
                         if (!entry.dir && /\.dds$/i.test(relativePath)) {
                             discoveredImages.push({
                                 name: relativePath,
-                                ext: 'dds',
+                                ext: (relativePath.split('.').pop() || '').toLowerCase(),
                                 size: entry._data ? entry._data.uncompressedSize : 0
                             });
                         }
                     });
                     if (!discoveredImages.length) {
-                        showStatus('Nenhuma textura DDS encontrada dentro do ZIP.');
+                        showStatus('Nenhuma textura DDS, PNG ou AST encontrada dentro do ZIP.');
                     } else {
                         selectedArchive = zipFile;
                     }
@@ -564,12 +564,12 @@
                     showStatus('Não foi possível abrir o ZIP: ' + (err.message || 'arquivo inválido'));
                     discoveredImages = [];
                 }
-            } else if (ddsFiles.length && ddsFiles.length === files.length) {
+            } else if (textureFiles.length && textureFiles.length === files.length) {
                 discoveredImages = ddsFiles.map(file => ({
                     name: file.name, ext: 'dds', size: file.size, file
                 }));
             } else {
-                showStatus('Formato inválido. Envie arquivos DDS ou um único ZIP.');
+                showStatus('Formato inválido. Envie arquivos DDS, PNG ou AST, ou um único ZIP.');
             }
             renderDiscoveredFiles();
         }
@@ -685,7 +685,7 @@
                 throw new Error('Falha ao converter ' + result.report.errors.length + ' textura(s): ' + details);
             }
             if (!result.report.textures.length) {
-                throw new Error('O ZIP não contém texturas DDS compatíveis para conversão.');
+                throw new Error('O ZIP não contém texturas DDS, PNG ou AST compatíveis para conversão.');
             }
             const output = new JSZip();
             result.files.forEach(file => output.file(file.name, file.data, { binary: true, createFolders: false }));
@@ -719,6 +719,16 @@
                 blob: await zip.generateAsync({ type: 'blob', compression: 'STORE' }),
                 name: 'texturas_' + selectedFormat.toLowerCase() + '_' + selectedScale + 'pct.zip'
             };
+        }
+
+        async function ensureASTCDecoder() {
+            const hasAST = discoveredImages.some(item => /\\.(ast|astc)$/i.test(item.name)) ||
+                (selectedArchive && false);
+            if (!hasAST || typeof FSConv.decodeASTCBlocks === 'function') return;
+            const decoder = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
+            await decoder.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
+            FSConv.decodeASTCBlocks = (data, width, height, blockWidth, blockHeight) =>
+                decoder.decode_astc(data, width, height, blockWidth, blockHeight);
         }
 
         convertBtn.addEventListener('click', async () => {

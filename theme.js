@@ -21,6 +21,13 @@
     const root = document.documentElement;
     root.setAttribute("data-theme", selectedMode);
     root.setAttribute("data-fs-game", selectedGame);
+    // Compatibilidade com estilos antigos do menu principal.
+    root.setAttribute("data-fs-theme", selectedGame === "fs19" ? "default" : selectedGame);
+    if (document.body) {
+      document.body.setAttribute("data-theme", selectedMode);
+      document.body.setAttribute("data-fs-game", selectedGame);
+      document.body.setAttribute("data-fs-theme", selectedGame === "fs19" ? "default" : selectedGame);
+    }
     root.style.setProperty("--fs-orange", accent.color);
     root.style.setProperty("--fs-orange-hover", accent.hover);
     root.style.setProperty("--fs-accent", accent.color);

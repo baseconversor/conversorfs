@@ -112,8 +112,8 @@ async function convertMod(files, options) {
   const jobs = [], out = new Map(), map = new Map();
   for (const f of files) {
     const low = f.name.toLowerCase();
-    if (/\.(dds|ast|astc|jpe?g|webp|bmp|tga)$/i.test(low)) jobs.push(f);
-    else if ((low.endsWith('.png') || /\.(jpe?g|webp|bmp|tga)$/i.test(low)) && o.format === 'ast' && o.convertPNG) {
+    if (/\.(dds|ast|astc|png)$/i.test(low)) jobs.push(f);
+    else if (/\.(jpe?g|webp|bmp|tga)$/i.test(low) && o.format === 'ast' && o.convertPNG) {
       if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
     }

@@ -164,6 +164,7 @@
             animation: touchRipple 0.7s ease-out forwards;
         }
     </style>
+<script src="/file-picker.js"></script>
 </head>
 <body class="bg-zinc-950 text-white min-h-screen flex flex-col items-center justify-between px-4 py-6 overflow-x-hidden relative selection:bg-accent selection:text-white">
     <!-- Fundo Animado Dinâmico e Desfocado com Formatos -->
@@ -574,7 +575,7 @@
         }
 
         // --- EVENTOS DE UPLOAD / DROPZONE ---
-        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('click', () => window.CFSOpenFilePicker(fileInput));
         dropzone.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();

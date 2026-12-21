@@ -2,42 +2,34 @@ importScripts('/converter/texturas/src/bptc.js','/converter/texturas/src/dds.js'
 (function(G){'use strict';const FS=G.FSConv||(G.FSConv={});
 const norm=v=>String(v||'').replace(/\\/g,'/').replace(/^\/+/, '').split('/').reduce((a,p)=>{if(!p||p==='.')return a;if(p==='..')a.pop();else a.push(p);return a;},[]).join('/').toLowerCase();
 async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
- const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8');
+ const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8'),done=new Set();
  const descriptors=sourceFiles.filter(f=>(/(^|\/)moddesc\.xml$/i).test(f.name));
- const done=new Set();
  for(const desc of descriptors){
   const root=desc.name.includes('/')?desc.name.slice(0,desc.name.lastIndexOf('/')+1):'';
-  const target=convertedFiles.find(f=>norm(f.name)===norm(desc.name));
-  if(!target)continue;
-  let xml=decoder.decode(target.data);
-  const pattern=/(<(?:iconFilename|image)\b[^>]*>\s*)([^<]+?)(\s*<\/(?:iconFilename|image)>)/gi;
-  const refs=[...xml.matchAll(pattern)];
+  const target=convertedFiles.find(f=>norm(f.name)===norm(desc.name));if(!target)continue;
+  const originalXml=decoder.decode(desc.data),refs=[...originalXml.matchAll(/(<(iconFilename|image)\b[^>]*>\s*)([^<]+?)(\s*<\/\2>)/gi)];
+  const replacements=new Map();
   for(const match of refs){
-   const ref=match[2].trim();
-   if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))continue;
-   const sourcePath=norm(root+ref);
-   const source=sourceFiles.find(f=>norm(f.name)===sourcePath);
+   const ref=match[3].trim();if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))continue;
+   const source=sourceFiles.find(f=>norm(f.name)===norm(root+ref));
    if(!source){report.warnings.push('Imagem declarada no modDesc não encontrada: '+ref);continue;}
    const outputRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp)$/i,'.png');
    const outputPath=source.name.replace(/\.[^.\/\\]*$/,'')+'.png';
    if(!done.has(norm(outputPath))){
     try{
      const converted=await FS.convertTexture(source.data,source.name,{format:'png',scale:1});
-     const image=converted.outputs.find(x=>/\.png$/i.test(x.name));
-     if(!image)throw new Error('PNG não foi gerado.');
-     const ix=convertedFiles.findIndex(f=>norm(f.name)===norm(outputPath));
-     if(ix>=0)convertedFiles.splice(ix,1);
-     convertedFiles.push({name:image.name,data:image.data});
-     done.add(norm(outputPath));
-    }catch(error){
-     report.warnings.push('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);
-     continue;
-    }
+     const image=converted.outputs.find(x=>/\.png$/i.test(x.name));if(!image)throw new Error('PNG não foi gerado.');
+     const ix=convertedFiles.findIndex(f=>norm(f.name)===norm(outputPath));if(ix>=0)convertedFiles.splice(ix,1);
+     convertedFiles.push({name:image.name,data:image.data});done.add(norm(outputPath));
+    }catch(error){report.warnings.push('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);continue;}
    }
-   xml=xml.replace(match[0],match[1]+outputRef+match[3]);
-   report.references++;
+   replacements.set(ref,outputRef);
+   if(outputRef!==ref)report.references++;
   }
-  target.data=encoder.encode(xml);
+  const outputXml=decoder.decode(target.data).replace(/(<(iconFilename|image)\b[^>]*>\s*)([^<]+?)(\s*<\/\2>)/gi,(all,open,tag,value,close)=>{
+   const replacement=replacements.get(value.trim());return replacement?open+replacement+close:all;
+  });
+  target.data=encoder.encode(outputXml);
  }
 }
 async function convertFiles(files,format,options){

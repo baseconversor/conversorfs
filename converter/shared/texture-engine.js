@@ -1,28 +1,50 @@
 importScripts('/converter/texturas/src/bptc.js','/converter/texturas/src/dds.js','/converter/texturas/src/astc.js','/converter/texturas/src/image.js','/converter/texturas/src/pipeline.js','/converter/texturas/src/mod.js');
 (function(G){'use strict';const FS=G.FSConv||(G.FSConv={});
 const norm=v=>String(v||'').replace(/\\/g,'/').replace(/^\/+/, '').split('/').reduce((a,p)=>{if(!p||p==='.')return a;if(p==='..')a.pop();else a.push(p);return a;},[]).join('/').toLowerCase();
-async function keepIconPNG(sourceFiles,convertedFiles,report){
- const desc=sourceFiles.find(f=>(/(^|\/)moddesc\.xml$/i).test(f.name));if(!desc)return;
- const xml=new TextDecoder('utf-8').decode(desc.data),m=xml.match(/(<iconFilename\b[^>]*>\s*)([^<]+?)(\s*<\/iconFilename>)/i);if(!m)return;
- const ref=m[2].trim();if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))return;
- const root=desc.name.includes('/')?desc.name.slice(0,desc.name.lastIndexOf('/')+1):'';
- const source=sourceFiles.find(f=>norm(f.name)===norm(root+ref));if(!source){report.warnings.push('Ícone declarado no modDesc não encontrado: '+ref);return;}
- try{
-  const result=await FS.convertTexture(source.data,source.name,{format:'png',scale:1});
-  const icon=result.outputs.find(x=>/\.png$/i.test(x.name));if(!icon)throw new Error('PNG do ícone não foi gerado.');
-  const ix=convertedFiles.findIndex(f=>norm(f.name)===norm(icon.name));if(ix>=0)convertedFiles.splice(ix,1);
-  convertedFiles.push({name:icon.name,data:icon.data});
-  const pngRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp)$/i,'.png');
+async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
+ const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8');
+ const descriptors=sourceFiles.filter(f=>(/(^|\/)moddesc\.xml$/i).test(f.name));
+ const done=new Set();
+ for(const desc of descriptors){
+  const root=desc.name.includes('/')?desc.name.slice(0,desc.name.lastIndexOf('/')+1):'';
   const target=convertedFiles.find(f=>norm(f.name)===norm(desc.name));
-  if(target){const text=new TextDecoder('utf-8').decode(target.data);target.data=new TextEncoder().encode(text.replace(/(<iconFilename\b[^>]*>\s*)[^<]+?(\s*<\/iconFilename>)/i,'$1'+pngRef+'$2'));}
-  report.references++;
- }catch(error){report.warnings.push('Ícone não pôde ser convertido para PNG: '+error.message);}
+  if(!target)continue;
+  let xml=decoder.decode(target.data);
+  const pattern=/(<(?:iconFilename|image)\b[^>]*>\s*)([^<]+?)(\s*<\/(?:iconFilename|image)>)/gi;
+  const refs=[...xml.matchAll(pattern)];
+  for(const match of refs){
+   const ref=match[2].trim();
+   if(!ref||ref.startsWith('$')||/^https?:/i.test(ref))continue;
+   const sourcePath=norm(root+ref);
+   const source=sourceFiles.find(f=>norm(f.name)===sourcePath);
+   if(!source){report.warnings.push('Imagem declarada no modDesc não encontrada: '+ref);continue;}
+   const outputRef=ref.replace(/\.(?:dds|astc?|jpe?g|webp|bmp)$/i,'.png');
+   const outputPath=source.name.replace(/\.[^.\/\\]*$/,'')+'.png';
+   if(!done.has(norm(outputPath))){
+    try{
+     const converted=await FS.convertTexture(source.data,source.name,{format:'png',scale:1});
+     const image=converted.outputs.find(x=>/\.png$/i.test(x.name));
+     if(!image)throw new Error('PNG não foi gerado.');
+     const ix=convertedFiles.findIndex(f=>norm(f.name)===norm(outputPath));
+     if(ix>=0)convertedFiles.splice(ix,1);
+     convertedFiles.push({name:image.name,data:image.data});
+     done.add(norm(outputPath));
+    }catch(error){
+     report.warnings.push('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);
+     continue;
+    }
+   }
+   xml=xml.replace(match[0],match[1]+outputRef+match[3]);
+   report.references++;
+  }
+  target.data=encoder.encode(xml);
+ }
 }
 async function convertFiles(files,format,options){
  const kind=String(format||'png').toLowerCase()==='ast'?'ast':'png';
  const opts=Object.assign({format:kind,references:'auto',convertPNG:kind==='ast',parallel:1,scale:1},options||{});
  const result=await FS.convertMod(files,opts);
- if(opts.iconAsPng!==false&&kind==='ast')await keepIconPNG(files,result.files,result.report);
+ if(opts.iconAsPng!==false)await keepModDescImagesPNG(files,result.files,result.report);
  return{files:result.files,report:result.report,converted:result.report.textures.length,failed:result.report.errors.length,refs:result.report.references,
  logs:[...result.report.warnings.map(x=>'AVISO: '+x),...result.report.errors.map(x=>'ERRO: '+x.name+' — '+x.message)]};
 }

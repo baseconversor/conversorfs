@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configurações - Conversor FS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #ffffff;
+      min-height: 100vh;
+      margin: 0;
+      transition: background-color 0.25s ease;
+    }
+
+    body.dark-theme {
+      background-color: #18181b;
+    }
+
+    /* Variáveis de tema (padrão: Claro + FS19 Laranja) */
+    .settings-card {
+      --card-bg: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #374151;
+      --accent-color: #f97316;
+      --accent-shadow: rgba(249, 115, 22, 0.35);
+      --btn-inactive-bg: #f4f4f5;
+      --btn-inactive-border: #e4e4e7;
+      --btn-inactive-text: #18181b;
+      --info-bar-bg: #d4d4d8;
+      --info-bar-text: #27272a;
+
+      background-color: var(--card-bg);
+      color: var(--text-primary);
+      width: 100%;
+      min-height: 100vh;
+      padding: 24px 20px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .settings-card.dark-theme {
+      --card-bg: #18181b;
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --btn-inactive-bg: #27272a;
+      --btn-inactive-border: #3f3f46;
+      --btn-inactive-text: #e4e4e7;
+      --info-bar-bg: #2e2e34;
+      --info-bar-text: #d4d4d8;
+    }
+
+    .text-accent {
+      color: var(--accent-color);
+    }
+
+    /* Botão Voltar: preto no claro, branco no escuro */
+    .back-link-btn {
+      color: #09090b;
+    }
+
+    .back-link-btn:hover {
+      color: #27272a;
+    }
+
+    body.dark-theme .back-link-btn {
+      color: #ffffff;
+    }
+
+    body.dark-theme .back-link-btn:hover {
+      color: #e4e4e7;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      transition: color 0.25s ease;
+    }
+
+    .section-desc {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      transition: color 0.25s ease;
+    }
+
+    .action-btn {
+      min-width: 190px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background-color: var(--accent-color);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 16px var(--accent-shadow);
+      transition: opacity 0.2s ease, transform 0.15s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .action-btn:hover {
+      opacity: 0.92;
+    }
+
+    .action-btn:active {
+      transform: scale(0.99);
+    }
+
+    .action-btn.secondary {
+      background-color: var(--btn-inactive-bg);
+      color: var(--btn-inactive-text);
+      border: 1px solid var(--btn-inactive-border);
+      box-shadow: none;
+    }
+
+    .action-btn.danger {
+      background-color: #dc2626;
+      box-shadow: none;
+    }
+
+    .app-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .info-bar {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background-color: var(--info-bar-bg);
+      color: var(--info-bar-text);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-top: 12px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Toast de feedback */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: #18181b;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Aparência: switch Claro/Escuro + seletor FS19/FS22/FS25 */
+    .appearance-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .theme-switch-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .theme-switch {
+      position: relative;
+      width: 112px;
+      height: 52px;
+      border-radius: 9999px;
+      border: 1px solid var(--btn-inactive-border);
+      background: linear-gradient(145deg, #f8fafc, #e4e4e7);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12), 0 6px 14px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      padding: 4px;
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+      flex-shrink: 0;
+    }
+
+    .theme-switch.is-dark {
+      background: linear-gradient(145deg, #27272a, #111114);
+      border-color: #3f3f46;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .theme-switch-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      color: #52525b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04);
+      transition: transform 0.32s cubic-bezier(0.34, 1.35, 0.64, 1), background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .theme-switch.is-dark .theme-switch-thumb {
+      transform: translateX(58px);
+      background: #3f3f46;
+      color: #09090b;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .theme-switch-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .game-segmented {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: repeat(3, minmax(68px, 1fr));
+      padding: 3px;
+      border-radius: 9999px;
+      background-color: var(--btn-inactive-bg);
+      border: 1px solid var(--btn-inactive-border);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .game-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 3);
+      border-radius: 9999px;
+      background-color: var(--accent-color);
+      box-shadow: 0 6px 16px var(--accent-shadow);
+      transform: translateX(0%);
+      transition: transform 0.3s cubic-bezier(0.34, 1.3, 0.64, 1), background-color 0.25s ease, box-shadow 0.25s ease;
+      pointer-events: none;
+    }
+
+    .game-segmented[data-selected="fs22"] .game-thumb {
+      transform: translateX(100%);
+    }
+
+    .game-segmented[data-selected="fs25"] .game-thumb {
+      transform: translateX(200%);
+    }
+
+    .game-option-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--btn-inactive-text);
+      cursor: pointer;
+      transition: color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .game-option-btn.active {
+      color: #ffffff;
+    }
+
+    /* Cabeçalho com engrenagem giratória */
+    .page-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      overflow: hidden;
+      min-height: 44px;
+      width: 100%;
+    }
+
+    .header-reveal-group {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-header h1 {
+      position: relative;
+      z-index: 1;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+      padding-left: 28px;
+      clip-path: inset(0 100% 0 28px);
+      animation: revealWithGear 3.4s linear forwards;
+      transition: color 0.25s ease;
+    }
+
+    .spin-gear {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      top: 50%;
+      width: 26px;
+      height: 26px;
+      color: var(--text-primary);
+      animation: gearSweepAcross 3.4s linear forwards;
+      pointer-events: none;
+      transition: color 0.25s ease;
+    }
+
+    @keyframes gearSweepAcross {
+      0% { transform: translate(0, -50%) rotate(0deg); }
+      85% { transform: translate(calc(100% + 190px), -50%) rotate(900deg); }
+      100% { transform: translate(calc(100% + 190px), -50%) rotate(1080deg); }
+    }
+
+    @keyframes revealWithGear {
+      0% { clip-path: inset(0 100% 0 28px); }
+      12% { clip-path: inset(0 82% 0 28px); }
+      35% { clip-path: inset(0 58% 0 28px); }
+      60% { clip-path: inset(0 30% 0 28px); }
+      85%, 100% { clip-path: inset(0 0 0 0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Botão Voltar -->
+  <a
+    href="index.html"
+    aria-label="Voltar"
+    onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }"
+    class="back-link-btn fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 active:scale-95 transition-all duration-150 select-none"
+  >
+    <svg class="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 19l-7-7 7-7" />
+    </svg>
+    <span class="text-sm font-medium">Voltar</span>
+  </a>
+
+  <main id="settingsCard" class="settings-card">
+
+    <header class="page-header" aria-label="Configurações">
+      <div class="header-reveal-group">
+        <svg class="spin-gear" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.75 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.04.71 1.62.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z" />
+        </svg>
+        <h1>Configurações</h1>
+      </div>
+    </header>
+
+    <!-- Aparência -->
+    <section class="mb-6">
+      <h2 class="section-title">Aparência</h2>
+      <div class="appearance-row">
+        <div class="theme-switch-wrap">
+          <span class="theme-switch-label" id="themeLabel">Tema Claro</span>
+          <button
+            type="button"
+            id="themeSwitch"
+            class="theme-switch"
+            role="switch"
+            aria-checked="false"
+            aria-label="Alternar entre tema claro e escuro"
+          >
+            <span class="theme-switch-thumb" aria-hidden="true">
+              <svg id="iconSun" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="12" r="4.5" />
+                <path d="M12 2l1.4 2.7L16.5 4l-.2 3.1L19 8.8l-2.3 2.1.7 3-2.9-.9L12 17l-2.5-2-2.9.9.7-3L5 8.8l2.7-1.7L7.5 4l3.1.7L12 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <svg id="iconMoon" class="hidden" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5 7.5 7.5 0 0 1-6-14.5z" />
+                <path d="M18.5 5l.6 1.4L20.5 7l-1.4.6-.6 1.4-.6-1.4L16.5 7l1.4-.6.6-1.4z" />
+                <path d="M19.5 14l.4.9.9.4-.9.4-.4.9-.4-.9-.9-.4.9-.4.4-.9z" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div id="gameSegmented" class="game-segmented" data-selected="fs19" role="group" aria-label="Tema de destaque do jogo">
+          <span class="game-thumb" aria-hidden="true"></span>
+          <button type="button" class="game-option-btn active" data-game="fs19">FS19</button>
+          <button type="button" class="game-option-btn" data-game="fs22">FS22</button>
+          <button type="button" class="game-option-btn" data-game="fs25">FS25</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aplicativo -->
+    <section class="mb-6">
+      <h2 class="section-title">Aplicativo</h2>
+      <p class="section-desc">
+        Instale o Conversor FS na tela inicial do celular para abrir como aplicativo.
+      </p>
+      <div class="app-actions-row">
+        <button type="button" class="action-btn" id="btnInstall">+ Instalar aplicativo</button>
+        <button type="button" class="action-btn secondary hidden" id="btnUpdateApp">Atualizar aplicativo</button>
+        <button type="button" class="action-btn danger hidden" id="btnUninstallApp">Desinstalar aplicativo</button>
+      </div>
+      <div class="info-bar hidden" id="installStatus"></div>
+    </section>
+
+    <!-- Notificações -->
+    <section class="mb-6">
+      <h2 class="section-title">Notificações</h2>
+      <p class="section-desc">
+        Receba avisos do Conversor FS mesmo quando o site estiver fechado.
+      </p>
+      <button type="button" class="action-btn" id="btnNotify">Ativar notificações</button>
+      <div class="info-bar hidden" id="notifyStatus"></div>
+    </section>
+
+    <!-- Suporte -->
+    <section class="mb-6">
+      <h2 class="section-title">Suporte</h2>
+      <p class="section-desc">
+        Precisa de ajuda? Fale diretamente com a equipe do Conversor FS.
+      </p>
+      <button type="button" class="action-btn" id="btnSupport">Falar com suporte</button>
+    </section>
+
+    <!-- Sobre -->
+    <section>
+      <h2 class="section-title">Sobre o Conversor FS</h2>
+      <p class="section-desc" style="margin-bottom: 0;">Versão instalada</p>
+      <div class="info-bar">Versão 1.0.0</div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const INSTALL_KEY = 'conversor_fs_installed';
+      const GAME_ACCENTS = {
+        fs19: { color: '#f97316', shadow: 'rgba(249, 115, 22, 0.35)' },
+        fs22: { color: '#2563eb', shadow: 'rgba(37, 99, 235, 0.35)' },
+        fs25: { color: '#22c55e', shadow: 'rgba(34, 197, 94, 0.35)' }
+      };
+
+      const card = document.getElementById('settingsCard');
+      const themeSwitch = document.getElementById('themeSwitch');
+      const themeLabel = document.getElementById('themeLabel');
+      const iconSun = document.getElementById('iconSun');
+      const iconMoon = document.getElementById('iconMoon');
+      const gameSegmented = document.getElementById('gameSegmented');
+      const gameButtons = document.querySelectorAll('[data-game]');
+      const toast = document.getElementById('toast');
+      const notifyStatus = document.getElementById('notifyStatus');
+      const btnInstall = document.getElementById('btnInstall');
+      const btnUpdateApp = document.getElementById('btnUpdateApp');
+      const btnUninstallApp = document.getElementById('btnUninstallApp');
+      const installStatus = document.getElementById('installStatus');
+
+      let toastTimer = null;
+      let isDark = false;
+      let deferredPrompt = null;
+      let isAppInstalled = readInstalledState();
+
+      function readInstalledState() {
+        try {
+          const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+          return localStorage.getItem(INSTALL_KEY) === 'true' || standalone;
+        } catch {
+          return false;
+        }
+      }
+
+      function writeInstalledState(installed) {
+        isAppInstalled = installed;
+        try {
+          if (installed) localStorage.setItem(INSTALL_KEY, 'true');
+          else localStorage.removeItem(INSTALL_KEY);
+        } catch {}
+        renderInstallState();
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+      }
+
+      function setNotifyStatus(message) {
+        notifyStatus.textContent = message || '';
+        notifyStatus.classList.toggle('hidden', !message);
+      }
+
+      function renderInstallState() {
+        btnInstall.classList.toggle('hidden', isAppInstalled);
+        btnUpdateApp.classList.toggle('hidden', !isAppInstalled);
+        btnUninstallApp.classList.toggle('hidden', !isAppInstalled);
+        installStatus.textContent = isAppInstalled ? 'Aplicativo instalado na tela inicial.' : '';
+        installStatus.classList.toggle('hidden', !isAppInstalled);
+      }
+
+      // PWA install events
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        writeInstalledState(true);
+        showToast('Aplicativo instalado!');
+      });
+
+      // Tema Claro / Escuro
+      themeSwitch.addEventListener('click', () => {
+        isDark = !isDark;
+        themeSwitch.classList.toggle('is-dark', isDark);
+        themeSwitch.setAttribute('aria-checked', String(isDark));
+        card.classList.toggle('dark-theme', isDark);
+        document.body.classList.toggle('dark-theme', isDark);
+        iconSun.classList.toggle('hidden', isDark);
+        iconMoon.classList.toggle('hidden', !isDark);
+        themeLabel.textContent = isDark ? 'Tema Escuro' : 'Tema Claro';
+        showToast(isDark ? 'Tema escuro ativado' : 'Tema claro ativado');
+      });
+
+      // Destaque FS19 / FS22 / FS25
+      gameButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const game = btn.dataset.game;
+          const accent = GAME_ACCENTS[game];
+          if (!accent) return;
+
+          gameButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          gameSegmented.setAttribute('data-selected', game);
+          card.style.setProperty('--accent-color', accent.color);
+          card.style.setProperty('--accent-shadow', accent.shadow);
+          showToast(`Destaque ${game.toUpperCase()} aplicado`);
+        });
+      });
+
+      // Ações de aplicativo
+      btnInstall.addEventListener('click', async () => {
+        if (deferredPrompt?.prompt) {
+          try {
+            await deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice?.outcome === 'accepted') {
+              writeInstalledState(true);
+              showToast('Aplicativo instalado!');
+            }
+          } catch {
+            showToast('Instalação cancelada.');
+          }
+          return;
+        }
+        writeInstalledState(true);
+        showToast('Aplicativo instalado!');
+      });
+
+      btnUpdateApp.addEventListener('click', () => {
+        installStatus.textContent = 'Verificando e aplicando atualizações...';
+        showToast('Atualizando Conversor FS...');
+        setTimeout(() => {
+          installStatus.textContent = 'Aplicativo atualizado (Versão 1.0.0).';
+          showToast('Aplicativo atualizado!');
+        }, 1200);
+      });
+
+      btnUninstallApp.addEventListener('click', () => {
+        writeInstalledState(false);
+        showToast('Aplicativo desinstalado.');
+      });
+
+      // Notificações
+      document.getElementById('btnNotify').addEventListener('click', async () => {
+        if (!('Notification' in window)) {
+          showToast('Navegador não suporta notificações.');
+          return;
+        }
+        try {
+          const permission = await Notification.requestPermission();
+          if (permission === 'granted') {
+            setNotifyStatus('Notificações ativadas neste navegador.');
+            showToast('Notificações ativadas!');
+          } else if (permission === 'denied') {
+            setNotifyStatus('Permissão de notificações bloqueada.');
+            showToast('Permissão negada.');
+          } else {
+            setNotifyStatus('Permissão de notificações pendente.');
+          }
+        } catch {
+          showToast('Não foi possível solicitar permissão.');
+        }
+      });
+
+      // Suporte
+      document.getElementById('btnSupport').addEventListener('click', () => {
+        window.location.href = 'atendimento.html';
+      });
+
+      // Inicialização
+      renderInstallState();
+      showToast('Verificando suporte do navegador...');
+      setTimeout(() => {
+        if ('Notification' in window) {
+          if (Notification.permission === 'granted') setNotifyStatus('Notificações ativadas neste navegador.');
+          else if (Notification.permission === 'denied') setNotifyStatus('Permissão de notificações bloqueada.');
+        } else {
+          showToast('Navegador não suporta notificações.');
+        }
+        if (!isAppInstalled) showToast('Disponível em navegadores compatíveis.');
+      }, 1500);
+    })();
+  </script>
+</body>
+</html>

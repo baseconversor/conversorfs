@@ -105,7 +105,7 @@
 
   function installGlobalBackButton() {
     const path = (window.location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
-    const excludedPaths = new Set(["/", "/index.html", "/home", "/home.html", "/cadastro", "/cadastro.html", "/login", "/mprincipal", "/mprincipal.html"]);
+    const excludedPaths = new Set(["/", "/index.html", "/home", "/home.html", "/cadastro", "/cadastro.html", "/login", "/app", "/app.html", "/mprincipal", "/mprincipal.html"]);
     if (excludedPaths.has(path) || document.getElementById("fs-global-back")) return;
     const button = document.createElement("button");
     button.id = "fs-global-back";

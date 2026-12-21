@@ -51,7 +51,7 @@
     },
     {
       "source": "/login",
-      "destination": "/mprincipal.html"
+      "destination": "/cadastro.html"
     },
     {
       "source": "/app",
@@ -375,11 +375,6 @@
     {
       "source": "/index.html",
       "destination": "/inicio",
-      "permanent": true
-    },
-    {
-      "source": "/cadastro.html",
-      "destination": "/login",
       "permanent": true
     },
     {

@@ -34,10 +34,30 @@
     return [...a.map(() => '..'), ...b].join('/') || '.';
   }
 
+  async function libraryRequest(client, action, path, options = {}) {
+    const endpoint = String(client.supabaseUrl || '').replace(/\\/+$/, '') + '/functions/v1/fsmm-wheel-library';
+    if (!client.supabaseUrl || !client.supabaseKey) {
+      throw new Error('Configuração do acesso de teste à biblioteca indisponível.');
+    }
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': client.supabaseKey },
+      body: JSON.stringify({ action, path, ...options })
+    });
+    if (!response.ok) {
+      let detail = '';
+      try { detail = (await response.json()).error || ''; } catch (_) {}
+      throw new Error(detail || 'A biblioteca de rodas respondeu HTTP ' + response.status + '.');
+    }
+    if (action === 'download') return { data: await response.blob(), error: null };
+    const payload = await response.json();
+    return { data: payload.data || [], error: null };
+  }
+
   async function listLibrary(client) {
     if (cachedIndex) return cachedIndex;
     const files = [];
-    const storage = client.storage.from(BUCKET);
+    const storage = { list: (folder, options) => libraryRequest(client, 'list', folder, options) };
 
     async function walk(folder) {
       let offset = 0;
@@ -279,7 +299,7 @@
     }
 
     const index = await listLibrary(client);
-    const storage = client.storage.from(BUCKET);
+    const storage = { download: path => libraryRequest(client, 'download', path) };
     const zipNames = Object.keys(zip.files).filter(name => !zip.files[name].dir);
     const documents = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
     const missing = [];

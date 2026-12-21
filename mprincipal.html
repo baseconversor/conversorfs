@@ -2358,39 +2358,6 @@
           return false;
         };
 
-        let isOwner = true;
-
-        try {
-          if (supabaseClient?.auth) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const user = session?.user;
-            if (user) {
-              const meta = user.user_metadata || {};
-              const appMeta = user.app_metadata || {};
-              const hasSupabaseOwner =
-                temTagDono(meta.tag) ||
-                temTagDono(meta.tags) ||
-                temTagDono(meta.role) ||
-                temTagDono(appMeta.tag) ||
-                temTagDono(appMeta.tags) ||
-                temTagDono(appMeta.role);
-
-              if (!hasSupabaseOwner) {
-                const { data: profile } = await supabaseClient
-                  .from('profiles')
-                  .select('tag, tags, role')
-                  .eq('id', user.id)
-                  .maybeSingle();
-                if (profile && (temTagDono(profile.tag) || temTagDono(profile.tags) || temTagDono(profile.role))) {
-                  isOwner = true;
-                }
-              }
-            }
-          }
-        } catch (_) {
-          // Mantém visível para o dono mesmo se a consulta falhar
-        }
-
         let isOwner = false;
 
         try {

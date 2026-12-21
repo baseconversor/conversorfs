@@ -30,6 +30,9 @@
       --brand-orange: #E9680E;
       --brand-orange-hover: #D45B08;
       --brand-orange-glow: rgba(233, 104, 14, 0.35);
+      --brand-orange: var(--fs-accent, #FF7714);
+      --brand-orange-hover: var(--fs-accent-hover, #FF8A33);
+      --brand-orange-glow: color-mix(in srgb, var(--fs-accent, #FF7714) 35%, transparent);
       --brand-green: #69C82B;
       --brand-green-soft: #E5F5DC;
       --text-dark: #18181B;
@@ -1835,7 +1838,9 @@
     document.body?.classList.toggle('light',mode==='light');
   }
   syncTheme();
-  new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-fs-game']});
+  window.addEventListener('conversorfs:themechange', syncTheme);
+  window.addEventListener('pageshow', syncTheme);
 })();
 </script>
 

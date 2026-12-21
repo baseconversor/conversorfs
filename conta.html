@@ -1,1 +1,715 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conversor FS</title><script>location.replace("conta/conta.html"+location.search+location.hash)</script><p><a href="conta/conta.html">Continuar</a></p></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/imagem/icone.png?v=20261208" type="image/png">
+<link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208">
+<title>Minha Conta | CONVERSOR FS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<script src="/auth-storage.js"></script>
+<style>
+:root{
+  --bg:#f5f5f5;
+  --card:#ffffff;
+  --border:#e5e5e5;
+  --text:#171717;
+  --muted:#737373;
+  --orange:#f97316;
+  --orange-dark:#ea580c;
+  --red:#dc2626;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100dvh;width:100%;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;overflow-x:hidden}
+
+/* Layout em tela cheia */
+.container{width:100%;min-height:100dvh;display:flex;flex-direction:column}
+.card.unified-card{flex:1;display:flex;flex-direction:column;background:var(--card);border:0;border-radius:0;padding:0;box-shadow:none}
+.card h2{font-size:17px;font-weight:800;letter-spacing:-.2px;margin:0 0 17px}
+.card-section{padding:0 24px 24px}
+.card-section+.card-section{padding-top:24px;border-top:1px solid var(--border)}
+.card-section:last-child{flex:1}
+
+/* Botão Voltar fixo */
+.back-link-fixed{position:fixed;top:14px;left:14px;z-index:20;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;color:#e4e4e7;background:rgba(15,23,42,.55);backdrop-filter:blur(6px);text-decoration:none;font:700 14px/1.2 Arial,sans-serif;transition:color .15s ease,transform .15s ease,background-color .15s ease}
+.back-link-fixed:hover{color:#ffffff;background:rgba(15,23,42,.8)}
+.back-link-fixed:active{transform:scale(.95)}
+.back-link-fixed svg{width:18px;height:18px;color:var(--orange);flex:none}
+
+/* Status */
+.status{display:none;margin:12px 24px 0;padding:13px;border-radius:11px;font-size:14px;line-height:1.5;font-weight:600}
+.status.success{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.status.error{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.status.info{display:block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+
+/* Perfil, banner e avatar */
+.profile-section{padding:0 0 24px}
+.profile-banner{position:relative;height:164px;background:radial-gradient(circle at 22% 30%,#1d4ed8 0%,#0b258a 42%,#03071e 100%);overflow:hidden}
+.profile-banner::before{content:"";position:absolute;inset:-40%;background:radial-gradient(ellipse at 35% 50%,rgba(59,130,246,.65) 0%,transparent 52%),radial-gradient(ellipse at 72% 45%,rgba(2,6,23,.9) 0%,transparent 55%),radial-gradient(ellipse at 85% 75%,rgba(29,78,216,.5) 0%,transparent 50%);transform:rotate(-14deg);pointer-events:none}
+.profile-banner::after{content:"";position:absolute;inset:0;opacity:.18;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 0);background-size:6px 6px;pointer-events:none}
+.profile-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:1;pointer-events:none}
+.profile-banner.has-image .profile-banner-img{display:block}
+.profile-banner.has-image::before,.profile-banner.has-image::after{display:none}
+.banner-arrow-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(15,23,42,.72);color:#fff;font:800 18px/1 Arial,sans-serif;display:none;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);transition:.15s ease}
+.profile-banner.editing .banner-arrow-btn{display:inline-flex}
+.banner-arrow-btn.prev{left:12px}
+.banner-arrow-btn.next{right:12px}
+.banner-arrow-btn:hover{background:rgba(15,23,42,.95);transform:translateY(-50%) scale(1.06)}
+.banner-arrow-btn:active{transform:translateY(-50%) scale(.95)}
+.profile-body{padding:0 24px}
+.profile-top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:-44px;margin-bottom:14px;position:relative;z-index:2}
+.profile-avatar{width:88px;height:88px;border-radius:50%;background:linear-gradient(145deg,#ffffff 0%,#e2e8f0 48%,#94a3b8 100%);border:4px solid var(--card);color:#1e293b;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 8px 20px rgba(0,0,0,.16);font-size:36px;font-weight:900;text-transform:uppercase;user-select:none}
+.profile-pill{background:#0f172a;color:#fff;border:0;border-radius:999px;padding:10px 22px;font:700 13px Arial,sans-serif;cursor:pointer;transition:.15s ease;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.profile-pill:hover{background:#1e293b;transform:translateY(-1px)}
+.profile-pill:active{transform:scale(.97)}
+.username-row{display:flex;align-items:center;gap:6px;margin:0 0 2px}
+.username-display{font-size:21px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.username-inline-input{display:none;width:100%;max-width:260px;padding:7px 12px;border:1.5px solid var(--orange);border-radius:10px;background:var(--card);color:var(--text);font:800 16px Arial,sans-serif;outline:none}
+.profile-hero.editing .username-display{display:none}
+.profile-hero.editing .username-inline-input{display:inline-block}
+.user-gmail{font-size:14px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Segurança da conta */
+.security-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.security-actions-row{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.security-action{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#fafafa;border:1px solid var(--border);padding:15px;border-radius:14px;color:var(--text);transition:transform .12s ease,background-color .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;width:100%;font:inherit;cursor:pointer}
+@media(hover:hover){.security-action:hover{border-color:#fdba74;background:#fff7ed}}
+.security-action:active{border-color:#fb923c;background:#ffedd5;transform:scale(.985)}
+.security-action:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.security-action strong{display:block;font-size:14px}
+.security-action .action-arrow{font-size:20px;color:var(--orange);flex:none}
+.security-actions-row .security-action{border-radius:999px;padding:14px 20px;background:var(--red);border-color:var(--red);color:#fff}
+.security-actions-row .security-action strong,.security-actions-row .security-action .action-arrow{color:#fff}
+@media(hover:hover){.security-actions-row .security-action:hover{background:#b91c1c;border-color:#b91c1c}}
+.security-actions-row .security-action:active{background:#991b1b;border-color:#991b1b;transform:scale(.985)}
+
+/* Plano */
+.unified-plan-box{background:#fafafa;border:1px solid #171717;border-radius:16px;padding:18px}
+.plan-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.plan-name{font-size:23px;font-weight:900;color:#171717}
+.plan-badge{background:#171717;color:#fff;border:1px solid #171717;border-radius:30px;padding:7px 12px;font-size:10px;font-weight:800;letter-spacing:.4px}
+.plan-details{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.plan-detail{background:#fff;border:1px solid #eee;border-radius:11px;padding:11px 13px;min-width:0}
+.plan-detail span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.plan-detail strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.plan-loading{color:var(--muted);font-size:14px}
+.plan-error{color:var(--red);font-size:13px;line-height:1.5}
+
+/* Modais */
+.action-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;padding:18px;align-items:center;justify-content:center;overflow-y:auto}
+.action-modal-overlay.active{display:flex}
+.action-modal{background:var(--card);color:var(--text);width:100%;max-width:420px;border-radius:18px;padding:22px;border:1px solid var(--border);box-shadow:0 18px 48px rgba(0,0,0,.22);max-height:90vh;overflow-y:auto}
+.action-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.action-modal-header h3{margin:0;font-size:18px;font-weight:800}
+.action-modal-close{background:#f1f1f1;color:#444;width:34px;height:34px;padding:0;border:0;border-radius:50%;font-size:20px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.action-modal-desc{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5;white-space:pre-line}
+.action-modal-field{margin-bottom:14px}
+.action-modal-field:last-child{margin-bottom:0}
+.action-modal-field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:var(--text)}
+.action-modal-field input{width:100%;padding:13px;background:#fafafa;border:1px solid #dedede;border-radius:11px;color:#171717;font-size:15px;outline:none}
+.action-modal-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.action-modal-buttons.single{grid-template-columns:1fr}
+.action-modal-buttons button{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:800;cursor:pointer}
+.action-modal-cancel{background:#f3f4f6;color:var(--text);border:1px solid var(--border)!important}
+.primary{background:var(--orange);color:#fff}
+.primary:hover{background:var(--orange-dark)}
+.action-modal-danger{background:#dc2626;color:#fff}
+.action-modal-danger:hover{background:#b91c1c}
+.action-modal-msg{display:none;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:14px;line-height:1.45}
+.action-modal-msg.error{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.action-modal-msg.success{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Responsivo */
+@media(max-width:560px){
+  .card-section{padding:0 18px 20px}
+  .card-section+.card-section{padding-top:20px}
+  .profile-banner{height:142px}
+  .profile-body{padding:0 18px}
+  .profile-top-row{margin-top:-38px}
+  .profile-avatar{width:76px;height:76px;font-size:30px}
+  .profile-pill{padding:9px 18px;font-size:12px}
+  .security-actions{grid-template-columns:1fr}
+  .security-actions-row{gap:10px}
+  .security-actions-row .security-action{padding:12px 15px}
+}
+
+/* Tema Escuro e variações FS */
+html[data-theme="dark"]{color-scheme:dark;--bg:#0b0b0c;--card:#141416;--border:#2b2b30;--text:#f7f7f8;--muted:#a1a1aa;--orange:#ff7714;--orange-dark:#ff8a33}
+html[data-theme="dark"] .card.unified-card,html[data-theme="dark"] .action-modal{background:#19191c}
+html[data-theme="dark"] .profile-avatar{border-color:#19191c}
+html[data-theme="dark"] .profile-pill{background:#f8fafc;color:#0f172a}
+html[data-theme="dark"] .profile-pill:hover{background:#e2e8f0}
+html[data-theme="dark"] .security-action{background:#202024;border-color:var(--border)}
+@media(hover:hover){html[data-theme="dark"] .security-action:hover{background:#2a1b12;border-color:#70401e}}
+html[data-theme="dark"] .security-actions-row .security-action{background:#dc2626;border-color:#dc2626;color:#fff}
+html[data-theme="dark"] .unified-plan-box{background:#101012;border-color:#fff}
+html[data-theme="fs19"] .profile-avatar{background:linear-gradient(145deg,#fb923c 0%,#f97316 55%,#ea580c 100%);color:#09090b}
+html[data-theme="fs19"] .profile-banner:not(.has-image){background:radial-gradient(circle at 22% 30%,#fb923c 0%,#c2410c 46%,#1c0a00 100%)}
+html[data-theme="fs22"] .profile-avatar{background:linear-gradient(145deg,#38bdf8 0%,#0284c7 55%,#0369a1 100%);color:#09090b}
+html[data-theme="fs22"] .profile-banner:not(.has-image){background:radial-gradient(circle at 22% 30%,#38bdf8 0%,#0369a1 46%,#041322 100%)}
+html[data-theme="fs25"] .profile-avatar{background:linear-gradient(145deg,#4ade80 0%,#16a34a 55%,#15803d 100%);color:#09090b}
+html[data-theme="fs25"] .profile-banner:not(.has-image){background:radial-gradient(circle at 22% 30%,#4ade80 0%,#15803d 46%,#051a0d 100%)}
+</style>
+</head>
+<body>
+<div class="container">
+  <a href="javascript:void(0)" class="back-link-fixed" aria-label="Voltar" onclick="goBack()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 19l-7-7 7-7"></path>
+    </svg>
+    <span>Voltar</span>
+  </a>
+
+  <div class="card unified-card">
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <div class="profile-section">
+      <div class="profile-hero">
+        <div id="profileBanner" class="profile-banner">
+          <img id="profileBannerImg" class="profile-banner-img" alt="Banner do perfil" onerror="clearBannerImage()">
+          <button class="banner-arrow-btn prev" type="button" aria-label="Banner anterior" onclick="cycleBannerPreset(-1)">‹</button>
+          <button class="banner-arrow-btn next" type="button" aria-label="Próximo banner" onclick="cycleBannerPreset(1)">›</button>
+        </div>
+        <div class="profile-body">
+          <div class="profile-top-row">
+            <div id="profileAvatar" class="profile-avatar" aria-hidden="true">U</div>
+            <button id="editProfileToggleBtn" class="profile-pill" type="button" onclick="toggleInlineProfileEditor()">Editar perfil</button>
+          </div>
+          <div class="username-row">
+            <span id="currentUsername" class="username-display" aria-live="polite">Carregando...</span>
+            <input id="inlineUsernameInput" class="username-inline-input" type="text" minlength="3" maxlength="10" placeholder="usuario_fs" aria-label="Editar usuário FS" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'');syncEditProfileButtonState()">
+          </div>
+          <div id="userEmail" class="user-gmail">Carregando...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-section">
+      <h2>Segurança da conta</h2>
+      <div class="security-actions">
+        <button class="security-action" type="button" onclick="runProfileAction('email')">
+          <span><strong>Alteração de Gmail</strong></span><span class="action-arrow">›</span>
+        </button>
+        <button class="security-action" type="button" onclick="runProfileAction('password')">
+          <span><strong>Alteração de senha</strong></span><span class="action-arrow">›</span>
+        </button>
+        <div class="security-actions-row">
+          <button id="deleteProfileAction" class="security-action" type="button" onclick="runProfileAction('delete')">
+            <span><strong>Excluir conta</strong></span><span class="action-arrow">›</span>
+          </button>
+          <button class="security-action" type="button" onclick="runProfileAction('logout')">
+            <span><strong>Sair da conta</strong></span><span class="action-arrow">›</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-section">
+      <h2>Meu Plano</h2>
+      <div class="unified-plan-box">
+        <div id="planLoading" class="plan-loading">Consultando sua assinatura...</div>
+        <div id="planContent" style="display:none">
+          <div class="plan-header">
+            <div id="planName" class="plan-name">-</div>
+            <div id="planBadge" class="plan-badge">PLANO ATUAL</div>
+          </div>
+          <div class="plan-details">
+            <div class="plan-detail"><span>Data de início</span><strong id="planStart">-</strong></div>
+            <div class="plan-detail"><span>Data final</span><strong id="planExpiry">-</strong></div>
+          </div>
+        </div>
+        <div id="planError" class="plan-error" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="securityActionModal" class="action-modal-overlay" onclick="closeSecurityModal(event)" aria-hidden="true">
+  <div class="action-modal" role="dialog" aria-modal="true" aria-labelledby="securityModalTitle" onclick="event.stopPropagation()">
+    <div class="action-modal-header">
+      <h3 id="securityModalTitle">Segurança da conta</h3>
+      <button type="button" class="action-modal-close" onclick="closeSecurityModal()" aria-label="Fechar">×</button>
+    </div>
+    <p id="securityModalDesc" class="action-modal-desc"></p>
+    <div id="securityModalMsg" class="action-modal-msg" role="status" aria-live="polite"></div>
+    <form id="securityModalForm" onsubmit="submitSecurityModal(event)">
+      <div id="securityModalFields"></div>
+      <div id="securityModalButtons" class="action-modal-buttons">
+        <button id="securityModalCancel" type="button" class="action-modal-cancel" onclick="closeSecurityModal()">Cancelar</button>
+        <button id="securityModalSubmit" type="submit" class="primary">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+const OWNER_ID = "ebec9bc5-346b-4c37-a3d5-3a879ab43538";
+const THEME_STORAGE_KEY = "fs20-conversor-theme";
+const VALID_THEMES = ["light", "dark", "fs19", "fs22", "fs25"];
+const BANNER_PRESETS = [
+  { label: "FS 19", src: "/imagem/banner-fs19.jpg" },
+  { label: "FS 22", src: "/imagem/banner-fs22.jpg" },
+  { label: "FS 25", src: "/imagem/banner-fs25.jpg" }
+];
+
+const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.conversorFsAuthStorage,
+    storageKey: "fs20-conversor-auth"
+  }
+}) : null;
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let originalUsername = "";
+let activeSecurityAction = null;
+let pendingDeleteConfirm = false;
+let selectedBannerPreset = "";
+let initialBannerPreset = "";
+let bannerPresetIndex = 0;
+
+/* Tema e utilitários */
+function initSiteTheme() {
+  let theme = "";
+  try { theme = localStorage.getItem(THEME_STORAGE_KEY) || ""; } catch (_) {}
+  if (!VALID_THEMES.includes(theme)) {
+    const attrTheme = document.documentElement.getAttribute("data-theme") || "";
+    theme = VALID_THEMES.includes(attrTheme)
+      ? attrTheme
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  document.documentElement.setAttribute("data-theme", theme);
+}
+
+function showStatus(message, type = "info") {
+  const box = $("status");
+  box.textContent = message;
+  box.className = "status " + type;
+}
+
+function hideStatus() {
+  const box = $("status");
+  box.textContent = "";
+  box.className = "status";
+}
+
+function formatDate(value) {
+  if (!value) return "Não informado";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Não informado" : date.toLocaleDateString("pt-BR");
+}
+
+function maskEmail(email) {
+  const raw = String(email || "").trim();
+  const at = raw.indexOf("@");
+  if (at <= 0) return raw || "E-mail não disponível";
+  return "***" + raw.slice(0, at).slice(-3) + raw.slice(at);
+}
+
+function updateAvatarInitial(username) {
+  const clean = String(username || "").replace(/^@+/, "").trim();
+  $("profileAvatar").textContent = clean ? clean.charAt(0).toUpperCase() : "U";
+}
+
+/* Edição inline de perfil e banner */
+function hasProfileChanges() {
+  const hero = document.querySelector(".profile-hero");
+  if (!hero || !hero.classList.contains("editing")) return false;
+  const nextUsername = ($("inlineUsernameInput").value || "").trim().toLowerCase();
+  return nextUsername !== (originalUsername || "").toLowerCase() || selectedBannerPreset !== initialBannerPreset;
+}
+
+function syncEditProfileButtonState() {
+  const hero = document.querySelector(".profile-hero");
+  const btn = $("editProfileToggleBtn");
+  if (!hero || !btn) return;
+  if (!hero.classList.contains("editing")) {
+    btn.textContent = "Editar perfil";
+    return;
+  }
+  btn.textContent = hasProfileChanges() ? "Salvar edição" : "Fechar edição";
+}
+
+function clearBannerImage() {
+  selectedBannerPreset = "";
+  $("profileBannerImg").removeAttribute("src");
+  $("profileBanner").classList.remove("has-image");
+}
+
+function applyPresetBanner(presetSrc) {
+  const img = $("profileBannerImg");
+  const idx = BANNER_PRESETS.findIndex(item => item.src === presetSrc);
+  if (idx >= 0) bannerPresetIndex = idx;
+  selectedBannerPreset = presetSrc;
+  img.onerror = () => {
+    const label = idx >= 0 ? BANNER_PRESETS[idx].label : "Banner FS";
+    img.onerror = null;
+    img.src = `https://placehold.co/900x260/0f172a/ffffff?text=${encodeURIComponent(label)}`;
+  };
+  img.src = presetSrc;
+  $("profileBanner").classList.add("has-image");
+  syncEditProfileButtonState();
+}
+
+function cycleBannerPreset(direction) {
+  const total = BANNER_PRESETS.length;
+  if (!total) return;
+  bannerPresetIndex = (bannerPresetIndex + direction + total) % total;
+  const preset = BANNER_PRESETS[bannerPresetIndex];
+  applyPresetBanner(preset.src);
+}
+
+function toggleInlineProfileEditor() {
+  const hero = document.querySelector(".profile-hero");
+  const banner = $("profileBanner");
+  const btn = $("editProfileToggleBtn");
+  const isEditing = hero.classList.contains("editing");
+
+  if (isEditing) {
+    if (hasProfileChanges()) {
+      saveInlineProfile();
+      return;
+    }
+    hero.classList.remove("editing");
+    banner.classList.remove("editing");
+    btn.textContent = "Editar perfil";
+    return;
+  }
+
+  hero.classList.add("editing");
+  banner.classList.add("editing");
+  $("inlineUsernameInput").value = originalUsername || "";
+  initialBannerPreset = selectedBannerPreset || "";
+  syncEditProfileButtonState();
+  $("inlineUsernameInput").focus();
+}
+
+async function saveInlineProfile() {
+  if (!currentUser) return showStatus("Você precisa estar conectado.", "error");
+  const input = $("inlineUsernameInput");
+  const btn = $("editProfileToggleBtn");
+  const nextUsername = (input.value || "").trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,10}$/.test(nextUsername)) {
+    return showStatus("O usuário deve ter de 3 a 10 caracteres (letras, números e _).", "error");
+  }
+
+  const prevLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Salvando...";
+  try {
+    if (nextUsername !== originalUsername) {
+      const result = await invokeUsernameAuth({
+        action: "change_username",
+        new_username: nextUsername,
+        banner_preset: selectedBannerPreset || null
+      });
+      originalUsername = result.username || nextUsername;
+      $("currentUsername").textContent = "@" + originalUsername;
+      updateAvatarInitial(originalUsername);
+      if (result.recovery_code) openRecoveryCodeModal(result.recovery_code);
+    }
+    initialBannerPreset = selectedBannerPreset || "";
+    document.querySelector(".profile-hero").classList.remove("editing");
+    $("profileBanner").classList.remove("editing");
+    btn.textContent = "Editar perfil";
+    showStatus("Perfil atualizado com sucesso.", "success");
+  } catch (error) {
+    showStatus(error.message || "Não foi possível salvar o perfil.", "error");
+    btn.textContent = prevLabel;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* API e carregamento da conta */
+async function getSessionOrThrow() {
+  if (!supabaseClient) throw new Error("Serviço de autenticação indisponível.");
+  const { data: { session }, error } = await supabaseClient.auth.getSession();
+  if (error || !session) throw new Error("Sua sessão expirou. Faça login novamente.");
+  return session;
+}
+
+async function invokeUsernameAuth(payload) {
+  const session = await getSessionOrThrow();
+  const response = await fetch(SUPABASE_URL + "/functions/v1/username-auth", {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: "Bearer " + session.access_token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível concluir a operação.");
+  return result;
+}
+
+async function loadAccountPlan(accessToken) {
+  $("planLoading").style.display = "block";
+  $("planContent").style.display = "none";
+  $("planError").style.display = "none";
+
+  try {
+    const response = await fetch("/api/account", {
+      method: "GET",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json"
+      }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Não foi possível carregar os dados do plano.");
+    }
+
+    const plan = data.plan || {};
+    $("planName").textContent = plan.name || "Sem plano ativo";
+    $("planBadge").textContent = plan.badge || "PLANO ATUAL";
+    $("planStart").textContent = formatDate(plan.starts_at);
+    $("planExpiry").textContent = formatDate(plan.expires_at);
+    $("planLoading").style.display = "none";
+    $("planContent").style.display = "block";
+  } catch (error) {
+    $("planLoading").style.display = "none";
+    $("planError").textContent = error.message || "Erro ao consultar o plano.";
+    $("planError").style.display = "block";
+  }
+}
+
+async function initializeAccount() {
+  hideStatus();
+  $("currentUsername").textContent = "Carregando...";
+  $("userEmail").textContent = "Carregando...";
+  $("planLoading").textContent = "Consultando sua assinatura...";
+  $("planLoading").style.display = "block";
+  $("planContent").style.display = "none";
+  $("planError").style.display = "none";
+
+  try {
+    const session = await getSessionOrThrow();
+    const { data: { user }, error } = await supabaseClient.auth.getUser(session.access_token);
+    if (error || !user) throw new Error("Não foi possível identificar sua conta.");
+
+    currentUser = user;
+    $("userEmail").textContent = user.email ? maskEmail(user.email) : "Carregando...";
+    if (user.id === OWNER_ID) $("deleteProfileAction").disabled = true;
+
+    const profileResult = await invokeUsernameAuth({ action: "get_profile" });
+    originalUsername = (profileResult.profile && profileResult.profile.username) || "";
+    $("currentUsername").textContent = originalUsername ? "@" + originalUsername : "Carregando...";
+    updateAvatarInitial(originalUsername);
+    await loadAccountPlan(session.access_token);
+  } catch (_) {
+    currentUser = null;
+    originalUsername = "";
+  }
+}
+
+/* Modais de segurança */
+function addField(container, id, label, type, options = {}) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "action-modal-field";
+  const fieldLabel = document.createElement("label");
+  fieldLabel.htmlFor = id;
+  fieldLabel.textContent = label;
+  const input = document.createElement("input");
+  input.id = id;
+  input.type = type;
+  input.autocomplete = options.autocomplete || "off";
+  if (options.minlength) input.minLength = options.minlength;
+  if (options.maxlength) input.maxLength = options.maxlength;
+  if (options.placeholder) input.placeholder = options.placeholder;
+  if (options.value) input.value = options.value;
+  input.required = true;
+  wrapper.append(fieldLabel, input);
+  container.appendChild(wrapper);
+  return input;
+}
+
+function showSecurityModalMsg(message, type = "error") {
+  const box = $("securityModalMsg");
+  box.textContent = message;
+  box.className = "action-modal-msg " + type;
+}
+
+function hideSecurityModalMsg() {
+  const box = $("securityModalMsg");
+  box.textContent = "";
+  box.className = "action-modal-msg";
+}
+
+function openRecoveryCodeModal(recoveryCode) {
+  activeSecurityAction = "recovery_notice";
+  hideSecurityModalMsg();
+  $("securityModalFields").replaceChildren();
+  $("securityModalTitle").textContent = "Novo código de recuperação";
+  $("securityModalDesc").textContent = "Seu novo código de recuperação é:\n\n" + recoveryCode + "\n\nGuarde-o em local seguro.";
+  $("securityModalCancel").style.display = "none";
+  $("securityModalButtons").classList.add("single");
+  $("securityModalSubmit").disabled = false;
+  $("securityModalSubmit").className = "primary";
+  $("securityModalSubmit").textContent = "Entendi";
+  $("securityActionModal").classList.add("active");
+  $("securityActionModal").setAttribute("aria-hidden", "false");
+}
+
+function runProfileAction(action) {
+  if (!currentUser) return showStatus("Você precisa estar conectado.", "error");
+  if (action === "delete" && currentUser.id === OWNER_ID) return;
+
+  activeSecurityAction = action;
+  pendingDeleteConfirm = false;
+  hideSecurityModalMsg();
+
+  const fields = $("securityModalFields");
+  const submit = $("securityModalSubmit");
+  fields.replaceChildren();
+  $("securityModalCancel").style.display = "block";
+  $("securityModalButtons").classList.remove("single");
+  submit.disabled = false;
+  submit.className = "primary";
+
+  if (action === "email") {
+    $("securityModalTitle").textContent = "Alterar Gmail";
+    $("securityModalDesc").textContent = "Informe o novo Gmail para validar a alteração.";
+    addField(fields, "modalNewEmail", "Novo Gmail ou e-mail pessoal", "email", {
+      autocomplete: "email",
+      placeholder: "seuemail@gmail.com",
+      maxlength: 254,
+      value: String(currentUser.email || "").endsWith("@accounts.conversorfs.app") ? "" : (currentUser.email || "")
+    });
+    submit.textContent = "Enviar confirmação";
+  } else if (action === "password") {
+    $("securityModalTitle").textContent = "Alterar senha";
+    $("securityModalDesc").textContent = "Confirme sua senha atual e escolha uma nova senha.";
+    addField(fields, "modalCredential", "Senha atual", "password", { autocomplete: "current-password", placeholder: "Senha atual" });
+    addField(fields, "modalNewPassword", "Nova senha", "password", { autocomplete: "new-password", minlength: 8, maxlength: 72, placeholder: "Mínimo de 8 caracteres" });
+    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", { autocomplete: "new-password", minlength: 8, maxlength: 72, placeholder: "Repita a nova senha" });
+    submit.textContent = "Salvar senha";
+  } else if (action === "delete") {
+    $("securityModalTitle").textContent = "Excluir conta";
+    $("securityModalDesc").textContent = "A exclusão é permanente e não pode ser desfeita.";
+    addField(fields, "modalDeleteCredential", "Senha atual", "password", { autocomplete: "current-password", placeholder: "Senha atual" });
+    submit.className = "action-modal-danger";
+    submit.textContent = "Excluir conta";
+  } else if (action === "logout") {
+    $("securityModalTitle").textContent = "Sair da conta";
+    $("securityModalDesc").textContent = "Tem certeza que deseja encerrar sua sessão neste dispositivo?\n\nAviso: é permitido no máximo 2 contas por dispositivo.";
+    submit.textContent = "Sair agora";
+  }
+
+  const modal = $("securityActionModal");
+  modal.classList.add("active");
+  modal.setAttribute("aria-hidden", "false");
+  const firstInput = fields.querySelector("input");
+  if (firstInput) firstInput.focus();
+}
+
+function closeSecurityModal(event) {
+  if (event && event.target && event.target.id !== "securityActionModal") return;
+  const modal = $("securityActionModal");
+  modal.classList.remove("active");
+  modal.setAttribute("aria-hidden", "true");
+  activeSecurityAction = null;
+  pendingDeleteConfirm = false;
+  $("securityModalForm").reset();
+  $("securityModalFields").replaceChildren();
+  hideSecurityModalMsg();
+}
+
+async function submitSecurityModal(event) {
+  event.preventDefault();
+  if (!activeSecurityAction || !currentUser) return;
+  if (activeSecurityAction === "recovery_notice") return closeSecurityModal();
+
+  hideSecurityModalMsg();
+  const submit = $("securityModalSubmit");
+  const prevText = submit.textContent;
+  submit.disabled = true;
+  submit.textContent = "Aguarde...";
+
+  try {
+    if (activeSecurityAction === "logout") {
+      const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      window.location.replace("/?screen=login");
+      return;
+    }
+
+    if (activeSecurityAction === "email") {
+      const email = ($("modalNewEmail").value || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Digite um endereço de e-mail válido.");
+      if (email.endsWith("@accounts.conversorfs.app")) throw new Error("Utilize um Gmail ou outro endereço pessoal.");
+      if (email === String(currentUser.email || "").toLowerCase()) throw new Error("Esse já é o e-mail atual da sua conta.");
+
+      const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: window.location.origin + "/conta.html" });
+      if (error) throw error;
+      closeSecurityModal();
+      showStatus("Enviamos a confirmação para " + email + ".", "success");
+      return;
+    }
+
+    if (activeSecurityAction === "password") {
+      const credential = $("modalCredential").value || "";
+      const nextPassword = $("modalNewPassword").value || "";
+      const confirmPassword = $("modalConfirmPassword").value || "";
+      if (!credential.trim()) throw new Error("Informe sua senha atual.");
+      if (nextPassword.length < 8 || nextPassword.length > 72 || nextPassword !== confirmPassword) {
+        throw new Error("As senhas devem coincidir e ter entre 8 e 72 caracteres.");
+      }
+      const result = await invokeUsernameAuth({ action: "change_password", new_password: nextPassword, current_password: credential });
+      closeSecurityModal();
+      showStatus("Senha alterada com sucesso.", "success");
+      if (result.recovery_code) openRecoveryCodeModal(result.recovery_code);
+      return;
+    }
+
+    if (activeSecurityAction === "delete") {
+      const credential = $("modalDeleteCredential").value || "";
+      if (!credential.trim()) throw new Error("Informe sua senha atual.");
+      if (!pendingDeleteConfirm) {
+        pendingDeleteConfirm = true;
+        showSecurityModalMsg("Confirma a exclusão permanente da sua conta? Clique novamente em 'Confirmar exclusão'.");
+        submit.disabled = false;
+        submit.textContent = "Confirmar exclusão";
+        return;
+      }
+      await invokeUsernameAuth({ action: "delete_account", current_password: credential });
+      if (supabaseClient) await supabaseClient.auth.signOut({ scope: "local" }).catch(() => {});
+      closeSecurityModal();
+      showStatus("Sua conta foi excluída.", "success");
+      setTimeout(() => window.location.replace("/?screen=login"), 900);
+    }
+  } catch (error) {
+    showSecurityModalMsg(error.message || "Não foi possível concluir a operação.");
+    submit.disabled = false;
+    submit.textContent = prevText;
+  }
+}
+
+function goBack() {
+  if (window.history.length > 1) return window.history.back();
+  window.location.assign("/");
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("securityActionModal").classList.contains("active")) closeSecurityModal();
+});
+
+initSiteTheme();
+initializeAccount();
+</script>
+<script src="/error-ptbr.js" defer></script>
+</body>
+</html>

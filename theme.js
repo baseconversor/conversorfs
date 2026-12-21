@@ -82,6 +82,11 @@
     getPreferences: read
   };
 
+  // Mantém todas as abas sincronizadas quando uma preferência é alterada.
+  window.addEventListener("storage", function (event) {
+    if (event.key === MODE_KEY || event.key === GAME_KEY) read();
+  });
+
   function installGlobalBackButton() {
     const path = (window.location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
     const excludedPaths = new Set(["/", "/index.html", "/home", "/home.html", "/cadastro", "/cadastro.html", "/login", "/mprincipal", "/mprincipal.html"]);

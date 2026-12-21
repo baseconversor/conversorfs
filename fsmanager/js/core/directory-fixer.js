@@ -110,7 +110,7 @@
               const key=[file,ref.value,found.status,(found.candidates||[]).join('|')].join('::');
               const existing=unresolved.get(key);
               if(existing)existing.occurrences++;
-              else unresolved.set(key,{file,ref:ref.value,status:found.status,candidates:found.candidates||[],reason:found.reason||null,occurrences:1});
+              else unresolved.set(key,{file,ref:ref.value,status:found.status,candidates:found.candidates||[],reason:found.reason||null,attr:ref.attr||null,nodeId:ref.node.id,text:!!ref.text,schema:/\\.xsd$/i.test(ref.value)||/schemaLocation/i.test(ref.attr||''),occurrences:1});
             }
           }
         }
@@ -120,8 +120,16 @@
       }catch(e){errors.push({file,message:e.message});}
     }
     findings.push(...unresolved.values());
-    return {findings,errors,wheelFiles,fixable:findings.filter(x=>x.status==='corrigivel').reduce((n,x)=>n+x.changes.length,0),
+    return {findings,errors,wheelFiles,files:files.map(path=>({path,ext:FS.zip.ext(path),size:ws.size(path)})),fixable:findings.filter(x=>x.status==='corrigivel').reduce((n,x)=>n+x.changes.length,0),
       ambiguous:findings.filter(x=>x.status==='ambiguo').length,missing:findings.filter(x=>x.status==='faltando').length};
+  }
+  async function removeReferences(ws,items){
+    if(!Array.isArray(items)||!items.length)throw new Error('Nenhuma referência selecionada.');
+    const byFile=new Map();
+    for(const item of items){if(!item||!item.file||!Number.isInteger(item.nodeId))continue;if(!byFile.has(item.file))byFile.set(item.file,[]);byFile.get(item.file).push(item);}
+    let removed=0;
+    for(const [file,list] of byFile){const src=await ws.text(file),edits=list.map(item=>item.attr?{id:item.nodeId,attr:item.attr,removeAttr:true}:{id:item.nodeId,text:true,value:''});ws.write(file,FS.xml.apply(src,edits));removed+=edits.length;}
+    const validation=await FS.exporter.validate(ws);return {removed,validation};
   }
   async function apply(ws,report){
     const preview=ws.__directoryPreview||new Map();let changed=0;
@@ -270,5 +278,5 @@
   }
   FS.smartEditor={inspect:inspectCustom,removeWheel,removeWheels,recolorMaterial};
 
-  FS.directoryFixer={analyze,apply};
+  FS.directoryFixer={analyze,apply,removeReferences};
 })(globalThis.FS=globalThis.FS||{});

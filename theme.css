@@ -1,8 +1,11 @@
 /* Conversor FS — temas globais consistentes */
 :root {
   color-scheme: dark;
-  --fs-orange: #ff7714;
-  --fs-orange-hover: #ff8a33;
+  --fs-orange: #FF7714;
+  --fs-accent: #FF7714;
+  --fs-accent-hover: #FF8A33;
+  --fs-accent-rgb: 255,119,20;
+  --fs-orange-hover: #FF8A33;
   --fs-bg: #0b0b0c;
   --fs-surface: #141416;
   --fs-card: #19191c;
@@ -946,3 +949,39 @@ html[data-theme] body { text-rendering: optimizeLegibility; -webkit-font-smoothi
 @media(max-width:600px){
   .fs-global-back{top:10px;left:10px;height:34px;min-width:34px;padding:0 8px}
 }
+
+
+/* Tema de jogo global: a preferência FS19/FS22/FS25 altera o destaque,
+   independentemente do modo claro/escuro. */
+html[data-fs-game="fs19"] { --fs-accent:#FF7714; --fs-accent-hover:#FF8A33; --fs-accent-rgb:255,119,20; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game="fs22"] { --fs-accent:#2563EB; --fs-accent-hover:#3B82F6; --fs-accent-rgb:37,99,235; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game="fs25"] { --fs-accent:#22C55E; --fs-accent-hover:#4ADE80; --fs-accent-rgb:34,197,94; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game] body {
+  --lime:var(--fs-accent);
+  --lime-hover:var(--fs-accent-hover);
+  --lime-light:var(--fs-accent-hover);
+  --gold:var(--fs-accent);
+  --border-lime:rgba(var(--fs-accent-rgb),.35);
+}
+html[data-fs-game] :where(
+  [class*="text-orange-"],[class*="text-amber-"],[class*="text-accent"],
+  .text-accent,.accent,.brand-accent,.highlight-accent
+) { color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  [class*="bg-orange-"],[class*="bg-amber-"],[class*="bg-accent"]
+) { background-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  [class*="border-orange-"],[class*="border-amber-"],[class*="border-accent"]
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  .btn-primary,.btn-cta-gradient,.main-btn,.upload-btn,.action-btn:not(.secondary):not(.danger),
+  .settings-choice[aria-pressed="true"],.game-thumb
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(.btn-primary,.btn-cta-gradient,.main-btn,.upload-btn,.action-btn:not(.secondary):not(.danger),.settings-choice[aria-pressed="true"],.game-thumb) {
+  background-color:var(--fs-accent) !important;
+}
+html[data-fs-game] :where(input,select,textarea):focus {
+  border-color:var(--fs-accent) !important;
+  outline-color:var(--fs-accent) !important;
+}
+html[data-fs-game] :where(.site-footer .footer-brand strong span,.site-footer .social-icon-link) { color:var(--fs-accent) !important; }

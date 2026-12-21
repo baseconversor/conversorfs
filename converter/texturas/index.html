@@ -175,7 +175,7 @@
         <div class="bg-glow-secondary absolute bottom-1/4 right-1/4 w-[300px] sm:w-[460px] h-[300px] sm:h-[460px] bg-orange-500/15 rounded-full blur-[110px]"></div>
         <div class="absolute top-2/3 left-1/6 w-[240px] sm:w-[380px] h-[240px] sm:h-[380px] bg-zinc-700/20 rounded-full blur-[100px]"></div>
 
-        <!-- Camada de formatos deslizando e desfocados (mais visíveis e dinâmicos) -->
+        <!-- Camada de formatos deslizando e desfocados -->
         <div class="absolute inset-0 flex flex-col justify-between py-6 sm:py-8 opacity-40 blur-[3px]">
             <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-500/70">
                 <span>.DDS</span>
@@ -214,6 +214,14 @@
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(9,9,11,0.78)_95%)]"></div>
     </div>
 
+    <!-- Botão de Voltar no Canto Superior Esquerdo -->
+    <a href="javascript:void(0)" onclick="if(window.history.length > 1){ window.history.back(); } else { window.location.href = '/'; }" aria-label="Voltar" class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white active:scale-95 transition-all duration-150">
+        <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+        </svg>
+        <span>Voltar</span>
+    </a>
+
     <!-- Espaçador superior para manter o conteúdo centralizado verticalmente -->
     <div class="hidden sm:block" aria-hidden="true"></div>
 
@@ -222,13 +230,10 @@
         
         <!-- Cabeçalho Minimalista Sem Ícone -->
         <header class="text-center mb-6 sm:mb-8">
-            <!-- Título: CONVERSOR fixo + DE IMAGEM surgindo letra por letra -->
             <h1 class="text-lg sm:text-xl font-bold tracking-wider text-white uppercase flex items-center justify-center flex-wrap">
                 <span>CONVERSOR</span>
                 <span id="animDeImagem" class="text-accent ml-1.5" aria-label="DE IMAGEM"></span>
             </h1>
-            
-            <!-- Subtítulo: Inicia letra por letra somente após o término do título -->
             <p id="animSubtitulo" class="text-xs text-zinc-400 mt-1.5 font-medium tracking-wide min-h-[1rem]" aria-label="DDS para PNG ou AST"></p>
         </header>
 
@@ -236,8 +241,6 @@
         <div class="flex justify-center">
             <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS ou ZIP" class="relative group cursor-pointer w-16 h-16 rounded-full bg-zinc-950/90 border border-dashed border-zinc-700/80 hover:border-accent/80 active:border-accent active:scale-[0.95] transition-all duration-150 flex items-center justify-center select-none shadow-lg">
                 <input type="file" id="fileInput" multiple accept=".dds,.zip" class="hidden">
-                
-                <!-- Apenas o símbolo de + pequeno no centro -->
                 <div class="text-zinc-300 group-hover:text-accent group-active:text-accent transition-colors duration-200 pointer-events-none">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
@@ -258,12 +261,11 @@
         </div>
 
         <!-- Seletor de Redução de Tamanho (a cada 30%) -->
-        <div class="mt-5">
+        <div id="scaleSection" class="mt-5 p-1">
             <div class="flex items-center justify-between px-1 mb-2">
                 <label class="text-xs font-medium text-zinc-400">Escala / Redução de tamanho</label>
             </div>
             <div class="relative grid grid-cols-4 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800/80">
-                <!-- Pílula deslizante com curva elástica moderna -->
                 <div id="scalePill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(25%-0.25rem)] bg-zinc-800/95 border border-zinc-700/60 rounded-lg shadow-md shadow-black/40 pointer-events-none"></div>
                 <button type="button" data-scale="100" data-idx="0" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-white transition-all duration-200 active:scale-90">
                     100%
@@ -286,7 +288,7 @@
         </div>
 
         <!-- Seletor de Formato de Saída (PNG / AST) -->
-        <div class="mt-5">
+        <div id="formatSection" class="mt-5 p-1">
             <div class="flex items-center justify-between px-1 mb-2">
                 <label class="text-xs font-medium text-zinc-400">Formato de saída</label>
             </div>
@@ -302,13 +304,11 @@
         </div>
 
         <!-- Área de Ação (Converter / Progresso / Download) -->
-        <div class="mt-6">
-            <!-- Botão Principal Converter -->
+        <div id="actionSection" class="mt-6 p-1">
             <button id="convertBtn" type="button" disabled class="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accentHover active:scale-[0.98] disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border disabled:border-zinc-800/70 disabled:cursor-not-allowed text-white font-semibold text-sm transition-all duration-150 shadow-lg shadow-accent/15 disabled:shadow-none">
                 Converter Texturas
             </button>
 
-            <!-- Barra de Progresso -->
             <div id="progressContainer" class="hidden space-y-2 py-2">
                 <div class="flex justify-between text-xs text-zinc-400 px-1">
                     <span>Convertendo...</span>
@@ -319,7 +319,6 @@
                 </div>
             </div>
 
-            <!-- Botão de Download Após Conclusão -->
             <div id="downloadContainer" class="hidden space-y-2.5">
                 <button id="downloadBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm transition-all duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
@@ -380,7 +379,7 @@
             }
         }, { passive: true });
 
-        // --- ANIMAÇÃO SEQUENCIAL DO CABEÇALHO (10 segundos) ---
+        // --- ANIMAÇÃO SEQUENCIAL DO CABEÇALHO ---
         function animateTextLetters(container, text, startDelay, stepDelay) {
             container.innerHTML = '';
             const chars = text.split('');
@@ -402,9 +401,7 @@
             const titleText = 'DE IMAGEM';
             const subtitleText = 'DDS para PNG ou AST';
 
-            // 1. Primeiro o título "DE IMAGEM" surge letra por letra
             const titleEndTime = animateTextLetters(deImagemEl, titleText, 0.15, 0.08);
-            // 2. Depois o subtítulo inicia letra por letra
             animateTextLetters(subtituloEl, subtitleText, titleEndTime + 0.18, 0.05);
         }
 
@@ -413,7 +410,7 @@
             setInterval(initHeaderAnimation, 10000);
         });
 
-        // --- ELEMENTOS DO DOM ---
+        // --- ELEMENTOS DO DOM DO CONVERSOR ---
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('fileInput');
         const fileListContainer = document.getElementById('fileListContainer');
@@ -440,10 +437,10 @@
         const statusMsg = document.getElementById('statusMsg');
 
         // --- ESTADO ---
-        let discoveredImages = []; // { name, ext, size, getBuffer: async () => ArrayBuffer }
+        let discoveredImages = [];
         let selectedArchive = null;
-        let selectedScale = 100;   // 100, 70, 40, 10
-        let selectedFormat = 'PNG'; // 'PNG' | 'AST'
+        let selectedScale = 100;
+        let selectedFormat = 'PNG';
         let finalDownloadBlob = null;
         let finalDownloadName = 'texturas_convertidas.zip';
 
@@ -464,7 +461,6 @@
             return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
         }
 
-        // Atualiza a estimativa de tamanho original, final e quanto será reduzido
         function updateSizeEstimate() {
             if (discoveredImages.length === 0) {
                 sizeEstimateBox.classList.add('hidden');
@@ -474,7 +470,6 @@
             sizeEstimateBox.classList.remove('hidden');
             const totalBytes = discoveredImages.reduce((acc, item) => acc + (item.size || 0), 0);
 
-            // Proporção de área/peso aproximada considerando redução linear e recompressão
             const scaleRatio = selectedScale / 100;
             const areaFactor = scaleRatio === 1 ? 1 : Math.pow(scaleRatio, 1.35);
             const estimatedFinalBytes = totalBytes * areaFactor;
@@ -491,7 +486,6 @@
             }
         }
 
-        // Renderiza a lista de imagens encontradas (.dds ou dentro do .zip)
         function renderDiscoveredFiles() {
             fileList.innerHTML = '';
 
@@ -531,7 +525,6 @@
             updateSizeEstimate();
         }
 
-        // Processa arquivos DDS individuais ou um ZIP completo, preservando pastas e arquivos do mod.
         async function handleSelectedFiles(fileListInput) {
             const files = Array.from(fileListInput || []);
             if (!files.length) return;
@@ -539,8 +532,8 @@
             discoveredImages = [];
             selectedArchive = null;
 
-            const zipFiles = files.filter(f => /\\.zip$/i.test(f.name));
-            const ddsFiles = files.filter(f => /\\.dds$/i.test(f.name));
+            const zipFiles = files.filter(f => /\.zip$/i.test(f.name));
+            const ddsFiles = files.filter(f => /\.dds$/i.test(f.name));
             if (zipFiles.length) {
                 if (zipFiles.length !== 1 || files.length !== 1) {
                     showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS.');
@@ -551,7 +544,7 @@
                 try {
                     const zip = await JSZip.loadAsync(zipFile);
                     zip.forEach((relativePath, entry) => {
-                        if (!entry.dir && /\\.dds$/i.test(relativePath)) {
+                        if (!entry.dir && /\.dds$/i.test(relativePath)) {
                             discoveredImages.push({
                                 name: relativePath,
                                 ext: 'dds',
@@ -617,13 +610,11 @@
             renderDiscoveredFiles();
         });
 
-        // --- SELETOR DE ESCALA (100%, -30%, -60%, -90%) ---
+        // --- SELETOR DE ESCALA ---
         scaleBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 selectedScale = parseInt(btn.dataset.scale, 10);
                 const idx = parseInt(btn.dataset.idx, 10);
-
-                // Move a pílula com animação spring
                 scalePill.style.transform = `translateX(${idx * 100}%)`;
 
                 scaleBtns.forEach(b => {
@@ -637,12 +628,10 @@
             });
         });
 
-        // --- SELETOR DE FORMATO (PNG / AST) ---
+        // --- SELETOR DE FORMATO ---
         formatBtns.forEach((btn, idx) => {
             btn.addEventListener('click', () => {
                 selectedFormat = btn.dataset.format;
-
-                // Move a pílula com animação spring
                 formatPill.style.transform = `translateX(${idx * 100}%)`;
 
                 formatBtns.forEach(b => {
@@ -654,7 +643,7 @@
             });
         });
 
-        // --- CONVERSÃO PELOS MOTORES COMPARTILHADOS DO CONVERSOR FS ---
+        // --- CONVERSÃO PELOS MOTORES COMPARTILHADOS ---
         function engineOptions() {
             return {
                 format: selectedFormat.toLowerCase(),
@@ -704,7 +693,7 @@
             if (result.report.warnings.length) {
                 console.warn('Avisos do motor de texturas:', result.report.warnings);
             }
-            return { blob, name: zipFile.name.replace(/\\.zip$/i, '') + '_texturas_' + selectedFormat.toLowerCase() + '.zip' };
+            return { blob, name: zipFile.name.replace(/\.zip$/i, '') + '_texturas_' + selectedFormat.toLowerCase() + '.zip' };
         }
 
         async function convertIndividualFiles() {

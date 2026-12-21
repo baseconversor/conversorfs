@@ -721,15 +721,33 @@
             };
         }
 
+        let astcDecoderPromise = null;
+
         async function ensureASTCDecoder() {
             const hasAST = discoveredImages.some(item => /\.(ast|astc)$/i.test(item.name));
-            /* ASTC decoder is required only for AST input. */
             if (!hasAST || typeof FSConv.decodeASTCBlocks === 'function') return;
-            /*
-            const decoder = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
-            await decoder.initialize({ wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm' });
-            FSConv.decodeASTCBlocks = (data, width, height, blockWidth, blockHeight) =>
-                decoder.decode_astc(data, width, height, blockWidth, blockHeight);
+
+            if (!astcDecoderPromise) {
+                astcDecoderPromise = (async () => {
+                    const decoder = await import('https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/dist/index.mjs');
+                    await decoder.initialize({
+                        wasmPath: 'https://cdn.jsdelivr.net/npm/texture2ddecoder-wasm@1.2.6/wasm'
+                    });
+                    if (typeof decoder.decode_astc !== 'function') {
+                        throw new Error('A biblioteca ASTC carregou sem disponibilizar o decodificador.');
+                    }
+                    FSConv.decodeASTCBlocks = (data, width, height, blockWidth, blockHeight) =>
+                        decoder.decode_astc(data, width, height, blockWidth, blockHeight);
+                })();
+            }
+
+            try {
+                await astcDecoderPromise;
+            } catch (error) {
+                astcDecoderPromise = null;
+                console.error('Falha ao carregar o decodificador ASTC:', error);
+                throw new Error('Não foi possível carregar o decodificador ASTC. Verifique a conexão e tente novamente.');
+            }
         }
 
         convertBtn.addEventListener('click', async () => {
@@ -742,6 +760,7 @@
                 if (!window.FSConv || typeof FSConv.convertTexture !== 'function' || typeof FSConv.convertMod !== 'function') {
                     throw new Error('Os motores compartilhados de textura não foram carregados. Atualize a página e tente novamente.');
                 }
+                await ensureASTCDecoder();
                 const result = selectedArchive
                     ? await convertArchive(selectedArchive)
                     : await convertIndividualFiles();

@@ -382,7 +382,12 @@ function getKeys() {
   if (KEYS) return KEYS;
   const bin = atob(KEY_B64), u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  KEYS = new Uint32Array(u8.buffer);
+  // A tabela possui 4096 palavras de 32 bits (256 seeds x 16).
+  // Alguns navegadores rejeitam o buffer porque o Base64 contém 3 bytes
+  // residuais no final; esses bytes não fazem parte da tabela de chaves.
+  const wordCount = Math.floor(u8.byteLength / Uint32Array.BYTES_PER_ELEMENT);
+  if (wordCount < 4096) throw new Error('Tabela de chaves .shapes incompleta');
+  KEYS = new Uint32Array(u8.buffer, u8.byteOffset, 4096);
   return KEYS;
 }
 

@@ -1654,7 +1654,6 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,
       storage:window.conversorFsAuthStorage||window.localStorage,storageKey:'fs20-conversor-auth'}
   });
-  const TEST_MODE=location.hostname==='conversorfs-git-teste-nansoftware.vercel.app';
   let accountCache=null, quotaCache=null, activeWorker=null;
   const $=id=>document.getElementById(id);
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -1663,7 +1662,6 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     return Math.floor(ms/3600000)+'h '+String(Math.floor(ms%3600000/60000)).padStart(2,'0')+'min';
   };
   async function account(force=false){
-    if(TEST_MODE)return {plan:{id:'free',name:'Modo de teste',max_mods_per_batch:2},is_owner:false,test_mode:true};
     if(accountCache&&!force)return accountCache;
     const {data,error}=await db.auth.getSession();
     if(error||!data?.session)throw Error('Faça login para utilizar o conversor.');
@@ -1691,14 +1689,6 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
   }
   async function refreshQuota(){
     try{
-      if(TEST_MODE){
-        quotaCache={remaining:4,unlimited:false};
-        applyPlan({plan:{id:'free',name:'Modo de teste'},is_owner:false},quotaCache);
-        const badge=$('quota-badge'),sub=$('quota-subtitle');
-        if(badge)badge.textContent='TESTE';
-        if(sub)sub.textContent='Sem login e sem consumir créditos reais';
-        return;
-      }
       const info=await account(true);
       const {data,error}=await db.rpc('conversor_status_limite_gratuito',{p_conversion_type:'zip'});
       if(error)throw error;
@@ -1741,11 +1731,6 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
   };
   async function reserve(files){
     const info=await account(true),id=String(info.plan?.id||'free').toLowerCase();
-    if(TEST_MODE){
-      if(files.some(file=>file.size>70*1024*1024))throw Error('No modo de teste, cada mod pode ter no máximo 70 MB.');
-      if(files.length>2)throw Error('No modo de teste, selecione até 2 mods por operação.');
-      return {operationId:null,files,excluded:[]};
-    }
     if(id==='free'&&!info.is_owner){
       if(files.some(file=>file.size>70*1024*1024))throw Error('Cada mod do plano gratuito pode ter no máximo 70 MB.');
       if(files.length>2)throw Error('O plano gratuito permite até 2 mods por operação.');

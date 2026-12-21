@@ -2407,51 +2407,26 @@
       const $ = (id) => document.getElementById(id);
       const backdrop = $('settingsBackdrop');
       const settingsButton = $('settingsBtn');
-      const MODE_KEY = 'cfs_color_mode';
-      const FS_THEME_KEY = 'cfs_fs_accent_theme';
-
       const applyAppearance = (mode, fsTheme) => {
         const chosenMode = mode === 'light' ? 'light' : 'dark';
-        const chosenFs = ['default', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'default';
-
-        try {
-          localStorage.setItem(MODE_KEY, chosenMode);
-          localStorage.setItem(FS_THEME_KEY, chosenFs);
-          localStorage.setItem('theme', chosenMode);
-          localStorage.setItem('conversorfs_theme', chosenMode);
-        } catch (_) {}
-
-        document.documentElement.setAttribute('data-theme', chosenMode);
-        document.body?.setAttribute('data-theme', chosenMode);
-        if (window.ConversorFSTheme && typeof window.ConversorFSTheme.set === 'function') {
-          try { window.ConversorFSTheme.set(chosenMode); } catch (_) {}
+        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs19');
+        const api = window.ConversorFSTheme;
+        if (api) {
+          api.set(chosenMode);
+          api.setGame(chosenGame);
         }
-
-        if (chosenFs === 'default') {
-          document.documentElement.removeAttribute('data-fs-theme');
-          document.body?.removeAttribute('data-fs-theme');
-        } else {
-          document.documentElement.setAttribute('data-fs-theme', chosenFs);
-          document.body?.setAttribute('data-fs-theme', chosenFs);
-        }
-
-        document.querySelectorAll('[data-color-mode]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.dataset.colorMode === chosenMode));
+        document.querySelectorAll('[data-color-mode]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.colorMode === chosenMode));
         });
-
-        document.querySelectorAll('[data-fs-theme]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.dataset.fsTheme === chosenFs));
+        document.querySelectorAll('[data-fs-theme]').forEach((button) => {
+          const buttonGame = button.dataset.fsTheme === 'default' ? 'fs19' : button.dataset.fsTheme;
+          button.setAttribute('aria-pressed', String(buttonGame === chosenGame));
         });
       };
 
       const refreshTheme = () => {
-        let savedMode = 'dark';
-        let savedFs = 'default';
-        try {
-          savedMode = localStorage.getItem(MODE_KEY) || 'dark';
-          savedFs = localStorage.getItem(FS_THEME_KEY) || 'default';
-        } catch (_) {}
-        applyAppearance(savedMode, savedFs);
+        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'dark', game: 'fs19' };
+        applyAppearance(prefs.mode, prefs.game);
       };
 
       const close = () => {
@@ -2471,14 +2446,14 @@
 
       document.querySelectorAll('[data-color-mode]').forEach((b) => {
         b.addEventListener('click', () => {
-          const currentFs = document.documentElement.getAttribute('data-fs-theme') || 'default';
+          const currentFs = window.ConversorFSTheme?.getGame?.() || 'fs19';
           applyAppearance(b.dataset.colorMode, currentFs);
         });
       });
 
       document.querySelectorAll('[data-fs-theme]').forEach((b) => {
         b.addEventListener('click', () => {
-          const currentMode = document.documentElement.getAttribute('data-theme') || 'dark';
+          const currentMode = window.ConversorFSTheme?.get?.() || 'dark';
           applyAppearance(currentMode, b.dataset.fsTheme);
         });
       });

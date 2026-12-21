@@ -459,6 +459,7 @@ let GAME_PREFIX = "$data/ConversorFS";
 let cachedIIVCIndex = null;
 let isConverting = false;
 
+const FREE_MAX_FILE_SIZE_BYTES = 70 * 1024 * 1024;
 const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds","ast"]);
 const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
 
@@ -958,8 +959,8 @@ zipInput.addEventListener("change",async()=>{
       showAPKSelectionNotice("Seu plano permite até "+max+" mod(s) por operação. "+removed+" arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.");
     }
     if(account.plan?.id==="free"&&!account.is_owner){
-      const oversized=files.filter(file=>file.size>100*1024*1024);
-      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "));
+      const oversized=files.filter(file=>file.size>FREE_MAX_FILE_SIZE_BYTES);
+      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "));
     }
     const premium=canCustomizeAPK(account);
     $("premiumDestination").hidden=!premium;
@@ -998,171 +999,6 @@ function getReferencedFiles(text){
 /* =========================
    DECODIFICADOR DDS
 ========================= */
-function rgb565(v){
-  return [
-    Math.round(((v>>11)&31)*255/31),
-    Math.round(((v>>5)&63)*255/63),
-    Math.round((v&31)*255/31)
-  ];
-}
-function colorTable(c0,c1,allowTransparent){
-  const a=rgb565(c0),b=rgb565(c1);
-  const t=[[...a,255],[...b,255]];
-  if(c0>c1||!allowTransparent){
-    t.push([
-      Math.round((2*a[0]+b[0])/3),
-      Math.round((2*a[1]+b[1])/3),
-      Math.round((2*a[2]+b[2])/3),255
-    ]);
-    t.push([
-      Math.round((a[0]+2*b[0])/3),
-      Math.round((a[1]+2*b[1])/3),
-      Math.round((a[2]+2*b[2])/3),255
-    ]);
-  }else{
-    t.push([
-      Math.round((a[0]+b[0])/2),
-      Math.round((a[1]+b[1])/2),
-      Math.round((a[2]+b[2])/2),255
-    ]);
-    t.push([0,0,0,0]);
-  }
-  return t;
-}
-function alphaTable(a0,a1){
-  const t=[a0,a1];
-  if(a0>a1){
-    for(let i=1;i<=6;i++)t.push(Math.round(((7-i)*a0+i*a1)/7));
-  }else{
-    for(let i=1;i<=4;i++)t.push(Math.round(((5-i)*a0+i*a1)/5));
-    t.push(0,255);
-  }
-  return t;
-}
-function putPixel(out,w,h,x,y,c){
-  if(x>=w||y>=h)return;
-  const p=(y*w+x)*4;
-  out[p]=c[0];out[p+1]=c[1];out[p+2]=c[2];
-  out[p+3]=c[3]===undefined?255:c[3];
-}
-function decodeDDS(bytes){
-  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  if(bytes.length<128||v.getUint32(0,true)!==0x20534444)
-    throw Error("Cabeçalho DDS inválido.");
-
-  const h=v.getUint32(12,true),w=v.getUint32(16,true);
-  if(!w||!h||w>8192||h>8192)
-    throw Error("Dimensões DDS inválidas ou muito grandes.");
-
-  const four=v.getUint32(84,true);
-  let fmt="";
-  if(four===0x31545844)fmt="BC1";
-  else if(four===0x33545844)fmt="BC2";
-  else if(four===0x35545844)fmt="BC3";
-  else if(four===0x31495441||four===0x55344342)fmt="BC4";
-  else if(four===0x32495441||four===0x55354342)fmt="BC5";
-
-  let offset=128;
-  if(four===0x30315844){
-    if(bytes.length<148)throw Error("DDS DX10 incompleto.");
-    const dxgi=v.getUint32(128,true);
-    offset=148;
-    const formats={
-      71:"BC1",72:"BC1",74:"BC2",75:"BC2",
-      77:"BC3",78:"BC3",80:"BC4",81:"BC4",
-      83:"BC5",84:"BC5"
-    };
-    fmt=formats[dxgi]||"";
-  }
-  if(!fmt)throw Error("Formato DDS não suportado.");
-
-  const out=new Uint8ClampedArray(w*h*4);
-  const bw=Math.ceil(w/4),bh=Math.ceil(h/4);
-  let p=offset;
-  const blockBytes=fmt==="BC1"||fmt==="BC4"?8:16;
-  if(p+bw*bh*blockBytes>bytes.length)
-    throw Error("DDS incompleto ou truncado.");
-
-  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
-    if(fmt==="BC1"||fmt==="BC2"||fmt==="BC3"){
-      let alpha=new Array(16).fill(255);
-
-      if(fmt==="BC2"){
-        for(let i=0;i<8;i++){
-          const z=bytes[p+i];
-          alpha[i*2]=(z&15)*17;
-          alpha[i*2+1]=(z>>4)*17;
-        }
-        p+=8;
-      }else if(fmt==="BC3"){
-        const at=alphaTable(bytes[p],bytes[p+1]);
-        let bits=0n;
-        for(let i=0;i<6;i++)
-          bits|=BigInt(bytes[p+2+i])<<BigInt(i*8);
-        for(let i=0;i<16;i++)
-          alpha[i]=at[Number((bits>>BigInt(i*3))&7n)];
-        p+=8;
-      }
-
-      const c0=bytes[p]|bytes[p+1]<<8;
-      const c1=bytes[p+2]|bytes[p+3]<<8;
-      const table=colorTable(c0,c1,fmt==="BC1");
-      const bits=(bytes[p+4]|bytes[p+5]<<8|
-        bytes[p+6]<<16|bytes[p+7]<<24)>>>0;
-
-      for(let i=0;i<16;i++){
-        const idx=(bits>>>(i*2))&3;
-        const c=[...table[idx]];
-        if(fmt==="BC1"&&idx===3&&c0<=c1)c[3]=0;
-        else c[3]=Math.round(c[3]*alpha[i]/255);
-        putPixel(out,w,h,bx*4+i%4,by*4+Math.floor(i/4),c);
-      }
-      p+=8;
-    }else{
-      const channels=fmt==="BC4"?1:2;
-      const decoded=[];
-      for(let ch=0;ch<channels;ch++){
-        const a0=bytes[p],a1=bytes[p+1];
-        const tab=alphaTable(a0,a1);
-        let bits=0n;
-        for(let i=0;i<6;i++)
-          bits|=BigInt(bytes[p+2+i])<<BigInt(i*8);
-        const arr=[];
-        for(let i=0;i<16;i++)
-          arr.push(tab[Number((bits>>BigInt(i*3))&7n)]);
-        decoded.push(arr);
-        p+=8;
-      }
-      for(let i=0;i<16;i++){
-        const r=decoded[0][i];
-        const g=channels===2?decoded[1][i]:r;
-        putPixel(out,w,h,bx*4+i%4,by*4+Math.floor(i/4),
-          [r,g,channels===2?255:r,255]);
-      }
-    }
-  }
-  return {width:w,height:h,data:out};
-}
-
-async function pixelsToPNG(image){
-  const canvas=document.createElement("canvas");
-  canvas.width=image.width;canvas.height=image.height;
-  const ctx=canvas.getContext("2d");
-  if(!ctx)throw Error("Canvas não disponível neste navegador.");
-  ctx.putImageData(new ImageData(image.data,image.width,image.height),0,0);
-  const blob=await new Promise((resolve,reject)=>{
-    canvas.toBlob(b=>b?resolve(b):reject(Error("Falha ao gerar PNG.")),"image/png");
-  });
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-async function convertExistingDDSToPNG(sourceArrayBuffer) {
-  const bytes = new Uint8Array(sourceArrayBuffer);
-  const decoded = decodeDDS(bytes);
-  const pngBytes = await pixelsToPNG(decoded);
-  return pngBytes;
-}
-
 // =========================
 // RECONSTRUÇÃO E EDIÇÃO DE XML / I3D
 // =========================
@@ -1341,7 +1177,7 @@ async function convertTextureArchive(blob, format){
   return new Promise(async (resolve, reject) => {
     let worker;
     try {
-      worker = new Worker("/converter/apk/texture-worker.js");
+      worker = new Worker("/converter/shared/texture-worker.js");
       const buffer = await blob.arrayBuffer();
       worker.onmessage = (event) => {
         const message = event.data || {};
@@ -1881,9 +1717,9 @@ async function convertMod(){
   if(!selectedFiles.length&&!selectedFile){status("Selecione um arquivo ZIP primeiro.","error");return;}
   if(isConverting)return;
   const requestedFiles=selectedFiles.length?[...selectedFiles]:[selectedFile];
-  const oversized=requestedFiles.filter(file=>file.size>100*1024*1024);
+  const oversized=requestedFiles.filter(file=>file.size>FREE_MAX_FILE_SIZE_BYTES);
   if(accountCache?.plan?.id==="free"&&!accountCache?.is_owner&&oversized.length){
-    status("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
+    status("Cada mod do plano gratuito pode ter no máximo 70 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
   }
   isConverting=true;updateConvertButtonState();
   $("convertBtn").disabled=true;zipInput.disabled=true;

@@ -449,8 +449,17 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="/theme.css">
   <script src="/theme.js"></script>
   <script src="/auth-storage.js"></script>
+<style id="zip-dynamic-game-accent">
+html[data-fs-game] body :where([class*="text-[#E9680E]"],[class*="text-[#D45B08]"]) { color:var(--fs-accent) !important; }
+html[data-fs-game] body :where([class*="bg-[#E9680E]"],[class*="bg-[#D45B08]"]) { background-color:var(--fs-accent) !important; }
+html[data-fs-game] body :where([class*="hover\\:bg-[#D45B08]"]) { --tw-bg-opacity:1; }
+html[data-fs-game] body svg [fill="#E9680E"],html[data-fs-game] body svg [fill="#D45B08"] { fill:var(--fs-accent) !important; }
+html[data-fs-game] body svg [stroke="#E9680E"],html[data-fs-game] body svg [stroke="#D45B08"] { stroke:var(--fs-accent) !important; }
+html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45B08"] { color:var(--fs-accent) !important; border-color:var(--fs-accent) !important; }
+</style>
 </head>
 <body class="flex flex-col items-center px-4 py-5 sm:py-8">
 

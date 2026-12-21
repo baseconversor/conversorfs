@@ -24,7 +24,7 @@ async function convertTexture(bytes, path, options) {
   const stem = path.replace(/\.[^.\/\\]*$/, '');
   const isPNG = bytes[0] === 137 && bytes[1] === 80;
   const isDDS = bytes[0] === 68 && bytes[1] === 68 && bytes[2] === 83 && bytes[3] === 32;
-  const isTGA = /\\.tga$/i.test(path);
+  const isTGA = String(path).toLowerCase().endsWith('.tga');
   const isAST = !isPNG && bytes.length >= 16 && bytes[0] === 0x13 && bytes[1] === 0xab && bytes[2] === 0xa1 && bytes[3] === 0x5c;
   let info = null, astInfo = null;
   if (isAST) {

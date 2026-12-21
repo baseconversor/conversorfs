@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <script src="/auth-guard.js"></script>
+<script src="/file-picker.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Método ZIP — Conversor FS19 para FS20</title>
@@ -1207,7 +1208,7 @@
       if (tourStep > 0 && tourStep !== 1 && tourStep !== 3 && tourStep !== 4) return;
 
       if (buttonState === 'select') {
-        document.getElementById('zip-input').click();
+        window.CFSOpenFilePicker(document.getElementById('zip-input'));
       } else if (buttonState === 'confirm') {
         if (tourStep === 3) {
           document.getElementById('tour-tooltip').classList.add('hidden');

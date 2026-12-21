@@ -13,7 +13,7 @@
 /* ===== Variáveis de Tema (Escuro padrão) ===== */
 :root {
   --bg:#040704; --panel:#0b100b; --panel2:#111a11; --line:#1d2c1d;
-  --g:#39ff14; --g2:#23b50c; --tx:#d9eed5; --mut:#86a281;
+  --g:#FF7714; --g2:#E56509; --tx:#d9eed5; --mut:#86a281;
   --warn:#ffb020; --err:#ff5252; --view-bg:#020402;
   --hdr-bg:rgba(4,7,4,.92); --tabs-bg:rgba(7,11,7,.9); --hud-bg:rgba(9,14,9,.76);
   --g-rgb:57,255,20; --pri-tx:#020602; --pri-grad:linear-gradient(180deg,#4aff26 0%,#2bd10e 100%);
@@ -27,23 +27,23 @@ html[data-theme="light"] {
   --g-rgb:238,107,18; --pri-tx:#ffffff; --pri-grad:linear-gradient(180deg,#f57c2a 0%,#dd5d08 100%);
   --ovl-bg:rgba(244,246,249,.92);
 }
-html[data-theme="fs19"] {
+html[data-fs-game="fs19"] {
   --bg:#060c14; --panel:#0b1420; --panel2:#111f30; --line:#1d334d;
-  --g:#00b4ff; --g2:#0082bd; --tx:#e2f1ff; --mut:#7d9bb8;
+  --g:#FF7714; --g2:#E56509; --tx:#e2f1ff; --mut:#7d9bb8;
   --warn:#f59e0b; --err:#ef4444; --view-bg:#04080e;
   --hdr-bg:rgba(6,12,20,.92); --tabs-bg:rgba(8,16,28,.92); --hud-bg:rgba(10,20,34,.8);
   --g-rgb:0,180,255; --pri-tx:#020b14; --pri-grad:linear-gradient(180deg,#24c0ff 0%,#0094d6 100%);
   --ovl-bg:rgba(4,8,14,.88);
 }
-html[data-theme="fs22"] {
+html[data-fs-game="fs22"] {
   --bg:#0c0a09; --panel:#161311; --panel2:#211c19; --line:#362d27;
-  --g:#ff6b1a; --g2:#cc4d08; --tx:#f5ebe4; --mut:#a8968a;
+  --g:#2563EB; --g2:#1D4ED8; --tx:#e2f1ff; --mut:#93B4E8;
   --warn:#fbbf24; --err:#f87171; --view-bg:#080605;
   --hdr-bg:rgba(12,10,9,.92); --tabs-bg:rgba(18,15,13,.92); --hud-bg:rgba(22,18,15,.82);
   --g-rgb:255,107,26; --pri-tx:#140700; --pri-grad:linear-gradient(180deg,#ff8038 0%,#e05306 100%);
   --ovl-bg:rgba(8,6,5,.88);
 }
-html[data-theme="fs25"] {
+html[data-fs-game="fs25"] {
   --bg:#050b08; --panel:#0a1510; --panel2:#102119; --line:#1b382a;
   --g:#64ff4d; --g2:#3bc726; --tx:#e3f7eb; --mut:#84ab96;
   --warn:#facc15; --err:#fb7185; --view-bg:#030705;
@@ -882,9 +882,11 @@ function render() {
 
   updateCam();
   gl.viewport(0, 0, cv.width, cv.height);
-  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const pal = THEME_3D[theme] || THEME_3D.dark;
+  const root = document.documentElement;
+  const theme = root.getAttribute('data-theme') || 'dark';
+  const game = root.getAttribute('data-fs-game') || 'fs19';
   const isLight = theme === 'light';
+  const pal = isLight ? THEME_3D.light : (THEME_3D[game] || THEME_3D.fs19);
 
   gl.clearColor(...pal.clear);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1443,16 +1445,11 @@ bindToggleChip('#tNR', 'showNR');
 $('#tFrame').onclick = () => S.sel ? frameSel() : frameAll();
 
 function syncTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem('theme') || localStorage.getItem('cfs_theme') || localStorage.getItem('garagem3d_theme'); } catch (e) {}
-  const attr = document.documentElement.getAttribute('data-theme');
-  const sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  const val = ['dark', 'light', 'fs19', 'fs22', 'fs25'].includes(attr || saved || sys) ? (attr || saved || sys) : 'dark';
-  if (attr !== val) document.documentElement.setAttribute('data-theme', val);
+  window.ConversorFSTheme?.getPreferences?.();
   markDirty();
 }
 syncTheme();
-new MutationObserver(() => markDirty()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(() => markDirty()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-fs-game'] });
 window.addEventListener('storage', syncTheme);
 
 buildAxes();

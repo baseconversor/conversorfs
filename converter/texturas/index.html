@@ -1,156 +1,94 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
-<script src="/auth-guard.js"></script>
+    <script src="/auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Conversor de Texturas FS</title>
-    <!-- Fonte Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- JSZip para empacotamento múltiplo -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        bgDark: '#000000',
-                        cardDark: '#000000',
-                        accent: '#FF7714',
-                        accentHover: '#e56509',
-                    }
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    colors: { accent: '#FF7714', accentHover: '#e56509' }
                 }
             }
-        }
+        };
     </script>
     <style>
-        /* Animação letra por letra */
         @keyframes letterAppear {
-            0% {
-                opacity: 0;
-                transform: translateX(-4px);
-            }
-            100% {
-                opacity: 1;
-                transform: translateX(0);
-            }
+            from { opacity: 0; transform: translateX(-4px); }
+            to { opacity: 1; transform: translateX(0); }
         }
-
-        .char-reveal {
-            display: inline-block;
-            opacity: 0;
-            animation: letterAppear 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        /* Animação do fundo com formatos flutuantes desfocados */
         @keyframes driftHorizontal {
-            0% {
-                transform: translateX(-15%) translateY(0px) rotate(-2deg);
-            }
-            50% {
-                transform: translateX(15%) translateY(-12px) rotate(2deg);
-            }
-            100% {
-                transform: translateX(-15%) translateY(0px) rotate(-2deg);
-            }
+            0%, 100% { transform: translateX(-15%) translateY(0) rotate(-2deg); }
+            50% { transform: translateX(15%) translateY(-12px) rotate(2deg); }
         }
-
         @keyframes driftReverse {
-            0% {
-                transform: translateX(15%) translateY(8px) rotate(2deg);
-            }
-            50% {
-                transform: translateX(-15%) translateY(-8px) rotate(-2deg);
-            }
-            100% {
-                transform: translateX(15%) translateY(8px) rotate(2deg);
-            }
+            0%, 100% { transform: translateX(15%) translateY(8px) rotate(2deg); }
+            50% { transform: translateX(-15%) translateY(-8px) rotate(-2deg); }
         }
-
-        .bg-marquee-slow {
-            animation: driftHorizontal 26s ease-in-out infinite;
-        }
-
-        .bg-marquee-reverse {
-            animation: driftReverse 32s ease-in-out infinite;
-        }
-
         @keyframes ambientFloat {
-            0%, 100% {
-                transform: translate(-50%, -50%) scale(1);
-                opacity: 0.16;
-            }
-            50% {
-                transform: translate(-42%, -58%) scale(1.22);
-                opacity: 0.26;
-            }
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.16; }
+            50% { transform: translate(-42%, -58%) scale(1.22); opacity: 0.26; }
         }
-
         @keyframes ambientFloatSecondary {
-            0%, 100% {
-                transform: translate(0, 0) scale(1);
-                opacity: 0.14;
-            }
-            50% {
-                transform: translate(-18%, -14%) scale(1.25);
-                opacity: 0.24;
-            }
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.14; }
+            50% { transform: translate(-18%, -14%) scale(1.25); opacity: 0.24; }
+        }
+        @keyframes floatBadge {
+            0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+            50% { transform: translateY(-14px) rotate(calc(var(--rot, 0deg) * -1)); }
+        }
+        @keyframes smoothSlideUp {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes touchRipple {
+            from { transform: translate(-50%, -50%) scale(0.4); opacity: 0.45; }
+            to { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
         }
 
-        .bg-glow-primary {
-            animation: ambientFloat 14s ease-in-out infinite;
+        .char-reveal { display: inline-block; opacity: 0; animation: letterAppear 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .bg-marquee-slow { animation: driftHorizontal 26s ease-in-out infinite; }
+        .bg-marquee-reverse { animation: driftReverse 32s ease-in-out infinite; }
+        .bg-glow-primary { animation: ambientFloat 14s ease-in-out infinite; }
+        .bg-glow-secondary { animation: ambientFloatSecondary 18s ease-in-out infinite; }
+        .floating-file-badge { animation: floatBadge var(--dur, 9s) ease-in-out infinite var(--delay, 0s); }
+        .animate-item-in { animation: smoothSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .spring-pill { transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.64, 1); }
+        .tutorial-highlight {
+            position: relative !important;
+            z-index: 50 !important;
+            border-radius: 1rem;
+            box-shadow: 0 0 0 3px #FF7714, 0 0 0 8px rgba(255, 119, 20, 0.22), 0 18px 40px rgba(0, 0, 0, 0.65);
+            background-color: #ffffff !important;
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
         }
-
-        .bg-glow-secondary {
-            animation: ambientFloatSecondary 18s ease-in-out infinite;
+        .dark .tutorial-highlight {
+            background-color: #09090b !important;
+        }
+        .tutorial-highlight-round {
+            border-radius: 9999px !important;
+            padding: 0 !important;
         }
 
         .bg-tech-grid {
             background-image:
-                linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+                linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
             background-size: 44px 44px;
         }
-
-        /* Animação moderna de entrada suave para itens e painéis */
-        @keyframes smoothSlideUp {
-            0% {
-                opacity: 0;
-                transform: translateY(8px) scale(0.98);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .animate-item-in {
-            animation: smoothSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        /* Curva elástica moderna (spring) para os seletores deslizantes */
-        .spring-pill {
-            transition: transform 0.36s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.25s ease, box-shadow 0.25s ease;
-        }
-
-        /* Feedback visual ao tocar na tela */
-        @keyframes touchRipple {
-            0% {
-                transform: translate(-50%, -50%) scale(0.4);
-                opacity: 0.45;
-            }
-            100% {
-                transform: translate(-50%, -50%) scale(2.8);
-                opacity: 0;
-            }
+        .dark .bg-tech-grid {
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
         }
 
         .touch-pulse {
@@ -164,203 +102,284 @@
             animation: touchRipple 0.7s ease-out forwards;
         }
     </style>
-<script src="/file-picker.js"></script>
+    <script src="/file-picker.js"></script>
 </head>
-<body class="bg-zinc-950 text-white min-h-screen flex flex-col items-center justify-between px-4 py-6 overflow-x-hidden relative selection:bg-accent selection:text-white">
-    <!-- Fundo Animado Dinâmico e Desfocado com Formatos -->
-    <div class="fixed inset-0 pointer-events-none select-none overflow-hidden z-0 bg-zinc-950" aria-hidden="true">
-        <!-- Grade técnica sutil -->
-        <div class="absolute inset-0 bg-tech-grid opacity-70"></div>
+<body class="bg-zinc-50 dark:bg-black text-zinc-900 dark:text-white min-h-screen flex flex-col items-center justify-between px-4 py-6 overflow-x-hidden relative selection:bg-accent selection:text-white transition-colors duration-300">
+    <!-- Fundo Animado -->
+    <div class="fixed inset-0 pointer-events-none select-none overflow-hidden z-0 bg-zinc-50 dark:bg-black transition-colors duration-300" aria-hidden="true">
+        <div class="absolute inset-0 bg-tech-grid opacity-60 dark:opacity-35"></div>
+        <div class="bg-glow-primary absolute top-1/4 left-1/2 w-[360px] sm:w-[600px] h-[360px] sm:h-[600px] bg-accent/20 dark:bg-accent/15 rounded-full blur-[130px]"></div>
+        <div class="bg-glow-secondary absolute bottom-1/4 right-1/4 w-[300px] sm:w-[460px] h-[300px] sm:h-[460px] bg-orange-500/15 dark:bg-orange-500/10 rounded-full blur-[120px]"></div>
 
-        <!-- Brilhos ambientes animados -->
-        <div class="bg-glow-primary absolute top-1/4 left-1/2 w-[360px] sm:w-[600px] h-[360px] sm:h-[600px] bg-accent/25 rounded-full blur-[120px]"></div>
-        <div class="bg-glow-secondary absolute bottom-1/4 right-1/4 w-[300px] sm:w-[460px] h-[300px] sm:h-[460px] bg-orange-500/15 rounded-full blur-[110px]"></div>
-        <div class="absolute top-2/3 left-1/6 w-[240px] sm:w-[380px] h-[240px] sm:h-[380px] bg-zinc-700/20 rounded-full blur-[100px]"></div>
-
-        <!-- Camada de formatos deslizando e desfocados -->
-        <div class="absolute inset-0 flex flex-col justify-between py-6 sm:py-8 opacity-40 blur-[3px]">
-            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-500/70">
-                <span>.DDS</span>
-                <span class="text-accent/45">PNG</span>
-                <span>.AST</span>
-                <span>TEXTURE</span>
-                <span>.JPG</span>
+        <div class="absolute inset-0 flex flex-col justify-between py-6 sm:py-8 opacity-30 dark:opacity-25 blur-[2.5px]">
+            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-300 dark:text-zinc-700/70">
+                <span>.DDS</span><span class="text-accent/50 dark:text-accent/40">.PNG</span><span>.AST</span><span>.ZIP</span><span>.ASTC</span>
             </div>
-
-            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-600/80">
-                <span>ASTC</span>
-                <span>.PNG</span>
-                <span class="text-accent/40">.DDS</span>
-                <span>DIFFUSE</span>
-                <span>.AST</span>
+            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-300/90 dark:text-zinc-800/80">
+                <span>BC7</span><span>.PNG</span><span class="text-accent/45 dark:text-accent/35">.DDS</span><span>DXT5</span><span>.AST</span>
             </div>
-
-            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-500/70">
-                <span>NORMAL</span>
-                <span>.AST</span>
-                <span>.DDS</span>
-                <span class="text-accent/45">.PNG</span>
-                <span>SPECULAR</span>
+            <div class="bg-marquee-slow flex items-center justify-around whitespace-nowrap text-5xl sm:text-8xl font-bold tracking-widest text-zinc-300 dark:text-zinc-700/70">
+                <span>NORMAL</span><span>.AST</span><span>.DDS</span><span class="text-accent/50 dark:text-accent/40">.PNG</span><span>DIFFUSE</span>
             </div>
-
-            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-600/75">
-                <span>.TGA</span>
-                <span class="text-accent/40">CONVERT</span>
-                <span>.DDS</span>
-                <span>.AST</span>
-                <span>.PNG</span>
+            <div class="bg-marquee-reverse flex items-center justify-around whitespace-nowrap text-4xl sm:text-7xl font-bold tracking-widest text-zinc-300/90 dark:text-zinc-800/75">
+                <span>.ZIP</span><span class="text-accent/45 dark:text-accent/35">TEXTURE</span><span>.DDS</span><span>.AST</span><span>.PNG</span>
             </div>
         </div>
 
-        <!-- Vinheta suave nas bordas para destacar o centro sem escurecer demais -->
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(9,9,11,0.78)_95%)]"></div>
+        <div class="absolute inset-0 overflow-hidden opacity-75 dark:opacity-45">
+            <div style="--rot: -8deg; --dur: 8s; --delay: 0s;" class="floating-file-badge absolute top-[12%] left-[8%] sm:left-[14%] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/80 shadow-md dark:shadow-lg blur-[0.5px]">
+                <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                <span class="text-[11px] font-bold tracking-wider text-zinc-600 dark:text-zinc-400">.DDS</span>
+            </div>
+            <div style="--rot: 7deg; --dur: 10s; --delay: 1.5s;" class="floating-file-badge absolute top-[16%] right-[9%] sm:right-[16%] flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-zinc-950/80 border border-accent/30 dark:border-accent/25 shadow-md dark:shadow-lg">
+                <svg class="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                <span class="text-[11px] font-bold tracking-wider text-zinc-700 dark:text-zinc-300">.PNG</span>
+            </div>
+            <div style="--rot: 6deg; --dur: 11s; --delay: 0.8s;" class="floating-file-badge hidden sm:flex absolute top-[46%] left-[7%] items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/85 dark:bg-zinc-950/75 border border-zinc-200/90 dark:border-zinc-800/70 shadow-md dark:shadow-lg blur-[1px]">
+                <span class="w-2 h-2 rounded-full bg-accent/80 dark:bg-accent/70"></span>
+                <span class="text-[11px] font-bold tracking-wider text-zinc-600 dark:text-zinc-400">.AST</span>
+            </div>
+            <div style="--rot: -6deg; --dur: 9.5s; --delay: 2.2s;" class="floating-file-badge hidden sm:flex absolute top-[52%] right-[8%] items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/85 dark:bg-zinc-950/75 border border-zinc-200/90 dark:border-zinc-800/70 shadow-md dark:shadow-lg blur-[1px]">
+                <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400/70" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                <span class="text-[11px] font-bold tracking-wider text-zinc-600 dark:text-zinc-400">.ZIP</span>
+            </div>
+            <div style="--rot: -5deg; --dur: 12s; --delay: 1s;" class="floating-file-badge absolute bottom-[22%] left-[10%] sm:left-[18%] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/70 blur-[0.5px]">
+                <span class="text-[10px] font-bold tracking-wider text-accent">.ASTC</span>
+            </div>
+            <div style="--rot: 8deg; --dur: 8.5s; --delay: 3s;" class="floating-file-badge absolute bottom-[24%] right-[11%] sm:right-[18%] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/70 blur-[0.5px]">
+                <span class="text-[10px] font-bold tracking-wider text-zinc-600 dark:text-zinc-400">DXT5 / BC7</span>
+            </div>
+        </div>
+
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_30%,rgba(244,244,245,0.88)_95%)] dark:bg-[radial-gradient(circle_at_center,transparent_25%,rgba(0,0,0,0.92)_95%)]"></div>
     </div>
 
-    <!-- Botão de Voltar no Canto Superior Esquerdo -->
-    <a href="javascript:void(0)" onclick="if(window.history.length > 1){ window.history.back(); } else { window.location.href = '/'; }" aria-label="Voltar" class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white active:scale-95 transition-all duration-150">
+    <!-- Navegação Superior -->
+    <a href="javascript:void(0)" onclick="window.history.length > 1 ? window.history.back() : window.location.href = '/'" aria-label="Voltar" class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white active:scale-95 transition">
         <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
         </svg>
         <span>Voltar</span>
     </a>
 
-    <!-- Espaçador superior para manter o conteúdo centralizado verticalmente -->
-    <div class="hidden sm:block" aria-hidden="true"></div>
+    <button id="tutorialTriggerBtn" type="button" aria-label="Iniciar tutorial interativo" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:border-accent hover:text-accent active:scale-95 shadow-xs transition">
+        <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <span>Tutorial</span>
+    </button>
 
-    <!-- Container Central Sem Divisões -->
-    <main class="relative z-10 w-full max-w-md bg-transparent px-2 py-4 sm:p-8 my-auto transition-all duration-300">
-        
-        <!-- Cabeçalho Minimalista Sem Ícone -->
+    <!-- Área Principal -->
+    <main id="mainContent" class="relative z-10 w-full max-w-md px-2 py-4 sm:p-8 my-auto">
         <header class="text-center mb-6 sm:mb-8">
-            <h1 class="text-lg sm:text-xl font-bold tracking-wider text-white uppercase flex items-center justify-center flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-wider text-zinc-900 dark:text-white uppercase flex items-center justify-center flex-wrap">
                 <span>CONVERSOR</span>
                 <span id="animDeImagem" class="text-accent ml-1.5" aria-label="DE IMAGEM"></span>
             </h1>
-            <p id="animSubtitulo" class="text-xs text-zinc-400 mt-1.5 font-medium tracking-wide min-h-[1rem]" aria-label="DDS para PNG ou AST"></p>
+            <p id="animSubtitulo" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 font-medium tracking-wide min-h-[1rem]" aria-label="DDS para PNG ou AST"></p>
         </header>
 
-        <!-- Área de Drag & Drop / Seleção Circular Pequena -->
-        <div class="flex justify-center">
-            <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS, PNG, AST ou ZIP" class="relative group cursor-pointer w-16 h-16 rounded-full bg-zinc-950/90 border border-dashed border-zinc-700/80 hover:border-accent/80 active:border-accent active:scale-[0.95] transition-all duration-150 flex items-center justify-center select-none shadow-lg">
+        <!-- Botão de Upload -->
+        <div id="stepUploadArea" class="flex justify-center p-2 transition-all">
+            <div id="dropzone" role="button" tabindex="0" aria-label="Adicionar arquivos DDS, PNG, AST ou ZIP" class="group cursor-pointer w-16 h-16 rounded-full bg-white dark:bg-zinc-950/90 border border-dashed border-zinc-300 dark:border-zinc-700/80 hover:border-accent dark:hover:border-accent/80 active:border-accent active:scale-95 transition flex items-center justify-center select-none shadow-md dark:shadow-lg">
                 <input type="file" id="fileInput" multiple accept=".dds,.png,.ast,.astc,.zip" class="hidden">
-                <div class="text-zinc-300 group-hover:text-accent group-active:text-accent transition-colors duration-200 pointer-events-none">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                    </svg>
+                <svg class="w-6 h-6 text-zinc-600 dark:text-zinc-300 group-hover:text-accent transition-colors pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Lista de Arquivos -->
+        <div id="fileListContainer" class="hidden mt-4 p-1.5 transition-all">
+            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2 px-1">
+                <span id="fileCountLabel" class="font-medium text-zinc-800 dark:text-zinc-200">0 imagens encontradas</span>
+                <button id="clearBtn" type="button" class="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 active:text-zinc-900 dark:active:text-white py-1 px-2 -mr-2 rounded-lg transition-colors">Limpar</button>
+            </div>
+            <ul id="fileList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></ul>
+        </div>
+
+        <!-- Escala / Redução -->
+        <div id="stepScaleArea" class="mt-5 p-1 transition-all">
+            <div class="px-1 mb-2">
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Escala / Redução de tamanho</label>
+            </div>
+            <div class="relative grid grid-cols-4 bg-zinc-200/80 dark:bg-zinc-950/90 p-1 rounded-xl border border-zinc-300/80 dark:border-zinc-800/80">
+                <div id="scalePill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(25%-0.25rem)] bg-white dark:bg-zinc-800/95 border border-zinc-200/80 dark:border-zinc-700/60 rounded-lg shadow-sm dark:shadow-md dark:shadow-black/40 pointer-events-none"></div>
+                <button type="button" data-scale="100" data-idx="0" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-900 dark:text-white transition active:scale-90">100%</button>
+                <button type="button" data-scale="70" data-idx="1" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition active:scale-90">-30%</button>
+                <button type="button" data-scale="40" data-idx="2" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition active:scale-90">-60%</button>
+                <button type="button" data-scale="10" data-idx="3" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition active:scale-90">-90%</button>
+            </div>
+            <div id="sizeEstimateBox" class="hidden animate-item-in mt-2 px-2.5 py-2 rounded-lg bg-white/90 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800/70 flex items-center justify-between text-[11px] shadow-xs">
+                <span id="sizeOriginalAndFinal" class="text-zinc-600 dark:text-zinc-400">Total: 0 MB</span>
+                <span id="sizeSavedLabel" class="font-semibold text-emerald-600 dark:text-emerald-400"></span>
+            </div>
+        </div>
+
+        <!-- Formato de Saída -->
+        <div id="stepFormatArea" class="mt-5 p-1 transition-all">
+            <div class="px-1 mb-2">
+                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Formato de saída</label>
+            </div>
+            <div class="relative grid grid-cols-2 bg-zinc-200/80 dark:bg-zinc-950/90 p-1 rounded-xl border border-zinc-300/80 dark:border-zinc-800/80">
+                <div id="formatPill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-white dark:bg-zinc-800/95 border border-zinc-200/80 dark:border-zinc-700/60 rounded-lg shadow-sm dark:shadow-md dark:shadow-black/40 pointer-events-none"></div>
+                <button type="button" data-format="PNG" class="format-btn relative z-10 py-2 text-xs font-semibold text-zinc-900 dark:text-white transition active:scale-95">PNG</button>
+                <button type="button" data-format="AST" class="format-btn relative z-10 py-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition active:scale-95">AST</button>
+            </div>
+        </div>
+
+        <!-- Ações Principais -->
+        <div id="stepActionArea" class="mt-6 p-1 transition-all">
+            <div id="convertActionTarget" class="p-1 rounded-2xl transition-all">
+                <button id="convertBtn" type="button" disabled class="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accentHover active:scale-[0.98] disabled:bg-zinc-200 dark:disabled:bg-zinc-900 disabled:text-zinc-400 dark:disabled:text-zinc-600 disabled:border disabled:border-zinc-300/80 dark:disabled:border-zinc-800/70 disabled:cursor-not-allowed text-white font-semibold text-sm transition shadow-lg shadow-accent/20 dark:shadow-accent/15 disabled:shadow-none">
+                    Converter Texturas
+                </button>
+
+                <div id="progressContainer" class="hidden space-y-2 py-2">
+                    <div class="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 px-1">
+                        <span>Convertendo...</span>
+                        <span id="progressText" class="font-medium text-zinc-800 dark:text-zinc-200">0 de 0</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden border border-zinc-300/80 dark:border-zinc-800/80">
+                        <div id="progressBar" class="h-full bg-accent rounded-full transition-all duration-200 w-0"></div>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- Lista de Arquivos Selecionados -->
-        <div id="fileListContainer" class="hidden mt-4">
-            <div class="flex items-center justify-between text-xs text-zinc-400 mb-2 px-1">
-                <span id="fileCountLabel" class="font-medium text-zinc-200">0 imagens encontradas</span>
-                <button id="clearBtn" type="button" class="text-zinc-500 hover:text-zinc-300 active:text-white py-1 px-2 -mr-2 rounded-lg transition-colors">Limpar</button>
-            </div>
-            <ul id="fileList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                <!-- Itens inseridos via JS -->
-            </ul>
-        </div>
-
-        <!-- Seletor de Redução de Tamanho (a cada 30%) -->
-        <div id="scaleSection" class="mt-5 p-1">
-            <div class="flex items-center justify-between px-1 mb-2">
-                <label class="text-xs font-medium text-zinc-400">Escala / Redução de tamanho</label>
-            </div>
-            <div class="relative grid grid-cols-4 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800/80">
-                <div id="scalePill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(25%-0.25rem)] bg-zinc-800/95 border border-zinc-700/60 rounded-lg shadow-md shadow-black/40 pointer-events-none"></div>
-                <button type="button" data-scale="100" data-idx="0" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-white transition-all duration-200 active:scale-90">
-                    100%
-                </button>
-                <button type="button" data-scale="70" data-idx="1" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
-                    -30%
-                </button>
-                <button type="button" data-scale="40" data-idx="2" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
-                    -60%
-                </button>
-                <button type="button" data-scale="10" data-idx="3" class="scale-btn relative z-10 py-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-90">
-                    -90%
-                </button>
-            </div>
-            <!-- Resumo de tamanho total, estimado e economia -->
-            <div id="sizeEstimateBox" class="hidden animate-item-in mt-2 px-2.5 py-2 rounded-lg bg-zinc-950/80 border border-zinc-800/70 flex items-center justify-between text-[11px] transition-all duration-300">
-                <span id="sizeOriginalAndFinal" class="text-zinc-400 transition-opacity duration-200">Total: 0 MB</span>
-                <span id="sizeSavedLabel" class="font-semibold text-emerald-400 transition-all duration-200"></span>
-            </div>
-        </div>
-
-        <!-- Seletor de Formato de Saída (PNG / AST) -->
-        <div id="formatSection" class="mt-5 p-1">
-            <div class="flex items-center justify-between px-1 mb-2">
-                <label class="text-xs font-medium text-zinc-400">Formato de saída</label>
-            </div>
-            <div class="relative grid grid-cols-2 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800/80">
-                <div id="formatPill" class="spring-pill absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-zinc-800/95 border border-zinc-700/60 rounded-lg shadow-md shadow-black/40 pointer-events-none"></div>
-                <button type="button" data-format="PNG" class="format-btn relative z-10 py-2 text-xs font-semibold text-white transition-all duration-200 active:scale-95">
-                    PNG
-                </button>
-                <button type="button" data-format="AST" class="format-btn relative z-10 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all duration-200 active:scale-95">
-                    AST
-                </button>
-            </div>
-        </div>
-
-        <!-- Área de Ação (Converter / Progresso / Download) -->
-        <div id="actionSection" class="mt-6 p-1">
-            <button id="convertBtn" type="button" disabled class="w-full py-3.5 px-4 rounded-xl bg-accent hover:bg-accentHover active:scale-[0.98] disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border disabled:border-zinc-800/70 disabled:cursor-not-allowed text-white font-semibold text-sm transition-all duration-150 shadow-lg shadow-accent/15 disabled:shadow-none">
-                Converter Texturas
-            </button>
-
-            <div id="progressContainer" class="hidden space-y-2 py-2">
-                <div class="flex justify-between text-xs text-zinc-400 px-1">
-                    <span>Convertendo...</span>
-                    <span id="progressText" class="font-medium text-zinc-200">0 de 0</span>
-                </div>
-                <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/80">
-                    <div id="progressBar" class="h-full bg-accent rounded-full transition-all duration-200 w-0"></div>
+                <div id="downloadContainer" class="hidden space-y-2.5">
+                    <button id="downloadBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        <span>Baixar Arquivo</span>
+                    </button>
+                    <button id="resetBtn" type="button" class="w-full py-2.5 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 active:text-zinc-900 dark:active:text-white transition-colors">
+                        Converter novos arquivos
+                    </button>
                 </div>
             </div>
 
-            <div id="downloadContainer" class="hidden space-y-2.5">
-                <button id="downloadBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm transition-all duration-150 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
-                    <span>Baixar Arquivo</span>
-                </button>
-                <button id="resetBtn" type="button" class="w-full py-2.5 text-xs text-zinc-400 hover:text-zinc-200 active:text-white transition-colors">
-                    Converter novos arquivos
+            <div class="pt-3 flex justify-center">
+                <button id="supportBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-zinc-100 dark:bg-zinc-900/90 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-accent dark:hover:text-accent active:scale-95 shadow-xs transition">
+                    <span class="w-4 h-4 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21v1a2 2 0 01-2 2h-4"></path>
+                        </svg>
+                    </span>
+                    <span>Central de Atendimento</span>
                 </button>
             </div>
         </div>
 
-        <!-- Mensagem discreta de aviso (substitui alert) -->
-        <p id="statusMsg" class="hidden text-center text-xs text-amber-400/90 mt-3"></p>
-
+        <p id="statusMsg" class="hidden text-center text-xs text-amber-600 dark:text-amber-400/90 font-medium mt-3"></p>
     </main>
 
-    <!-- Rodapé Maior e Mais Organizado -->
+    <!-- Rodapé Informativo -->
     <footer class="relative z-10 w-full max-w-md mt-8 mb-2 px-2">
-        <div class="bg-zinc-950/75 backdrop-blur-md border border-zinc-800/70 rounded-2xl p-4 sm:p-5 text-center space-y-3 shadow-lg">
-            <p class="text-xs sm:text-[13px] leading-relaxed text-zinc-300">
-                Ferramenta rápida para conversão e otimização de texturas <span class="text-white font-medium">.DDS</span> e pacotes <span class="text-white font-medium">.ZIP</span> para <span class="text-accent font-semibold">PNG</span> ou <span class="text-accent font-semibold">AST</span>.
+        <div class="bg-white/80 dark:bg-zinc-950/75 backdrop-blur-md border border-zinc-200/90 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-5 text-center space-y-3 shadow-sm dark:shadow-lg">
+            <p class="text-xs sm:text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                Ferramenta rápida para conversão e otimização de texturas <span class="text-zinc-900 dark:text-white font-medium">.DDS</span> e pacotes <span class="text-zinc-900 dark:text-white font-medium">.ZIP</span> para <span class="text-accent font-semibold">PNG</span> ou <span class="text-accent font-semibold">AST</span>.
             </p>
-            <div class="pt-2.5 border-t border-zinc-800/70 flex flex-col items-center gap-2">
-                <span class="text-[11px] text-zinc-500">Formatos DDS suportados pelo motor:</span>
-                <div class="flex flex-wrap items-center justify-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT1</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT3</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">DXT5</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC4</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC5</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">BC7</span>
-                    <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[10px] font-medium text-zinc-300">RGBA</span>
+            <div class="pt-2.5 border-t border-zinc-200/80 dark:border-zinc-800/70 flex flex-col items-center gap-2">
+                <span class="text-[11px] text-zinc-500">Famílias e modelos suportados pelo motor:</span>
+                <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium">
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">DDS <strong class="text-accent">16</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">AST/ASTC <strong class="text-accent">4</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">PNG <strong class="text-accent">1</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">JPG/JPEG <strong class="text-accent">1</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">WEBP <strong class="text-accent">1</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">BMP <strong class="text-accent">1</strong></span>
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300">TGA <strong class="text-accent">1</strong></span>
                 </div>
+                <span class="text-[10px] text-zinc-500">DDS BC7 / RGBA • ASTC 4×4</span>
             </div>
         </div>
     </footer>
 
-    <!-- Motores compartilhados de textura: ordem de dependência obrigatória. -->
+    <!-- Modal Central de Atendimento -->
+    <div id="supportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div class="animate-item-in w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21v1a2 2 0 01-2 2h-4"></path>
+                        </svg>
+                    </span>
+                    <h2 class="text-sm font-bold text-zinc-900 dark:text-white">Central de Atendimento</h2>
+                </div>
+                <button id="closeSupportBtn" type="button" aria-label="Fechar atendimento" class="p-1.5 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                Precisa de suporte técnico, encontrou algum erro com uma textura específica ou deseja falar com nossa equipe? Entre em contato com o suporte abaixo.
+            </p>
+            <div class="flex flex-col gap-2">
+                <a href="/suporte" id="directSupportLink" class="w-full py-2.5 rounded-xl bg-accent hover:bg-accentHover text-white text-center font-semibold text-xs active:scale-95 transition">
+                    Falar com Atendimento
+                </a>
+                <button id="cancelSupportBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white font-medium text-xs transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Boas-Vindas Tutorial (Primeira Visita) -->
+    <div id="tutorialWelcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+        <div class="animate-item-in w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-11 h-11 mx-auto rounded-full bg-accent/15 text-accent flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <div class="space-y-1.5">
+                <h2 class="text-base font-bold text-zinc-900 dark:text-white">Bem-vindo ao Conversor de Imagem</h2>
+                <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                    Deseja fazer um tour rápido e interativo para aprender a usar cada função do conversor na prática?
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button id="declineTutorialBtn" type="button" class="py-2.5 px-3 rounded-xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold text-xs active:scale-95 transition">
+                    Não iniciar
+                </button>
+                <button id="acceptTutorialBtn" type="button" class="py-2.5 px-3 rounded-xl bg-accent hover:bg-accentHover text-white font-semibold text-xs active:scale-95 transition shadow-md shadow-accent/20">
+                    Iniciar tutorial
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camada de Desfoque do Tutorial -->
+    <div id="tutorialBackdrop" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-md pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Card Flutuante do Tutorial Interativo -->
+    <div id="tutorialGuideCard" class="fixed left-1/2 -translate-x-1/2 z-[60] hidden w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white dark:bg-zinc-950 border border-accent/80 p-4 shadow-2xl space-y-3 transition-all duration-300">
+        <div class="flex items-center justify-between">
+            <span id="tutorialStepBadge" class="px-2.5 py-0.5 rounded-full bg-accent/15 text-accent text-[11px] font-bold">Passo 1 de 5</span>
+            <button id="exitTutorialBtn" type="button" class="text-[11px] font-medium text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">Encerrar tutorial</button>
+        </div>
+        <div class="space-y-1">
+            <h3 id="tutorialTitle" class="text-sm font-bold text-zinc-900 dark:text-white"></h3>
+            <p id="tutorialDesc" class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed"></p>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+            <span id="tutorialRequirement" class="text-[11px] font-semibold text-accent"></span>
+            <button id="tutorialNextBtn" type="button" class="px-4 py-2 rounded-xl bg-accent hover:bg-accentHover disabled:bg-zinc-200 dark:disabled:bg-zinc-800 disabled:text-zinc-400 dark:disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-semibold text-xs active:scale-95 transition">
+                Próximo
+            </button>
+        </div>
+    </div>
+
+    <!-- Motores de Textura (ordem obrigatória) -->
     <script src="/converter/texturas/src/bptc.js"></script>
     <script src="/converter/texturas/src/dds.js"></script>
     <script src="/converter/texturas/src/astc.js"></script>
@@ -368,43 +387,47 @@
     <script src="/converter/texturas/src/pipeline.js"></script>
     <script src="/converter/texturas/src/mod.js"></script>
     <script>
-        // Efeito visual ao tocar na tela
+        // 1. Tema automático do sistema
+        const syncSystemTheme = (isLight) => {
+            document.documentElement.classList.toggle('dark', !isLight);
+        };
+        const themeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
+        if (themeQuery) {
+            syncSystemTheme(themeQuery.matches);
+            themeQuery.addEventListener('change', (e) => syncSystemTheme(e.matches));
+        }
+
+        // 2. Feedback de toque
         document.addEventListener('touchstart', (e) => {
-            if (e.touches && e.touches.length > 0) {
-                const touch = e.touches[0];
-                const pulse = document.createElement('div');
-                pulse.className = 'touch-pulse';
-                pulse.style.left = `${touch.clientX}px`;
-                pulse.style.top = `${touch.clientY}px`;
-                document.body.appendChild(pulse);
-                setTimeout(() => pulse.remove(), 750);
-            }
+            const touch = e.touches?.[0];
+            if (!touch) return;
+            const pulse = document.createElement('div');
+            pulse.className = 'touch-pulse';
+            pulse.style.left = `${touch.clientX}px`;
+            pulse.style.top = `${touch.clientY}px`;
+            document.body.appendChild(pulse);
+            setTimeout(() => pulse.remove(), 750);
         }, { passive: true });
 
-        // --- ANIMAÇÃO SEQUENCIAL DO CABEÇALHO ---
+        // 3. Animação do cabeçalho
         function animateTextLetters(container, text, startDelay, stepDelay) {
             container.innerHTML = '';
-            const chars = text.split('');
-            chars.forEach((char, idx) => {
+            text.split('').forEach((char, idx) => {
                 const span = document.createElement('span');
                 span.textContent = char === ' ' ? '\u00A0' : char;
                 span.className = 'char-reveal';
-                span.style.animationDelay = `${startDelay + (idx * stepDelay)}s`;
+                span.style.animationDelay = `${startDelay + idx * stepDelay}s`;
                 container.appendChild(span);
             });
-            return startDelay + (chars.length * stepDelay);
+            return startDelay + text.length * stepDelay;
         }
 
         function initHeaderAnimation() {
             const deImagemEl = document.getElementById('animDeImagem');
             const subtituloEl = document.getElementById('animSubtitulo');
             if (!deImagemEl || !subtituloEl) return;
-
-            const titleText = 'DE IMAGEM';
-            const subtitleText = 'DDS para PNG ou AST';
-
-            const titleEndTime = animateTextLetters(deImagemEl, titleText, 0.15, 0.08);
-            animateTextLetters(subtituloEl, subtitleText, titleEndTime + 0.18, 0.05);
+            const end = animateTextLetters(deImagemEl, 'DE IMAGEM', 0.15, 0.08);
+            animateTextLetters(subtituloEl, 'DDS para PNG ou AST', end + 0.18, 0.05);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -412,161 +435,198 @@
             setInterval(initHeaderAnimation, 10000);
         });
 
-        // --- ELEMENTOS DO DOM DO CONVERSOR ---
-        const dropzone = document.getElementById('dropzone');
-        const fileInput = document.getElementById('fileInput');
-        const fileListContainer = document.getElementById('fileListContainer');
-        const fileList = document.getElementById('fileList');
-        const fileCountLabel = document.getElementById('fileCountLabel');
-        const clearBtn = document.getElementById('clearBtn');
+        // 4. Referências e estado da aplicação
+        const dom = {
+            mainContent: document.getElementById('mainContent'),
+            dropzone: document.getElementById('dropzone'),
+            fileInput: document.getElementById('fileInput'),
+            fileListContainer: document.getElementById('fileListContainer'),
+            fileList: document.getElementById('fileList'),
+            fileCountLabel: document.getElementById('fileCountLabel'),
+            clearBtn: document.getElementById('clearBtn'),
+            scaleBtns: document.querySelectorAll('.scale-btn'),
+            scalePill: document.getElementById('scalePill'),
+            sizeEstimateBox: document.getElementById('sizeEstimateBox'),
+            sizeOriginalAndFinal: document.getElementById('sizeOriginalAndFinal'),
+            sizeSavedLabel: document.getElementById('sizeSavedLabel'),
+            formatBtns: document.querySelectorAll('.format-btn'),
+            formatPill: document.getElementById('formatPill'),
+            convertBtn: document.getElementById('convertBtn'),
+            progressContainer: document.getElementById('progressContainer'),
+            progressBar: document.getElementById('progressBar'),
+            progressText: document.getElementById('progressText'),
+            downloadContainer: document.getElementById('downloadContainer'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            statusMsg: document.getElementById('statusMsg'),
+            supportBtn: document.getElementById('supportBtn'),
+            supportModal: document.getElementById('supportModal'),
+            closeSupportBtn: document.getElementById('closeSupportBtn'),
+            cancelSupportBtn: document.getElementById('cancelSupportBtn'),
+            tutorialTriggerBtn: document.getElementById('tutorialTriggerBtn'),
+            tutorialWelcomeModal: document.getElementById('tutorialWelcomeModal'),
+            acceptTutorialBtn: document.getElementById('acceptTutorialBtn'),
+            declineTutorialBtn: document.getElementById('declineTutorialBtn'),
+            tutorialBackdrop: document.getElementById('tutorialBackdrop'),
+            tutorialGuideCard: document.getElementById('tutorialGuideCard'),
+            tutorialStepBadge: document.getElementById('tutorialStepBadge'),
+            tutorialTitle: document.getElementById('tutorialTitle'),
+            tutorialDesc: document.getElementById('tutorialDesc'),
+            tutorialRequirement: document.getElementById('tutorialRequirement'),
+            tutorialNextBtn: document.getElementById('tutorialNextBtn'),
+            exitTutorialBtn: document.getElementById('exitTutorialBtn'),
+            stepUploadArea: document.getElementById('stepUploadArea'),
+            stepScaleArea: document.getElementById('stepScaleArea'),
+            stepFormatArea: document.getElementById('stepFormatArea'),
+            stepActionArea: document.getElementById('stepActionArea'),
+            convertActionTarget: document.getElementById('convertActionTarget')
+        };
 
-        const scaleBtns = document.querySelectorAll('.scale-btn');
-        const scalePill = document.getElementById('scalePill');
-        const sizeEstimateBox = document.getElementById('sizeEstimateBox');
-        const sizeOriginalAndFinal = document.getElementById('sizeOriginalAndFinal');
-        const sizeSavedLabel = document.getElementById('sizeSavedLabel');
-
-        const formatBtns = document.querySelectorAll('.format-btn');
-        const formatPill = document.getElementById('formatPill');
-
-        const convertBtn = document.getElementById('convertBtn');
-        const progressContainer = document.getElementById('progressContainer');
-        const progressBar = document.getElementById('progressBar');
-        const progressText = document.getElementById('progressText');
-        const downloadContainer = document.getElementById('downloadContainer');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const statusMsg = document.getElementById('statusMsg');
-
-        // --- ESTADO ---
         let discoveredImages = [];
         let selectedArchive = null;
         let selectedScale = 100;
         let selectedFormat = 'PNG';
         let finalDownloadBlob = null;
         let finalDownloadName = 'texturas_convertidas.zip';
+        let astcDecoderPromise = null;
+        let tutorialActive = false;
+        let tutorialStepIndex = 0;
 
+        // 5. Utilitários de UI
         function showStatus(msg) {
-            statusMsg.textContent = msg;
-            statusMsg.classList.remove('hidden');
-            clearTimeout(statusMsg._timer);
-            statusMsg._timer = setTimeout(() => {
-                statusMsg.classList.add('hidden');
-            }, 4500);
+            dom.statusMsg.textContent = msg;
+            dom.statusMsg.classList.remove('hidden');
+            clearTimeout(dom.statusMsg._timer);
+            dom.statusMsg._timer = setTimeout(() => dom.statusMsg.classList.add('hidden'), 4500);
         }
 
         function formatBytes(bytes) {
             if (!bytes || bytes <= 0) return '0 MB';
-            if (bytes < 1024 * 1024) {
-                return `${(bytes / 1024).toFixed(1)} KB`;
-            }
-            return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+            return bytes < 1048576
+                ? `${(bytes / 1024).toFixed(1)} KB`
+                : `${(bytes / 1048576).toFixed(1)} MB`;
         }
 
         function updateSizeEstimate() {
-            if (discoveredImages.length === 0) {
-                sizeEstimateBox.classList.add('hidden');
+            if (!discoveredImages.length) {
+                dom.sizeEstimateBox.classList.add('hidden');
                 return;
             }
-
-            sizeEstimateBox.classList.remove('hidden');
+            dom.sizeEstimateBox.classList.remove('hidden');
             const totalBytes = discoveredImages.reduce((acc, item) => acc + (item.size || 0), 0);
 
-            const scaleRatio = selectedScale / 100;
-            const areaFactor = scaleRatio === 1 ? 1 : Math.pow(scaleRatio, 1.35);
-            const estimatedFinalBytes = totalBytes * areaFactor;
-            const savedBytes = Math.max(0, totalBytes - estimatedFinalBytes);
-
             if (selectedScale === 100) {
-                sizeOriginalAndFinal.textContent = `Total: ${formatBytes(totalBytes)} (tamanho original)`;
-                sizeSavedLabel.textContent = '0% reduzido';
-                sizeSavedLabel.className = 'font-medium text-zinc-500';
+                dom.sizeOriginalAndFinal.textContent = `Total: ${formatBytes(totalBytes)} (tamanho original)`;
+                dom.sizeSavedLabel.textContent = '0% reduzido';
+                dom.sizeSavedLabel.className = 'font-medium text-zinc-500';
             } else {
-                sizeOriginalAndFinal.textContent = `${formatBytes(totalBytes)} → ~${formatBytes(estimatedFinalBytes)}`;
-                sizeSavedLabel.textContent = `-${formatBytes(savedBytes)} aprox.`;
-                sizeSavedLabel.className = 'font-semibold text-emerald-400';
+                const estimatedFinal = totalBytes * Math.pow(selectedScale / 100, 1.35);
+                const saved = Math.max(0, totalBytes - estimatedFinal);
+                dom.sizeOriginalAndFinal.textContent = `${formatBytes(totalBytes)} → ~${formatBytes(estimatedFinal)}`;
+                dom.sizeSavedLabel.textContent = `-${formatBytes(saved)} aprox.`;
+                dom.sizeSavedLabel.className = 'font-semibold text-emerald-600 dark:text-emerald-400';
             }
         }
 
         function renderDiscoveredFiles() {
-            fileList.innerHTML = '';
-
-            if (discoveredImages.length === 0) {
-                fileListContainer.classList.add('hidden');
-                convertBtn.disabled = true;
+            dom.fileList.innerHTML = '';
+            if (!discoveredImages.length) {
+                dom.fileListContainer.classList.add('hidden');
+                dom.convertBtn.disabled = true;
                 updateSizeEstimate();
                 return;
             }
 
-            fileListContainer.classList.remove('hidden');
-            convertBtn.disabled = false;
-
-            const total = discoveredImages.length;
-            fileCountLabel.textContent = total === 1
+            dom.fileListContainer.classList.remove('hidden');
+            dom.convertBtn.disabled = false;
+            dom.fileCountLabel.textContent = discoveredImages.length === 1
                 ? '1 imagem encontrada'
-                : `${total} imagens encontradas`;
+                : `${discoveredImages.length} imagens encontradas`;
 
             discoveredImages.forEach((img, index) => {
                 const li = document.createElement('li');
-                li.className = 'animate-item-in flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-800/70 text-xs';
+                li.className = 'animate-item-in flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-zinc-950/90 border border-zinc-200 dark:border-zinc-800/70 text-xs shadow-xs';
                 li.style.animationDelay = `${Math.min(index * 0.03, 0.3)}s`;
 
                 const baseName = img.name.replace(/\.[^/.]+$/, '');
-                const origExt = (img.ext || 'dds').toUpperCase();
+                const origExt = (img.ext || 'dds').toLowerCase();
 
                 li.innerHTML = `
                     <div class="flex items-center gap-2 min-w-0 pr-2">
-                        <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-bold text-accent shrink-0">.${origExt.toLowerCase()}</span>
-                        <span class="truncate text-zinc-200 font-medium" title="${img.name}">${baseName}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold text-accent shrink-0">.${origExt}</span>
+                        <span class="truncate text-zinc-800 dark:text-zinc-200 font-medium" title="${img.name}">${baseName}</span>
                     </div>
                     <span class="text-[11px] text-zinc-500 shrink-0">${formatBytes(img.size)}</span>
                 `;
-                fileList.appendChild(li);
+                dom.fileList.appendChild(li);
             });
 
             updateSizeEstimate();
+            if (tutorialActive && tutorialStepIndex === 0 && discoveredImages.length > 0) {
+                goToTutorialStep(1);
+            }
         }
 
+        function resetUIState() {
+            finalDownloadBlob = null;
+            dom.progressContainer.classList.add('hidden');
+            dom.downloadContainer.classList.add('hidden');
+            dom.convertBtn.classList.remove('hidden');
+            dom.convertBtn.disabled = !discoveredImages.length;
+        }
+
+        function clearAll() {
+            discoveredImages = [];
+            selectedArchive = null;
+            resetUIState();
+            renderDiscoveredFiles();
+        }
+
+        // 6. Seleção de arquivos
         async function handleSelectedFiles(fileListInput) {
             const files = Array.from(fileListInput || []);
             if (!files.length) return;
+
             resetUIState();
             discoveredImages = [];
             selectedArchive = null;
 
             const zipFiles = files.filter(f => /\.zip$/i.test(f.name));
             const textureFiles = files.filter(f => /\.(dds|png|ast|astc)$/i.test(f.name));
+
             if (zipFiles.length) {
                 if (zipFiles.length !== 1 || files.length !== 1) {
                     showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS, PNG ou AST.');
                     renderDiscoveredFiles();
                     return;
                 }
-                const zipFile = zipFiles[0];
                 try {
-                    const zip = await JSZip.loadAsync(zipFile);
+                    const zip = await JSZip.loadAsync(zipFiles[0]);
                     zip.forEach((relativePath, entry) => {
                         if (!entry.dir && /\.(dds|png|ast|astc)$/i.test(relativePath)) {
                             discoveredImages.push({
                                 name: relativePath,
                                 ext: (relativePath.split('.').pop() || '').toLowerCase(),
-                                size: entry._data ? entry._data.uncompressedSize : 0
+                                size: entry._data?.uncompressedSize || 0
                             });
                         }
                     });
                     if (!discoveredImages.length) {
                         showStatus('Nenhuma textura DDS, PNG ou AST encontrada dentro do ZIP.');
                     } else {
-                        selectedArchive = zipFile;
+                        selectedArchive = zipFiles[0];
                     }
                 } catch (err) {
                     console.error(err);
                     showStatus('Não foi possível abrir o ZIP: ' + (err.message || 'arquivo inválido'));
                     discoveredImages = [];
                 }
-            } else if (textureFiles.length && textureFiles.length === files.length) {
+            } else if (textureFiles.length === files.length) {
                 discoveredImages = textureFiles.map(file => ({
-                    name: file.name, ext: (file.name.split('.').pop() || '').toLowerCase(), size: file.size, file
+                    name: file.name,
+                    ext: (file.name.split('.').pop() || '').toLowerCase(),
+                    size: file.size,
+                    file
                 }));
             } else {
                 showStatus('Formato inválido. Envie arquivos DDS, PNG ou AST, ou um único ZIP.');
@@ -574,78 +634,63 @@
             renderDiscoveredFiles();
         }
 
-        // --- EVENTOS DE UPLOAD / DROPZONE ---
-        dropzone.addEventListener('click', () => window.CFSOpenFilePicker(fileInput));
-        dropzone.addEventListener('keydown', (e) => {
+        dom.dropzone.addEventListener('click', () => {
+            if (typeof window.CFSOpenFilePicker === 'function') {
+                window.CFSOpenFilePicker(dom.fileInput);
+            } else {
+                dom.fileInput.click();
+            }
+        });
+        dom.dropzone.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                fileInput.click();
+                dom.dropzone.click();
             }
         });
-
-        fileInput.addEventListener('change', (e) => {
+        dom.fileInput.addEventListener('change', (e) => {
             handleSelectedFiles(e.target.files);
-            fileInput.value = '';
+            dom.fileInput.value = '';
         });
-
-        dropzone.addEventListener('dragover', (e) => {
+        dom.dropzone.addEventListener('dragover', (e) => {
             e.preventDefault();
-            dropzone.classList.add('border-accent', 'scale-105');
+            dom.dropzone.classList.add('border-accent', 'scale-105');
         });
-
-        dropzone.addEventListener('dragleave', () => {
-            dropzone.classList.remove('border-accent', 'scale-105');
-        });
-
-        dropzone.addEventListener('drop', (e) => {
+        dom.dropzone.addEventListener('dragleave', () => dom.dropzone.classList.remove('border-accent', 'scale-105'));
+        dom.dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
-            dropzone.classList.remove('border-accent', 'scale-105');
-            if (e.dataTransfer && e.dataTransfer.files) {
-                handleSelectedFiles(e.dataTransfer.files);
-            }
+            dom.dropzone.classList.remove('border-accent', 'scale-105');
+            if (e.dataTransfer?.files) handleSelectedFiles(e.dataTransfer.files);
         });
 
-        clearBtn.addEventListener('click', () => {
-            discoveredImages = [];
-            selectedArchive = null;
-            resetUIState();
-            renderDiscoveredFiles();
-        });
-
-        // --- SELETOR DE ESCALA ---
-        scaleBtns.forEach((btn) => {
+        // 7. Controles de escala e formato
+        dom.scaleBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 selectedScale = parseInt(btn.dataset.scale, 10);
-                const idx = parseInt(btn.dataset.idx, 10);
-                scalePill.style.transform = `translateX(${idx * 100}%)`;
-
-                scaleBtns.forEach(b => {
-                    b.classList.remove('text-white');
-                    b.classList.add('text-zinc-400');
+                dom.scalePill.style.transform = `translateX(${parseInt(btn.dataset.idx, 10) * 100}%)`;
+                dom.scaleBtns.forEach(b => {
+                    b.classList.remove('text-zinc-900', 'dark:text-white');
+                    b.classList.add('text-zinc-500', 'dark:text-zinc-400');
                 });
-                btn.classList.remove('text-zinc-400');
-                btn.classList.add('text-white');
-
+                btn.classList.remove('text-zinc-500', 'dark:text-zinc-400');
+                btn.classList.add('text-zinc-900', 'dark:text-white');
                 updateSizeEstimate();
             });
         });
 
-        // --- SELETOR DE FORMATO ---
-        formatBtns.forEach((btn, idx) => {
+        dom.formatBtns.forEach((btn, idx) => {
             btn.addEventListener('click', () => {
                 selectedFormat = btn.dataset.format;
-                formatPill.style.transform = `translateX(${idx * 100}%)`;
-
-                formatBtns.forEach(b => {
-                    b.classList.remove('text-white');
-                    b.classList.add('text-zinc-400');
+                dom.formatPill.style.transform = `translateX(${idx * 100}%)`;
+                dom.formatBtns.forEach(b => {
+                    b.classList.remove('text-zinc-900', 'dark:text-white');
+                    b.classList.add('text-zinc-500', 'dark:text-zinc-400');
                 });
-                btn.classList.remove('text-zinc-400');
-                btn.classList.add('text-white');
+                btn.classList.remove('text-zinc-500', 'dark:text-zinc-400');
+                btn.classList.add('text-zinc-900', 'dark:text-white');
             });
         });
 
-        // --- CONVERSÃO PELOS MOTORES COMPARTILHADOS ---
+        // 8. Motor de conversão
         function engineOptions() {
             return {
                 format: selectedFormat.toLowerCase(),
@@ -661,67 +706,9 @@
 
         function setProgress(done, total) {
             const pct = total ? Math.round((done / total) * 100) : 0;
-            progressBar.style.width = pct + '%';
-            progressText.textContent = done + ' de ' + total;
+            dom.progressBar.style.width = `${pct}%`;
+            dom.progressText.textContent = `${done} de ${total}`;
         }
-
-        async function convertArchive(zipFile) {
-            const zip = await JSZip.loadAsync(zipFile);
-            const sourceFiles = [];
-            const entries = [];
-            zip.forEach((name, entry) => {
-                if (!entry.dir) entries.push({ name, entry });
-            });
-            for (let i = 0; i < entries.length; i++) {
-                const item = entries[i];
-                sourceFiles.push({ name: item.name, data: new Uint8Array(await item.entry.async('uint8array')) });
-            }
-            const result = await FSConv.convertMod(sourceFiles, Object.assign(engineOptions(), {
-                onProgress: (done, total) => setProgress(done, total)
-            }));
-            if (result.report.errors.length) {
-                const details = result.report.errors.slice(0, 4)
-                    .map(e => e.name + ': ' + e.message).join(' | ');
-                throw new Error('Falha ao converter ' + result.report.errors.length + ' textura(s): ' + details);
-            }
-            if (!result.report.textures.length) {
-                throw new Error('O ZIP não contém texturas DDS, PNG ou AST compatíveis para conversão.');
-            }
-            const output = new JSZip();
-            result.files.forEach(file => output.file(file.name, file.data, { binary: true, createFolders: false }));
-            const blob = await output.generateAsync({ type: 'blob', compression: 'STORE' }, meta => {
-                setProgress(meta.percent ? Math.round(meta.percent) : 0, 100);
-            });
-            if (result.report.warnings.length) {
-                console.warn('Avisos do motor de texturas:', result.report.warnings);
-            }
-            return { blob, name: zipFile.name.replace(/\.zip$/i, '') + '_texturas_' + selectedFormat.toLowerCase() + '.zip' };
-        }
-
-        async function convertIndividualFiles() {
-            const output = [];
-            const total = discoveredImages.length;
-            for (let i = 0; i < total; i++) {
-                const item = discoveredImages[i];
-                const bytes = new Uint8Array(await item.file.arrayBuffer());
-                const converted = await FSConv.convertTexture(bytes, item.name, engineOptions());
-                converted.outputs.forEach(file => output.push(file));
-                setProgress(i + 1, total);
-                await new Promise(resolve => setTimeout(resolve, 0));
-            }
-            if (!output.length) throw new Error('Nenhuma textura foi gerada.');
-            if (output.length === 1) {
-                return { blob: new Blob([output[0].data], { type: selectedFormat === 'PNG' ? 'image/png' : 'application/octet-stream' }), name: output[0].name };
-            }
-            const zip = new JSZip();
-            output.forEach(file => zip.file(file.name, file.data, { binary: true }));
-            return {
-                blob: await zip.generateAsync({ type: 'blob', compression: 'STORE' }),
-                name: 'texturas_' + selectedFormat.toLowerCase() + '_' + selectedScale + 'pct.zip'
-            };
-        }
-
-        let astcDecoderPromise = null;
 
         async function ensureASTCDecoder() {
             const hasAST = discoveredImages.some(item => /\.(ast|astc)$/i.test(item.name));
@@ -750,34 +737,98 @@
             }
         }
 
-        convertBtn.addEventListener('click', async () => {
+        async function convertArchive(zipFile) {
+            const zip = await JSZip.loadAsync(zipFile);
+            const entries = [];
+            zip.forEach((name, entry) => { if (!entry.dir) entries.push({ name, entry }); });
+
+            const sourceFiles = [];
+            for (const item of entries) {
+                sourceFiles.push({ name: item.name, data: new Uint8Array(await item.entry.async('uint8array')) });
+            }
+
+            const result = await FSConv.convertMod(sourceFiles, {
+                ...engineOptions(),
+                onProgress: (done, total) => setProgress(done, total)
+            });
+
+            if (result.report.errors.length) {
+                const details = result.report.errors.slice(0, 4).map(e => `${e.name}: ${e.message}`).join(' | ');
+                throw new Error(`Falha ao converter ${result.report.errors.length} textura(s): ${details}`);
+            }
+            if (!result.report.textures.length) {
+                throw new Error('O ZIP não contém texturas DDS, PNG ou AST compatíveis para conversão.');
+            }
+
+            const output = new JSZip();
+            result.files.forEach(file => output.file(file.name, file.data, { binary: true, createFolders: false }));
+            const blob = await output.generateAsync({ type: 'blob', compression: 'STORE' }, meta => {
+                setProgress(meta.percent ? Math.round(meta.percent) : 0, 100);
+            });
+
+            if (result.report.warnings.length) console.warn('Avisos do motor de texturas:', result.report.warnings);
+            return {
+                blob,
+                name: `${zipFile.name.replace(/\.zip$/i, '')}_texturas_${selectedFormat.toLowerCase()}.zip`
+            };
+        }
+
+        async function convertIndividualFiles() {
+            const output = [];
+            const total = discoveredImages.length;
+
+            for (let i = 0; i < total; i++) {
+                const item = discoveredImages[i];
+                const bytes = new Uint8Array(await item.file.arrayBuffer());
+                const converted = await FSConv.convertTexture(bytes, item.name, engineOptions());
+                converted.outputs.forEach(file => output.push(file));
+                setProgress(i + 1, total);
+                await new Promise(resolve => setTimeout(resolve, 0));
+            }
+
+            if (!output.length) throw new Error('Nenhuma textura foi gerada.');
+            if (output.length === 1) {
+                return {
+                    blob: new Blob([output[0].data], { type: selectedFormat === 'PNG' ? 'image/png' : 'application/octet-stream' }),
+                    name: output[0].name
+                };
+            }
+
+            const zip = new JSZip();
+            output.forEach(file => zip.file(file.name, file.data, { binary: true }));
+            return {
+                blob: await zip.generateAsync({ type: 'blob', compression: 'STORE' }),
+                name: `texturas_${selectedFormat.toLowerCase()}_${selectedScale}pct.zip`
+            };
+        }
+
+        dom.convertBtn.addEventListener('click', async () => {
             if (!discoveredImages.length) return;
-            convertBtn.classList.add('hidden');
-            downloadContainer.classList.add('hidden');
-            progressContainer.classList.remove('hidden');
+            dom.convertBtn.classList.add('hidden');
+            dom.downloadContainer.classList.add('hidden');
+            dom.progressContainer.classList.remove('hidden');
             setProgress(0, discoveredImages.length);
+
             try {
                 if (!window.FSConv || typeof FSConv.convertTexture !== 'function' || typeof FSConv.convertMod !== 'function') {
                     throw new Error('Os motores compartilhados de textura não foram carregados. Atualize a página e tente novamente.');
                 }
                 await ensureASTCDecoder();
-                const result = selectedArchive
-                    ? await convertArchive(selectedArchive)
-                    : await convertIndividualFiles();
+                const result = selectedArchive ? await convertArchive(selectedArchive) : await convertIndividualFiles();
                 finalDownloadBlob = result.blob;
                 finalDownloadName = result.name;
-                progressContainer.classList.add('hidden');
-                downloadContainer.classList.remove('hidden');
+                dom.progressContainer.classList.add('hidden');
+                dom.downloadContainer.classList.remove('hidden');
                 showStatus('Conversão concluída com sucesso.');
             } catch (err) {
                 console.error('Erro no motor de texturas:', err);
-                progressContainer.classList.add('hidden');
-                convertBtn.classList.remove('hidden');
-                showStatus(err && err.message ? err.message : 'Não foi possível converter as texturas.');
+                dom.progressContainer.classList.add('hidden');
+                dom.convertBtn.classList.remove('hidden');
+                showStatus(err?.message || 'Não foi possível converter as texturas.');
             }
         });
 
-        downloadBtn.addEventListener('click', () => {
+        dom.downloadBtn.addEventListener('click', () => {
             if (!finalDownloadBlob) return;
             const url = URL.createObjectURL(finalDownloadBlob);
             const a = document.createElement('a');
@@ -789,22 +840,168 @@
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         });
 
-        function resetUIState() {
-            finalDownloadBlob = null;
-            progressContainer.classList.add('hidden');
-            downloadContainer.classList.add('hidden');
-            convertBtn.classList.remove('hidden');
-            convertBtn.disabled = discoveredImages.length === 0;
+        dom.clearBtn.addEventListener('click', clearAll);
+        dom.resetBtn.addEventListener('click', clearAll);
+
+        // 9. Central de Atendimento e Tutorial Interativo
+        const toggleSupportModal = (show) => {
+            dom.supportModal.classList.toggle('hidden', !show);
+            dom.supportModal.classList.toggle('flex', show);
+        };
+        dom.supportBtn.addEventListener('click', () => toggleSupportModal(true));
+        dom.closeSupportBtn.addEventListener('click', () => toggleSupportModal(false));
+        dom.cancelSupportBtn.addEventListener('click', () => toggleSupportModal(false));
+        dom.supportModal.addEventListener('click', (e) => { if (e.target === dom.supportModal) toggleSupportModal(false); });
+
+        const tutorialSteps = [
+            {
+                target: () => dom.dropzone,
+                round: true,
+                title: '1. Envie suas imagens ou arquivo .ZIP',
+                desc: 'Toque neste botão circular "+" para escolher suas texturas (.DDS, .PNG, .AST) ou um pacote .ZIP. Você precisa enviar pelo menos um arquivo para avançar.',
+                req: () => discoveredImages.length > 0 ? 'Arquivo recebido!' : 'Obrigatório: envie um arquivo',
+                canAdvance: () => discoveredImages.length > 0
+            },
+            {
+                target: () => dom.fileListContainer,
+                round: false,
+                title: '2. Imagens lidas para conversão',
+                desc: 'Aqui aparecem as imagens encontradas. Somente estas texturas listadas aqui serão processadas e convertidas.',
+                req: () => `${discoveredImages.length} textura(s) pronta(s)`,
+                canAdvance: () => discoveredImages.length > 0
+            },
+            {
+                target: () => dom.stepScaleArea,
+                round: false,
+                title: '3. Escala / Redução (Opcional)',
+                desc: 'Se quiser diminuir o peso do arquivo, escolha uma redução (-30%, -60% ou -90%). Caso queira manter original, deixe em 100%.',
+                req: () => `Escala atual: ${selectedScale}% (opcional)`,
+                canAdvance: () => true
+            },
+            {
+                target: () => dom.stepFormatArea,
+                round: false,
+                title: '4. Formato de saída (Opcional)',
+                desc: 'Escolha entre PNG ou AST conforme sua necessidade. Se já estiver no formato desejado, basta seguir.',
+                req: () => `Formato: ${selectedFormat} (opcional)`,
+                canAdvance: () => true
+            },
+            {
+                target: () => dom.convertActionTarget,
+                round: false,
+                title: '5. Converter Texturas',
+                desc: 'Tudo configurado! Toque em "Converter Texturas" para iniciar o processo e baixar o resultado.',
+                req: () => 'Clique em Converter Texturas',
+                canAdvance: () => true
+            }
+        ];
+
+        function clearTutorialHighlights() {
+            [dom.dropzone, dom.fileListContainer, dom.stepScaleArea, dom.stepFormatArea, dom.convertActionTarget].forEach(el => {
+                el?.classList.remove('tutorial-highlight', 'tutorial-highlight-round');
+            });
         }
 
-        resetBtn.addEventListener('click', () => {
-            discoveredImages = [];
-            selectedArchive = null;
-            resetUIState();
-            renderDiscoveredFiles();
+        function positionTutorialCard(targetEl) {
+            const card = dom.tutorialGuideCard;
+            card.style.top = '';
+            card.style.bottom = '';
+            if (!targetEl) {
+                card.style.bottom = '1.25rem';
+                return;
+            }
+            const rect = targetEl.getBoundingClientRect();
+            const cardHeight = card.offsetHeight || 175;
+            const margin = 20;
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const spaceAbove = rect.top;
+
+            if (spaceBelow >= cardHeight + margin * 2) {
+                card.style.top = `${Math.min(window.innerHeight - cardHeight - margin, rect.bottom + margin)}px`;
+            } else if (spaceAbove >= cardHeight + margin * 2) {
+                card.style.bottom = `${Math.min(window.innerHeight - cardHeight - margin, window.innerHeight - rect.top + margin)}px`;
+            } else {
+                card.style.bottom = `${margin}px`;
+            }
+        }
+
+        function goToTutorialStep(index) {
+            if (index >= tutorialSteps.length) {
+                endTutorial();
+                return;
+            }
+            tutorialStepIndex = index;
+            const step = tutorialSteps[index];
+
+            clearTutorialHighlights();
+            const targetEl = step.target();
+            if (targetEl) {
+                targetEl.classList.add('tutorial-highlight');
+                if (step.round) targetEl.classList.add('tutorial-highlight-round');
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            dom.tutorialStepBadge.textContent = `Passo ${index + 1} de ${tutorialSteps.length}`;
+            dom.tutorialTitle.textContent = step.title;
+            dom.tutorialDesc.textContent = step.desc;
+            dom.tutorialRequirement.textContent = step.req();
+            dom.tutorialNextBtn.disabled = !step.canAdvance();
+            dom.tutorialNextBtn.textContent = index === tutorialSteps.length - 1 ? 'Concluir' : 'Próximo';
+
+            requestAnimationFrame(() => {
+                positionTutorialCard(targetEl);
+                setTimeout(() => positionTutorialCard(targetEl), 220);
+            });
+        }
+
+        function startTutorial() {
+            tutorialActive = true;
+            if (dom.mainContent) dom.mainContent.style.zIndex = 'auto';
+            dom.tutorialWelcomeModal.classList.add('hidden');
+            dom.tutorialWelcomeModal.classList.remove('flex');
+            dom.tutorialBackdrop.classList.remove('hidden');
+            dom.tutorialGuideCard.classList.remove('hidden');
+            goToTutorialStep(discoveredImages.length > 0 ? 1 : 0);
+        }
+
+        function endTutorial() {
+            tutorialActive = false;
+            if (dom.mainContent) dom.mainContent.style.zIndex = '';
+            clearTutorialHighlights();
+            dom.tutorialBackdrop.classList.add('hidden');
+            dom.tutorialGuideCard.classList.add('hidden');
+            try { localStorage.setItem('cfs_tutorial_seen', '1'); } catch (_) {}
+        }
+
+        dom.tutorialTriggerBtn.addEventListener('click', startTutorial);
+        dom.acceptTutorialBtn.addEventListener('click', startTutorial);
+        dom.declineTutorialBtn.addEventListener('click', () => {
+            dom.tutorialWelcomeModal.classList.add('hidden');
+            dom.tutorialWelcomeModal.classList.remove('flex');
+            try { localStorage.setItem('cfs_tutorial_seen', '1'); } catch (_) {}
+        });
+        dom.tutorialNextBtn.addEventListener('click', () => goToTutorialStep(tutorialStepIndex + 1));
+        dom.exitTutorialBtn.addEventListener('click', endTutorial);
+        window.addEventListener('resize', () => {
+            if (tutorialActive) positionTutorialCard(tutorialSteps[tutorialStepIndex]?.target());
+        });
+
+        dom.scaleBtns.forEach(btn => btn.addEventListener('click', () => {
+            if (tutorialActive && tutorialStepIndex === 2) goToTutorialStep(2);
+        }));
+        dom.formatBtns.forEach(btn => btn.addEventListener('click', () => {
+            if (tutorialActive && tutorialStepIndex === 3) goToTutorialStep(3);
+        }));
+
+        window.addEventListener('DOMContentLoaded', () => {
+            let seen = false;
+            try { seen = localStorage.getItem('cfs_tutorial_seen') === '1'; } catch (_) {}
+            if (!seen) {
+                dom.tutorialWelcomeModal.classList.remove('hidden');
+                dom.tutorialWelcomeModal.classList.add('flex');
+            }
         });
     </script>
-
-<script src="/navigation.js" defer></script>
+    <script src="/navigation.js" defer></script>
 </body>
 </html>

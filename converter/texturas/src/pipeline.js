@@ -24,6 +24,7 @@ async function convertTexture(bytes, path, options) {
   const stem = path.replace(/\.[^.\/\\]*$/, '');
   const isPNG = bytes[0] === 137 && bytes[1] === 80;
   const isDDS = bytes[0] === 68 && bytes[1] === 68 && bytes[2] === 83 && bytes[3] === 32;
+  const isTGA = /\\.tga$/i.test(path);
   const isAST = !isPNG && bytes.length >= 16 && bytes[0] === 0x13 && bytes[1] === 0xab && bytes[2] === 0xa1 && bytes[3] === 0x5c;
   let info = null, astInfo = null;
   if (isAST) {
@@ -36,7 +37,7 @@ async function convertTexture(bytes, path, options) {
     const expected = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
     if (bytes.length - 16 < expected) throw new Error('AST truncado: faltam blocos ASTC');
   } else if (isDDS) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
-  const rasterInfo = !isPNG && !isAST && !isDDS ? await FS.decodeRaster(bytes) : null;
+  const rasterInfo = isTGA ? FS.decodeTGA(bytes) : !isPNG && !isAST && !isDDS ? await FS.decodeRaster(bytes) : null;
   const surfaces = info ? info.surfaces.length : 1, outputs = [];
   let first = null;
   for (let s = 0; s < surfaces; s++) {

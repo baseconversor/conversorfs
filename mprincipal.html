@@ -2463,7 +2463,7 @@ html.cfs-christmas-seen #cfsChristmasSplash{display:none!important}
         </g>
 
         <!-- Fatia inferior: Conversor FS22 → FS19 (somente tag dono) -->
-        <g class="wheel-wedge" data-mode="fs22" data-title="FS22" data-sub="FS22 → FS19" style="display:none">
+        <g class="wheel-wedge" data-mode="fs22" data-title="FS22" data-sub="FS22 → FS19">
           <path d="M 170 230 L 170 330 A 160 160 0 0 1 31.44 90 L 118.04 140 A 60 60 0 0 0 170 230 Z" />
           <g class="wheel-node" transform="translate(84, 224)">
             <circle cx="0" cy="-4" r="13" fill="rgba(255,119,20,0.16)" stroke="#FF7714" stroke-width="1.8"/>
@@ -2790,7 +2790,6 @@ html.cfs-christmas-seen #cfsChristmasSplash{display:none!important}
           if (pillBadge) pillBadge.classList.remove('show');
           if (adminLink) adminLink.style.display = 'none';
           if (adminSection) adminSection.style.display = 'none';
-          if (fs22Wedge) fs22Wedge.style.display = 'none';
           return;
         }
         let isOwner = false;
@@ -2803,7 +2802,7 @@ html.cfs-christmas-seen #cfsChristmasSplash{display:none!important}
         if (adminLink) adminLink.style.display = isOwner ? 'flex' : 'none';
         if (adminSection) adminSection.style.display = isOwner ? 'block' : 'none';
         if (adminNav) adminNav.style.display = isOwner ? 'inline-flex' : 'none';
-        if (fs22Wedge) fs22Wedge.style.display = ''; // FS22 liberado para qualquer usuário autenticado
+        if (fs22Wedge) fs22Wedge.style.display = ''; // Opção visível para todos; limites e permissões são validados no conversor FS22.
         if ((dot || pillBadge) && supabaseClient) {
           const { count, error } = await supabaseClient
             .from('conversor_notifications')

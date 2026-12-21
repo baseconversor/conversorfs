@@ -35,11 +35,11 @@
     },
     {
       "source": "/sobre",
-      "destination": "/sobre.html"
+      "destination": "/paginas/sobre/index.html"
     },
     {
       "source": "/ajuda",
-      "destination": "/ajuda.html"
+      "destination": "/paginas/ajuda/index.html"
     },
     {
       "source": "/mod/:id",
@@ -63,7 +63,7 @@
     },
     {
       "source": "/planos",
-      "destination": "/planos.html"
+      "destination": "/paginas/planos/index.html"
     },
     {
       "source": "/conversor/zip",
@@ -99,7 +99,7 @@
     },
     {
       "source": "/notificacoes",
-      "destination": "/notificacoes.html"
+      "destination": "/paginas/notificacoes/index.html"
     },
     {
       "source": "/",
@@ -154,7 +154,7 @@
           "value": "plans"
         }
       ],
-      "destination": "/planos.html"
+      "destination": "/paginas/planos/index.html"
     },
     {
       "source": "/",

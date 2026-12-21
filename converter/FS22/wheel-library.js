@@ -361,6 +361,9 @@
       for (const raw of extractReferences(content)) {
         if (!isAssetReference(raw)) continue;
         if (isData(raw)) {
+          // Só importar dependências externas pertencentes à família de rodas.
+          // Shaders, materiais e recursos gerais do jogo continuam sendo $data.
+          if (!isWheelRootReference(raw)) continue;
           const source = choose(raw, index, localPath);
           if (source) {
             depBindings.set(localPath.toLowerCase() + '|' + raw.toLowerCase(), source);
@@ -405,6 +408,9 @@
         textContent = await data.text();
         for (const raw of extractReferences(textContent)) {
           if (!isAssetReference(raw)) continue;
+          // Referências $data fora da família de rodas pertencem ao jogo e não
+          // devem ser resolvidas pelo catálogo local da biblioteca.
+          if (isData(raw) && !isWheelRootReference(raw)) continue;
           const dependency = choose(raw, index, source);
           if (dependency) enqueue(dependency);
           else if (isData(raw)) unresolved.push({ from: source, ref: raw });

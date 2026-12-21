@@ -28,28 +28,16 @@ html[data-theme="light"] {
   --ovl-bg:rgba(244,246,249,.92);
 }
 html[data-fs-game="fs19"] {
-  --bg:#060c14; --panel:#0b1420; --panel2:#111f30; --line:#1d334d;
-  --g:#FF7714; --g2:#E56509; --tx:#e2f1ff; --mut:#7d9bb8;
-  --warn:#f59e0b; --err:#ef4444; --view-bg:#04080e;
-  --hdr-bg:rgba(6,12,20,.92); --tabs-bg:rgba(8,16,28,.92); --hud-bg:rgba(10,20,34,.8);
-  --g-rgb:0,180,255; --pri-tx:#020b14; --pri-grad:linear-gradient(180deg,#24c0ff 0%,#0094d6 100%);
-  --ovl-bg:rgba(4,8,14,.88);
+  --g:#FF7714; --g2:#E56509; --g-rgb:255,119,20;
+  --pri-tx:#ffffff; --pri-grad:linear-gradient(180deg,#FF8A33 0%,#E56509 100%);
 }
 html[data-fs-game="fs22"] {
-  --bg:#0c0a09; --panel:#161311; --panel2:#211c19; --line:#362d27;
-  --g:#2563EB; --g2:#1D4ED8; --tx:#e2f1ff; --mut:#93B4E8;
-  --warn:#fbbf24; --err:#f87171; --view-bg:#080605;
-  --hdr-bg:rgba(12,10,9,.92); --tabs-bg:rgba(18,15,13,.92); --hud-bg:rgba(22,18,15,.82);
-  --g-rgb:255,107,26; --pri-tx:#140700; --pri-grad:linear-gradient(180deg,#ff8038 0%,#e05306 100%);
-  --ovl-bg:rgba(8,6,5,.88);
+  --g:#2563EB; --g2:#1D4ED8; --g-rgb:37,99,235;
+  --pri-tx:#ffffff; --pri-grad:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%);
 }
 html[data-fs-game="fs25"] {
-  --bg:#050b08; --panel:#0a1510; --panel2:#102119; --line:#1b382a;
-  --g:#64ff4d; --g2:#3bc726; --tx:#e3f7eb; --mut:#84ab96;
-  --warn:#facc15; --err:#fb7185; --view-bg:#030705;
-  --hdr-bg:rgba(5,11,8,.92); --tabs-bg:rgba(8,18,13,.92); --hud-bg:rgba(10,22,16,.82);
-  --g-rgb:100,255,77; --pri-tx:#021006; --pri-grad:linear-gradient(180deg,#7dff66 0%,#45d62d 100%);
-  --ovl-bg:rgba(3,7,5,.88);
+  --g:#22C55E; --g2:#16A34A; --g-rgb:34,197,94;
+  --pri-tx:#021006; --pri-grad:linear-gradient(180deg,#4ADE80 0%,#16A34A 100%);
 }
 
 /* ===== Reset & Layout Base ===== */
@@ -886,7 +874,8 @@ function render() {
   const theme = root.getAttribute('data-theme') || 'dark';
   const game = root.getAttribute('data-fs-game') || 'fs19';
   const isLight = theme === 'light';
-  const pal = isLight ? THEME_3D.light : (THEME_3D[game] || THEME_3D.fs19);
+  const gamePalette = THEME_3D[game] || THEME_3D.fs19;
+  const pal = isLight ? { ...THEME_3D.light, stripe: gamePalette.stripe } : gamePalette;
 
   gl.clearColor(...pal.clear);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

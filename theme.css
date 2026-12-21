@@ -1007,3 +1007,32 @@ html[data-fs-game] body {
   --g2:var(--fs-accent-hover);
   --g-rgb:var(--fs-accent-rgb);
 }
+
+
+/* Correção de acentos fixos: todos os detalhes de marca seguem o jogo selecionado. */
+html[data-fs-game] body :where(
+  [class*="text-[#E9680E]"],[class*="text-[#D45B08]"],
+  [class*="text-[#FF7714]"],[class*="text-[#ff7714]"],
+  [class*="text-[#E56509]"],[class*="text-[#e56509]"]
+) { color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(
+  [class*="bg-[#E9680E]"],[class*="bg-[#D45B08]"],
+  [class*="bg-[#FF7714]"],[class*="bg-[#ff7714]"]
+) { background-color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(
+  [class*="border-[#E9680E]"],[class*="border-[#FF7714]"],[class*="border-[#ff7714]"]
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] body svg :where([fill="#E9680E"],[fill="#FF7714"],[fill="#ff7714"]) { fill:var(--fs-accent) !important; }
+html[data-fs-game] body svg :where([stroke="#E9680E"],[stroke="#FF7714"],[stroke="#ff7714"]) { stroke:var(--fs-accent) !important; }
+html[data-fs-game] body :where([style*="#FF7714"],[style*="#ff7714"],[style*="#E9680E"],[style*="#e9680e"]) {
+  border-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.text-orange-500,.text-orange-600,.text-amber-500,.text-amber-600) {
+  color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.bg-orange-500,.bg-orange-600,.bg-amber-500,.bg-amber-600) {
+  background-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.border-orange-500,.border-orange-600,.border-amber-500,.border-amber-600) {
+  border-color:var(--fs-accent) !important;
+}

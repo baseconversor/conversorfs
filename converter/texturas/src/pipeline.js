@@ -9,6 +9,8 @@ const AUTO_BLOCK = { normal: '4x4', icon: '4x4', vmask: '4x4', alpha: '4x4', dif
 /* Tamanho de saída. Ícones de loja nunca são reduzidos pelo limite. */
 function targetSize(w, h, type, o) {
   let tw = w, th = h;
+  const scale = Number(o.scale);
+  if (Number.isFinite(scale) && scale > 0 && scale < 1) { tw = Math.max(1, Math.round(tw * scale)); th = Math.max(1, Math.round(th * scale)); }
   if (o.maxSize && type !== 'icon' && Math.max(w, h) > o.maxSize) {
     const s = o.maxSize / Math.max(w, h);
     tw = Math.max(1, Math.round(w * s)); th = Math.max(1, Math.round(h * s));

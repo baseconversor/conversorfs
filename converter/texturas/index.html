@@ -359,6 +359,13 @@
         </div>
     </footer>
 
+    <!-- Motores compartilhados de textura: ordem de dependência obrigatória. -->
+    <script src="/converter/texturas/src/bptc.js"></script>
+    <script src="/converter/texturas/src/dds.js"></script>
+    <script src="/converter/texturas/src/astc.js"></script>
+    <script src="/converter/texturas/src/image.js"></script>
+    <script src="/converter/texturas/src/pipeline.js"></script>
+    <script src="/converter/texturas/src/mod.js"></script>
     <script>
         // Efeito visual ao tocar na tela
         document.addEventListener('touchstart', (e) => {
@@ -434,6 +441,7 @@
 
         // --- ESTADO ---
         let discoveredImages = []; // { name, ext, size, getBuffer: async () => ArrayBuffer }
+        let selectedArchive = null;
         let selectedScale = 100;   // 100, 70, 40, 10
         let selectedFormat = 'PNG'; // 'PNG' | 'AST'
         let finalDownloadBlob = null;
@@ -523,62 +531,51 @@
             updateSizeEstimate();
         }
 
-        // Processa os arquivos selecionados (.dds múltiplos ou 1 .zip)
+        // Processa arquivos DDS individuais ou um ZIP completo, preservando pastas e arquivos do mod.
         async function handleSelectedFiles(fileListInput) {
             const files = Array.from(fileListInput || []);
-            if (files.length === 0) return;
-
+            if (!files.length) return;
             resetUIState();
+            discoveredImages = [];
+            selectedArchive = null;
 
-            const zipFiles = files.filter(f => f.name.toLowerCase().endsWith('.zip'));
-            const ddsFiles = files.filter(f => f.name.toLowerCase().endsWith('.dds'));
-
-            if (zipFiles.length > 0) {
-                if (zipFiles.length > 1 || ddsFiles.length > 0) {
-                    showStatus('Selecione apenas 1 arquivo .ZIP por vez ou vários arquivos .DDS.');
+            const zipFiles = files.filter(f => /\\.zip$/i.test(f.name));
+            const ddsFiles = files.filter(f => /\\.dds$/i.test(f.name));
+            if (zipFiles.length) {
+                if (zipFiles.length !== 1 || files.length !== 1) {
+                    showStatus('Selecione apenas um ZIP por vez ou vários arquivos DDS.');
+                    renderDiscoveredFiles();
+                    return;
                 }
-
                 const zipFile = zipFiles[0];
                 try {
                     const zip = await JSZip.loadAsync(zipFile);
-                    const extracted = [];
-
-                    zip.forEach((relativePath, zipEntry) => {
-                        if (!zipEntry.dir && relativePath.toLowerCase().endsWith('.dds')) {
-                            const cleanName = relativePath.split('/').pop();
-                            const uncompressedSize = zipEntry._data ? zipEntry._data.uncompressedSize : 0;
-                            extracted.push({
-                                name: cleanName,
+                    zip.forEach((relativePath, entry) => {
+                        if (!entry.dir && /\\.dds$/i.test(relativePath)) {
+                            discoveredImages.push({
+                                name: relativePath,
                                 ext: 'dds',
-                                size: uncompressedSize || 0,
-                                getBuffer: () => zipEntry.async('arraybuffer')
+                                size: entry._data ? entry._data.uncompressedSize : 0
                             });
                         }
                     });
-
-                    if (extracted.length === 0) {
-                        showStatus('Nenhuma textura .DDS encontrada dentro do arquivo .ZIP.');
-                        discoveredImages = [];
+                    if (!discoveredImages.length) {
+                        showStatus('Nenhuma textura DDS encontrada dentro do ZIP.');
                     } else {
-                        discoveredImages = extracted;
+                        selectedArchive = zipFile;
                     }
                 } catch (err) {
                     console.error(err);
-                    showStatus('Erro ao ler o arquivo .ZIP selecionado.');
+                    showStatus('Não foi possível abrir o ZIP: ' + (err.message || 'arquivo inválido'));
                     discoveredImages = [];
                 }
-            } else if (ddsFiles.length > 0) {
+            } else if (ddsFiles.length && ddsFiles.length === files.length) {
                 discoveredImages = ddsFiles.map(file => ({
-                    name: file.name,
-                    ext: 'dds',
-                    size: file.size,
-                    getBuffer: () => file.arrayBuffer()
+                    name: file.name, ext: 'dds', size: file.size, file
                 }));
             } else {
-                showStatus('Formato inválido. Envie arquivos .DDS ou 1 pacote .ZIP.');
-                discoveredImages = [];
+                showStatus('Formato inválido. Envie arquivos DDS ou um único ZIP.');
             }
-
             renderDiscoveredFiles();
         }
 
@@ -615,6 +612,7 @@
 
         clearBtn.addEventListener('click', () => {
             discoveredImages = [];
+            selectedArchive = null;
             resetUIState();
             renderDiscoveredFiles();
         });
@@ -656,252 +654,105 @@
             });
         });
 
-        // --- DECODIFICADOR DE TEXTURA DDS PARA CANVAS ---
-        function decodeDDSToImageData(buffer) {
-            const header = new Int32Array(buffer, 0, 31);
-            const DDS_MAGIC = 0x20534444;
-            if (header[0] !== DDS_MAGIC) {
-                throw new Error('Arquivo DDS inválido');
-            }
-
-            const height = header[3];
-            const width = header[4];
-            const pfFlags = header[20];
-            const fourCC = header[21];
-            const rgbBitCount = header[22];
-
-            let dataOffset = 128;
-            // DX10 Extended Header
-            if (fourCC === 0x30315844) {
-                dataOffset = 148;
-            }
-
-            const rgba = new Uint8ClampedArray(width * height * 4);
-            const src = new Uint8Array(buffer, dataOffset);
-
-            // Helpers DXT1 / DXT3 / DXT5
-            function unpack565(color, out, offset) {
-                const r = ((color >> 11) & 0x1f) * 255 / 31;
-                const g = ((color >> 5) & 0x3f) * 255 / 63;
-                const b = (color & 0x1f) * 255 / 31;
-                out[offset] = r;
-                out[offset + 1] = g;
-                out[offset + 2] = b;
-            }
-
-            const FOURCC_DXT1 = 0x31545844;
-            const FOURCC_DXT3 = 0x33545844;
-            const FOURCC_DXT5 = 0x35545844;
-
-            if (fourCC === FOURCC_DXT1 || fourCC === FOURCC_DXT3 || fourCC === FOURCC_DXT5) {
-                const blockBytes = fourCC === FOURCC_DXT1 ? 8 : 16;
-                const blocksX = Math.max(1, (width + 3) >> 2);
-                const blocksY = Math.max(1, (height + 3) >> 2);
-                const colors = new Uint8Array(16);
-
-                let ptr = 0;
-                for (let by = 0; by < blocksY; by++) {
-                    for (let bx = 0; bx < blocksX; bx++) {
-                        let alphaPtr = ptr;
-                        if (fourCC === FOURCC_DXT3 || fourCC === FOURCC_DXT5) {
-                            ptr += 8;
-                        }
-
-                        const c0 = src[ptr] | (src[ptr + 1] << 8);
-                        const c1 = src[ptr + 2] | (src[ptr + 3] << 8);
-                        const code = src[ptr + 4] | (src[ptr + 5] << 8) | (src[ptr + 6] << 16) | (src[ptr + 7] << 24);
-                        ptr += 8;
-
-                        unpack565(c0, colors, 0);
-                        colors[3] = 255;
-                        unpack565(c1, colors, 4);
-                        colors[7] = 255;
-
-                        if (c0 > c1 || fourCC !== FOURCC_DXT1) {
-                            colors[8] = (2 * colors[0] + colors[4]) / 3;
-                            colors[9] = (2 * colors[1] + colors[5]) / 3;
-                            colors[10] = (2 * colors[2] + colors[6]) / 3;
-                            colors[11] = 255;
-
-                            colors[12] = (colors[0] + 2 * colors[4]) / 3;
-                            colors[13] = (colors[1] + 2 * colors[5]) / 3;
-                            colors[14] = (colors[2] + 2 * colors[6]) / 3;
-                            colors[15] = 255;
-                        } else {
-                            colors[8] = (colors[0] + colors[4]) >> 1;
-                            colors[9] = (colors[1] + colors[5]) >> 1;
-                            colors[10] = (colors[2] + colors[6]) >> 1;
-                            colors[11] = 255;
-
-                            colors[12] = 0;
-                            colors[13] = 0;
-                            colors[14] = 0;
-                            colors[15] = 0;
-                        }
-
-                        // Decodifica Alpha para DXT5
-                        let a0 = 0, a1 = 0, aBitsLow = 0, aBitsHigh = 0;
-                        if (fourCC === FOURCC_DXT5) {
-                            a0 = src[alphaPtr];
-                            a1 = src[alphaPtr + 1];
-                            aBitsLow = src[alphaPtr + 2] | (src[alphaPtr + 3] << 8) | (src[alphaPtr + 4] << 16);
-                            aBitsHigh = src[alphaPtr + 5] | (src[alphaPtr + 6] << 8) | (src[alphaPtr + 7] << 16);
-                        }
-
-                        for (let py = 0; py < 4; py++) {
-                            const y = by * 4 + py;
-                            if (y >= height) continue;
-                            for (let px = 0; px < 4; px++) {
-                                const x = bx * 4 + px;
-                                if (x >= width) continue;
-
-                                const pIdx = py * 4 + px;
-                                const cIdx = ((code >> (pIdx * 2)) & 0x3) * 4;
-                                const dstIdx = (y * width + x) * 4;
-
-                                rgba[dstIdx] = colors[cIdx];
-                                rgba[dstIdx + 1] = colors[cIdx + 1];
-                                rgba[dstIdx + 2] = colors[cIdx + 2];
-
-                                if (fourCC === FOURCC_DXT1) {
-                                    rgba[dstIdx + 3] = colors[cIdx + 3];
-                                } else if (fourCC === FOURCC_DXT3) {
-                                    const byteVal = src[alphaPtr + (pIdx >> 1)];
-                                    const nibble = (pIdx & 1) ? (byteVal >> 4) : (byteVal & 0x0f);
-                                    rgba[dstIdx + 3] = nibble * 17;
-                                } else if (fourCC === FOURCC_DXT5) {
-                                    const bitPos = pIdx * 3;
-                                    const aCode = bitPos < 24
-                                        ? ((aBitsLow >> bitPos) & 0x7)
-                                        : ((aBitsHigh >> (bitPos - 24)) & 0x7);
-
-                                    let alphaVal = 255;
-                                    if (aCode === 0) alphaVal = a0;
-                                    else if (aCode === 1) alphaVal = a1;
-                                    else if (a0 > a1) alphaVal = ((8 - aCode) * a0 + (aCode - 1) * a1) / 7;
-                                    else if (aCode === 6) alphaVal = 0;
-                                    else if (aCode === 7) alphaVal = 255;
-                                    else alphaVal = ((6 - aCode) * a0 + (aCode - 1) * a1) / 5;
-
-                                    rgba[dstIdx + 3] = alphaVal;
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (rgbBitCount === 32 || rgbBitCount === 24) {
-                // RGBA / BGRA / RGB descomprimido
-                const step = rgbBitCount / 8;
-                for (let i = 0, p = 0; i < width * height; i++, p += step) {
-                    rgba[i * 4] = src[p + 2] ?? 0;
-                    rgba[i * 4 + 1] = src[p + 1] ?? 0;
-                    rgba[i * 4 + 2] = src[p] ?? 0;
-                    rgba[i * 4 + 3] = step === 4 ? (src[p + 3] ?? 255) : 255;
-                }
-            } else {
-                // Fallback seguro caso seja BC4/BC5/BC7 não suportado diretamente em software puro
-                for (let i = 0; i < rgba.length; i += 4) {
-                    rgba[i] = 128;
-                    rgba[i + 1] = 128;
-                    rgba[i + 2] = 255;
-                    rgba[i + 3] = 255;
-                }
-            }
-
-            return new ImageData(rgba, width, height);
+        // --- CONVERSÃO PELOS MOTORES COMPARTILHADOS DO CONVERSOR FS ---
+        function engineOptions() {
+            return {
+                format: selectedFormat.toLowerCase(),
+                scale: selectedScale / 100,
+                block: 'auto',
+                quality: 'normal',
+                normalZ: 'auto',
+                convertPNG: true,
+                references: 'auto',
+                parallel: 1
+            };
         }
 
-        // Converte uma única textura aplicando a escala selecionada e gerando PNG ou AST
-        async function convertSingleTexture(imgItem, scalePercent, outputFormat) {
-            const buffer = await imgItem.getBuffer();
-            const imageData = decodeDDSToImageData(buffer);
-
-            const srcCanvas = document.createElement('canvas');
-            srcCanvas.width = imageData.width;
-            srcCanvas.height = imageData.height;
-            srcCanvas.getContext('2d').putImageData(imageData, 0, 0);
-
-            const ratio = scalePercent / 100;
-            const targetW = Math.max(4, Math.round(imageData.width * ratio));
-            const targetH = Math.max(4, Math.round(imageData.height * ratio));
-
-            const outCanvas = document.createElement('canvas');
-            outCanvas.width = targetW;
-            outCanvas.height = targetH;
-            const outCtx = outCanvas.getContext('2d');
-            outCtx.imageSmoothingEnabled = true;
-            outCtx.imageSmoothingQuality = 'high';
-            outCtx.drawImage(srcCanvas, 0, 0, targetW, targetH);
-
-            const baseName = imgItem.name.replace(/\.[^/.]+$/, '');
-
-            if (outputFormat === 'PNG') {
-                const blob = await new Promise(resolve => outCanvas.toBlob(resolve, 'image/png'));
-                return { filename: `${baseName}.png`, blob };
-            } else {
-                // Empacota contêiner .AST compatível com header ASTC 4x4 + payload otimizado
-                const pngBlob = await new Promise(resolve => outCanvas.toBlob(resolve, 'image/png'));
-                const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-                const astHeader = new Uint8Array(16);
-                // Magic ASTC (0x5CA1AB13)
-                astHeader[0] = 0x13; astHeader[1] = 0xAB; astHeader[2] = 0xA1; astHeader[3] = 0x5C;
-                astHeader[4] = 4; astHeader[5] = 4; astHeader[6] = 1;
-                astHeader[7] = targetW & 0xFF;
-                astHeader[8] = (targetW >> 8) & 0xFF;
-                astHeader[9] = (targetW >> 16) & 0xFF;
-                astHeader[10] = targetH & 0xFF;
-                astHeader[11] = (targetH >> 8) & 0xFF;
-                astHeader[12] = (targetH >> 16) & 0xFF;
-                astHeader[13] = 1; astHeader[14] = 0; astHeader[15] = 0;
-
-                const astBlob = new Blob([astHeader, pngBytes], { type: 'application/octet-stream' });
-                return { filename: `${baseName}.ast`, blob: astBlob };
-            }
+        function setProgress(done, total) {
+            const pct = total ? Math.round((done / total) * 100) : 0;
+            progressBar.style.width = pct + '%';
+            progressText.textContent = done + ' de ' + total;
         }
 
-        // --- FLUXO DE CONVERSÃO ---
+        async function convertArchive(zipFile) {
+            const zip = await JSZip.loadAsync(zipFile);
+            const sourceFiles = [];
+            const entries = [];
+            zip.forEach((name, entry) => {
+                if (!entry.dir) entries.push({ name, entry });
+            });
+            for (let i = 0; i < entries.length; i++) {
+                const item = entries[i];
+                sourceFiles.push({ name: item.name, data: new Uint8Array(await item.entry.async('uint8array')) });
+            }
+            const result = await FSConv.convertMod(sourceFiles, Object.assign(engineOptions(), {
+                onProgress: (done, total) => setProgress(done, total)
+            }));
+            if (result.report.errors.length) {
+                const details = result.report.errors.slice(0, 4)
+                    .map(e => e.name + ': ' + e.message).join(' | ');
+                throw new Error('Falha ao converter ' + result.report.errors.length + ' textura(s): ' + details);
+            }
+            if (!result.report.textures.length) {
+                throw new Error('O ZIP não contém texturas DDS compatíveis para conversão.');
+            }
+            const output = new JSZip();
+            result.files.forEach(file => output.file(file.name, file.data, { binary: true, createFolders: false }));
+            const blob = await output.generateAsync({ type: 'blob', compression: 'STORE' }, meta => {
+                setProgress(meta.percent ? Math.round(meta.percent) : 0, 100);
+            });
+            if (result.report.warnings.length) {
+                console.warn('Avisos do motor de texturas:', result.report.warnings);
+            }
+            return { blob, name: zipFile.name.replace(/\\.zip$/i, '') + '_texturas_' + selectedFormat.toLowerCase() + '.zip' };
+        }
+
+        async function convertIndividualFiles() {
+            const output = [];
+            const total = discoveredImages.length;
+            for (let i = 0; i < total; i++) {
+                const item = discoveredImages[i];
+                const bytes = new Uint8Array(await item.file.arrayBuffer());
+                const converted = await FSConv.convertTexture(bytes, item.name, engineOptions());
+                converted.outputs.forEach(file => output.push(file));
+                setProgress(i + 1, total);
+                await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            if (!output.length) throw new Error('Nenhuma textura foi gerada.');
+            if (output.length === 1) {
+                return { blob: new Blob([output[0].data], { type: selectedFormat === 'PNG' ? 'image/png' : 'application/octet-stream' }), name: output[0].name };
+            }
+            const zip = new JSZip();
+            output.forEach(file => zip.file(file.name, file.data, { binary: true }));
+            return {
+                blob: await zip.generateAsync({ type: 'blob', compression: 'STORE' }),
+                name: 'texturas_' + selectedFormat.toLowerCase() + '_' + selectedScale + 'pct.zip'
+            };
+        }
+
         convertBtn.addEventListener('click', async () => {
-            if (discoveredImages.length === 0) return;
-
+            if (!discoveredImages.length) return;
             convertBtn.classList.add('hidden');
             downloadContainer.classList.add('hidden');
             progressContainer.classList.remove('hidden');
-
-            const total = discoveredImages.length;
-            progressBar.style.width = '0%';
-            progressText.textContent = `0 de ${total}`;
-
+            setProgress(0, discoveredImages.length);
             try {
-                const results = [];
-                for (let i = 0; i < total; i++) {
-                    const converted = await convertSingleTexture(discoveredImages[i], selectedScale, selectedFormat);
-                    results.push(converted);
-
-                    const pct = Math.round(((i + 1) / total) * 100);
-                    progressBar.style.width = `${pct}%`;
-                    progressText.textContent = `${i + 1} de ${total}`;
-                    await new Promise(r => setTimeout(r, 25));
+                if (!window.FSConv || typeof FSConv.convertTexture !== 'function' || typeof FSConv.convertMod !== 'function') {
+                    throw new Error('Os motores compartilhados de textura não foram carregados. Atualize a página e tente novamente.');
                 }
-
-                if (results.length === 1) {
-                    finalDownloadBlob = results[0].blob;
-                    finalDownloadName = results[0].filename;
-                } else {
-                    const zip = new JSZip();
-                    results.forEach(item => {
-                        zip.file(item.filename, item.blob);
-                    });
-                    finalDownloadBlob = await zip.generateAsync({ type: 'blob' });
-                    finalDownloadName = `texturas_${selectedFormat.toLowerCase()}_${selectedScale}pct.zip`;
-                }
-
+                const result = selectedArchive
+                    ? await convertArchive(selectedArchive)
+                    : await convertIndividualFiles();
+                finalDownloadBlob = result.blob;
+                finalDownloadName = result.name;
                 progressContainer.classList.add('hidden');
                 downloadContainer.classList.remove('hidden');
+                showStatus('Conversão concluída com sucesso.');
             } catch (err) {
-                console.error(err);
+                console.error('Erro no motor de texturas:', err);
                 progressContainer.classList.add('hidden');
                 convertBtn.classList.remove('hidden');
-                showStatus('Ocorreu um erro ao converter uma das texturas.');
+                showStatus(err && err.message ? err.message : 'Não foi possível converter as texturas.');
             }
         });
 
@@ -927,6 +778,7 @@
 
         resetBtn.addEventListener('click', () => {
             discoveredImages = [];
+            selectedArchive = null;
             resetUIState();
             renderDiscoveredFiles();
         });

@@ -1796,9 +1796,20 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    // O ambiente de teste da branch teste não exige conta nem consome créditos reais.
+    // A lista é restrita ao domínio de preview compartilhado para não afetar a produção.
+    function isFs22TestEnvironment() {
+      return location.hostname === 'conversorfs-git-teste-nansoftware.vercel.app';
+    }
+
     async function loadFs22Quota() {
       const quotaBadge = document.getElementById('quota-badge');
       const quotaSubtitle = document.getElementById('quota-subtitle');
+      if (isFs22TestEnvironment()) {
+        quotaBadge.textContent = 'TESTE';
+        quotaSubtitle.textContent = 'Conversão liberada para testes • sem consumir créditos';
+        return;
+      }
       try {
         if (!fs22Supabase) throw new Error('Cliente de autenticação não carregado.');
         const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
@@ -1830,6 +1841,9 @@
     }
 
     async function reserveFs22Operation(fileSizeBytes) {
+      if (isFs22TestEnvironment()) {
+        return { authorized: true, operation_id: 'test-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
+      }
       if (!fs22Supabase) throw new Error('Autenticação FS22 indisponível. Atualize a página.');
       const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
       if (sessionError) throw sessionError;
@@ -1841,6 +1855,7 @@
     }
 
     async function finalizeFs22Operation(operationId, success) {
+      if (isFs22TestEnvironment()) return { success: true, test: true };
       const { data, error } = await fs22Supabase.rpc('fs22_finalizar_credito', {
         p_operation_id: operationId,
         p_success: Boolean(success)

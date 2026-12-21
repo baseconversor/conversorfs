@@ -51,7 +51,7 @@
     },
     {
       "source": "/login",
-      "destination": "/conta/cadastro.html"
+      "destination": "/mprincipal.html"
     },
     {
       "source": "/app",
@@ -121,7 +121,7 @@
           "value": "login"
         }
       ],
-      "destination": "/conta/cadastro.html"
+      "destination": "/mprincipal.html"
     },
     {
       "source": "/",

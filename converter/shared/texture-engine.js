@@ -23,11 +23,12 @@ async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
      convertedFiles.push({name:image.name,data:image.data});done.add(norm(outputPath));
     }catch(error){report.warnings.push('Imagem do modDesc não pôde ser convertida para PNG ('+ref+'): '+error.message);continue;}
    }
-   replacements.set(ref,outputRef);
+   replacements.set(norm(root+ref).replace(/\.[^.\/\\]*$/,''),outputRef);
    if(outputRef!==ref)report.references++;
   }
   const outputXml=decoder.decode(target.data).replace(/(<(iconFilename|image)\b[^>]*>\s*)([^<]+?)(\s*<\/\2>)/gi,(all,open,tag,value,close)=>{
-   const replacement=replacements.get(value.trim());return replacement?open+replacement+close:all;
+   const key=norm(root+value.trim()).replace(/\.[^.\/\\]*$/,'');
+   const replacement=replacements.get(key);return replacement?open+replacement+close:all;
   });
   target.data=encoder.encode(outputXml);
  }

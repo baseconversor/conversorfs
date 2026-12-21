@@ -6,40 +6,40 @@
       "destination": "/modhub/mod.html"
     },
     {
-      "source": "/editor3d",
-      "destination": "/3dmodelagem/model3d.html"
-    },
-    {
       "source": "/atendimento",
-      "destination": "/ADM/atendimentos/Indexusuário.html"
+      "destination": "/admin/atendimentos/Indexusuário.html"
     },
     {
       "source": "/admin/atendimentos",
-      "destination": "/ADM/atendimentos/indexadm.html"
+      "destination": "/admin/atendimentos/indexadm.html"
     },
     {
       "source": "/admin",
-      "destination": "/ADM/paineladm/index.html"
+      "destination": "/admin/painel/index.html"
+    },
+    {
+      "source": "/admin/biblioteca-rodas",
+      "destination": "/admin/biblioteca-rodas/index.html"
     },
     {
       "source": "/privacidade",
-      "destination": "/privacidade.html"
+      "destination": "/seguranca/privacidade.html"
     },
     {
       "source": "/termos",
-      "destination": "/termos.html"
+      "destination": "/seguranca/termos.html"
     },
     {
       "source": "/cookies",
-      "destination": "/cookies.html"
+      "destination": "/seguranca/cookies.html"
     },
     {
       "source": "/sobre",
-      "destination": "/sobre.html"
+      "destination": "/paginas/sobre/index.html"
     },
     {
       "source": "/ajuda",
-      "destination": "/ajuda.html"
+      "destination": "/paginas/ajuda/index.html"
     },
     {
       "source": "/mod/:id",
@@ -58,12 +58,16 @@
       "destination": "/mprincipal.html"
     },
     {
+      "source": "/configuracoes",
+      "destination": "/configurações.html"
+    },
+    {
       "source": "/conta",
-      "destination": "/conta.html"
+      "destination": "/conta/conta.html"
     },
     {
       "source": "/planos",
-      "destination": "/planos.html"
+      "destination": "/paginas/planos/index.html"
     },
     {
       "source": "/conversor/zip",
@@ -91,7 +95,7 @@
     },
     {
       "source": "/admin/notificacoes",
-      "destination": "/ADM/notificacoes.html"
+      "destination": "/admin/notificacoes/index.html"
     },
     {
       "source": "/garagem3d",
@@ -99,7 +103,7 @@
     },
     {
       "source": "/notificacoes",
-      "destination": "/notificacoes.html"
+      "destination": "/paginas/notificacoes/index.html"
     },
     {
       "source": "/",
@@ -121,7 +125,7 @@
           "value": "login"
         }
       ],
-      "destination": "/cadastro.html"
+      "destination": "/mprincipal.html"
     },
     {
       "source": "/",
@@ -143,7 +147,7 @@
           "value": "account"
         }
       ],
-      "destination": "/conta.html"
+      "destination": "/conta/conta.html"
     },
     {
       "source": "/",
@@ -154,7 +158,7 @@
           "value": "plans"
         }
       ],
-      "destination": "/planos.html"
+      "destination": "/paginas/planos/index.html"
     },
     {
       "source": "/",
@@ -240,11 +244,6 @@
     {
       "source": "/modhub/mod.html",
       "destination": "/modhub/mod",
-      "permanent": true
-    },
-    {
-      "source": "/3dmodelagem/model3d.html",
-      "destination": "/editor3d",
       "permanent": true
     },
     {
@@ -379,11 +378,6 @@
       "permanent": true
     },
     {
-      "source": "/cadastro.html",
-      "destination": "/login",
-      "permanent": true
-    },
-    {
       "source": "/mprincipal.html",
       "destination": "/app",
       "permanent": true
@@ -429,13 +423,28 @@
       "permanent": true
     },
     {
-      "source": "/garagem3d/3deditor.html",
+      "source": "/notificacoes.html",
+      "destination": "/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/editor3d",
       "destination": "/garagem3d",
       "permanent": true
     },
     {
-      "source": "/notificacoes.html",
-      "destination": "/notificacoes",
+      "source": "/3dmodelagem/model3d.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
+    {
+      "source": "/ferramentas/editor-3d/3deditor.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
+    {
+      "source": "/ferramentas/modelagem-3d/model3d.html",
+      "destination": "/garagem3d",
       "permanent": true
     }
   ],

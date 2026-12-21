@@ -1,0 +1,43 @@
+/* Conversor FS — proteção de páginas internas.
+ * Executa depois que os scripts da página carregam, reaproveitando a sessão Supabase compartilhada.
+ */
+(() => {
+  'use strict';
+  async function protectPage() {
+    const publicPaths = new Set(['/', '/index.html', '/inicio', '/home.html', '/login', '/cadastro.html']);
+    if (publicPaths.has(location.pathname)) return;
+    try {
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        throw new Error('Cliente de autenticação indisponível');
+      }
+      const client = window.supabaseClient || window._supabase || window.fs22Supabase ||
+        window.supabase.createClient(
+          'https://piskplionlvgrthmpzai.supabase.co',
+          'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',
+          { auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storage: window.conversorFsAuthStorage || window.localStorage,
+            storageKey: 'fs20-conversor-auth'
+          }}
+        );
+      const { data, error } = await client.auth.getSession();
+      if (error || !data?.session?.user) {
+        const next = location.pathname + location.search + location.hash;
+        location.replace('/login?next=' + encodeURIComponent(next));
+        return;
+      }
+      window.conversorFsSession = data.session;
+    } catch (error) {
+      console.error('Proteção de acesso Conversor FS:', error);
+      const next = location.pathname + location.search + location.hash;
+      location.replace('/login?next=' + encodeURIComponent(next));
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', protectPage, { once: true });
+  } else {
+    protectPage();
+  }
+})();

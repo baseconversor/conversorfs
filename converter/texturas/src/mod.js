@@ -82,13 +82,13 @@ function rewriteReferences(bytes, filePath, modRoot, map) {
   for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
   const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/') + 1) : '';
   let count = 0;
-  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png|ast|astc))(?=["'<])/gi, (all, open, ref) => {
+  const result = text.replace(/(["'>])([^"'<>\r\n]*?\.(?:dds|png|ast|astc|jpe?g|webp|bmp|tga))(?=["'<])/gi, (all, open, ref) => {
     const rel = decodeName(Uint8Array.from(ref, c => c.charCodeAt(0))).trim().replace(/\\/g, '/').replace(/^\$moddir\$\/?/i, '');
     if (rel.startsWith('$')) return all; // arquivos do próprio jogo ($data/...)
     for (const base of [dir, modRoot]) {
       const ext = map.get(normalize(base + rel));
       if (ext) {
-        const next = ref.replace(/\.(dds|png|astc?)(\s*)$/i, ext + '$2');
+        const next = ref.replace(/\.(dds|png|astc?|jpe?g|webp|bmp|tga)(\s*)$/i, ext + '$2');
         if (next !== ref) count++;
         return open + next;
       }
@@ -113,7 +113,10 @@ async function convertMod(files, options) {
   for (const f of files) {
     const low = f.name.toLowerCase();
     if (/\.(dds|ast|astc)$/i.test(low)) jobs.push(f);
-    else if (low.endsWith('.png') && o.format === 'ast' && o.convertPNG) {
+    else if (low.endsWith('.png')) {
+      if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
+      else jobs.push(f);
+    } else if (/\.(jpe?g|webp|bmp|tga)$/i.test(low) && o.format === 'ast' && o.convertPNG) {
       if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
     }
@@ -130,7 +133,7 @@ async function convertMod(files, options) {
         report.textures.push(r);
         for (const w of r.warnings) report.warnings.push(f.name + ': ' + w);
         // cubemaps/arrays viram vários arquivos: não há um único destino para a referência
-        if (!r.outputs.some(x => x.name.slice(0, -4).toLowerCase() === low.slice(0, -4))) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
+        if (!r.outputs.some(x => x.name.replace(/\.[^.\/\\]*$/, '').toLowerCase() === f.name.replace(/\.[^.\/\\]*$/, '').toLowerCase())) report.warnings.push(f.name + ': gerou faces/camadas separadas; original mantido e referências não alteradas');
         else {
           map.set(normalize(f.name), ext);
           // convenção GIANTS: o .i3d cita .png mesmo quando o arquivo é .dds

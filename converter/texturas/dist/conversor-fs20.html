@@ -27,6 +27,7 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 td.n{word-break:break-all;min-width:150px}img.th{width:44px;height:44px;object-fit:contain;background:#8884;border-radius:6px;display:block}
 a:not(.btn){color:var(--acc)}ul{padding-left:18px;margin:8px 0 0;font-size:.85rem}.bad{color:var(--bad)}.warn{color:var(--warn)}[hidden]{display:none!important}
 </style>
+<script src="/file-picker.js"></script>
 </head>
 <body>
 <header><a href="/app">← Menu principal</a><strong class="brand">CONVERSOR <span>FS</span></strong></header>
@@ -37,7 +38,7 @@ a:not(.btn){color:var(--acc)}ul{padding-left:18px;margin:8px 0 0;font-size:.85re
 <section>
   <label id="drop">
     <strong>Escolher ZIP do mod ou texturas</strong><br>
-    <span id="picked">.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)</span>
+    <span id="picked">.zip, .dds, .png ou .ast (pode arrastar para cá)</span>
     <input type="file" id="files" multiple>
   </label>
 </section>
@@ -1166,8 +1167,7 @@ async function convertMod(files, options) {
   const jobs = [], out = new Map(), map = new Map();
   for (const f of files) {
     const low = f.name.toLowerCase();
-    if (/\.(dds|ast|astc)$/i.test(low)) jobs.push(f);
-    else if (low.endsWith('.png') && o.format === 'ast' && o.convertPNG) {
+    if (/\.(dds|ast|astc|png)$/i.test(low)) jobs.push(f);
       if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
     }
@@ -1232,7 +1232,7 @@ let picked = [], urls = [];
 
 function setFiles(list) {
   picked = Array.from(list);
-  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .ast, .astc ou .png (pode arrastar para cá)';
+  $('picked').textContent = picked.length === 1 ? picked[0].name : picked.length ? picked.length + ' arquivos' : '.zip, .dds, .png ou .ast (pode arrastar para cá)';
   $('go').disabled = !picked.length;
   $('download').hidden = true;
 }
@@ -1315,7 +1315,7 @@ $('go').onclick = async () => {
       FS.decodeASTCBlocks = (data, w, h, bw, bh) => m.decode_astc(data, w, h, bw, bh);
     }
     if (!files.some(f => /\.(dds|ast|astc)$/i.test(f.name) || (options.format === 'ast' && /\.png$/i.test(f.name))))
-      throw new Error('Nenhuma textura compatível encontrada (.dds/.ast/.astc; .png só na saída AST).');
+      throw new Error('Nenhuma textura compatível encontrada (.dds/.png/.ast).');
     $('status').textContent = 'Convertendo…';
     const { files: out, report } = await FS.convertMod(files, Object.assign(options, {
       convert: pool.convert, parallel: pool.size,

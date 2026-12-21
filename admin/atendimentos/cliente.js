@@ -54,7 +54,7 @@
     if(localStorage.getItem('fs_support_client_notifications')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
     if(!document.hidden&&document.hasFocus())return;
     const title='Nova mensagem do Conversor FS';
-    const options={body:'A equipe respondeu ao seu atendimento. Toque para abrir a conversa.',tag:'support-reply-'+(ticket&&ticket.id||'chat'),data:{url:'/ADM/atendimentos/Indexusuário.html'}};
+    const options={body:'A equipe respondeu ao seu atendimento. Toque para abrir a conversa.',tag:'support-reply-'+(ticket&&ticket.id||'chat'),data:{url:'/admin/atendimentos/Indexusuário.html'}};
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{});}
     else if(document.hidden)new Notification(title,options);
   }

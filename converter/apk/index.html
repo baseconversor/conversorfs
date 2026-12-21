@@ -1,2007 +1,1637 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="/imagem/icone.png?v=20261208" type="image/png" />
-<link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208" />
-<title>CONVERSOR FS - Conversor APK</title>
-<meta name="description" content="Prepare mods do Farming Simulator 19 para instalação manual no Farming Simulator 20, com análise de arquivos, referências e estrutura de destino." /><link rel="canonical" href="https://conversorfs.com.br/conversor/apk" /><meta name="robots" content="index,follow" />
+  <script src="/auth-guard.js"></script>
+  <script src="/file-picker.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="/imagem/icone.png?v=20261208" type="image/png" />
+  <link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208" />
+  <title>Conversor APK — FS19 para FS20</title>
+  <meta name="description" content="Prepare mods do Farming Simulator 19 para instalação manual no Farming Simulator 20, com análise de arquivos, referências e estrutura de destino." />
+  <link rel="canonical" href="https://conversorfs.com.br/conversor/apk" />
+  <meta name="robots" content="index,follow" />
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/auth-storage.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
+  <link rel="stylesheet" href="/theme.css" />
+  <script src="/theme.js"></script>
 
-<style>
-:root {
-  --bg:#0c0c0d;
-  --card:#161618;
-  --card2:#202023;
-  --border:#303034;
-  --text:#fff;
-  --muted:#a5a5aa;
-  --orange:#ff6a00;
-  --orange2:#bd4d00;
-  --green:#ff7714;
-  --red:#ef4444;
-  --yellow:#f59e0b;
-  --cyan:#38bdf8;
-}
-*{box-sizing:border-box}
-body{
-  margin:0;padding:20px 14px 40px;
-  background:var(--bg);color:var(--text);
-  font-family:Arial,Helvetica,sans-serif
-}
-.container{width:100%;max-width:850px;margin:auto}
-header{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:12px;margin-bottom:25px
-}
-.back{
-  display:inline-block;padding:11px 14px;
-  background:var(--card);border:1px solid var(--border);
-  border-radius:9px;color:white;text-decoration:none;
-  font-size:12px;font-weight:bold
-}
-.logo{font-size:20px;font-weight:900;letter-spacing:.5px}
-.logo span{
-  color:#fff;background:var(--orange);
-  padding:3px 5px;border-radius:4px
-}
-.hero{margin:25px 0}
-.hero h1{font-size:29px;margin:0 0 8px;font-weight:900}
-.hero h1 span{color:var(--orange)}
-.hero p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
-.card{
-  background:linear-gradient(145deg,#19191b,#111113);
-  border:1px solid var(--border);border-radius:15px;
-  padding:19px;margin-bottom:16px
-}
-.card h2{font-size:17px;margin:0 0 8px}
-.description{
-  color:var(--muted);font-size:12px;line-height:1.6;
-  margin-bottom:17px
-}
-label{
-  display:block;margin:15px 0 7px;
-  color:#e6e6e6;font-size:13px;font-weight:bold
-}
-input,select{
-  width:100%;padding:14px;border-radius:9px;
-  border:1px solid var(--border);background:#0c0c0e;
-  color:white;outline:none;font-size:14px
-}
-input:focus,select:focus{border-color:var(--orange)}
-.file-area{
-  display:block;padding:27px 15px;
-  border:2px dashed #74401f;border-radius:12px;
-  background:#17110d;text-align:center;cursor:pointer;
-  transition:.2s
-}
-.file-area:hover{border-color:var(--orange);background:#21150e}
-.file-area strong{display:block;font-size:15px;margin-bottom:7px}
-.file-area small{color:var(--muted);font-size:12px}
-.file-area input{display:none}
-.file-name{
-  margin-top:12px;color:var(--orange);
-  font-size:12px;overflow-wrap:anywhere
-}
-.row-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.main-btn{
-  width:100%;padding:16px;margin-top:13px;
-  border:0;border-radius:9px;
-  background:linear-gradient(135deg,var(--orange),var(--orange2));
-  color:white;font-size:13px;font-weight:900;cursor:pointer
-}
-.main-btn:disabled{opacity:.4;cursor:not-allowed}
-.status{
-  display:none;padding:13px;margin-top:15px;
-  border-radius:9px;background:#191919;
-  color:#ddd;font-size:13px;line-height:1.5;
-  overflow-wrap:anywhere
-}
-.status.error{display:block;color:var(--orange);border:1px solid var(--orange)}
-.status.success{display:block;color:var(--green);border:1px solid var(--orange)}
-.status.warning{display:block;color:var(--yellow);border:1px solid #75551c}
-.progress{
-  height:8px;background:#29292c;border-radius:10px;
-  overflow:hidden;margin-top:13px;display:none
-}
-.progress div{
-  height:100%;width:0;background:var(--orange);
-  transition:width .2s
-}
-.results{display:none}
+  <style>
+    :root {
+      --bg-page: #F5F6F8;
+      --bg-card: #FFFFFF;
+      --brand-accent: #0077C8;
+      --brand-accent-light: #008CE6;
+      --brand-accent-dark: #005FA3;
+      --brand-accent-glow: rgba(0, 119, 200, 0.36);
+      --brand-accent-soft: rgba(0, 119, 200, 0.16);
+      --text-dark: #18181B;
+      --border-light: #E4E4E7;
+    }
 
-.summary-panel {
-  background:#101012;
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:15px;
-  margin-top:12px;
-}
-.summary-stats {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-}
-.summary-stat {
-  background:#19191c;
-  border:1px solid var(--border);
-  border-radius:9px;
-  padding:11px;
-  min-width:0;
-}
-.summary-stat strong {
-  display:block;
-  font-size:20px;
-  margin-bottom:4px;
-}
-.summary-stat span {
-  color:var(--muted);
-  font-size:11px;
-}
+    :root[data-fs-game="fs19"] {
+      --brand-accent: #FF6A00;
+      --brand-accent-light: #FF8524;
+      --brand-accent-dark: #C95100;
+      --brand-accent-glow: rgba(255, 106, 0, 0.38);
+      --brand-accent-soft: rgba(255, 106, 0, 0.16);
+    }
 
-.iivc-panel{
-  background:#101012;
-  border:1px solid var(--border);
-  border-radius:10px;
-  padding:14px;
-  margin-top:15px;
-  font-size:12px;
-  line-height:1.6;
-}
-.iivc-panel h4{
-  margin:0 0 8px 0;
-  font-size:13px;
-  color:var(--orange);
-}
-.iivc-item{
-  background:#19191c;
-  border:1px solid var(--border);
-  border-radius:8px;
-  padding:8px;
-  margin-bottom:6px;
-}
+    :root[data-fs-game="fs22"] {
+      --brand-accent: #0077C8;
+      --brand-accent-light: #008CE6;
+      --brand-accent-dark: #005FA3;
+      --brand-accent-glow: rgba(0, 119, 200, 0.36);
+      --brand-accent-soft: rgba(0, 119, 200, 0.16);
+    }
 
-.diagnostic-group {
-  background:#101012;
-  border:1px solid var(--border);
-  border-radius:10px;
-  margin:10px 0;
-  overflow:hidden;
-}
-.diagnostic-group summary {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:14px;
-  cursor:pointer;
-  list-style:none;
-  font-size:13px;
-  font-weight:bold;
-}
-.diagnostic-group summary::-webkit-details-marker {
-  display:none;
-}
-.diagnostic-group summary::after {
-  content:"+";
-  color:var(--orange);
-  font-size:18px;
-}
-.diagnostic-group[open] summary::after {
-  content:"−";
-}
-.diagnostic-group-content {
-  padding:0 12px 12px;
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  max-height:350px;
-  overflow-y:auto;
-}
-.diagnostic-count {
-  background:#29292c;
-  color:#fff;
-  border-radius:20px;
-  padding:4px 9px;
-  font-size:11px;
-}
-.diagnostic-card{
-  padding:11px;border-radius:8px;border:1px solid var(--border);
-  background:#19191c;font-size:11px;line-height:1.5;
-  overflow-wrap:anywhere;
-}
-.diagnostic-card strong{display:block;margin-bottom:3px;color:#fff}
-.diagnostic-card small{color:var(--muted);display:block;margin-top:2px}
+    :root[data-fs-game="fs25"] {
+      --brand-accent: #22C55E;
+      --brand-accent-light: #34D36E;
+      --brand-accent-dark: #15803D;
+      --brand-accent-glow: rgba(34, 197, 94, 0.38);
+      --brand-accent-soft: rgba(34, 197, 94, 0.16);
+    }
 
-.file-list{
-  max-height:350px;overflow-y:auto;background:#101012;
-  border:1px solid var(--border);border-radius:9px;padding:10px;
-  margin-top:12px;
-}
-.file-entry{
-  padding:6px 4px;border-bottom:1px solid #29292c;
-  font-size:11px;color:#ddd;overflow-wrap:anywhere;line-height:1.5
-}
-.notice{
-  padding:14px;margin-top:18px;border-radius:10px;
-  background:rgba(255,119,20,.10);border:1px solid rgba(255,119,20,.45);
-  color:#ffc18f;font-size:12px;line-height:1.6
-}
-.notice strong{display:block;color:white;margin-bottom:5px}
-.engine-footer{
-  display:flex;justify-content:space-between;align-items:center;
-  gap:10px;margin-top:25px;padding:15px 3px;
-  border-top:1px solid var(--border);
-  color:var(--muted);font-size:11px
-}
-.engine-footer strong{color:var(--orange)}
-.version{
-  background:rgba(255,119,20,.14);border:1px solid rgba(255,119,20,.5);
-  color:#ff9b54;padding:6px 9px;border-radius:6px;
-  font-weight:bold
-}
-@media(max-width:500px){
-  .row-fields{grid-template-columns:1fr;gap:0}
-  header{align-items:flex-start}
-  .logo{font-size:17px}
-  .hero h1{font-size:25px}
-  .summary-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .diagnostic-group summary { padding:12px; }
-  .summary-panel { padding:12px; }
-}
-.quota-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 8px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--card2);font-size:12px;font-weight:700;color:var(--text)}
-.quota-status strong{color:var(--orange)}
-.quota-status small{color:var(--muted);font-weight:500;text-align:right}
-.selection-notice{margin:6px 0;color:var(--yellow)}
-.premium-destination{margin-top:15px;padding:14px;border:1px solid rgba(255,106,0,.45);border-radius:11px;background:rgba(255,106,0,.06)}
-.premium-destination h3{margin:0 0 5px;font-size:14px}
-.premium-destination h3 span{font-size:10px;color:var(--orange);margin-left:6px}
-.premium-destination p,.destination-note{font-size:11px;color:var(--muted);line-height:1.5}
-.destination-note{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card2)}
-.destination-note strong{color:var(--orange)}
-html[data-theme="light"] .quota-status,html[data-theme="light"] .premium-destination,html[data-theme="light"] .destination-note{background:#fff!important;color:#202124!important;border-color:#dfe3e8!important}
-html[data-theme="light"] .premium-destination p,html[data-theme="light"] .destination-note{color:#626873!important}
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-</style>
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      margin: 0;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
 
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
-  
-  
-  <style id="conversorfs-theme-page-fixes">
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --bg-page: #09090B;
+        --bg-card: #121215;
+        --text-dark: #F4F4F5;
+        --border-light: #27272A;
+      }
 
-html[data-theme="light"]{--bg:#f3f4f6;--card:#fff;--card2:#f7f8fa;--border:#dfe3e8;--text:#202124;--muted:#626873}
-html[data-theme="light"] body{background:var(--bg)!important;color:var(--text)!important}
-html[data-theme="light"] .card,html[data-theme="light"] .summary-panel,html[data-theme="light"] .summary-stat,html[data-theme="light"] .iivc-panel,html[data-theme="light"] .iivc-item,html[data-theme="light"] .diagnostic-group,html[data-theme="light"] .diagnostic-card,html[data-theme="light"] .file-list{background:#fff!important;color:#202124!important;border-color:var(--border)!important}
-html[data-theme="light"] label,html[data-theme="light"] .file-entry,html[data-theme="light"] .diagnostic-card strong,html[data-theme="light"] .notice strong{color:#202124!important}
-html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff!important;color:#202124!important;border-color:#cfd5dc!important}
-html[data-theme="light"] .back{background:#fff!important;color:#202124!important;border-color:#d5d8de!important}
-html[data-theme="light"] .file-area{background:#fff7f0!important;border-color:#e9a36e!important;color:#202124!important}
-html[data-theme="light"] .status{background:#f7f8fa!important;color:#202124!important}
-html[data-theme="light"] .notice{background:#fff7ed!important;color:#9a3412!important;border-color:#fed7aa!important}
-html[data-theme="light"] .diagnostic-count{background:#eceff3!important;color:#343a40!important}
-html[data-theme="light"] .file-entry{color:#343a40!important;border-color:#e5e7eb!important}
-html[data-theme="light"] .progress{background:#e5e7eb!important}
-html[data-theme="light"] .main-btn{color:#fff!important}
-html[data-theme="light"] .logo span{color:#fff!important}
+      :root:not(.light) .main-card,
+      :root:not(.light) .ios-settings-group,
+      :root:not(.light) .ios-settings-row,
+      :root:not(.light) #quota-card,
+      :root:not(.light) #support-card,
+      :root:not(.light) #wheels-warning-modal > div,
+      :root:not(.light) #support-modal > div,
+      :root:not(.light) #tour-prompt-modal > div,
+      :root:not(.light) header button {
+        background-color: #121215 !important;
+        border-color: #27272A !important;
+      }
 
+      :root:not(.light) .ios-settings-row.selected {
+        background-color: var(--brand-accent-soft) !important;
+      }
+
+      :root:not(.light) .ios-settings-divider,
+      :root:not(.light) .bg-zinc-50,
+      :root:not(.light) .bg-zinc-100,
+      :root:not(.light) input,
+      :root:not(.light) select {
+        background-color: #18181B !important;
+        border-color: #27272A !important;
+      }
+
+      :root:not(.light) .text-zinc-900,
+      :root:not(.light) .text-zinc-800 {
+        color: #F4F4F5 !important;
+      }
+
+      :root:not(.light) .text-zinc-700,
+      :root:not(.light) .text-zinc-600 {
+        color: #D4D4D8 !important;
+      }
+
+      :root:not(.light) .text-zinc-500,
+      :root:not(.light) .text-zinc-400 {
+        color: #A1A1AA !important;
+      }
+
+      :root:not(.light) .border-zinc-200,
+      :root:not(.light) .border-zinc-200\/80,
+      :root:not(.light) .divide-zinc-200\/80 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #27272A !important;
+      }
+
+      :root:not(.light) input,
+      :root:not(.light) select {
+        color: #F4F4F5 !important;
+      }
+    }
+
+    :is(html.dark, body.dark, html[data-theme="dark"]) {
+      --bg-page: #09090B;
+      --bg-card: #121215;
+      --text-dark: #F4F4F5;
+      --border-light: #27272A;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.main-card, .ios-settings-group, .ios-settings-row, #quota-card, #support-card, #wheels-warning-modal > div, #support-modal > div, #tour-prompt-modal > div, header button) {
+      background-color: #121215 !important;
+      border-color: #27272A !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) .ios-settings-row.selected {
+      background-color: var(--brand-accent-soft) !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.ios-settings-divider, .bg-zinc-50, .bg-zinc-100, input, select) {
+      background-color: #18181B !important;
+      border-color: #27272A !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.text-zinc-900, .text-zinc-800) {
+      color: #F4F4F5 !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.text-zinc-700, .text-zinc-600) {
+      color: #D4D4D8 !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.text-zinc-500, .text-zinc-400) {
+      color: #A1A1AA !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(.border-zinc-200, .border-zinc-200\/80, .divide-zinc-200\/80 > :not([hidden]) ~ :not([hidden])) {
+      border-color: #27272A !important;
+    }
+
+    :is(html.dark, html[data-theme="dark"]) :is(input, select) {
+      color: #F4F4F5 !important;
+    }
+
+    .title-metodo {
+      font-style: italic;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .title-zip-glow {
+      color: var(--brand-accent);
+      text-shadow: 0 2px 12px var(--brand-accent-glow);
+    }
+
+    .main-card {
+      background-color: var(--bg-card);
+      border-radius: 1.5rem;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.07), 0 1px 4px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(228, 228, 231, 0.7);
+    }
+
+    .btn-select-zip {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-accent-light) 0%, var(--brand-accent) 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 8px 20px -6px var(--brand-accent-glow);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+    }
+
+    .btn-select-zip:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--brand-accent) 0%, var(--brand-accent-dark) 100%);
+      transform: translateY(-2px);
+    }
+
+    .btn-select-zip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-select-zip.is-ready {
+      background: linear-gradient(135deg, var(--brand-accent-light) 0%, var(--brand-accent) 100%);
+      box-shadow: 0 8px 20px -6px var(--brand-accent-glow);
+    }
+
+    .ios-settings-group {
+      background-color: #FFFFFF;
+      border-radius: 0.875rem;
+      border: 1px solid #E4E4E7;
+      overflow: hidden;
+    }
+
+    .ios-settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0.95rem;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ios-settings-row.selected {
+      background-color: var(--brand-accent-soft);
+      box-shadow: inset 3px 0 0 var(--brand-accent);
+    }
+
+    .ios-settings-row.selected .option-title {
+      color: var(--brand-accent);
+      font-weight: 700;
+    }
+
+    .ios-settings-divider {
+      height: 1px;
+      background-color: #E4E4E7;
+      margin-left: 0.95rem;
+    }
+
+    .ios-switch {
+      position: relative;
+      width: 46px;
+      height: 28px;
+      background-color: #E4E4E7;
+      border-radius: 9999px;
+      transition: background-color 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .ios-switch.active {
+      background-color: var(--brand-accent);
+    }
+
+    .ios-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      background-color: #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: transform 0.25s ease;
+    }
+
+    .ios-switch.active .ios-switch-thumb {
+      transform: translateX(18px);
+    }
+
+    .tour-spotlight {
+      position: relative;
+      z-index: 60 !important;
+      box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 7px var(--brand-accent), 0 18px 36px rgba(0, 0, 0, 0.35) !important;
+      border-radius: 1rem;
+      background-color: var(--bg-card);
+    }
+
+    #tour-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(9, 9, 11, 0.56);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      transition: opacity 0.2s ease;
+    }
+
+    #tour-tooltip {
+      position: fixed;
+      z-index: 70;
+      width: min(360px, calc(100vw - 2rem));
+      background-color: var(--bg-card);
+      color: var(--text-dark);
+      border: 1px solid var(--border-light);
+      border-radius: 1.25rem;
+      padding: 1rem;
+      box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+      transition: top 0.22s ease, left 0.22s ease;
+    }
+
+    body.modal-open {
+      overflow: hidden !important;
+      touch-action: none;
+    }
+
+    .diagnostic-group summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .diagnostic-group summary::-webkit-details-marker { display: none; }
+    .diagnostic-group-content {
+      padding: 0 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .diagnostic-card {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .file-list {
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .file-entry {
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
   </style>
 </head>
+<body class="flex flex-col items-center px-4 py-5 sm:py-8">
 
-<body>
-<div class="container">
+  <!-- Botão Voltar Minimalista Fixo no Canto Superior Esquerdo -->
+  <a
+    href="javascript:void(0)"
+    onclick="handleBack()"
+    data-fs-back="true"
+    aria-label="Voltar"
+    class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 inline-flex items-center gap-1.5 text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white active:scale-95 transition-all duration-150 font-semibold text-xs sm:text-sm select-none cursor-pointer"
+  >
+    <svg class="w-4 h-4 text-[var(--brand-accent)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 19l-7-7 7-7" />
+    </svg>
+    <span>Voltar</span>
+  </a>
 
-<header>
-  <a href="#" class="back" data-fs-back="true">← VOLTAR</a>
-  <div class="logo">CONVERSOR <span>FS</span></div>
-</header>
+  <div class="w-full max-w-[480px] space-y-5 pt-4 sm:pt-2">
 
-<section class="hero">
-  <h1>CONVERSÃO <span>APK</span></h1>
-  <p>
-    Prepare mods do Farming Simulator 19 para inserção manual
-    na estrutura de mods do Farming Simulator 20.
-    Selecione o arquivo ZIP e inicie a conversão automática com detecção inteligente de pasta raiz.
-  </p>
-</section>
+    <!-- Cabeçalho -->
+    <header class="relative flex items-center justify-center py-2">
+      <div class="flex items-center gap-2.5 select-none">
+        <div class="w-9 h-9 rounded-xl bg-[#18181B] flex items-center justify-center shadow-xs">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M5 4C5 2.89543 5.89543 2 7 2H14L19 7V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V4Z" fill="var(--brand-accent)" fill-opacity="0.24" stroke="var(--brand-accent)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M10 6H12M10 9H12M10 12H12" stroke="var(--brand-accent)" stroke-width="2" stroke-linecap="round"/>
+            <rect x="9.5" y="14.5" width="3" height="3.5" rx="0.8" fill="var(--brand-accent)"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <h1 class="title-metodo text-lg sm:text-xl text-zinc-900 tracking-tight">
+            CONVERSOR <span class="title-zip-glow">APK</span>
+          </h1>
+          <span class="title-metodo text-[10px] text-zinc-500 mt-0.5">FS19 → FS20</span>
+        </div>
+      </div>
 
-<section class="card">
-  <h2>1. Selecionar mod original</h2>
-  <div class="description">
-    Envie o ZIP original do mod FS19. O sistema identifica veículos e componentes, converte os arquivos, atualiza os caminhos e confere o pacote final.
+      <button
+        type="button"
+        onclick="openTourPrompt(true)"
+        class="absolute right-0 bg-white hover:bg-zinc-50 active:scale-95 text-zinc-700 font-bold text-[11px] px-3 py-2 rounded-xl border border-zinc-200/80 shadow-xs transition-all flex items-center gap-1 cursor-pointer"
+      >
+        <i data-lucide="play-circle" class="w-3.5 h-3.5 text-[var(--brand-accent)]"></i>
+        <span>Tutorial</span>
+      </button>
+    </header>
+
+    <!-- Card Principal -->
+    <main class="main-card p-5 space-y-4">
+      <div class="text-center pt-1 pb-1">
+        <h2 class="font-extrabold text-xl sm:text-2xl text-zinc-900 tracking-tight leading-tight">
+          Conversor <span class="text-[var(--brand-accent)]">APK</span>
+        </h2>
+      </div>
+
+      <input type="file" id="zipFile" accept=".zip,application/zip" multiple class="hidden" />
+
+      <!-- Botão principal -->
+      <div id="tour-step-button" class="space-y-1.5">
+        <button
+          type="button"
+          id="btn-select-zip"
+          onclick="handlePrimaryZipAction()"
+          class="btn-select-zip w-full p-3.5 flex items-center gap-3.5 text-left"
+        >
+          <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <i id="primary-action-icon" data-lucide="package-open" class="w-5 h-5 text-white stroke-[2.5]"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <span id="select-zip-label" class="block font-extrabold text-[15px] text-white leading-tight">Selecionar mod ZIP (FS19)</span>
+            <span id="fileName" class="block text-[11px] text-white/85 truncate mt-0.5">Nenhum arquivo selecionado</span>
+          </div>
+        </button>
+        <button
+          type="button"
+          id="btn-change-zip"
+          onclick="document.getElementById('zipFile').click()"
+          class="hidden w-full py-2 text-xs font-bold text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+        >
+          Trocar arquivo ZIP
+        </button>
+      </div>
+
+      <!-- Seletor PNG / AST estilo iOS -->
+      <div id="tour-step-texture" class="space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Formato das texturas</span>
+          <span id="format-tag" class="text-[11px] font-bold text-[var(--brand-accent)]">PNG</span>
+        </div>
+        <select id="textureFormat" class="hidden">
+          <option value="png" selected>PNG</option>
+          <option value="ast">AST</option>
+        </select>
+        <div class="ios-settings-group">
+          <button type="button" id="opt-png" onclick="selectTextureFormat('png')" class="ios-settings-row selected">
+            <span class="option-title text-[14px] font-semibold text-zinc-900">PNG</span>
+            <div id="switch-png" class="ios-switch active"><span class="ios-switch-thumb"></span></div>
+          </button>
+          <div class="ios-settings-divider"></div>
+          <button type="button" id="opt-ast" onclick="selectTextureFormat('ast')" class="ios-settings-row">
+            <span class="option-title text-[14px] font-semibold text-zinc-900">AST</span>
+            <div id="switch-ast" class="ios-switch"><span class="ios-switch-thumb"></span></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Destino Personalizado Premium -->
+      <div id="premiumDestination" hidden class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-zinc-900">Destino personalizado</span>
+          <span id="premiumDestinationBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-[#0077C8]/15 text-[#0077C8]">Premium</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="mainFolderName" class="block text-[10px] font-bold text-zinc-500 mb-1">Pasta dentro de data/</label>
+            <input id="mainFolderName" type="text" maxlength="64" value="ConversorFS" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="modFolderName" class="block text-[10px] font-bold text-zinc-500 mb-1">Nome da pasta do mod</label>
+            <input id="modFolderName" type="text" maxlength="64" placeholder="Automático" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold" />
+          </div>
+        </div>
+        <p id="premiumDestinationLockNote" class="hidden text-[11px] text-zinc-500">
+          Somente planos <strong>Premium</strong> podem alterar esses nomes. No plano gratuito, o mod vai para <strong>data/ConversorFS/NomeDoMod/</strong>.
+        </p>
+      </div>
+
+      <div id="tour-step-destination">
+        <div id="defaultDestination" class="bg-zinc-50 border border-zinc-200/80 rounded-xl px-3.5 py-2.5 text-[11px] text-zinc-600">
+          Destino padrão: <strong class="text-zinc-900">data/ConversorFS/NomeDoMod/</strong>
+        </div>
+      </div>
+
+      <!-- Cartão de Quota -->
+      <div id="tour-step-quota" class="space-y-2">
+        <div id="quota-card" class="bg-white border border-zinc-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div id="quotaStatus" role="status" aria-live="polite" class="w-full flex items-center justify-between gap-2 text-xs font-bold text-zinc-900">
+            Verificando seu limite de conversões...
+          </div>
+        </div>
+      </div>
+
+      <div id="selectionNotice" role="status" aria-live="polite" class="hidden text-xs font-semibold rounded-xl p-3 border border-amber-500/40 bg-amber-500/10 text-amber-500"></div>
+
+      <!-- Progresso e Status -->
+      <div id="progress" class="hidden h-2 rounded-full bg-zinc-200 overflow-hidden">
+        <div id="progressBar" class="h-full bg-[var(--brand-accent)] transition-all duration-200" style="width:0%"></div>
+      </div>
+      <div id="status" class="hidden text-xs font-semibold rounded-xl p-3 border"></div>
+    </main>
+
+    <!-- Resultados e Diagnóstico -->
+    <section id="conversionResults" class="hidden main-card p-5 space-y-4">
+      <div>
+        <h2 class="font-extrabold text-base text-zinc-900">2. Resultado e Análise</h2>
+        <p id="conversionSummary" class="text-xs text-zinc-500 mt-0.5"></p>
+      </div>
+
+      <div id="conversionStatsGrid" class="grid grid-cols-2 gap-2"></div>
+
+      <div id="iivcPanel" style="display:none;" class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-2">
+        <h4 class="text-xs font-extrabold text-[#0077C8]">Veículos e componentes identificados</h4>
+        <div id="iivcContent" class="text-xs text-zinc-600 space-y-1.5">Nenhum componente confirmado.</div>
+      </div>
+
+      <div id="diagnosticGroupsContainer" class="space-y-2">
+        <details class="diagnostic-group ios-settings-group">
+          <summary><span>Erros</span><span class="px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 text-[11px]" id="countErrors">0</span></summary>
+          <div class="diagnostic-group-content" id="errorsList"></div>
+        </details>
+        <details class="diagnostic-group ios-settings-group">
+          <summary><span>Avisos</span><span class="px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 text-[11px]" id="countWarnings">0</span></summary>
+          <div class="diagnostic-group-content" id="warningsList"></div>
+        </details>
+        <details class="diagnostic-group ios-settings-group">
+          <summary><span>Recursos originais do jogo</span><span class="px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 text-[11px]" id="countOriginalResources">0</span></summary>
+          <div class="diagnostic-group-content" id="originalResourcesList"></div>
+        </details>
+        <details class="diagnostic-group ios-settings-group">
+          <summary><span>Informações de processamento</span><span class="px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 text-[11px]" id="countInformation">0</span></summary>
+          <div class="diagnostic-group-content" id="informationList"></div>
+        </details>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-500 mb-1.5">Relatório detalhado</h3>
+        <div id="reportList" class="file-list bg-zinc-50"></div>
+      </div>
+
+      <button id="downloadBtn" type="button" disabled class="btn-select-zip is-ready w-full py-3.5 px-4 font-extrabold text-xs tracking-wider uppercase">
+        BAIXAR MOD CONVERTIDO
+      </button>
+
+      <div class="bg-amber-500/10 border border-amber-500/35 rounded-2xl p-3.5 text-xs text-zinc-700 leading-relaxed">
+        <strong class="block text-zinc-900 mb-0.5">Onde colocar o mod?</strong>
+        Extraia a pasta <b>ConversorFS/</b> dentro de <b>data/</b> do APK do FS20 (ou a pasta personalizada). O conversor não modifica nem recompila o APK.
+      </div>
+    </section>
+
+    <!-- Central de Ajuda e Suporte acima do rodapé -->
+    <button
+      type="button"
+      id="support-card"
+      onclick="openSupportModal()"
+      class="w-full text-left bg-white hover:bg-zinc-50 active:scale-[0.99] border border-zinc-200/80 rounded-2xl p-3.5 flex items-center justify-between shadow-2xs transition-all cursor-pointer"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="headset" class="w-4 h-4 text-[#0077C8]"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-[12px] font-bold text-zinc-900 leading-tight">Central de Ajuda e Suporte</span>
+          <span class="block text-[11px] text-zinc-500 font-medium mt-0.5 truncate">Atendimento, dúvidas ou reportar problema</span>
+        </div>
+      </div>
+      <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+    </button>
+
+    <!-- Rodapé -->
+    <footer aria-label="Informações do Conversor FS" class="pt-3 pb-4 border-t border-zinc-200/80 text-center space-y-2 text-[11px] text-zinc-500">
+      <nav aria-label="Links legais e suporte" class="flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <a href="/inicio" class="hover:text-[var(--brand-accent)]">Início</a>
+        <a href="/ajuda" class="hover:text-[var(--brand-accent)]">Central de ajuda</a>
+        <a href="/sobre" class="hover:text-[var(--brand-accent)]">Sobre nós</a>
+        <a href="/privacidade" class="hover:text-[var(--brand-accent)]">Privacidade</a>
+        <a href="/termos" class="hover:text-[var(--brand-accent)]">Termos de uso</a>
+        <a href="/cookies" class="hover:text-[var(--brand-accent)]">Cookies</a>
+        <a href="mailto:conversorfs@gmail.com" class="hover:text-[var(--brand-accent)]">Contato</a>
+      </nav>
+      <p class="text-[11px] text-zinc-400 font-medium">© 2026 Conversor FS</p>
+    </footer>
   </div>
 
-  <label class="file-area" for="zipFile">
-    <strong>📦 SELECIONAR ARQUIVO ZIP</strong>
-    <small>Selecione um mod do Farming Simulator 19</small>
-    <input type="file" id="zipFile" accept=".zip,application/zip" multiple>
-    <div class="file-name" id="fileName">Nenhum arquivo selecionado</div>
-  </label>
-
-  <div class="row-fields" style="margin-top:15px;">
-    <div>
-      <label for="category">Categoria principal</label>
-      <select id="category">
-        <option value="">Selecione</option>
-        <option value="Carro">Carro</option>
-        <option value="Caminhão">Caminhão</option>
-        <option value="Trator">Trator</option>
-        <option value="Colheitadeira">Colheitadeira</option>
-        <option value="Implemento">Implemento</option>
-        <option value="Carregadeira">Carregadeira</option>
-        <option value="Reboque">Reboque</option>
-        <option value="Máquina florestal">Máquina florestal</option>
-        <option value="Equipamento">Equipamento</option>
-        <option value="Outro">Outro</option>
-      </select>
+  <!-- Modal Aviso de Rodas ($data) -->
+  <div id="wheels-warning-modal" style="z-index:9999;" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Aviso de rodas ($data)</span>
+          <h3 id="wheels-warning-mod-name" class="font-extrabold text-base text-zinc-900 truncate">Mod selecionado</h3>
+        </div>
+      </div>
+      <p class="text-xs text-zinc-700 leading-relaxed bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5">
+        Este mod puxa rodas do diretório padrão (<code class="font-mono text-[var(--brand-accent)]">$data</code>). Ele ficará <strong>sem roda</strong> e as rodas deverão ser <strong>trocadas manualmente</strong>. Deseja continuar?
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="resolveWheelsWarning(false)" class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs cursor-pointer">Cancelar</button>
+        <button type="button" onclick="resolveWheelsWarning(true)" class="py-3 px-4 rounded-xl bg-[var(--brand-accent)] hover:opacity-95 text-white font-extrabold text-xs cursor-pointer">Continuar</button>
+      </div>
     </div>
   </div>
-  <div style="margin-top:14px;">
-    <label for="textureFormat">Formato das texturas</label>
-    <select id="textureFormat">
-      <option value="png" selected>PNG</option>
-      <option value="ast">AST</option>
-    </select>
-  </div>
 
-  <div id="quotaStatus" class="quota-status" role="status" aria-live="polite">Verificando seu limite de conversões...</div>
-  <div id="selectionNotice" class="status" role="status" aria-live="polite"></div>
-  <div id="premiumDestination" class="premium-destination" hidden>
-    <h3>Destino personalizado <span>PREMIUM</span></h3>
-    <p>Disponível para assinaturas APK e Universal ativas.</p>
-    <div class="row-fields">
-      <div><label for="mainFolderName">Pasta principal dentro de data/</label><input id="mainFolderName" type="text" maxlength="64" value="ConversorFS" autocomplete="off"></div>
-      <div><label for="modFolderName">Nome da pasta do mod</label><input id="modFolderName" type="text" maxlength="64" placeholder="Automático pelo nome do mod" autocomplete="off"></div>
+  <!-- Modal Suporte -->
+  <div id="support-modal" onclick="closeSupportModal()" style="z-index:9998;" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-zinc-900">Central de Ajuda</h3>
+        <button type="button" onclick="closeSupportModal()" class="w-8 h-8 rounded-full bg-zinc-100 text-zinc-600 flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <a href="/ajuda" class="block p-3 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-xs font-bold text-zinc-900">Abrir Central de Ajuda completa</a>
+      <a href="mailto:conversorfs@gmail.com?subject=Reporte%20Conversor%20APK" class="block p-3 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-xs font-bold text-zinc-900">Reportar erro por e-mail</a>
     </div>
   </div>
-  <div id="defaultDestination" class="destination-note">Destino padrão: <strong>data/ConversorFS/NomeDoMod/</strong></div>
 
-  <button class="main-btn" id="convertBtn" type="button" disabled>
-    CONVERTER PARA FS20
-  </button>
-
-  <div class="progress" id="progress"><div id="progressBar"></div></div>
-  <div class="status" id="status"></div>
-</section>
-
-<section class="card results" id="conversionResults">
-  <h2>2. Resultado e Análise</h2>
-  <div class="description" id="conversionSummary"></div>
-
-  <div class="summary-panel">
-    <div class="summary-stats" id="conversionStatsGrid"></div>
+  <!-- Modal Boas-vindas Tutorial APK -->
+  <div id="tour-prompt-modal" style="z-index:9997;" class="hidden fixed inset-0 bg-black/65 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4">
+      <div class="space-y-1.5">
+        <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">Tutorial</span>
+        <h3 class="font-extrabold text-lg text-zinc-900">Bem-vindo ao modo APK</h3>
+        <p class="text-xs text-zinc-600 leading-relaxed">
+          Quer fazer um tour rápido para ver como selecionar o ZIP, escolher o formato das texturas, conferir o destino e baixar o mod convertido?
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="dismissTourPrompt()" class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs cursor-pointer">Agora não</button>
+        <button type="button" onclick="startInteractiveTour()" class="btn-select-zip py-3 px-4 font-extrabold text-xs text-center">Iniciar tutorial</button>
+      </div>
+    </div>
   </div>
 
-  <div class="iivc-panel" id="iivcPanel" style="display:none;">
-    <h4>Veículos e componentes identificados</h4>
-    <div id="iivcContent">Nenhum componente confirmado.</div>
+  <!-- Backdrop e Tooltip do Tour Interativo -->
+  <div id="tour-backdrop" class="hidden" onclick="closeInteractiveTour()"></div>
+  <div id="tour-tooltip" class="hidden" role="dialog" aria-live="polite" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <span id="tour-step-counter" class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--brand-accent)]">Passo 1 de 7</span>
+      <button type="button" onclick="closeInteractiveTour()" class="text-[11px] font-bold text-zinc-500 hover:text-zinc-900 cursor-pointer">Pular</button>
+    </div>
+    <h4 id="tour-title" class="font-extrabold text-sm text-zinc-900 mb-1"></h4>
+    <p id="tour-description" class="text-xs text-zinc-600 leading-relaxed mb-3.5"></p>
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" id="tour-prev-btn" onclick="prevTourStep()" class="px-3 py-2 rounded-xl bg-zinc-100 text-zinc-700 font-bold text-xs disabled:opacity-40 cursor-pointer">Anterior</button>
+      <button type="button" id="tour-next-btn" onclick="nextTourStep()" class="btn-select-zip px-4 py-2 font-extrabold text-xs">Próximo</button>
+    </div>
   </div>
 
-  <h3 class="section-title" style="margin-top:20px;">Diagnóstico e Registros</h3>
-  <div id="diagnosticGroupsContainer">
-    <details class="diagnostic-group">
-      <summary><span>Erros</span><span class="diagnostic-count" id="countErrors">0</span></summary>
-      <div class="diagnostic-group-content" id="errorsList"></div>
-    </details>
-    <details class="diagnostic-group">
-      <summary><span>Avisos</span><span class="diagnostic-count" id="countWarnings">0</span></summary>
-      <div class="diagnostic-group-content" id="warningsList"></div>
-    </details>
-    <details class="diagnostic-group">
-      <summary><span>Recursos originais do jogo</span><span class="diagnostic-count" id="countOriginalResources">0</span></summary>
-      <div class="diagnostic-group-content" id="originalResourcesList"></div>
-    </details>
-    <details class="diagnostic-group">
-      <summary><span>Informações de processamento</span><span class="diagnostic-count" id="countInformation">0</span></summary>
-      <div class="diagnostic-group-content" id="informationList"></div>
-    </details>
-  </div>
+  <script>
+  const SUPABASE_URL = window.__SUPABASE_URL || "https://YOUR-PROJECT.supabase.co";
+  const SUPABASE_KEY = window.__SUPABASE_ANON_KEY || "YOUR-ANON-KEY";
+  const supabaseClient = (window.supabase && typeof window.supabase.createClient === "function")
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
-  <h3 class="section-title" style="margin-top:20px;">Relatório detalhado do processamento</h3>
-  <div class="file-list" id="reportList"></div>
+  const $ = id => document.getElementById(id);
+  const zipInput = $("zipFile");
 
-  <button class="main-btn" id="downloadBtn" type="button" disabled style="margin-top:18px;">
-    BAIXAR MOD CONVERTIDO
-  </button>
+  let selectedFile = null;
+  let selectedFiles = [];
+  let outputBlob = null;
+  let outputName = "";
+  let outputFiles = [];
+  let accountCache = null;
+  let GAME_PREFIX = "$data/ConversorFS";
+  let cachedIIVCIndex = null;
+  let isConverting = false;
+  let wheelsWarningResolver = null;
 
-  <div class="notice">
-    <strong>📦 Onde colocar o mod?</strong>
-    Extraia a pasta <b>ConversorFS/</b> dentro de <b>data/</b> do APK do FS20 (ou a pasta personalizada, se disponível).
-    O ZIP contém a pasta raiz do mod extraída automaticamente do ZIP original.
-    O conversor não modifica nem recompila o APK.
-  </div>
-</section>
+  const FREE_MAX_FILE_SIZE_BYTES = 70 * 1024 * 1024;
+  const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "bmp", "tga", "dds", "ast"]);
+  const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
+  const IMAGE_REF_RE = /\.(dds|png|jpg|jpeg|bmp|tga|ast)$/i;
+  const LOCAL_FILE_RE = /\.(i3d|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast)$/i;
 
-<footer class="engine-footer">
-  <div>
-    <strong>Identificação automática v2.4</strong><br>
-    Identificação automática de veículos e componentes
-  </div>
-  <div class="version">v2.4.1 · texturas/</div>
-</footer>
+  const diagnosticData = { errors: [], warnings: [], originalResources: [], information: [] };
+  const conversionReport = [];
 
-</div>
+  function clearDiagnostics() {
+    diagnosticData.errors = [];
+    diagnosticData.warnings = [];
+    diagnosticData.originalResources = [];
+    diagnosticData.information = [];
+  }
+  function addDiagnostic(type, item) {
+    if (diagnosticData[type]) diagnosticData[type].push(item);
+  }
+  function clearReport() {
+    conversionReport.length = 0;
+    const list = $("reportList");
+    if (list) list.innerHTML = "";
+  }
+  function addReport(msg) {
+    conversionReport.push(msg);
+    const list = $("reportList");
+    if (!list) return;
+    const row = document.createElement("div");
+    row.className = "file-entry";
+    row.textContent = msg;
+    list.appendChild(row);
+  }
 
-<script>
-"use strict";
-
-const SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
-const SUPABASE_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
-// Usa exatamente o mesmo armazenamento e a mesma chave de sessão do login do site.
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY,
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storage: window.conversorFsAuthStorage,
-      storageKey: "fs20-conversor-auth"
+  function normalizeArchivePath(path) {
+    return String(path || "").replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/+|^\.\/+/g, "").trim();
+  }
+  function normalizeRelativePath(path) {
+    const parts = [];
+    for (const part of normalizeArchivePath(path).split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") { if (parts.length) parts.pop(); continue; }
+      parts.push(part);
     }
+    return parts.join("/");
   }
-);
-
-const $ = id => document.getElementById(id);
-const zipInput = $("zipFile");
-
-let selectedFile = null;
-let selectedFiles = [];
-let outputBlob = null;
-let outputName = "";
-let outputFiles = [];
-let accountCache = null;
-let GAME_PREFIX = "$data/ConversorFS";
-let cachedIIVCIndex = null;
-let isConverting = false;
-
-const IMAGE_EXT = new Set(["png","jpg","jpeg","bmp","tga","dds","ast"]);
-const AUDIO_EXT = new Set(["ogg","wav","mp3"]);
-
-// Todos os arquivos do mod, inclusive imagens, mantêm sua subpasta original:
-// $data/ConversorFS/<nome do mod>/<caminho original completo>/<arquivo>.
-// O "$" no começo faz o jogo procurar dentro da pasta data.
-// Referências $data/ do jogo também recebem a extensão do formato escolhido.
-
-const TEXTURE_FOLDER = "texturas";
-
-const diagnosticData = {
-  errors: [],
-  warnings: [],
-  originalResources: [],
-  information: []
-};
-
-const conversionReport = [];
-
-function addDiagnostic(type, data) {
-  if (!diagnosticData[type]) return;
-  diagnosticData[type].push({
-    arquivo: data.arquivo || "",
-    localizacao: data.localizacao || "",
-    mensagem: data.mensagem || "",
-    detalhe: data.detalhe || "",
-    status: data.status || ""
-  });
-}
-
-function clearDiagnostics() {
-  diagnosticData.errors = [];
-  diagnosticData.warnings = [];
-  diagnosticData.originalResources = [];
-  diagnosticData.information = [];
-}
-
-function addReport(message) {
-  conversionReport.push(String(message || ""));
-  const reportList = $("reportList");
-  if (reportList) {
-    const d = document.createElement("div");
-    d.className = "file-entry";
-    d.textContent = message;
-    reportList.appendChild(d);
+  function dirname(p) {
+    const n = normalizeArchivePath(p);
+    const i = n.lastIndexOf("/");
+    return i < 0 ? "" : n.slice(0, i);
   }
-}
-
-function clearReport() {
-  conversionReport.length = 0;
-  const reportList = $("reportList");
-  if (reportList) reportList.innerHTML = "";
-}
-
-// ================================================
-// SISTEMA CENTRAL DE MAPA E CAMINHOS
-// ================================================
-function normalizeArchivePath(path) {
-  return String(path || "")
-    .replace(/\\/g, "/")
-    .replace(/\/+/g, "/")
-    .replace(/^\/+/, "")
-    .replace(/^\.\/+/, "")
-    .trim();
-}
-
-function normalizeRelativePath(path) {
-  const parts = [];
-  for (const part of normalizeArchivePath(path).split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") {
-      if (parts.length) parts.pop();
-      continue;
-    }
-    parts.push(part);
+  function sanitizeModName(name) {
+    const clean = String(name || "").trim().replace(/\.zip$/i, "")
+      .replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi, "$1")
+      .toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+    return clean || "modconvertido";
   }
-  return parts.join("/");
-}
-
-function dirname(p){
-  const normalized = normalizeArchivePath(p);
-  const i = normalized.lastIndexOf("/");
-  return i < 0 ? "" : normalized.slice(0, i);
-}
-
-// Nome da pasta do mod no FS20: minúsculo, sem espaços, sem o prefixo "FS19_".
-// Ex.: "FS19_P310.zip" -> "p310"
-function sanitizeModName(name) {
-  const clean = String(name || "")
-    .trim()
-    .replace(/\.zip$/i, "")
-    .replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi, "$1")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return clean || "modconvertido";
-}
-
-function createFileRegistry() {
-  return {
-    files: new Map(),
-    register(originalPath, finalPath, metadata = {}) {
-      const original = normalizeArchivePath(originalPath);
-      const destination = normalizeArchivePath(finalPath);
-      if (!original || !destination) {
-        throw new Error("Caminho inválido no registro.");
-      }
-      if (this.files.has(original.toLowerCase())) {
-        throw new Error("Arquivo de origem registrado mais de uma vez: " + original);
-      }
-      this.files.set(original.toLowerCase(), { original, destination, ...metadata });
-    },
-    // Troca o destino de um arquivo já registrado (ex.: DDS que não pôde virar PNG)
-    update(originalPath, newDestination) {
-      const entry = this.get(originalPath);
-      if (entry) entry.destination = normalizeArchivePath(newDestination);
-    },
-    get(originalPath) {
-      if (!originalPath) return null;
-      return this.files.get(normalizeArchivePath(originalPath).toLowerCase()) || null;
-    },
-    // Quando o caminho exato não existe: acha a textura do mod com outra extensão
-    // (ex.: referência .png e arquivo .dds) ou pelo mesmo nome em outra pasta (só se for único).
-    findTexture(candidates) {
-      const noExt = p => p.replace(/\.[^./]+$/, "");
-      for (const c of candidates) {
-        for (const e of ["dds", "png", "jpg", "jpeg"]) {
-          const r = this.get(noExt(c) + "." + e);
-          if (r && r.texture) return r;
-        }
-      }
-      const stem = noExt(candidates[0].split("/").pop()).toLowerCase();
-      const matches = [...this.files.values()].filter(
-        r => r.texture && noExt(r.original.split("/").pop()).toLowerCase() === stem
-      );
-      return matches.length === 1 ? matches[0] : null;
-    }
-  };
-}
-
-let fileRegistry = createFileRegistry();
-
-function detectModRoot(entries) {
-  const paths = entries
-    .filter(entry => !entry.dir)
-    .map(entry => normalizeArchivePath(entry.name).split("/").filter(Boolean));
-  if (!paths.length) {
-    throw new Error("O ZIP não contém arquivos.");
-  }
-  const firstSegments = paths
-    .filter(parts => parts.length > 1)
-    .map(parts => parts[0]);
-  const uniqueRoots = [...new Set(firstSegments)];
-  // Só é "pasta raiz" se TODOS os arquivos estiverem dentro dela
-  if (uniqueRoots.length === 1 && firstSegments.length === paths.length) {
-    return uniqueRoots[0];
-  }
-  return "";
-}
-
-// ================================================
-// AUTENTICAÇÃO E CONTROLE DE USO — APK
-// ================================================
-async function reservarConversaoAPK(files) {
-  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
-  if(sessionError)throw new Error("Não foi possível verificar seu login.");
-  const session=sessionData.session;
-  if(!session)throw new Error("Faça login para utilizar o conversor.");
-  const response=await fetch("/api/account",{headers:{Authorization:"Bearer "+session.access_token}});
-  const account=await response.json();
-  if(!response.ok||!account.success)throw new Error("Não foi possível verificar seu plano.");
-  const ownerTag = await supabaseClient.from("user_tags").select("tag").eq("user_id", session.user.id).eq("tag", "dono").maybeSingle();
-  if (ownerTag.error) throw new Error("Não foi possível confirmar a permissão do proprietário.");
-  account.is_owner = !!ownerTag.data;
-  accountCache = account;
-  const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
-  const accepted=files.slice(0,max);
-  const excluded=files.slice(accepted.length);
-  if(!accepted.length)throw new Error("Nenhum arquivo permitido para conversão.");
-  const {data,error}=await supabaseClient.rpc("conversor_reservar_operacao",{
-    p_conversion_type:"apk",
-    p_file_sizes_mb:accepted.map(file=>file.size/(1024*1024))
-  });
-  if(error)throw new Error(error.message);
-  if(!data||!data.authorized||!data.operation_id)throw new Error("Operação não autorizada.");
-  return {operationId:data.operation_id,planId:data.plan_id,account,files:accepted,excluded};
-}
-async function finalizarConversaoAPK(operationId, successCount) {
-  let lastError = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const { data, error } = await supabaseClient.rpc("conversor_finalizar_operacao", {
-      p_operation_id: operationId,
-      p_success_count: successCount
-    });
-    if (!error) return data;
-    lastError = error;
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
-  }
-  throw new Error("Erro ao registrar as conversões após 3 tentativas: " + (lastError?.message || "falha desconhecida"));
-}
-
-// ================================================
-// IIVC ENGINE — SUPABASE DATABASE
-// ================================================
-const IIVC_SUPABASE_URL = "https://piskplionlvgrthmpzai.supabase.co";
-const IIVC_SUPABASE_KEY = "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
-const IIVC_SUPABASE_ENDPOINT = IIVC_SUPABASE_URL + "/rest/v1/iivc_database";
-let IIVC_DATABASE = null;
-let IIVC_DATABASE_PROMISE = null;
-
-async function loadIIVCDatabase(forceReload = false) {
-  if (IIVC_DATABASE && !forceReload) return IIVC_DATABASE;
-  if (IIVC_DATABASE_PROMISE && !forceReload) return IIVC_DATABASE_PROMISE;
-  IIVC_DATABASE_PROMISE = (async () => {
-    const url = IIVC_SUPABASE_ENDPOINT + "?select=function,type,category,aliases&approved=eq.true";
-    
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: { "apikey": IIVC_SUPABASE_KEY, "Accept": "application/json" },
-        cache: "no-store",
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const details = await response.text();
-        throw new Error("Falha ao consultar o Supabase. HTTP " + response.status + ": " + details);
-      }
-      const records = await response.json();
-      if (!Array.isArray(records)) throw new Error("A resposta do Supabase não contém uma lista válida.");
-      IIVC_DATABASE = records.filter(record => record && typeof record.function === "string" && typeof record.type === "string" && typeof record.category === "string" && Array.isArray(record.aliases));
-      return IIVC_DATABASE;
-    } catch (err) {
-      clearTimeout(timeoutId);
-      if (err.name === 'AbortError') {
-        throw new Error("Tempo limite esgotado ao conectar com o Supabase (15s). Verifique sua conexão.");
-      }
-      throw err;
-    }
-  })();
-  try {
-    return await IIVC_DATABASE_PROMISE;
-  } catch (error) {
-    IIVC_DATABASE = null;
-    throw error;
-  } finally {
-    IIVC_DATABASE_PROMISE = null;
-  }
-}
-
-function normalizeIIVCFunction(value) {
-  if (typeof value !== "string") return "";
-  let normalized = value.trim().toLowerCase();
-  normalized = normalized.replace(/^\$?l10n_function_/, "");
-  normalized = normalized.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  normalized = normalized.replace(/[^a-z0-9]/g, "");
-  return normalized;
-}
-
-function buildIIVCIndex(records) {
-  const index = new Map();
-  function addEntry(key, record) {
-    const normalizedKey = normalizeIIVCFunction(key);
-    if (!normalizedKey) return;
-    if (!index.has(normalizedKey)) index.set(normalizedKey, []);
-    const entries = index.get(normalizedKey);
-    if (!entries.some(item => item.function === record.function)) entries.push(record);
-  }
-  for (const record of records) {
-    addEntry(record.function, record);
-    for (const alias of record.aliases || []) {
-      if (typeof alias === "string") addEntry(alias, record);
-    }
-  }
-  return index;
-}
-
-function extractIIVCFunctionsFromVehicle(vehicleElement) {
-  const found = new Set();
-  function collectFunctionValue(value) {
-    if (typeof value !== "string") return;
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    const normalized = normalizeIIVCFunction(trimmed);
-    if (normalized) found.add(normalized);
-  }
-  function inspectElement(element) {
-    if (element !== vehicleElement && element.tagName.toLowerCase() === "vehicle") return;
-    if (element.tagName.toLowerCase() === "function") collectFunctionValue(element.textContent);
-    for (const attribute of Array.from(element.attributes)) {
-      const value = attribute.value || "";
-      const matches = value.match(/\$?l10n_function_[a-zA-Z0-9_]+/gi);
-      if (matches) {
-        for (const match of matches) collectFunctionValue(match);
-      }
-    }
-    for (const child of Array.from(element.children)) inspectElement(child);
-  }
-  inspectElement(vehicleElement);
-  return Array.from(found);
-}
-
-function resolveIIVCMapping(functionName, index) {
-  const normalized = normalizeIIVCFunction(functionName);
-  if (!normalized) return { status: "unknown", function: functionName, message: "Função não reconhecida; os dados originais foram preservados." };
-  const matches = index.get(normalized) || [];
-  if (matches.length === 0) return { status: "unknown", function: functionName, message: "Função não reconhecida; os dados originais foram preservados." };
-  if (matches.length > 1) return { status: "ambiguous", function: functionName, message: "Mapeamentos ambíguos encontrados — type e category originais preservados." };
-  const record = matches[0];
-  return { status: "approved", function: record.function, type: record.type, category: record.category };
-}
-
-function updateIIVCVehicleElement(vehicleElement, mapping) {
-  if (!mapping || mapping.status !== "approved") return false;
-  vehicleElement.setAttribute("type", mapping.type);
-  function updateDescendants(element) {
-    for (const child of Array.from(element.children)) {
-      if (child.tagName.toLowerCase() === "vehicle") continue;
-      if (child.hasAttribute("vehicleType")) child.setAttribute("vehicleType", mapping.type);
-      if (child.tagName.toLowerCase() === "storedata") {
-        const categories = Array.from(child.children).filter(item => item.tagName.toLowerCase() === "category");
-        for (const categoryElement of categories) categoryElement.textContent = mapping.category;
-      }
-      updateDescendants(child);
-    }
-  }
-  updateDescendants(vehicleElement);
-  return true;
-}
-
-function analyzeIIVCXML(xmlText, index) {
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-  if (xmlDoc.querySelector("parsererror")) {
-    return { status: "error", xml: xmlText, message: "XML inválido ou impossível de interpretar." };
-  }
-  const vehicles = Array.from(xmlDoc.getElementsByTagName("vehicle"));
-  const results = [];
-  for (const vehicleElement of vehicles) {
-    const functions = extractIIVCFunctionsFromVehicle(vehicleElement);
-    if (functions.length === 0) {
-      results.push({ status: "unknown", function: "", message: "Função não reconhecida; os dados originais foram preservados." });
-      continue;
-    }
-    if (functions.length > 1) {
-      results.push({ status: "ambiguous", function: functions.join(", "), message: "Múltiplas funções encontradas — originais preservados." });
-      continue;
-    }
-    const mapping = resolveIIVCMapping(functions[0], index);
-    if (mapping.status !== "approved") {
-      results.push(mapping);
-      continue;
-    }
-    const updated = updateIIVCVehicleElement(vehicleElement, mapping);
-    results.push({ ...mapping, status: updated ? "converted" : "error" });
-  }
-  const serializer = new XMLSerializer();
-  return { status: "analyzed", xml: serializer.serializeToString(xmlDoc), results };
-}
-
-async function initializeIIVCForAnalysis() {
-  try {
-    const records = await loadIIVCDatabase(false);
-    const index = buildIIVCIndex(records);
-    cachedIIVCIndex = index;
-    return { success: true, records, index };
-  } catch (error) {
-    console.error("IIVC:", error);
-    cachedIIVCIndex = null;
-    return { success: false, error: error.message };
-  }
-}
-// ================================================
-
-function formatSize(n){
-  if(n<1024)return n+" B";
-  if(n<1048576)return (n/1024).toFixed(2)+" KB";
-  return (n/1048576).toFixed(2)+" MB";
-}
-
-function status(message,type){
-  $("status").textContent=message;
-  $("status").className="status "+type;
-  $("status").style.display="block";
-}
-
-function ext(path){
-  const n=String(path||"").split("/").pop().toLowerCase();
-  if(n.endsWith(".i3d.shapes"))return "i3d.shapes";
-  const p=n.lastIndexOf(".");
-  return p<0?"":n.slice(p+1);
-}
-
-function setProgress(v){
-  $("progress").style.display="block";
-  $("progressBar").style.width=Math.max(0,Math.min(100,v))+"%";
-}
-
-function extractOriginalGameReferences(text) {
-  const refs = new Set();
-  const regex = /["'](\$data[\\/][^"']+)["']/gi;
-  let match;
-  while ((match = regex.exec(String(text || ""))) !== null) {
-    refs.add(match[1].replace(/\\/g, "/"));
-  }
-  return Array.from(refs);
-}
-
-async function loadSourceZip(){
-  if(!selectedFile)throw Error("Selecione um arquivo ZIP.");
-  const zip=await JSZip.loadAsync(selectedFile);
-  let entries=Object.values(zip.files).filter(f=>!f.dir);
-  if(!entries.length)throw Error("O ZIP não contém arquivos.");
-  return entries;
-}
-
-// Lê o texto de um arquivo do ZIP sem o BOM (\uFEFF). Muitos XMLs do FS19 começam com BOM
-// e o DOMParser do navegador rejeita esse caractere antes de <?xml ... ?>.
-async function readEntryText(entry) {
-  const bytes = await entry.async("uint8array");
-  let text;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch (e) {
-    text = new TextDecoder("iso-8859-1").decode(bytes); // XML antigo com acentos (ç, ã...)
-  }
-  return text.replace(/^\uFEFF/, "");
-}
-
-async function loadAPKAccount(){
-  const sessionResult=await supabaseClient.auth.getSession();
-  if(sessionResult.error||!sessionResult.data.session)throw Error("Faça login para consultar seus limites.");
-  const response=await fetch("/api/account?conversion_type=apk",{headers:{Authorization:"Bearer "+sessionResult.data.session.access_token}});
-  const account=await response.json().catch(()=>null);
-  if(!response.ok||!account||!account.success)throw Error("Não foi possível consultar seu plano.");
-  const ownerResult=await supabaseClient.from('user_tags').select('tag').eq('user_id',sessionResult.data.session.user.id).eq('tag','dono').maybeSingle();
-  if(ownerResult.error)throw new Error("Não foi possível confirmar a permissão da conta.");
-  account.is_owner=!!ownerResult.data;
-  accountCache=account; return account;
-}
-function formatAPKRemaining(value){
-  const ms=Math.max(0,new Date(value).getTime()-Date.now());
-  const hours=Math.floor(ms/3600000),minutes=Math.floor((ms%3600000)/60000);
-  return hours+"h "+String(minutes).padStart(2,"0")+"min";
-}
-async function refreshAPKQuota(){
-  const el=$("quotaStatus"); if(!el)return;
-  try{
-    const account=accountCache||await loadAPKAccount();
-    const result=await supabaseClient.rpc("conversor_status_limite_gratuito",{p_conversion_type:"apk"});
-    if(result.error)throw result.error;
-    const data=result.data||{};
-    if(data.unlimited){el.innerHTML="<span>Conversões disponíveis</span><strong>ILIMITADAS</strong>";return;}
-    if(data.cooldown_until){el.innerHTML="<span>Conversões gratuitas restantes</span><strong>0 de 4</strong><small>Nova liberação em "+formatAPKRemaining(data.cooldown_until)+"</small>";return;}
-    el.innerHTML="<span>Conversões gratuitas restantes</span><strong>"+(data.remaining==null?4:data.remaining)+" de 4</strong><small>Saldo compartilhado entre ZIP e APK</small>";
-  }catch(error){el.textContent=error.message||"Entre na sua conta para consultar o limite gratuito.";}
-}
-function showAPKSelectionNotice(message){
-  const el=$("selectionNotice");if(!el)return;el.textContent=message||"";el.className=message?"status warning selection-notice":"status";
-}
-function canCustomizeAPK(account){
-  return !!(account&&(account.is_owner||(["apk","universal","unlimited"].includes(account.plan?.id)&&account.subscription?.status==="active")));
-}
-function sanitizeDestinationFolder(value,fallback){
-  const name=String(value||fallback||"").trim();
-  const forbidden=["/","\\","<",">",":",'"',"|","?","*"];
-  if(!name||name==="."||name===".."||name.length>64||forbidden.some(ch=>name.includes(ch))||/[\u0000-\u001F]/.test(name)||/[. ]$/.test(name)){
-    throw new Error("Nome de pasta inválido. Use até 64 caracteres e não utilize barras ou caracteres especiais.");
-  }
-  return name;
-}
-function buildConvertedFilename(originalName,method){
-  let base=String(originalName||"MOD").replace(/\.zip$/i,"");
-  base=base.replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi,"$1");
-  base=base.replace(/^(?:ZIP|APK)_/i,"").replace(/_CONVERSORFS$/i,"").replace(/_METODO2$/i,"");
-  base=base.replace(/^[\s_-]+|[\s_-]+$/g,"").replace(/[^A-Za-z0-9_-]/g,"_")||"MOD";
-  return method+"_"+base+"_CONVERSORFS.zip";
-}
-function updateConvertButtonState() {
-  const hasFile = selectedFiles.length > 0 || selectedFile !== null;
-  $("convertBtn").disabled = !hasFile || isConverting;
-}
-
-zipInput.addEventListener("change",async()=>{
-  let files=[...zipInput.files];
-  if(!files.length)return;
-  showAPKSelectionNotice("");
-  try{
-    const account=await loadAPKAccount();
-    const max=account.is_owner?files.length:(Number(account.plan?.max_mods_per_batch)||files.length);
-    if(files.length>max){
-      const removed=files.length-max;files=files.slice(0,max);
-      showAPKSelectionNotice("Seu plano permite até "+max+" mod(s) por operação. "+removed+" arquivo(s) excedente(s) foram removidos; mantivemos os primeiros selecionados.");
-    }
-    if(account.plan?.id==="free"&&!account.is_owner){
-      const oversized=files.filter(file=>file.size>100*1024*1024);
-      if(oversized.length)showAPKSelectionNotice("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "));
-    }
-    const premium=canCustomizeAPK(account);
-    $("premiumDestination").hidden=!premium;
-    $("defaultDestination").hidden=premium;
-  }catch(error){showAPKSelectionNotice(error.message);}
-  selectedFiles=files;selectedFile=files[0]||null;outputBlob=null;outputFiles=[];cachedIIVCIndex=null;
-  $("fileName").textContent=files.length?files.map(file=>file.name+" • "+formatSize(file.size)).join(" | "):"Nenhum arquivo selecionado";
-  $("conversionResults").style.display="none";$("downloadBtn").disabled=true;$("status").style.display="none";$("progress").style.display="none";
-  clearReport();clearDiagnostics();updateConvertButtonState();zipInput.value="";
-  await refreshAPKQuota();
-});
-
-function parseXML(text){
-  return new DOMParser().parseFromString(text,"application/xml");
-}
-
-function getVehicleRoot(xmlDoc){
-  if(!xmlDoc||!xmlDoc.documentElement)return null;
-  const root=xmlDoc.documentElement;
-  if(root.tagName.toLowerCase()==="vehicle")return root;
-  const vehicles=xmlDoc.getElementsByTagName("vehicle");
-  for(let i=0;i<vehicles.length;i++){
-    if(vehicles[i].parentNode===root)return vehicles[i];
-  }
-  return null;
-}
-
-function getReferencedFiles(text){
-  const found=[];
-  const re=/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast))["']/gi;
-  let m;
-  while((m=re.exec(text)))found.push(m[1]);
-  return found;
-}
-
-/* =========================
-   DECODIFICADOR DDS
-========================= */
-function rgb565(v){
-  return [
-    Math.round(((v>>11)&31)*255/31),
-    Math.round(((v>>5)&63)*255/63),
-    Math.round((v&31)*255/31)
-  ];
-}
-function colorTable(c0,c1,allowTransparent){
-  const a=rgb565(c0),b=rgb565(c1);
-  const t=[[...a,255],[...b,255]];
-  if(c0>c1||!allowTransparent){
-    t.push([
-      Math.round((2*a[0]+b[0])/3),
-      Math.round((2*a[1]+b[1])/3),
-      Math.round((2*a[2]+b[2])/3),255
-    ]);
-    t.push([
-      Math.round((a[0]+2*b[0])/3),
-      Math.round((a[1]+2*b[1])/3),
-      Math.round((a[2]+2*b[2])/3),255
-    ]);
-  }else{
-    t.push([
-      Math.round((a[0]+b[0])/2),
-      Math.round((a[1]+b[1])/2),
-      Math.round((a[2]+b[2])/2),255
-    ]);
-    t.push([0,0,0,0]);
-  }
-  return t;
-}
-function alphaTable(a0,a1){
-  const t=[a0,a1];
-  if(a0>a1){
-    for(let i=1;i<=6;i++)t.push(Math.round(((7-i)*a0+i*a1)/7));
-  }else{
-    for(let i=1;i<=4;i++)t.push(Math.round(((5-i)*a0+i*a1)/5));
-    t.push(0,255);
-  }
-  return t;
-}
-function putPixel(out,w,h,x,y,c){
-  if(x>=w||y>=h)return;
-  const p=(y*w+x)*4;
-  out[p]=c[0];out[p+1]=c[1];out[p+2]=c[2];
-  out[p+3]=c[3]===undefined?255:c[3];
-}
-function decodeDDS(bytes){
-  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  if(bytes.length<128||v.getUint32(0,true)!==0x20534444)
-    throw Error("Cabeçalho DDS inválido.");
-
-  const h=v.getUint32(12,true),w=v.getUint32(16,true);
-  if(!w||!h||w>8192||h>8192)
-    throw Error("Dimensões DDS inválidas ou muito grandes.");
-
-  const four=v.getUint32(84,true);
-  let fmt="";
-  if(four===0x31545844)fmt="BC1";
-  else if(four===0x33545844)fmt="BC2";
-  else if(four===0x35545844)fmt="BC3";
-  else if(four===0x31495441||four===0x55344342)fmt="BC4";
-  else if(four===0x32495441||four===0x55354342)fmt="BC5";
-
-  let offset=128;
-  if(four===0x30315844){
-    if(bytes.length<148)throw Error("DDS DX10 incompleto.");
-    const dxgi=v.getUint32(128,true);
-    offset=148;
-    const formats={
-      71:"BC1",72:"BC1",74:"BC2",75:"BC2",
-      77:"BC3",78:"BC3",80:"BC4",81:"BC4",
-      83:"BC5",84:"BC5"
-    };
-    fmt=formats[dxgi]||"";
-  }
-  if(!fmt)throw Error("Formato DDS não suportado.");
-
-  const out=new Uint8ClampedArray(w*h*4);
-  const bw=Math.ceil(w/4),bh=Math.ceil(h/4);
-  let p=offset;
-  const blockBytes=fmt==="BC1"||fmt==="BC4"?8:16;
-  if(p+bw*bh*blockBytes>bytes.length)
-    throw Error("DDS incompleto ou truncado.");
-
-  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
-    if(fmt==="BC1"||fmt==="BC2"||fmt==="BC3"){
-      let alpha=new Array(16).fill(255);
-
-      if(fmt==="BC2"){
-        for(let i=0;i<8;i++){
-          const z=bytes[p+i];
-          alpha[i*2]=(z&15)*17;
-          alpha[i*2+1]=(z>>4)*17;
-        }
-        p+=8;
-      }else if(fmt==="BC3"){
-        const at=alphaTable(bytes[p],bytes[p+1]);
-        let bits=0n;
-        for(let i=0;i<6;i++)
-          bits|=BigInt(bytes[p+2+i])<<BigInt(i*8);
-        for(let i=0;i<16;i++)
-          alpha[i]=at[Number((bits>>BigInt(i*3))&7n)];
-        p+=8;
-      }
-
-      const c0=bytes[p]|bytes[p+1]<<8;
-      const c1=bytes[p+2]|bytes[p+3]<<8;
-      const table=colorTable(c0,c1,fmt==="BC1");
-      const bits=(bytes[p+4]|bytes[p+5]<<8|
-        bytes[p+6]<<16|bytes[p+7]<<24)>>>0;
-
-      for(let i=0;i<16;i++){
-        const idx=(bits>>>(i*2))&3;
-        const c=[...table[idx]];
-        if(fmt==="BC1"&&idx===3&&c0<=c1)c[3]=0;
-        else c[3]=Math.round(c[3]*alpha[i]/255);
-        putPixel(out,w,h,bx*4+i%4,by*4+Math.floor(i/4),c);
-      }
-      p+=8;
-    }else{
-      const channels=fmt==="BC4"?1:2;
-      const decoded=[];
-      for(let ch=0;ch<channels;ch++){
-        const a0=bytes[p],a1=bytes[p+1];
-        const tab=alphaTable(a0,a1);
-        let bits=0n;
-        for(let i=0;i<6;i++)
-          bits|=BigInt(bytes[p+2+i])<<BigInt(i*8);
-        const arr=[];
-        for(let i=0;i<16;i++)
-          arr.push(tab[Number((bits>>BigInt(i*3))&7n)]);
-        decoded.push(arr);
-        p+=8;
-      }
-      for(let i=0;i<16;i++){
-        const r=decoded[0][i];
-        const g=channels===2?decoded[1][i]:r;
-        putPixel(out,w,h,bx*4+i%4,by*4+Math.floor(i/4),
-          [r,g,channels===2?255:r,255]);
-      }
-    }
-  }
-  return {width:w,height:h,data:out};
-}
-
-async function pixelsToPNG(image){
-  const canvas=document.createElement("canvas");
-  canvas.width=image.width;canvas.height=image.height;
-  const ctx=canvas.getContext("2d");
-  if(!ctx)throw Error("Canvas não disponível neste navegador.");
-  ctx.putImageData(new ImageData(image.data,image.width,image.height),0,0);
-  const blob=await new Promise((resolve,reject)=>{
-    canvas.toBlob(b=>b?resolve(b):reject(Error("Falha ao gerar PNG.")),"image/png");
-  });
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-async function convertExistingDDSToPNG(sourceArrayBuffer) {
-  const bytes = new Uint8Array(sourceArrayBuffer);
-  const decoded = decodeDDS(bytes);
-  const pngBytes = await pixelsToPNG(decoded);
-  return pngBytes;
-}
-
-// =========================
-// RECONSTRUÇÃO E EDIÇÃO DE XML / I3D
-// =========================
-const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
-const PATH_ELEMENTS = new Set(["filename", "filepath", "model", "texture", "file", "image"]);
-const IMAGE_REF_RE = /\.(dds|png|jpg|jpeg|bmp|tga|ast)$/i;
-const LOCAL_FILE_RE = /\.(i3d|xml|dds|png|jpg|jpeg|bmp|tga|ogg|wav|mp3|ast)$/i;
-
-function resolveReferencePath(reference, sourceFile) {
-  const value = String(reference || "").trim();
-  if (!value) return null;
-  if (/^\$data[\\/]/i.test(value)) {
-    return { original: value, originalGameResource: true };
-  }
-  if (/^(https?:|data:|#)/i.test(value)) return null;
-  const normalized = normalizeArchivePath(value);
-  const sourceDirectory = dirname(sourceFile);
-  const relativeToFile = normalizeRelativePath(`${sourceDirectory}/${normalized}`);
-  // Em .i3d o caminho é relativo ao próprio .i3d; em .xml é relativo à raiz do mod
-  return ext(sourceFile) === "i3d"
-    ? [relativeToFile, normalized]
-    : [normalized, relativeToFile];
-}
-
-function resolveConvertedPath(candidatePath) {
-  return fileRegistry.get(candidatePath);
-}
-
-function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
-  const parser = new DOMParser();
-  const document = parser.parseFromString(xmlText, "application/xml");
-  if (document.querySelector("parsererror")) {
-    throw new Error("XML inválido ou impossível de parsear: " + sourceXmlPath);
-  }
-
-  let referencesUpdatedCount = 0;
-  const unresolved = [];
-
-  function updateValue(value) {
-    const originalValue = String(value || "").trim();
-    if (!originalValue) return value;
-    const candidates = resolveReferencePath(originalValue, sourceXmlPath);
-    if (!candidates) return value;
-    if (!Array.isArray(candidates)) {
-      return candidates.original; // recurso do próprio jogo ($data/...) fica como está
-    }
-
-    for (const cand of candidates) {
-      const reg = resolveConvertedPath(cand);
-      if (reg) {
-        referencesUpdatedCount++;
-        // Toda referência de textura do mod deve apontar para seu caminho absoluto dentro de data/.
-        // Ex.: $data/ConversorFS/<mod>/texturas/store2.ast
-        // Nunca deixar apenas "store2.ast" ou "texturas/store2.ast".
-        return `${GAME_PREFIX}/${modRoot}/${reg.destination}`;
-      }
-    }
-    if (IMAGE_REF_RE.test(originalValue)) {
-      const loose = fileRegistry.findTexture(candidates);
-      if (loose) {
-        referencesUpdatedCount++;
-        addDiagnostic("information", {
-          arquivo: sourceXmlPath.split("/").pop(),
-          localizacao: sourceXmlPath,
-          mensagem: "Textura encontrada por nome: " + originalValue + " → " + loose.destination,
-          detalhe: "O caminho exato não existia no mod (outra extensão ou outra pasta)."
+  function createFileRegistry() {
+    const files = new Map();
+    return {
+      register(originalPath, finalPath, meta = {}) {
+        files.set(normalizeArchivePath(originalPath).toLowerCase(), {
+          original: normalizeArchivePath(originalPath),
+          destination: normalizeArchivePath(finalPath),
+          ...meta
         });
-        return `${GAME_PREFIX}/${modRoot}/${loose.destination}`;
-      }
-    }
-    if (LOCAL_FILE_RE.test(originalValue)) unresolved.push(originalValue);
-    return value;
-  }
-
-  const elements = document.getElementsByTagName("*");
-  for (const element of elements) {
-    for (const attribute of Array.from(element.attributes)) {
-      const attrName = attribute.name.toLowerCase();
-      // O .shapes fica ao lado do .i3d e é relativo a ele: não leva prefixo
-      if (attrName === "externalshapesfile") continue;
-      if (PATH_ATTRIBUTES.has(attrName) || attrName.includes("path") || attrName.includes("file") || attrName.includes("texture")) {
-        const updated = updateValue(attribute.value);
-        if (updated !== attribute.value) {
-          element.setAttribute(attribute.name, updated);
-        }
-      }
-    }
-    for (const child of Array.from(element.childNodes)) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        const tagName = element.tagName.toLowerCase();
-        if (PATH_ELEMENTS.has(tagName) || tagName.includes("path") || tagName.includes("file") || tagName.includes("texture")) {
-          const original = child.nodeValue;
-          const updated = updateValue(original);
-          if (updated !== original) {
-            child.nodeValue = updated;
+      },
+      get(originalPath) {
+        return originalPath ? (files.get(normalizeArchivePath(originalPath).toLowerCase()) || null) : null;
+      },
+      findTexture(candidates) {
+        const noExt = p => p.replace(/\.[^./]+$/, "");
+        for (const c of candidates) {
+          for (const e of ["dds", "png", "jpg", "jpeg"]) {
+            const r = this.get(noExt(c) + "." + e);
+            if (r && r.texture) return r;
           }
         }
+        return null;
       }
-    }
+    };
+  }
+  let fileRegistry = createFileRegistry();
+
+  const FS_GAME_STORAGE_KEY = "conversorfs-game-theme";
+  const APK_TOUR_DISMISSED_KEY = "conversorfs-apk-tour-dismissed";
+
+  function setFsGameTheme(game) {
+    const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs19";
+    if (window.ConversorFSTheme?.setGame) window.ConversorFSTheme.setGame(valid);
+    else document.documentElement.setAttribute("data-fs-game", valid);
   }
 
-  const serialized = new XMLSerializer().serializeToString(document);
-  const declaration = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
-  const xml = serialized.startsWith("<?xml")
-    ? serialized.replace(/^<\?xml[^>]*\?>/, declaration)
-    : declaration + "\n" + serialized;
-  return { xml, referencesUpdated: referencesUpdatedCount, unresolved };
-}
-
-// Corrige materiais de pneus e aros no I3D sem destruir máscaras de pintura.
-function correctWheelMaterials(i3dXml, i3dPath) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(i3dXml, "application/xml");
-  if (doc.querySelector("parsererror")) throw new Error("I3D inválido após atualização de referências: " + i3dPath);
-  const result = { tires: 0, rims: 0, preservedColorMasks: 0, texturedTiresPreserved: 0 };
-  for (const material of Array.from(doc.getElementsByTagName("Material"))) {
-    const name = (material.getAttribute("name") || "").toLowerCase();
-    const variation = (material.getAttribute("customShaderVariation") || "").toLowerCase();
-    const isTire = /tire.?pressure.?deformation|(^|[^a-z])(pneu|pneus|tire|tyre|lambert2)([^a-z]|$)/i.test(name) || /tire.?pressure.?deformation/i.test(variation);
-    const isRim = /(aro|rim|alcoa|hub|cubo|centro|wheel.?center)/i.test(name);
-    if (/colormask/i.test(variation)) {
-      if (isTire || isRim) result.preservedColorMasks++;
-      continue;
-    }
-    const diffuse = (material.getAttribute("diffuseColor") || "").trim();
-    const params = Array.from(material.getElementsByTagName("CustomParameter"));
-    const colorMat0 = params.find(p => (p.getAttribute("name") || "").toLowerCase() === "colormat0");
-    const hasDiffuseTexture = material.getElementsByTagName("Texture").length > 0 ||
-      Array.from(material.attributes).some(a => /diffuse(?:map|texture)/i.test(a.name) && a.value.trim());
-    if (isTire) {
-      if (hasDiffuseTexture) { result.texturedTiresPreserved++; continue; }
-      material.setAttribute("diffuseColor", "0.06 0.06 0.06 1");
-      if (colorMat0) colorMat0.setAttribute("value", "0.03 0.03 0.03 1");
-      result.tires++;
-      continue;
-    }
-    if (isRim) {
-      const values = colorMat0 ? (colorMat0.getAttribute("value") || "").trim().split(/\s+/).map(Number) : [];
-      const rgb = values.slice(0, 3);
-      const invalidOrTooBright = rgb.length === 3 && (rgb.some(v => !Number.isFinite(v) || v < 0 || v > 1) || rgb.every(v => v === 0) || rgb.reduce((a,b) => a+b,0)/3 > 0.72);
-      const diffuseValues = diffuse.split(/\s+/).map(Number);
-      const diffuseTooBright = diffuseValues.length >= 3 && diffuseValues.slice(0,3).every(v => Number.isFinite(v) && v > 0.72);
-      if (invalidOrTooBright && colorMat0) colorMat0.setAttribute("value", "0.4 0.4 0.4 1");
-      if (diffuseTooBright) material.setAttribute("diffuseColor", "0.55 0.55 0.55 1");
-      if (invalidOrTooBright || diffuseTooBright) result.rims++;
-    }
+  function selectTextureFormat(fmt) {
+    const isPng = fmt !== "ast";
+    $("textureFormat").value = isPng ? "png" : "ast";
+    $("format-tag").textContent = isPng ? "PNG" : "AST";
+    $("opt-png").classList.toggle("selected", isPng);
+    $("opt-ast").classList.toggle("selected", !isPng);
+    $("switch-png").classList.toggle("active", isPng);
+    $("switch-ast").classList.toggle("active", !isPng);
   }
-  const serialized = new XMLSerializer().serializeToString(doc);
-  const declaration = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
-  const xml = serialized.startsWith("<?xml") ? serialized.replace(/^<\?xml[^>]*\?>/, declaration) : declaration + "\n" + serialized;
-  return { xml, ...result };
-}
-
-function rewriteI3DContent(i3dText, i3dPath, modRoot) {
-  const rewritten = rewriteXMLContent(i3dText, i3dPath, modRoot);
-  const corrected = correctWheelMaterials(rewritten.xml, i3dPath);
-  return { ...rewritten, ...corrected };
-}
-
-function reportUnresolved(unresolved, filePath, audit) {
-  for (const ref of unresolved) {
-    audit.referencesUnresolved++;
-    addDiagnostic("warnings", {
-      arquivo: filePath.split("/").pop(),
-      localizacao: filePath,
-      mensagem: "Referência a arquivo que não existe no mod: " + ref,
-      detalhe: "Mantida sem alteração."
+  function hasWheelsPullingData(xmlText) {
+    return /<wheels\b[\s\S]*?<\/wheels>/i.test(xmlText) && /\$data[\\/]/i.test(xmlText);
+  }
+  function promptWheelsDataWarning(modName) {
+    return new Promise(resolve => {
+      wheelsWarningResolver = resolve;
+      $("wheels-warning-mod-name").textContent = modName || "Mod selecionado";
+      $("wheels-warning-modal").classList.remove("hidden");
+      document.body.classList.add("modal-open");
     });
   }
-}
+  function resolveWheelsWarning(confirmed) {
+    $("wheels-warning-modal").classList.add("hidden");
+    document.body.classList.remove("modal-open");
+    if (wheelsWarningResolver) { wheelsWarningResolver(!!confirmed); wheelsWarningResolver = null; }
+  }
+  function openSupportModal() { $("support-modal").classList.remove("hidden"); }
+  function closeSupportModal() { $("support-modal").classList.add("hidden"); }
 
-// =========================
-// CONVERSÃO MÉTODO 2
-// =========================
-async function convertTextureArchive(blob, format){
-  return new Promise(async (resolve, reject) => {
-    let worker;
-    try {
-      worker = new Worker("/converter/apk/texture-worker.js");
-      const buffer = await blob.arrayBuffer();
-      worker.onmessage = (event) => {
-        const message = event.data || {};
-        if(message.type === "progress"){
-          setProgress(87 + Math.max(0, Math.min(1, Number(message.value) || 0)) * 7);
-          if(message.label) status(message.label, "warning");
-          return;
-        }
-        if(message.type === "done"){
-          worker.terminate();
-          resolve(message.result || {});
-          return;
-        }
-        if(message.type === "error"){
-          worker.terminate();
-          reject(new Error(message.message || "Falha ao converter as texturas."));
-        }
-      };
-      worker.onerror = (event) => {
-        worker.terminate();
-        reject(new Error(event.message || "Falha ao iniciar o motor de texturas."));
-      };
-      worker.postMessage({type:"convert", buffer, format, scale:1}, [buffer]);
-    } catch(error) {
-      if(worker) worker.terminate();
-      reject(error);
+  const APK_TOUR_STEPS = [
+    {
+      id: "zip",
+      targetId: "tour-step-button",
+      title: "1. Selecionar o arquivo .ZIP",
+      description: "Escolha o arquivo .ZIP do mod FS19 para liberar o próximo passo. Enquanto este passo estiver ativo, a conversão fica bloqueada.",
+      requireZip: true,
+      autoAdvanceOnZip: true,
+      lockConvert: true
+    },
+    {
+      id: "texture",
+      targetId: "tour-step-texture",
+      title: "2. Formato das texturas (opcional)",
+      description: "Escolha entre PNG ou AST (opcional). Quando estiver pronto, clique em Próximo para continuar."
+    },
+    {
+      id: "destination",
+      targetId: "tour-step-destination",
+      title: "3. Destino da pasta",
+      description: "Por padrão, o mod vai para data/ConversorFS/NomeDoMod/. Se você for Premium, pode escolher o destino personalizado; no plano gratuito, apenas visualize.",
+      showDestinationPreview: true
+    },
+    {
+      id: "quota",
+      targetId: "tour-step-quota",
+      title: "4. Limites de conversões",
+      description: "Aqui você consulta quantas conversões ainda tem disponíveis antes de enviar o mod."
+    },
+    {
+      id: "convert",
+      targetId: "tour-step-button",
+      title: "5. Converter mod",
+      description: "Agora volte ao botão principal e clique em Converter mod para iniciar o processamento."
+    },
+    {
+      id: "download",
+      targetId: "tour-step-download",
+      title: "6. Baixar o mod convertido",
+      description: "Após concluir a conversão, o mesmo botão exibe a opção para baixar o mod pronto."
+    },
+    {
+      id: "finish",
+      targetId: "tour-step-button",
+      title: "7. Tutorial concluído",
+      description: "Pronto! Você já sabe selecionar o .ZIP, ajustar textura e destino, consultar limites, converter e baixar o mod."
     }
-  });
-}
+  ];
+  let tourStepIndex = 0;
+  let tourActive = false;
+  let tourSavedDestState = null;
 
-async function convertSingleMod(account){
-  if(!selectedFile){
-    status("Selecione um arquivo ZIP primeiro.","error");
-    return;
+  function hasSelectedZipFile() {
+    return selectedFiles.length > 0 || selectedFile !== null;
   }
 
-  $("conversionResults").style.display="none";
-  outputBlob = null;
-  outputName = "";
-  $("downloadBtn").disabled=true;
-  $("progress").style.display="block";
-  clearReport();
-  clearDiagnostics();
-  fileRegistry = createFileRegistry();
+  function applyTourDestinationPreview(active) {
+    const premiumBox = $("premiumDestination");
+    const defaultBox = $("defaultDestination");
+    const mainInput = $("mainFolderName");
+    const modInput = $("modFolderName");
+    const badge = $("premiumDestinationBadge");
+    const lockNote = $("premiumDestinationLockNote");
+    if (!premiumBox || !defaultBox || !mainInput || !modInput) return;
 
-  let conversionSucceeded = false;
+    if (active) {
+      const unlocked = canCustomizeAPK(accountCache);
+      tourSavedDestState = {
+        premiumHidden: premiumBox.hidden,
+        defaultHidden: defaultBox.hidden,
+        mainDisabled: mainInput.disabled,
+        modDisabled: modInput.disabled,
+        badgeText: badge ? badge.textContent : "Premium",
+        lockHidden: lockNote ? lockNote.hidden : true
+      };
+      premiumBox.hidden = false;
+      defaultBox.hidden = false;
+      mainInput.disabled = !unlocked;
+      modInput.disabled = !unlocked;
+      if (badge) badge.textContent = unlocked ? "Premium ativo" : "Bloqueado • Premium";
+      if (lockNote) lockNote.classList.toggle("hidden", unlocked);
+    } else if (tourSavedDestState) {
+      premiumBox.hidden = tourSavedDestState.premiumHidden;
+      defaultBox.hidden = tourSavedDestState.defaultHidden;
+      mainInput.disabled = tourSavedDestState.mainDisabled;
+      modInput.disabled = tourSavedDestState.modDisabled;
+      if (badge) badge.textContent = tourSavedDestState.badgeText;
+      if (lockNote) lockNote.classList.toggle("hidden", tourSavedDestState.lockHidden);
+      tourSavedDestState = null;
+    }
+  }
 
-  const add = (message) => {
-    addReport(message);
-  };
+  function clearTourSpotlight() {
+    document.querySelectorAll(".tour-spotlight").forEach(el => el.classList.remove("tour-spotlight"));
+  }
 
-  const conversionAudit = {
-    totalFiles: 0,
-    xmlFiles: 0,
-    i3dFiles: 0,
-    shapesFiles: 0,
-    textureFiles: 0,
-    ddsConverted: 0,
-    ddsFailed: 0,
-    xmlFilesModified: 0,
-    i3dFilesModified: 0,
-    wheelTireMaterialsCorrected: 0,
-    wheelRimMaterialsCorrected: 0,
-    wheelColorMasksPreserved: 0,
-    referencesUpdated: 0,
-    referencesUnresolved: 0,
-    brokenLocalReferences: 0,
-    originalGameReferencesPreserved: 0,
-    iivcIdentified: 0,
-    iivcUnknown: 0,
-    deletedOriginalFiles: 0
-  };
+  function positionTourTooltip(targetEl) {
+    const tooltip = $("tour-tooltip");
+    if (!tooltip || !targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    const margin = 16;
+    const tipHeight = tooltip.offsetHeight || 176;
+    const tipWidth = tooltip.offsetWidth || Math.min(360, window.innerWidth - 32);
 
-  try{
-    // A autorização e a reserva são feitas uma única vez para todo o lote.
+    let left = rect.left + (rect.width / 2) - (tipWidth / 2);
+    left = Math.max(16, Math.min(left, window.innerWidth - tipWidth - 16));
 
-    // 5% — Inicialização
-    setProgress(5);
-    status("Inicializando conversor e detectando pasta raiz...", "warning");
-    add("Iniciando a conversão do mod...");
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    let top;
 
-    // 10% — Conexão Supabase
-    setProgress(10);
-    status("Conectando à base de identificação de veículos e componentes...", "warning");
-    add("Consultando a base de veículos e componentes...");
-    
-    const iivcInit = await initializeIIVCForAnalysis();
-    if (!iivcInit.success) {
-      addDiagnostic("warnings", { arquivo: selectedFile.name, localizacao: "Base de identificação",
-        mensagem: "Base de identificação indisponível; a conversão continuará preservando os dados originais.",
-        detalhe: iivcInit.error });
-      add("AVISO: a identificação automática está indisponível. Os dados originais dos XMLs serão preservados.");
+    if (spaceBelow >= tipHeight + margin) {
+      top = rect.bottom + margin;
+    } else if (spaceAbove >= tipHeight + margin) {
+      top = rect.top - tipHeight - margin;
+    } else {
+      top = spaceBelow >= spaceAbove
+        ? Math.min(window.innerHeight - tipHeight - 16, rect.bottom + margin)
+        : Math.max(16, rect.top - tipHeight - margin);
     }
 
-    // 20% — Leitura do ZIP e detecção automática de modRoot
-    setProgress(20);
-    status("Lendo o arquivo ZIP original...", "warning");
-    add("Carregando arquivos do ZIP e detectando pasta raiz...");
-    
-    const rawEntries = await loadSourceZip();
-    conversionAudit.totalFiles = rawEntries.length;
+    const overlapsX = left < rect.right + 8 && (left + tipWidth) > rect.left - 8;
+    const overlapsY = top < rect.bottom + 8 && (top + tipHeight) > rect.top - 8;
+    if (overlapsX && overlapsY) {
+      top = rect.top > window.innerHeight / 2
+        ? Math.max(16, rect.top - tipHeight - margin)
+        : Math.min(window.innerHeight - tipHeight - 16, rect.bottom + margin);
+    }
 
-    // detectedRoot: pasta que existe dentro do ZIP (será removida do caminho)
-    // modRoot: nome do mod no FS20 (usado em $data/<pasta principal>/<modRoot>/...)
+    tooltip.style.left = `${Math.round(left)}px`;
+    tooltip.style.top = `${Math.round(top)}px`;
+  }
+
+  function getTourTargetElement(step) {
+    if (!step) return null;
+    if (step.id === "download") {
+      const dlBtn = $("downloadBtn");
+      if (dlBtn && !dlBtn.disabled && dlBtn.offsetParent !== null) return dlBtn;
+      return $("tour-step-button");
+    }
+    return $(step.targetId);
+  }
+
+  function renderTourStep() {
+    const step = APK_TOUR_STEPS[tourStepIndex];
+    if (!step) return closeInteractiveTour();
+    const targetEl = getTourTargetElement(step);
+    if (!targetEl) return closeInteractiveTour();
+
+    applyTourDestinationPreview(!!step.showDestinationPreview);
+    updateConvertButtonState();
+
+    clearTourSpotlight();
+    targetEl.classList.add("tour-spotlight");
+    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    $("tour-step-counter").textContent = `Passo ${tourStepIndex + 1} de ${APK_TOUR_STEPS.length}`;
+    $("tour-title").textContent = step.title;
+
+    const hasZip = hasSelectedZipFile();
+    const hasConverted = outputFiles.length > 0 || outputBlob !== null;
+    let desc = step.description;
+    if (step.requireZip && !hasZip) {
+      desc += " (Aguardando seleção do .ZIP para liberar o próximo passo.)";
+    } else if (step.id === "download" && !hasConverted) {
+      desc = "Assim que a conversão terminar, o botão principal (e o botão Baixar mod convertido) libera o download do arquivo.";
+    }
+    $("tour-description").textContent = desc;
+
+    const prevBtn = $("tour-prev-btn");
+    const nextBtn = $("tour-next-btn");
+    prevBtn.disabled = tourStepIndex === 0;
+
+    if (step.requireZip && !hasZip) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = "Selecione o .ZIP";
+    } else if (step.id === "convert" && !hasConverted) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = "Aguardando conversão";
+    } else {
+      nextBtn.disabled = false;
+      nextBtn.textContent = tourStepIndex === APK_TOUR_STEPS.length - 1 ? "Concluir" : "Próximo";
+    }
+
+    setTimeout(() => positionTourTooltip(targetEl), 120);
+  }
+
+  function closeTourPrompt() {
+    $("tour-prompt-modal").classList.add("hidden");
+    if (!tourActive) document.body.classList.remove("modal-open");
+  }
+
+  function dismissTourPrompt() {
+    try { localStorage.setItem(APK_TOUR_DISMISSED_KEY, "1"); } catch {}
+    closeTourPrompt();
+  }
+
+  function openTourPrompt(manual = false) {
+    if (!manual) {
+      try {
+        if (localStorage.getItem(APK_TOUR_DISMISSED_KEY) === "1") return;
+      } catch {}
+    }
+    document.body.classList.add("modal-open");
+    $("tour-prompt-modal").classList.remove("hidden");
+  }
+
+  function startInteractiveTour() {
+    closeTourPrompt();
+    tourActive = true;
+    tourStepIndex = 0;
+    document.body.classList.add("modal-open");
+    $("tour-backdrop").classList.remove("hidden");
+    $("tour-tooltip").classList.remove("hidden");
+    renderTourStep();
+  }
+
+  function nextTourStep() {
+    if (!tourActive) return;
+    const step = APK_TOUR_STEPS[tourStepIndex];
+    if (step?.requireZip && !hasSelectedZipFile()) return;
+    if (step?.id === "convert" && !(outputFiles.length > 0 || outputBlob !== null)) return;
+
+    if (tourStepIndex < APK_TOUR_STEPS.length - 1) {
+      tourStepIndex++;
+      renderTourStep();
+    } else {
+      closeInteractiveTour();
+    }
+  }
+
+  function prevTourStep() {
+    if (!tourActive || tourStepIndex <= 0) return;
+    tourStepIndex--;
+    renderTourStep();
+  }
+
+  function closeInteractiveTour() {
+    const wasActive = tourActive;
+    tourActive = false;
+    applyTourDestinationPreview(false);
+    clearTourSpotlight();
+    $("tour-backdrop").classList.add("hidden");
+    $("tour-tooltip").classList.add("hidden");
+    document.body.classList.remove("modal-open");
+    if (wasActive) updateConvertButtonState();
+  }
+
+  window.addEventListener("resize", () => {
+    if (!tourActive) return;
+    const step = APK_TOUR_STEPS[tourStepIndex];
+    const targetEl = step ? $(step.targetId) : null;
+    if (targetEl) positionTourTooltip(targetEl);
+  });
+
+  window.addEventListener("keydown", e => {
+    if (!tourActive) return;
+    if (e.key === "Escape") closeInteractiveTour();
+    if (e.key === "ArrowRight") nextTourStep();
+    if (e.key === "ArrowLeft") prevTourStep();
+  });
+
+  function handleBack() {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "/inicio";
+  }
+
+  function detectModRoot(entries) {
+    const paths = entries.filter(e => !e.dir).map(e => normalizeArchivePath(e.name).split("/").filter(Boolean));
+    if (!paths.length) throw new Error("O ZIP não contém arquivos.");
+    const firstSegments = paths.filter(p => p.length > 1).map(p => p[0]);
+    const uniqueRoots = [...new Set(firstSegments)];
+    return (uniqueRoots.length === 1 && firstSegments.length === paths.length) ? uniqueRoots[0] : "";
+  }
+
+  async function reservarConversaoAPK(files) {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw new Error("Não foi possível verificar seu login.");
+    const session = sessionData.session;
+    if (!session) throw new Error("Faça login para utilizar o conversor.");
+    const response = await fetch("/api/account", { headers: { Authorization: "Bearer " + session.access_token } });
+    const account = await response.json();
+    if (!response.ok || !account.success) throw new Error("Não foi possível verificar seu plano.");
+    const ownerTag = await supabaseClient.from("user_tags").select("tag").eq("user_id", session.user.id).eq("tag", "dono").maybeSingle();
+    if (ownerTag.error) throw new Error("Não foi possível confirmar a permissão do proprietário.");
+    account.is_owner = !!ownerTag.data;
+    accountCache = account;
+    const max = account.is_owner ? files.length : (Number(account.plan?.max_mods_per_batch) || files.length);
+    const accepted = files.slice(0, max);
+    const excluded = files.slice(accepted.length);
+    if (!accepted.length) throw new Error("Nenhum arquivo permitido para conversão.");
+    const { data, error } = await supabaseClient.rpc("conversor_reservar_operacao", {
+      p_conversion_type: "apk",
+      p_file_sizes_mb: accepted.map(file => file.size / (1024 * 1024))
+    });
+    if (error) throw new Error(error.message);
+    if (!data || !data.authorized || !data.operation_id) throw new Error("Operação não autorizada.");
+    return { operationId: data.operation_id, planId: data.plan_id, account, files: accepted, excluded };
+  }
+
+  async function finalizarConversaoAPK(operationId, successCount) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const { data, error } = await supabaseClient.rpc("conversor_finalizar_operacao", { p_operation_id: operationId, p_success_count: successCount });
+      if (!error) return data;
+      lastError = error;
+      if (attempt < 3) await new Promise(r => setTimeout(r, 700 * attempt));
+    }
+    throw new Error("Erro ao registrar as conversões: " + (lastError?.message || "falha desconhecida"));
+  }
+
+  const IIVC_SUPABASE_ENDPOINT = SUPABASE_URL + "/rest/v1/iivc_database";
+  let IIVC_DATABASE = null, IIVC_DATABASE_PROMISE = null;
+
+  async function loadIIVCDatabase(forceReload = false) {
+    if (IIVC_DATABASE && !forceReload) return IIVC_DATABASE;
+    if (IIVC_DATABASE_PROMISE && !forceReload) return IIVC_DATABASE_PROMISE;
+    IIVC_DATABASE_PROMISE = (async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(IIVC_SUPABASE_ENDPOINT + "?select=function,type,category,aliases&approved=eq.true", {
+          headers: { apikey: SUPABASE_KEY, Accept: "application/json" }, cache: "no-store", signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error("Falha ao consultar o Supabase. HTTP " + res.status);
+        const records = await res.json();
+        IIVC_DATABASE = Array.isArray(records) ? records.filter(r => r && r.function && r.type && r.category && Array.isArray(r.aliases)) : [];
+        return IIVC_DATABASE;
+      } finally { clearTimeout(timeoutId); }
+    })();
+    try { return await IIVC_DATABASE_PROMISE; } finally { IIVC_DATABASE_PROMISE = null; }
+  }
+
+  function normalizeIIVCFunction(value) {
+    if (typeof value !== "string") return "";
+    return value.trim().toLowerCase().replace(/^\$?l10n_function_/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  }
+  function buildIIVCIndex(records) {
+    const index = new Map();
+    const addEntry = (key, record) => {
+      const k = normalizeIIVCFunction(key);
+      if (!k) return;
+      if (!index.has(k)) index.set(k, []);
+      const arr = index.get(k);
+      if (!arr.some(item => item.function === record.function)) arr.push(record);
+    };
+    for (const r of records) {
+      addEntry(r.function, r);
+      for (const a of r.aliases || []) if (typeof a === "string") addEntry(a, r);
+    }
+    return index;
+  }
+  function extractIIVCFunctionsFromVehicle(vehicleElement) {
+    const found = new Set();
+    const inspect = el => {
+      if (el !== vehicleElement && el.tagName.toLowerCase() === "vehicle") return;
+      if (el.tagName.toLowerCase() === "function") { const n = normalizeIIVCFunction(el.textContent); if (n) found.add(n); }
+      for (const attr of Array.from(el.attributes)) {
+        const matches = (attr.value || "").match(/\$?l10n_function_[a-zA-Z0-9_]+/gi);
+        if (matches) for (const m of matches) { const n = normalizeIIVCFunction(m); if (n) found.add(n); }
+      }
+      for (const child of Array.from(el.children)) inspect(child);
+    };
+    inspect(vehicleElement);
+    return Array.from(found);
+  }
+  function resolveIIVCMapping(fn, index) {
+    const k = normalizeIIVCFunction(fn);
+    const matches = k ? (index.get(k) || []) : [];
+    if (!matches.length) return { status: "unknown", function: fn, message: "Função não reconhecida; dados originais preservados." };
+    if (matches.length > 1) return { status: "ambiguous", function: fn, message: "Mapeamentos ambíguos — dados originais preservados." };
+    return { status: "approved", function: matches[0].function, type: matches[0].type, category: matches[0].category };
+  }
+  function updateIIVCVehicleElement(vehicleElement, mapping) {
+    if (!mapping || mapping.status !== "approved") return false;
+    vehicleElement.setAttribute("type", mapping.type);
+    const updateDesc = el => {
+      for (const child of Array.from(el.children)) {
+        if (child.tagName.toLowerCase() === "vehicle") continue;
+        if (child.hasAttribute("vehicleType")) child.setAttribute("vehicleType", mapping.type);
+        if (child.tagName.toLowerCase() === "storedata") {
+          for (const cat of Array.from(child.children).filter(c => c.tagName.toLowerCase() === "category")) cat.textContent = mapping.category;
+        }
+        updateDesc(child);
+      }
+    };
+    updateDesc(vehicleElement);
+    return true;
+  }
+  function analyzeIIVCXML(xmlText, index) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if (doc.querySelector("parsererror")) return { status: "error", xml: xmlText, results: [] };
+    const results = [];
+    for (const v of Array.from(doc.getElementsByTagName("vehicle"))) {
+      const fns = extractIIVCFunctionsFromVehicle(v);
+      if (fns.length !== 1) { results.push({ status: "unknown", function: fns.join(", "), message: "Função não reconhecida; dados originais preservados." }); continue; }
+      const mapping = resolveIIVCMapping(fns[0], index);
+      if (mapping.status !== "approved") { results.push(mapping); continue; }
+      results.push({ ...mapping, status: updateIIVCVehicleElement(v, mapping) ? "converted" : "error" });
+    }
+    return { status: "analyzed", xml: new XMLSerializer().serializeToString(doc), results };
+  }
+  async function initializeIIVCForAnalysis() {
+    try {
+      const records = await loadIIVCDatabase(false);
+      cachedIIVCIndex = buildIIVCIndex(records);
+      return { success: true };
+    } catch (error) {
+      cachedIIVCIndex = null;
+      return { success: false, error: error.message };
+    }
+  }
+
+  function formatSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(2) + " KB" : (n / 1048576).toFixed(2) + " MB"; }
+  function status(message, type) {
+    const el = $("status");
+    el.textContent = message;
+    el.className = "text-xs font-semibold rounded-xl p-3 border " + (
+      type === "error" ? "border-red-500/40 bg-red-500/10 text-red-500" :
+      type === "warning" ? "border-amber-500/40 bg-amber-500/10 text-amber-500" :
+      "border-[var(--brand-accent)]/40 bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]"
+    );
+    el.classList.remove("hidden");
+  }
+  function ext(path) {
+    const n = String(path || "").split("/").pop().toLowerCase();
+    if (n.endsWith(".i3d.shapes")) return "i3d.shapes";
+    const p = n.lastIndexOf(".");
+    return p < 0 ? "" : n.slice(p + 1);
+  }
+  function setProgress(v) { $("progress").classList.remove("hidden"); $("progressBar").style.width = Math.max(0, Math.min(100, v)) + "%"; }
+  function extractOriginalGameReferences(text) {
+    const refs = new Set();
+    const re = /["'](\$data[\\/][^"']+)["']/gi;
+    let m;
+    while ((m = re.exec(String(text || ""))) !== null) refs.add(m[1].replace(/\\/g, "/"));
+    return Array.from(refs);
+  }
+  async function loadSourceZip() {
+    if (!selectedFile) throw new Error("Selecione um arquivo ZIP.");
+    const zip = await JSZip.loadAsync(selectedFile);
+    const entries = Object.values(zip.files).filter(f => !f.dir);
+    if (!entries.length) throw new Error("O ZIP não contém arquivos.");
+    return entries;
+  }
+  async function readEntryText(entry) {
+    const bytes = await entry.async("uint8array");
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { text = new TextDecoder("iso-8859-1").decode(bytes); }
+    return text.replace(/^\uFEFF/, "");
+  }
+
+  async function loadAPKAccount() {
+    const sessionResult = await supabaseClient.auth.getSession();
+    if (sessionResult.error || !sessionResult.data.session) throw new Error("Faça login para consultar seus limites.");
+    const response = await fetch("/api/account?conversion_type=apk", { headers: { Authorization: "Bearer " + sessionResult.data.session.access_token } });
+    const account = await response.json().catch(() => null);
+    if (!response.ok || !account || !account.success) throw new Error("Não foi possível consultar seu plano.");
+    const ownerResult = await supabaseClient.from("user_tags").select("tag").eq("user_id", sessionResult.data.session.user.id).eq("tag", "dono").maybeSingle();
+    if (ownerResult.error) throw new Error("Não foi possível confirmar a permissão da conta.");
+    account.is_owner = !!ownerResult.data;
+    accountCache = account;
+    return account;
+  }
+  function formatAPKRemaining(value) {
+    const ms = Math.max(0, new Date(value).getTime() - Date.now());
+    return Math.floor(ms / 3600000) + "h " + String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0") + "min";
+  }
+  async function refreshAPKQuota() {
+    const el = $("quotaStatus");
+    if (!el) return;
+    try {
+      const account = accountCache || await loadAPKAccount();
+      const result = await supabaseClient.rpc("conversor_status_limite_gratuito", { p_conversion_type: "apk" });
+      if (result.error) throw result.error;
+      const data = result.data || {};
+      if (data.unlimited) { el.innerHTML = "<span>Conversões disponíveis</span><span class='text-[var(--brand-accent)]'>ILIMITADAS</span>"; return; }
+      if (data.cooldown_until) { el.innerHTML = "<span>Restantes</span><span>0 de 4 • " + formatAPKRemaining(data.cooldown_until) + "</span>"; return; }
+      el.innerHTML = "<span>Conversões gratuitas</span><span>" + (data.remaining == null ? 4 : data.remaining) + " de 4</span>";
+    } catch (error) {
+      el.textContent = error.message || "Entre na sua conta para consultar o limite.";
+    }
+  }
+  function showAPKSelectionNotice(message) {
+    const el = $("selectionNotice");
+    el.textContent = message || "";
+    el.classList.toggle("hidden", !message);
+  }
+  function canCustomizeAPK(account) {
+    return !!(account && (account.is_owner || (["apk", "universal", "unlimited"].includes(account.plan?.id) && account.subscription?.status === "active")));
+  }
+  function sanitizeDestinationFolder(value, fallback) {
+    const name = String(value || fallback || "").trim();
+    const forbidden = ["/", "\\", "<", ">", ":", '"', "|", "?", "*"];
+    if (!name || name === "." || name === ".." || name.length > 64 || forbidden.some(ch => name.includes(ch))) {
+      throw new Error("Nome de pasta inválido.");
+    }
+    return name;
+  }
+  function buildConvertedFilename(originalName, method) {
+    const base = String(originalName || "MOD").replace(/\.zip$/i, "")
+      .replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi, "$1")
+      .replace(/[^A-Za-z0-9_-]/g, "_") || "MOD";
+    return method + "_" + base + "_CONVERSORFS.zip";
+  }
+  function updateConvertButtonState() {
+    const hasFile = hasSelectedZipFile();
+    const hasConverted = outputFiles.length > 0 || outputBlob !== null;
+    const currentStep = tourActive ? APK_TOUR_STEPS[tourStepIndex] : null;
+    const isZipTourStep = !!(currentStep && currentStep.requireZip && !hasFile);
+
+    const btn = $("btn-select-zip");
+    const changeBtn = $("btn-change-zip");
+    // No passo 1 do tutorial, o botão deve continuar clicável para abrir o seletor de ZIP
+    btn.disabled = isConverting;
+    btn.classList.toggle("is-ready", hasFile && !isZipTourStep);
+    changeBtn.classList.toggle("hidden", !hasFile || isConverting);
+
+    if (isZipTourStep) {
+      $("select-zip-label").textContent = "Selecionar mod ZIP (FS19)";
+    } else if (hasConverted && !isConverting) {
+      $("select-zip-label").textContent = "Baixar mod";
+    } else {
+      $("select-zip-label").textContent = hasFile ? "Converter mod" : "Selecionar mod ZIP (FS19)";
+    }
+
+    const icon = $("primary-action-icon");
+    if (icon) {
+      icon.setAttribute("data-lucide", hasConverted && !isConverting ? "download" : (hasFile ? "refresh-cw" : "package-open"));
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+  function handlePrimaryZipAction() {
+    const hasFile = hasSelectedZipFile();
+    const hasConverted = outputFiles.length > 0 || outputBlob !== null;
+    if (tourActive && APK_TOUR_STEPS[tourStepIndex]?.lockConvert && !hasFile) {
+      zipInput.click();
+      return;
+    }
+    if (hasConverted && !isConverting) {
+      triggerConvertedDownloads();
+      if (tourActive && APK_TOUR_STEPS[tourStepIndex]?.id === "download") {
+        nextTourStep();
+      }
+      return;
+    }
+    if (hasFile) {
+      convertMod();
+    } else {
+      zipInput.click();
+    }
+  }
+
+  zipInput.addEventListener("change", async () => {
+    let files = [...zipInput.files];
+    if (!files.length) return;
+    showAPKSelectionNotice("");
+    try {
+      const account = await loadAPKAccount();
+      const max = account.is_owner ? files.length : (Number(account.plan?.max_mods_per_batch) || files.length);
+      if (files.length > max) {
+        const removed = files.length - max;
+        files = files.slice(0, max);
+        showAPKSelectionNotice("Limite de " + max + " mod(s) por operação. " + removed + " removido(s).");
+      }
+      const premium = canCustomizeAPK(account);
+      $("premiumDestination").hidden = !premium;
+      $("defaultDestination").hidden = premium;
+    } catch (error) { showAPKSelectionNotice(error.message); }
+    selectedFiles = files; selectedFile = files[0] || null; outputBlob = null; outputFiles = []; cachedIIVCIndex = null;
+    $("fileName").textContent = files.map(f => f.name + " • " + formatSize(f.size)).join(" | ");
+    $("conversionResults").classList.add("hidden");
+    $("downloadBtn").disabled = true;
+    clearReport(); clearDiagnostics(); updateConvertButtonState(); zipInput.value = "";
+    await refreshAPKQuota();
+
+    if (tourActive && APK_TOUR_STEPS[tourStepIndex]?.autoAdvanceOnZip && hasSelectedZipFile()) {
+      tourStepIndex = Math.min(tourStepIndex + 1, APK_TOUR_STEPS.length - 1);
+      renderTourStep();
+    }
+  });
+
+  function rewriteXMLContent(xmlText, sourceXmlPath, modRoot) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if (doc.querySelector("parsererror")) throw new Error("XML inválido: " + sourceXmlPath);
+    let referencesUpdated = 0;
+    const unresolved = [];
+    const updateValue = value => {
+      const v = String(value || "").trim();
+      if (!v || /^\$data[\\/]/i.test(v) || /^(https?:|data:|#)/i.test(v)) return value;
+      const norm = normalizeArchivePath(v);
+      const rel = normalizeRelativePath(`${dirname(sourceXmlPath)}/${norm}`);
+      const candidates = ext(sourceXmlPath) === "i3d" ? [rel, norm] : [norm, rel];
+      for (const c of candidates) {
+        const reg = fileRegistry.get(c);
+        if (reg) { referencesUpdated++; return `${GAME_PREFIX}/${modRoot}/${reg.destination}`; }
+      }
+      if (IMAGE_REF_RE.test(v)) {
+        const loose = fileRegistry.findTexture(candidates);
+        if (loose) { referencesUpdated++; return `${GAME_PREFIX}/${modRoot}/${loose.destination}`; }
+      }
+      if (LOCAL_FILE_RE.test(v)) unresolved.push(v);
+      return value;
+    };
+    for (const el of Array.from(doc.getElementsByTagName("*"))) {
+      for (const attr of Array.from(el.attributes)) {
+        const k = attr.name.toLowerCase();
+        if (k !== "externalshapesfile" && (PATH_ATTRIBUTES.has(k) || k.includes("path") || k.includes("file") || k.includes("texture"))) {
+          const upd = updateValue(attr.value);
+          if (upd !== attr.value) el.setAttribute(attr.name, upd);
+        }
+      }
+    }
+    const serialized = new XMLSerializer().serializeToString(doc);
+    const decl = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
+    return { xml: serialized.startsWith("<?xml") ? serialized.replace(/^<\?xml[^>]*\?>/, decl) : decl + "\n" + serialized, referencesUpdated, unresolved };
+  }
+
+  function rewriteI3DContent(i3dText, i3dPath, modRoot) {
+    const rewritten = rewriteXMLContent(i3dText, i3dPath, modRoot);
+    const doc = new DOMParser().parseFromString(rewritten.xml, "application/xml");
+    let tires = 0, rims = 0, preservedColorMasks = 0;
+    for (const mat of Array.from(doc.getElementsByTagName("Material"))) {
+      const name = (mat.getAttribute("name") || "").toLowerCase();
+      const variation = (mat.getAttribute("customShaderVariation") || "").toLowerCase();
+      if (/colormask/i.test(variation) && (/pneu|tire|aro|rim/i.test(name))) { preservedColorMasks++; continue; }
+      if (/tire.?pressure.?deformation|(^|[^a-z])(pneu|tire)([^a-z]|$)/i.test(name)) {
+        mat.setAttribute("diffuseColor", "0.06 0.06 0.06 1"); tires++;
+      } else if (/(aro|rim|alcoa|hub)/i.test(name)) {
+        mat.setAttribute("diffuseColor", "0.55 0.55 0.55 1"); rims++;
+      }
+    }
+    const serialized = new XMLSerializer().serializeToString(doc);
+    const decl = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
+    return { ...rewritten, xml: serialized.startsWith("<?xml") ? serialized.replace(/^<\?xml[^>]*\?>/, decl) : decl + "\n" + serialized, tires, rims, preservedColorMasks };
+  }
+
+  async function convertTextureArchive(blob, format) {
+    return new Promise(async (resolve, reject) => {
+      let worker;
+      try {
+        worker = new Worker("/converter/shared/texture-worker.js");
+        const buffer = await blob.arrayBuffer();
+        worker.onmessage = e => {
+          const m = e.data || {};
+          if (m.type === "progress") { setProgress(87 + (Number(m.value) || 0) * 7); if (m.label) status(m.label, "warning"); }
+          else if (m.type === "done") { worker.terminate(); resolve(m.result || {}); }
+          else if (m.type === "error") { worker.terminate(); reject(new Error(m.message || "Falha ao converter texturas.")); }
+        };
+        worker.onerror = e => { worker.terminate(); reject(new Error(e.message || "Falha no motor de texturas.")); };
+        worker.postMessage({ type: "convert", buffer, format, scale: 1 }, [buffer]);
+      } catch (err) { if (worker) worker.terminate(); reject(err); }
+    });
+  }
+
+  async function convertSingleMod(account) {
+    $("conversionResults").classList.add("hidden");
+    outputBlob = null; outputName = ""; $("downloadBtn").disabled = true;
+    clearReport(); clearDiagnostics(); fileRegistry = createFileRegistry();
+    const audit = { totalFiles: 0, xmlFilesModified: 0, i3dFilesModified: 0, referencesUpdated: 0, iivcIdentified: 0 };
+
+    setProgress(10); status("Conectando à base IIVC...", "warning");
+    await initializeIIVCForAnalysis();
+
+    setProgress(25); status("Lendo ZIP original...", "warning");
+    const rawEntries = await loadSourceZip();
+    audit.totalFiles = rawEntries.length;
+
     const detectedRoot = detectModRoot(rawEntries);
     const defaultModRoot = sanitizeModName(detectedRoot || selectedFile.name);
-    const customDestination = canCustomizeAPK(account);
-    const destinationMainFolder = customDestination
-      ? sanitizeDestinationFolder($("mainFolderName").value, "ConversorFS")
-      : "ConversorFS";
-    const modRoot = customDestination
-      ? sanitizeDestinationFolder($("modFolderName").value, defaultModRoot)
-      : defaultModRoot;
+    const customDest = canCustomizeAPK(account);
+    const destinationMainFolder = customDest ? sanitizeDestinationFolder($("mainFolderName").value, "ConversorFS") : "ConversorFS";
+    const modRoot = customDest ? sanitizeDestinationFolder($("modFolderName").value, defaultModRoot) : defaultModRoot;
     GAME_PREFIX = "$data/" + destinationMainFolder;
-    if (detectedRoot) {
-      add("Pasta raiz detectada: " + detectedRoot + " → nome do mod no FS20: " + modRoot);
-    } else {
-      add("ZIP sem pasta raiz. Nome do mod definido pelo arquivo: " + modRoot);
-    }
 
-    // Normalizar entradas removendo o prefixo da pasta raiz se existir
-    const entries = [];
-    for(const entry of rawEntries){
-      if(entry.dir) continue;
+    const entries = rawEntries.map(entry => {
       const normName = normalizeArchivePath(entry.name);
-      let relativePath = normName;
-      if(detectedRoot && normName.startsWith(detectedRoot + "/")){
-        relativePath = normName.slice(detectedRoot.length + 1);
+      const rel = detectedRoot && normName.startsWith(detectedRoot + "/") ? normName.slice(detectedRoot.length + 1) : normName;
+      return { originalFullPath: normName, relativePath: rel, file: entry };
+    }).filter(e => e.relativePath);
+
+    const occupied = new Set();
+    for (const e of entries) {
+      let cand = e.relativePath, i = 1;
+      while (occupied.has(cand.toLowerCase())) {
+        const parts = e.relativePath.split("/"), fn = parts.pop(), dot = fn.lastIndexOf(".");
+        cand = [...parts, `${dot > 0 ? fn.slice(0, dot) : fn}_${i++}${dot > 0 ? fn.slice(dot) : ""}`].join("/");
       }
-      if(!relativePath) continue;
-      entries.push({
-        originalFullPath: normName,
-        relativePath: relativePath,
-        file: entry
-      });
+      occupied.add(cand.toLowerCase());
+      fileRegistry.register(e.relativePath, cand, { texture: IMAGE_EXT.has(ext(e.relativePath)) });
     }
 
-    // 35% — Inventário de arquivos
-    setProgress(35);
-    status("Inventariando arquivos e dependências...", "warning");
-    add("Classificando XMLs, I3Ds, SHAPES, DDS e outros recursos...");
+    const xmlEntries = entries.filter(e => ext(e.relativePath) === "xml");
+    const i3dEntries = entries.filter(e => ext(e.relativePath) === "i3d");
+    const otherEntries = entries.filter(e => !["xml", "i3d"].includes(ext(e.relativePath)));
 
-    const xmlEntries = [];
-    const i3dEntries = [];
-    const shapesEntries = [];
-    const ddsEntries = [];
-    const otherEntries = [];
-
-    for(const e of entries){
-      const currExt = ext(e.relativePath);
-      if(currExt === "xml") { xmlEntries.push(e); conversionAudit.xmlFiles++; }
-      else if(currExt === "i3d") { i3dEntries.push(e); conversionAudit.i3dFiles++; }
-      else if(currExt === "i3d.shapes") { shapesEntries.push(e); conversionAudit.shapesFiles++; }
-      else if(currExt === "dds") { ddsEntries.push(e); conversionAudit.textureFiles++; }
-      else {
-        otherEntries.push(e);
-        if(IMAGE_EXT.has(currExt)) conversionAudit.textureFiles++;
+    const loadedXml = new Map();
+    for (const e of xmlEntries) {
+      let text = await readEntryText(e.file);
+      if (hasWheelsPullingData(text)) {
+        const ok = await promptWheelsDataWarning(selectedFile.name);
+        if (!ok) { status("Conversão cancelada pelo usuário.", "warning"); return false; }
       }
-    }
-
-    // Preservar o caminho completo de cada arquivo dentro da pasta do mod.
-    // Ex.: texturas/store2.png -> data/ConversorFS/<mod>/texturas/store2.png
-    // Ex.: vehicles/truck/shared/store2.png -> data/ConversorFS/<mod>/vehicles/truck/shared/store2.png
-    // Não achatar imagens em uma pasta comum: a estrutura original faz parte das referências XML/I3D.
-    const occupiedDestPaths = new Set();
-    for(const e of entries){
-      const currExt = ext(e.relativePath);
-      const isTexture = IMAGE_EXT.has(currExt);
-      let dest = e.relativePath;
-      
-      let candidate = dest;
-      let counter = 1;
-      while(occupiedDestPaths.has(candidate.toLowerCase())){
-        const parts = dest.split("/");
-        const fn = parts.pop();
-        const dot = fn.lastIndexOf(".");
-        const stem = dot > 0 ? fn.slice(0, dot) : fn;
-        const extension = dot > 0 ? fn.slice(dot) : "";
-        candidate = [...parts, `${stem}_${counter}${extension}`].join("/");
-        counter++;
+      for (const ref of extractOriginalGameReferences(text)) {
+        addDiagnostic("originalResources", { arquivo: e.relativePath.split("/").pop(), localizacao: ref, mensagem: "Recurso original $data/ identificado." });
       }
-      occupiedDestPaths.add(candidate.toLowerCase());
-      fileRegistry.register(e.relativePath, candidate, {
-        originalFullPath: e.originalFullPath,
-        texture: isTexture
-      });
-    }
-
-    // 50% — Identificação de veículos e componentes
-    setProgress(50);
-    status("Identificando veículos e componentes...", "warning");
-    add("Conferindo os componentes do mod...");
-
-    const identifiedComponentsList = [];
-    const loadedXmlContents = new Map();
-
-    for(const e of xmlEntries){
-      try {
-        const text = await readEntryText(e.file);
-        loadedXmlContents.set(e.relativePath, text);
-
-        const origRefs = extractOriginalGameReferences(text);
-        for(const ref of origRefs){
-          conversionAudit.originalGameReferencesPreserved++;
-          addDiagnostic("originalResources", {
-            arquivo: e.relativePath.split("/").pop(),
-            localizacao: ref,
-            mensagem: "Recurso original do jogo identificado.",
-            detalhe: "A extensão da referência $data/ será atualizada para o formato de textura escolhido."
-          });
+      if (cachedIIVCIndex) {
+        const res = analyzeIIVCXML(text, cachedIIVCIndex);
+        if (res.status === "analyzed") {
+          text = res.xml;
+          audit.iivcIdentified += res.results.filter(r => r.status === "converted").length;
         }
-
-        const analysisRes = cachedIIVCIndex ? analyzeIIVCXML(text, cachedIIVCIndex) : { status: "unavailable", xml: text, results: [] };
-        if(analysisRes.status === "analyzed"){
-          loadedXmlContents.set(e.relativePath, analysisRes.xml);
-          for(const r of analysisRes.results){
-            if(r.status === "approved" || r.status === "converted"){
-              conversionAudit.iivcIdentified++;
-              identifiedComponentsList.push({
-                file: e.relativePath,
-                function: r.function || "Desconhecida",
-                type: r.type || "Não mapeado",
-                category: r.category || "Não mapeada",
-                status: "converted"
-              });
-              add("IIVC MAPEADO: " + e.relativePath + " → " + r.type);
-            } else {
-              conversionAudit.iivcUnknown++;
-              identifiedComponentsList.push({
-                file: e.relativePath,
-                function: r.function || "Desconhecida",
-                type: "Original",
-                category: "Original",
-                status: "unknown"
-              });
-              addDiagnostic("warnings", {
-                arquivo: e.relativePath.split("/").pop(),
-                localizacao: e.relativePath,
-                mensagem: r.message,
-                detalhe: "Função não reconhecida; os dados originais foram preservados."
-              });
-            }
-          }
-        }
-      } catch(err) {
-        addDiagnostic("errors", {
-          arquivo: e.relativePath.split("/").pop(),
-          localizacao: e.relativePath,
-          mensagem: "Erro ao ler/analisar XML.",
-          detalhe: err.message
-        });
       }
+      loadedXml.set(e.relativePath, text);
     }
 
-    // 65% — Conversão DDS
     setProgress(65);
-    status("Preparando texturas para conversão...", "warning");
-    add("Separando texturas para conversão no formato selecionado: " + $("textureFormat").value.toUpperCase());
-
     const outZip = new JSZip();
     const modFolder = outZip.folder(destinationMainFolder).folder(modRoot);
 
-    // O motor dedicado converte DDS/PNG/AST/JPG para o formato escolhido
-    // e atualiza também as referências $data/ do próprio jogo.
-    for(const e of ddsEntries){
+    for (const e of otherEntries) {
       const reg = fileRegistry.get(e.relativePath);
-      modFolder.file(reg.destination, await e.file.async("uint8array"));
+      modFolder.file(reg ? reg.destination : e.relativePath, await e.file.async("uint8array"));
     }
-
-    // Copiar SHAPES e outros arquivos binários sem alteração
-    for(const e of [...shapesEntries, ...otherEntries]){
+    for (const e of xmlEntries) {
       const reg = fileRegistry.get(e.relativePath);
-      const dest = reg ? reg.destination : e.relativePath;
-      modFolder.file(dest, await e.file.async("uint8array"));
-      const fileExt = ext(e.relativePath);
-      if (fileExt === "bmp" || fileExt === "tga") {
-        addDiagnostic("warnings", {
-          arquivo: e.relativePath.split("/").pop(),
-          localizacao: e.relativePath,
-          mensagem: "Imagem mantida no formato original (" + fileExt.toUpperCase() + ").",
-          detalhe: "O motor atual não converte BMP/TGA para " + $("textureFormat").value.toUpperCase() + "; o arquivo foi preservado sem alterar o caminho."
-        });
-      }
+      const rw = rewriteXMLContent(loadedXml.get(e.relativePath), e.relativePath, modRoot);
+      modFolder.file(reg ? reg.destination : e.relativePath, rw.xml);
+      audit.xmlFilesModified++; audit.referencesUpdated += rw.referencesUpdated;
     }
-
-    // 75% — Modificar conteúdo de XMLs e I3Ds
-    setProgress(75);
-    status("Reescrevendo referências internas em XMLs e I3Ds...", "warning");
-    add("Atualizando caminhos internos nos arquivos XML e I3D...");
-
-    for(const e of xmlEntries){
+    for (const e of i3dEntries) {
       const reg = fileRegistry.get(e.relativePath);
-      const dest = reg ? reg.destination : e.relativePath;
-      const text = loadedXmlContents.get(e.relativePath);
-      if(!text) continue;
-
-      const rewritten = rewriteXMLContent(text, e.relativePath, modRoot);
-      modFolder.file(dest, rewritten.xml);
-      conversionAudit.xmlFilesModified++;
-      conversionAudit.referencesUpdated += rewritten.referencesUpdated;
-      reportUnresolved(rewritten.unresolved, e.relativePath, conversionAudit);
-    }
-
-    for(const e of i3dEntries){
-      const reg = fileRegistry.get(e.relativePath);
-      const dest = reg ? reg.destination : e.relativePath;
       try {
-        const text = await readEntryText(e.file);
-        const rewritten = rewriteI3DContent(text, e.relativePath, modRoot);
-        modFolder.file(dest, rewritten.xml);
-        conversionAudit.i3dFilesModified++;
-        conversionAudit.referencesUpdated += rewritten.referencesUpdated;
-        conversionAudit.wheelTireMaterialsCorrected += rewritten.tires || 0;
-        conversionAudit.wheelRimMaterialsCorrected += rewritten.rims || 0;
-        conversionAudit.wheelColorMasksPreserved += rewritten.preservedColorMasks || 0;
-        if (rewritten.texturedTiresPreserved) add("Pneus com textura difusa preservados em " + e.relativePath + " (" + rewritten.texturedTiresPreserved + ").");
-        if (rewritten.tires || rewritten.rims) {
-          add("Materiais de rodas corrigidos em " + e.relativePath +
-            " — pneus: " + rewritten.tires + ", aros fixos: " + rewritten.rims + ".");
-        }
-        reportUnresolved(rewritten.unresolved, e.relativePath, conversionAudit);
-      } catch(err) {
-        modFolder.file(dest, await e.file.async("uint8array"));
-        add("I3D mantido binário: " + e.relativePath);
+        const rw = rewriteI3DContent(await readEntryText(e.file), e.relativePath, modRoot);
+        modFolder.file(reg ? reg.destination : e.relativePath, rw.xml);
+        audit.i3dFilesModified++; audit.referencesUpdated += rw.referencesUpdated;
+      } catch {
+        modFolder.file(reg ? reg.destination : e.relativePath, await e.file.async("uint8array"));
       }
     }
 
-    // 85% — Montagem do ZIP
     setProgress(85);
-    status("Montando arquivo ZIP final...", "warning");
-    add("Gerando pacote ZIP...");
-
-    const assembledBlob = await outZip.generateAsync({
-      type:"blob",
-      compression:"DEFLATE",
-      compressionOptions:{level:5}
-    });
-
-    setProgress(87);
-    status("Convertendo todas as texturas e referências do jogo...", "warning");
-    add("Aplicando o formato escolhido também às referências $data/ em XML e I3D...");
+    const assembled = await outZip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 5 } });
     const textureFormat = $("textureFormat").value || "png";
-    const textureResult = await convertTextureArchive(assembledBlob, textureFormat);
-    const tempBlob = new Blob([textureResult.zip], {type:"application/zip"});
-    conversionAudit.ddsConverted = textureResult.converted || 0;
-    conversionAudit.ddsFailed = textureResult.failed || 0;
-    conversionAudit.referencesUpdated += textureResult.refs || 0;
-    if (conversionAudit.ddsFailed) {
-      addDiagnostic("warnings", { arquivo: selectedFile.name, localizacao: "Texturas",
-        mensagem: conversionAudit.ddsFailed + " textura(s) não foram convertidas.",
-        detalhe: "Verifique os registros do motor de texturas; o pacote só é liberado quando o motor confirma a conversão completa." });
-    }
-
-    // 95% — Verificação final do pacote
-    setProgress(95);
-    status("Verificando o ZIP convertido...", "warning");
-    add("Abrindo novamente e conferindo os arquivos gerados...");
-
-    const auditZip = await JSZip.loadAsync(tempBlob);
-    const auditKeys = Object.keys(auditZip.files);
-    if(!auditKeys.length || !tempBlob || tempBlob.size === 0){
-      throw new Error("A verificação final falhou: o ZIP está vazio ou corrompido.");
-    }
-    const auditPathSet = new Set(auditKeys.filter(path => !auditZip.files[path]?.dir).map(path => path.toLowerCase()));
-    for(const [path, entry] of Object.entries(auditZip.files)){
-      if(entry.dir) continue;
-      if(/\.dds$/i.test(path)) throw new Error("Foi encontrada uma textura DDS que não foi convertida: " + path);
-      if(/\.(xml|i3d)$/i.test(path)){
-        const content = await entry.async("string");
-        if(/\.dds\b/i.test(content)) throw new Error("Foi encontrado um caminho DDS que não foi atualizado em " + path);
-        const refs = content.match(/["']([^"'<>]+\.(?:i3d(?:\.shapes)?|xml|png|jpe?g|bmp|tga|ogg|wav|mp3|ast))["']/gi) || [];
-        for(const rawRef of refs){
-          const ref = rawRef.slice(1,-1).replace(/\\/g,"/");
-          if(!ref || ref.startsWith("$") || ref.startsWith("/") || /^[a-z]+:/i.test(ref)) continue;
-          const resolved = normalizeRelativePath(dirname(path) + "/" + ref).toLowerCase();
-          if(resolved && !auditPathSet.has(resolved)){
-            conversionAudit.brokenLocalReferences++;
-            addDiagnostic("warnings", {
-              arquivo: path.split("/").pop(),
-              localizacao: path,
-              mensagem: "Referência local não encontrada no ZIP final: " + ref,
-              detalhe: "Caminho resolvido: " + resolved
-            });
-          }
-        }
-      }
-    }
-
-    outputBlob = tempBlob;
+    const texRes = await convertTextureArchive(assembled, textureFormat);
+    outputBlob = new Blob([texRes.zip], { type: "application/zip" });
     outputName = buildConvertedFilename(selectedFile.name, "APK");
-    conversionSucceeded = true;
 
-    $("conversionSummary").textContent = `Pasta do mod: ${modRoot}/ | Arquivo gerado: ${outputName}`;
-
-    const convStatsGrid = $("conversionStatsGrid");
-    convStatsGrid.innerHTML = "";
-    const addConvStat = (label, val) => {
-      const d = document.createElement("div");
-      d.className = "summary-stat";
-      const s = document.createElement("strong");
-      s.textContent = val;
-      const span = document.createElement("span");
-      span.textContent = label;
-      d.append(s, span);
-      convStatsGrid.appendChild(d);
-    };
-
-    addConvStat("Total de arquivos", conversionAudit.totalFiles);
-    addConvStat("XMLs modificados", conversionAudit.xmlFilesModified);
-    addConvStat("I3Ds modificados", conversionAudit.i3dFilesModified);
-    addConvStat("Texturas convertidas", textureResult.converted);
-    addConvStat("Formato das texturas", textureFormat.toUpperCase());
-    addConvStat("Componentes identificados", conversionAudit.iivcIdentified);
-    addConvStat("Referências atualizadas", conversionAudit.referencesUpdated);
-    addConvStat("Referências sem arquivo", conversionAudit.referencesUnresolved);
-    addConvStat("Referências $data/ atualizadas", conversionAudit.originalGameReferencesPreserved);
-    addConvStat("Referências locais quebradas", conversionAudit.brokenLocalReferences);
-    addConvStat("Materiais de pneus corrigidos", conversionAudit.wheelTireMaterialsCorrected);
-    addConvStat("Materiais de aros corrigidos", conversionAudit.wheelRimMaterialsCorrected);
-    addConvStat("Máscaras de pintura preservadas", conversionAudit.wheelColorMasksPreserved);
-
-    // Painel de veículos e componentes identificados
-    const iivcPanel = $("iivcPanel");
-    const iivcContent = $("iivcContent");
-    iivcContent.innerHTML = "";
-    if(identifiedComponentsList.length > 0) {
-      iivcPanel.style.display = "block";
-      for(const comp of identifiedComponentsList) {
-        const itemDiv = document.createElement("div");
-        itemDiv.className = "iivc-item";
-        const fileStr = document.createElement("strong");
-        fileStr.textContent = "Arquivo: " + comp.file;
-        const detailsDiv = document.createElement("div");
-        detailsDiv.style.fontSize = "11px";
-        detailsDiv.style.color = "var(--muted)";
-        detailsDiv.style.marginTop = "3px";
-        detailsDiv.textContent = `Função: ${comp.function} | Type: ${comp.type} | Category: ${comp.category} | Status: ${comp.status}`;
-        itemDiv.append(fileStr, detailsDiv);
-        iivcContent.appendChild(itemDiv);
-      }
-    } else {
-      iivcPanel.style.display = "block";
-      const noneDiv = document.createElement("div");
-      noneDiv.textContent = "Nenhum veículo ou componente foi identificado.";
-      iivcContent.appendChild(noneDiv);
-    }
-
-    // Diagnósticos
-    $("countErrors").textContent = diagnosticData.errors.length;
-    $("countWarnings").textContent = diagnosticData.warnings.length;
-    $("countOriginalResources").textContent = diagnosticData.originalResources.length;
-    $("countInformation").textContent = diagnosticData.information.length;
-
-    const renderGroupList = (listId, items) => {
-      const container = $(listId);
-      container.innerHTML = "";
-      if (items.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "diagnostic-card";
-        empty.textContent = "Nenhum registro nesta categoria.";
-        container.appendChild(empty);
-        return;
-      }
-      for (const item of items) {
-        const card = document.createElement("div");
-        card.className = "diagnostic-card";
-        const heading = document.createElement("strong");
-        heading.textContent = item.arquivo || "Registro";
-        const msg = document.createElement("div");
-        msg.textContent = item.mensagem;
-        card.append(heading, msg);
-        if (item.detalhe) {
-          const dt = document.createElement("small");
-          dt.textContent = item.detalhe;
-          card.appendChild(dt);
-        }
-        container.appendChild(card);
-      }
-    };
-
-    renderGroupList("errorsList", diagnosticData.errors);
-    renderGroupList("warningsList", diagnosticData.warnings);
-    renderGroupList("originalResourcesList", diagnosticData.originalResources);
-    renderGroupList("informationList", diagnosticData.information);
-
-    add("CONVERSÃO E VERIFICAÇÃO FINAL CONCLUÍDAS COM SUCESSO.");
-    add("Arquivo gerado: " + outputName);
-
-    $("conversionResults").style.display="block";
-    $("downloadBtn").disabled=false;
-    
-    // 100% — Concluído
     setProgress(100);
+    $("conversionResults").classList.remove("hidden");
+    $("downloadBtn").disabled = false;
+    $("conversionSummary").textContent = `Pasta do mod: ${modRoot}/ | Arquivo: ${outputName}`;
+    $("conversionStatsGrid").innerHTML = `
+      <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3"><strong class="block text-base">${audit.totalFiles}</strong><span class="text-[11px] text-zinc-500">Arquivos</span></div>
+      <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3"><strong class="block text-base">${texRes.converted || 0}</strong><span class="text-[11px] text-zinc-500">Texturas (${textureFormat.toUpperCase()})</span></div>
+      <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3"><strong class="block text-base">${audit.xmlFilesModified + audit.i3dFilesModified}</strong><span class="text-[11px] text-zinc-500">XML/I3D</span></div>
+      <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3"><strong class="block text-base">${audit.iivcIdentified}</strong><span class="text-[11px] text-zinc-500">IIVC</span></div>
+    `;
+    addReport(`Convertido ${selectedFile.name} → ${outputName}`);
+    return true;
+  }
 
-    status("ZIP GERADO COM SUCESSO. Extraia a pasta "+destinationMainFolder+"/ dentro de data/ no FS20 e teste o mod.", "success");
-    $("conversionResults").scrollIntoView({behavior:"smooth",block:"start"});
-
-  }catch(err){
-    console.error("Erro na conversão:", err);
-    conversionSucceeded = false;
-    outputBlob=null;
-    $("downloadBtn").disabled=true;
-    status("Erro na conversão: "+err.message,"error");
-    addDiagnostic("errors", {
-      arquivo: selectedFile ? selectedFile.name : "Geral",
-      localizacao: "Processamento",
-      mensagem: "Erro crítico na conversão e reescrita de caminhos.",
-      detalhe: err.message
-    });
-    $("countErrors").textContent = diagnosticData.errors.length;
-    
-    const containerErr = $("errorsList");
-    if (containerErr) {
-      containerErr.innerHTML = "";
-      for (const item of diagnosticData.errors) {
-        const card = document.createElement("div");
-        card.className = "diagnostic-card";
-        const heading = document.createElement("strong");
-        heading.textContent = item.arquivo || "Registro";
-        const msg = document.createElement("div");
-        msg.textContent = item.mensagem;
-        card.append(heading, msg);
-        if (item.detalhe) {
-          const dt = document.createElement("small");
-          dt.textContent = item.detalhe;
-          card.appendChild(dt);
+  async function convertMod() {
+    if (!selectedFiles.length && !selectedFile) return status("Selecione um arquivo ZIP primeiro.", "error");
+    if (isConverting) return;
+    isConverting = true; updateConvertButtonState();
+    $("downloadBtn").disabled = true; outputFiles = []; outputBlob = null;
+    const requestedFiles = selectedFiles.length ? [...selectedFiles] : [selectedFile];
+    let reservation = null, successCount = 0;
+    try {
+      status("Verificando conta e reservando operação...", "warning");
+      reservation = await reservarConversaoAPK(requestedFiles);
+      $("premiumDestination").hidden = !canCustomizeAPK(reservation.account);
+      $("defaultDestination").hidden = canCustomizeAPK(reservation.account);
+      for (let i = 0; i < reservation.files.length; i++) {
+        selectedFile = reservation.files[i];
+        const ok = await convertSingleMod(reservation.account);
+        if (ok && outputBlob) { outputFiles.push({ blob: outputBlob, name: outputName }); successCount++; }
+      }
+      $("downloadBtn").disabled = !outputFiles.length;
+      status(`${successCount} de ${reservation.files.length} mod(s) convertido(s).`, successCount ? "success" : "error");
+      if (tourActive && successCount > 0) {
+        const downloadIdx = APK_TOUR_STEPS.findIndex(s => s.id === "download");
+        if (downloadIdx >= 0) {
+          tourStepIndex = downloadIdx;
+          renderTourStep();
         }
-        containerErr.appendChild(card);
       }
+    } catch (err) {
+      status(err.message || "Falha na conversão.", "error");
+    } finally {
+      if (reservation?.operationId) {
+        try { await finalizarConversaoAPK(reservation.operationId, successCount); }
+        catch (e) { status("Aviso ao registrar uso: " + e.message, "warning"); }
+      }
+      await refreshAPKQuota();
+      isConverting = false; updateConvertButtonState();
     }
-    $("conversionResults").style.display="block";
-  }finally{}
-  return conversionSucceeded;
-}
-
-async function convertMod(){
-  if(!selectedFiles.length&&!selectedFile){status("Selecione um arquivo ZIP primeiro.","error");return;}
-  if(isConverting)return;
-  const requestedFiles=selectedFiles.length?[...selectedFiles]:[selectedFile];
-  const oversized=requestedFiles.filter(file=>file.size>100*1024*1024);
-  if(accountCache?.plan?.id==="free"&&!accountCache?.is_owner&&oversized.length){
-    status("Cada mod do plano gratuito pode ter no máximo 100 MB: "+oversized.map(file=>file.name).join(", "),"error");return;
   }
-  isConverting=true;updateConvertButtonState();
-  $("convertBtn").disabled=true;zipInput.disabled=true;
-  $("downloadBtn").disabled=true;outputFiles=[];outputBlob=null;
-  let reservation=null,successCount=0;
-  const completed=[];
-  const batchSnapshots=[];
-  const batchDiagnostics={errors:[],warnings:[],originalResources:[],information:[]};
-  try{
-    status("Verificando sua conta e reservando uma operação para o lote...","warning");
-    reservation=await reservarConversaoAPK(requestedFiles);
-    if(reservation.excluded.length){
-      showAPKSelectionNotice("Seu plano permite até "+reservation.files.length+" mod(s) por operação. Arquivos excedentes removidos: "+reservation.excluded.map(file=>file.name).join(", "));
-    }
-    $("premiumDestination").hidden=!canCustomizeAPK(reservation.account);
-    $("defaultDestination").hidden=canCustomizeAPK(reservation.account);
-    for(let index=0;index<reservation.files.length;index++){
-      selectedFile=reservation.files[index];
-      $("fileName").textContent="Convertendo "+(index+1)+" de "+reservation.files.length+": "+selectedFile.name;
-      $("conversionSummary").textContent="Processando "+selectedFile.name+"...";
-      const ok=await convertSingleMod(reservation.account);
-      batchSnapshots.push({
-        name:selectedFile.name,
-        success:!!(ok&&outputBlob),
-        outputName:outputName||"",
-        report:conversionReport.slice()
-      });
-      for(const key of Object.keys(batchDiagnostics)){
-        batchDiagnostics[key].push(...diagnosticData[key].map(item=>({...item,arquivo:"["+selectedFile.name+"] "+(item.arquivo||"")})));
-      }
-      if(ok&&outputBlob){
-        completed.push({blob:outputBlob,name:outputName});
-        successCount++;
-      }
-    }
-    // Reunir os relatórios de todos os mods: o próximo item do lote não apaga o anterior.
-    clearReport();
-    for(const item of batchSnapshots){
-      addReport("===== "+item.name+" — "+(item.success?"CONVERTIDO":"FALHOU")+" =====");
-      if(item.outputName) addReport("Saída: "+item.outputName);
-      for(const line of item.report) addReport(line);
-    }
-    for(const key of Object.keys(batchDiagnostics)) diagnosticData[key]=batchDiagnostics[key];
-    const renderBatchGroup=(id,items)=>{
-      const container=$(id); if(!container)return;
-      container.innerHTML="";
-      if(!items.length){const empty=document.createElement("div");empty.className="diagnostic-card";empty.textContent="Nenhum registro nesta categoria.";container.appendChild(empty);return;}
-      for(const item of items){
-        const card=document.createElement("div");card.className="diagnostic-card";
-        const heading=document.createElement("strong");heading.textContent=item.arquivo||"Registro";
-        const msg=document.createElement("div");msg.textContent=item.mensagem||"";
-        card.append(heading,msg);
-        if(item.detalhe){const detail=document.createElement("small");detail.textContent=item.detalhe;card.appendChild(detail);}
-        container.appendChild(card);
-      }
-    };
-    $("countErrors").textContent=diagnosticData.errors.length;
-    $("countWarnings").textContent=diagnosticData.warnings.length;
-    $("countOriginalResources").textContent=diagnosticData.originalResources.length;
-    $("countInformation").textContent=diagnosticData.information.length;
-    renderBatchGroup("errorsList",diagnosticData.errors);
-    renderBatchGroup("warningsList",diagnosticData.warnings);
-    renderBatchGroup("originalResourcesList",diagnosticData.originalResources);
-    renderBatchGroup("informationList",diagnosticData.information);
-    const batchGrid=$("conversionStatsGrid");
-    batchGrid.innerHTML="";
-    for(const item of batchSnapshots){
-      const stat=document.createElement("div");stat.className="summary-stat";
-      const strong=document.createElement("strong");strong.textContent=item.success?"OK":"ERRO";
-      const label=document.createElement("span");label.textContent=item.name;
-      stat.append(strong,label);batchGrid.appendChild(stat);
-    }
-    outputFiles=completed;
-    outputBlob=completed[0]?.blob||null;
-    outputName=completed[0]?.name||"";
-    $("downloadBtn").disabled=!completed.length;
-    $("conversionSummary").textContent=completed.length
-      ? completed.length+" de "+reservation.files.length+" mod(s) convertido(s): "+completed.map(item=>item.name).join(" • ")
-      : "Nenhum mod foi convertido com sucesso.";
-    status(completed.length+" de "+reservation.files.length+" mod(s) convertido(s). Uma única operação foi contabilizada para este lote.",completed.length?"success":"error");
-  }catch(error){
-    status(error.message||"Não foi possível iniciar a conversão.","error");
-  }finally{
-    if(reservation?.operationId){
-      try{await finalizarConversaoAPK(reservation.operationId,successCount);}
-      catch(error){status("ATENÇÃO: não foi possível registrar o uso no banco. "+error.message,"warning");}
-    }
-    await refreshAPKQuota();
-    if(reservation){
-      selectedFile=null;selectedFiles=[];
-      $("fileName").textContent="Nenhum arquivo selecionado";
-    }else{
-      selectedFiles=requestedFiles;selectedFile=requestedFiles[0]||null;
-      $("fileName").textContent=requestedFiles.map(file=>file.name+" • "+formatSize(file.size)).join(" | ");
-    }
-    zipInput.disabled=false;
-    isConverting=false;updateConvertButtonState();
+
+  function triggerConvertedDownloads() {
+    const items = outputFiles.length ? outputFiles : (outputBlob ? [{ blob: outputBlob, name: outputName }] : []);
+    items.forEach((item, idx) => setTimeout(() => {
+      const url = URL.createObjectURL(item.blob);
+      const a = document.createElement("a"); a.href = url; a.download = item.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }, idx * 350));
   }
-}
 
-$("convertBtn").addEventListener("click",convertMod);
+  $("downloadBtn").addEventListener("click", () => {
+    triggerConvertedDownloads();
+    if (tourActive && APK_TOUR_STEPS[tourStepIndex]?.id === "download") {
+      nextTourStep();
+    }
+  });
 
-$("downloadBtn").addEventListener("click",()=>{
-  const items=outputFiles.length?outputFiles:(outputBlob?[{blob:outputBlob,name:outputName}]:[]);
-  items.forEach((item,index)=>setTimeout(()=>{
-    const url=URL.createObjectURL(item.blob);
-    const a=document.createElement("a");a.href=url;a.download=item.name;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-  },index*350));
-});
-refreshAPKQuota();
-setInterval(refreshAPKQuota,60000);
-</script>
-
-<script src="/navigation.js" defer></script>
-<footer aria-label="Informações do Conversor FS" style="max-width:1100px;margin:28px auto 0;padding:20px 16px 30px;border-top:1px solid #34343a;text-align:center;color:#888;font:12px/1.6 Inter,system-ui,sans-serif"><nav aria-label="Links legais e suporte" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px 18px"><a href="/inicio">Início</a><a href="/ajuda">Central de ajuda</a><a href="/sobre">Sobre nós</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/cookies">Cookies</a><a href="mailto:conversorfs@gmail.com">Contato</a></nav><p style="margin:12px 0 0">© 2026 Conversor FS</p></footer>
-
-<script src="/error-ptbr.js" defer></script>
+  window.addEventListener("DOMContentLoaded", () => {
+    let savedGame = "fs19";
+    try { savedGame = localStorage.getItem(FS_GAME_STORAGE_KEY) || "fs19"; } catch {}
+    setFsGameTheme(savedGame);
+    if (window.lucide) lucide.createIcons();
+    refreshAPKQuota();
+    setInterval(refreshAPKQuota, 60000);
+    openTourPrompt(false);
+  });
+  </script>
+  <script src="/navigation.js" defer></script>
+  <script src="/error-ptbr.js" defer></script>
 </body>
 </html>

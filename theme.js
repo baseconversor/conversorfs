@@ -1,56 +1,125 @@
-(function(){
-  const KEY="conversorfs-theme";
-  function applyTheme(theme){
-    const selected=theme==="light"?"light":"dark";
-    document.documentElement.setAttribute("data-theme",selected);
-    document.documentElement.classList.toggle("dark",selected==="dark");
-    document.documentElement.classList.toggle("light",selected==="light");
-    try{localStorage.setItem(KEY,selected)}catch(e){}
-    document.querySelectorAll("[data-fs-theme]").forEach(button=>{
-      const active=button.getAttribute("data-fs-theme")===selected;
-      button.setAttribute("aria-pressed",active?"true":"false");
-    });
+/* Conversor FS — preferências globais de aparência */
+(function () {
+  "use strict";
+  const MODE_KEY = "conversorfs-theme";
+  const GAME_KEY = "conversorfs-game-theme";
+  const ACCENTS = {
+    fs19: { color: "#FF7714", hover: "#FF8A33", rgb: "255,119,20" },
+    fs22: { color: "#2563EB", hover: "#3B82F6", rgb: "37,99,235" },
+    fs25: { color: "#22C55E", hover: "#4ADE80", rgb: "34,197,94" }
+  };
+
+  function normalizeMode(value) { return value === "light" ? "light" : "dark"; }
+  function normalizeGame(value) {
+    if (value === "default" || value === "fs19") return "fs19";
+    return ACCENTS[value] ? value : "fs19";
   }
-  let saved="dark";
-  try{saved=localStorage.getItem(KEY)||"dark"}catch(e){}
-  applyTheme(saved);
-  document.addEventListener("DOMContentLoaded",function(){
-    document.querySelectorAll("[data-fs-theme]").forEach(button=>{
-      button.addEventListener("click",()=>applyTheme(button.getAttribute("data-fs-theme")));
+  function apply(mode, game) {
+    const selectedMode = normalizeMode(mode);
+    const selectedGame = normalizeGame(game);
+    const accent = ACCENTS[selectedGame];
+    const root = document.documentElement;
+    root.setAttribute("data-theme", selectedMode);
+    root.setAttribute("data-fs-game", selectedGame);
+    // Compatibilidade com estilos antigos do menu principal.
+    root.setAttribute("data-fs-theme", selectedGame === "fs19" ? "default" : selectedGame);
+    if (document.body) {
+      document.body.setAttribute("data-theme", selectedMode);
+      document.body.setAttribute("data-fs-game", selectedGame);
+      document.body.setAttribute("data-fs-theme", selectedGame === "fs19" ? "default" : selectedGame);
+    }
+    root.style.setProperty("--fs-orange", accent.color);
+    root.style.setProperty("--fs-orange-hover", accent.hover);
+    root.style.setProperty("--fs-accent", accent.color);
+    root.style.setProperty("--fs-accent-hover", accent.hover);
+    root.style.setProperty("--fs-accent-rgb", accent.rgb);
+    root.classList.toggle("dark", selectedMode === "dark");
+    root.classList.toggle("light", selectedMode === "light");
+    // Atualização imediata para componentes que dependem de JavaScript.
+    const detail = { mode: selectedMode, game: selectedGame, accent };
+    window.dispatchEvent(new CustomEvent("conversorfs:themechange", { detail }));
+    try {
+      localStorage.setItem(MODE_KEY, selectedMode);
+      localStorage.setItem(GAME_KEY, selectedGame);
+    } catch (_) {}
+    document.querySelectorAll("[data-color-mode]").forEach(button => {
+      const active = button.getAttribute("data-color-mode") === selectedMode;
+      button.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll("[data-fs-theme]").forEach(button => {
+      const active = normalizeGame(button.getAttribute("data-fs-theme")) === selectedGame;
+      button.setAttribute("aria-pressed", String(active));
+    });
+    document.querySelectorAll("[data-game]").forEach(button => {
+      const active = normalizeGame(button.getAttribute("data-game")) === selectedGame;
+      button.classList.toggle("active", active);
+    });
+    const segmented = document.getElementById("gameSegmented");
+    if (segmented) segmented.setAttribute("data-selected", selectedGame);
+    return { mode: selectedMode, game: selectedGame, accent };
+  }
+  function read() {
+    let mode = "dark", game = "fs19";
+    try {
+      mode = localStorage.getItem(MODE_KEY) || "dark";
+      game = localStorage.getItem(GAME_KEY) || "fs19";
+    } catch (_) {}
+    return apply(mode, game);
+  }
+  function setMode(mode) {
+    const current = read();
+    return apply(mode, current.game);
+  }
+  function setGame(game) {
+    const current = read();
+    return apply(current.mode, game);
+  }
+
+  read();
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-fs-theme]").forEach(button => {
+      button.addEventListener("click", () => setGame(button.getAttribute("data-fs-theme")));
+    });
+    document.querySelectorAll("[data-color-mode]").forEach(button => {
+      button.addEventListener("click", () => setMode(button.getAttribute("data-color-mode")));
     });
   });
-  window.ConversorFSTheme={set:applyTheme,get:()=>document.documentElement.getAttribute("data-theme")||"dark"};
+  window.ConversorFSTheme = {
+    set: setMode,
+    setGame,
+    get: () => read().mode,
+    getGame: () => read().game,
+    getPreferences: read
+  };
 
-  function installGlobalBackButton(){
-    const path=(window.location.pathname||"/").replace(/\\/+$/,"").toLowerCase()||"/";
-    const excludedPaths=new Set([
-      "/", "/index.html",
-      "/home", "/home.html",
-      "/cadastro", "/cadastro.html", "/login",
-      "/mprincipal", "/mprincipal.html"
-    ]);
-    if(excludedPaths.has(path) || document.getElementById("fs-global-back")) return;
+  // Mantém todas as abas sincronizadas quando uma preferência é alterada.
+  window.addEventListener("storage", function (event) {
+    if (event.key === MODE_KEY || event.key === GAME_KEY) read();
+  });
+  // Restaura o estado quando o navegador retorna a uma página pelo histórico/BFCache.
+  window.addEventListener("pageshow", read);
+  window.addEventListener("focus", read);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) read();
+  });
 
-    const button=document.createElement("button");
-    button.id="fs-global-back";
-    button.type="button";
-    button.className="fs-global-back";
-    button.setAttribute("aria-label","Voltar");
-    button.title="Voltar";
-    button.innerHTML='<span aria-hidden="true">‹</span><span class="fs-global-back-label">Voltar</span>';
-    button.addEventListener("click",function(){
-      if(window.history.length>1){
-        window.history.back();
-      }else{
-        window.location.href="/mprincipal";
-      }
+  function installGlobalBackButton() {
+    const path = (window.location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
+    const excludedPaths = new Set(["/", "/index.html", "/home", "/home.html", "/cadastro", "/cadastro.html", "/login", "/app", "/app.html", "/mprincipal", "/mprincipal.html"]);
+    if (excludedPaths.has(path) || document.getElementById("fs-global-back")) return;
+    const button = document.createElement("button");
+    button.id = "fs-global-back";
+    button.type = "button";
+    button.className = "fs-global-back";
+    button.setAttribute("aria-label", "Voltar");
+    button.title = "Voltar";
+    button.innerHTML = '<span aria-hidden="true">‹</span><span class="fs-global-back-label">Voltar</span>';
+    button.addEventListener("click", function () {
+      if (window.history.length > 1) window.history.back();
+      else window.location.href = "/app";
     });
     document.body.appendChild(button);
   }
-
-  if(document.readyState==="loading"){
-    document.addEventListener("DOMContentLoaded",installGlobalBackButton,{once:true});
-  }else{
-    installGlobalBackButton();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installGlobalBackButton, { once: true });
+  else installGlobalBackButton();
 })();

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script src="/auth-guard.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Painel do Dono • Atendimentos Conversor FS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            iosBg: '#000000',
+            iosChatBg: '#0B141A',
+            iosBar: '#16171A',
+            iosCard: '#1C1C1E',
+            iosCardHover: '#2C2C2E',
+            iosSeparator: '#2C2C2E',
+            iosIncoming: '#262629',
+            iosOutgoing: '#005C4B',
+            iosGreen: '#25D366',
+            iosBlue: '#0A84FF',
+            iosMuted: '#8E8E93',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #131D24 0%, #06090C 100%);
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    /* Papel de parede estilo WhatsApp Dark iOS */
+    /* Dica: para usar sua própria foto, troque o background-image abaixo por:
+       linear-gradient(rgba(11, 20, 26, 0.78), rgba(11, 20, 26, 0.78)), url('SUA_FOTO.jpg') */
+    .ios-wa-wallpaper {
+      background-color: #0B141A;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+        radial-gradient(rgba(37, 211, 102, 0.03) 1px, transparent 0);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    .ios-bubble-in {
+      position: relative;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+    }
+    .ios-bubble-out {
+      position: relative;
+      border-radius: 18px;
+      border-bottom-right-radius: 4px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(142, 142, 147, 0.25);
+      border-radius: 9999px;
+    }
+
+    @keyframes msgSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .msg-pop {
+      animation: msgSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    html, body { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+    body { position:fixed; inset:0 auto auto 0; width:100%; height:var(--chat-vh, 100dvh); }
+    main { min-height:0; height:100%; }
+  </style>
+  <meta name="robots" content="noindex,nofollow">
+</head>
+<body class="flex flex-col h-full">
+
+  <main class="flex-1 flex items-center justify-center sm:py-4 px-0 sm:px-4 overflow-hidden">
+    <div class="w-full h-full sm:h-[96%] sm:max-w-[430px] bg-iosBg sm:rounded-[34px] sm:border sm:border-white/15 sm:shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden relative">
+
+      <!-- Toast flutuante inferior central (sem fundo, apenas texto menor, clicável para copiar) -->
+      <button
+        id="adminToastBanner"
+        type="button"
+        title="Toque para copiar a mensagem"
+        class="hidden cursor-pointer active:scale-95 transition-transform absolute bottom-16 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90%] px-2 py-1 bg-transparent border-0 shadow-none text-center text-[11px] font-medium text-white/85 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] msg-pop"
+      >
+        Atendimento encerrado e arquivado
+      </button>
+
+      <!-- =================================================================== -->
+      <!-- TELA 1: LISTA DE ATENDIMENTOS DO DONO (ESTILO WHATSAPP iOS)         -->
+      <!-- =================================================================== -->
+      <section id="adminSubInbox" class="flex-1 flex flex-col overflow-hidden bg-iosBg">
+        <header class="bg-iosBar/95 backdrop-blur-md px-4 pt-3 pb-3 border-b border-iosSeparator/80 shrink-0">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2"><span class="text-xs font-medium text-iosBlue">Conversor FS</span><button id="btnAdminNotifications" type="button" class="text-[11px] font-semibold text-iosBlue px-2 py-1 rounded-lg border border-iosBlue/30">Ativar notificações</button></div>
+            <button
+              id="btnBackFromArchived"
+              type="button"
+              class="hidden text-xs font-medium text-iosBlue flex items-center gap-0.5 hover:opacity-80"
+            >
+              <span>‹ Voltar para Atendimentos</span>
+            </button>
+          </div>
+          <h1 id="adminInboxTitle" class="text-[26px] font-bold tracking-tight text-white mt-0.5">Atendimentos</h1>
+        </header>
+
+        <!-- Barra estilo WhatsApp "Arquivadas" no topo da lista -->
+        <button
+          id="btnOpenArchivedBox"
+          type="button"
+          class="hidden w-full px-4 py-2.5 bg-iosBg hover:bg-white/5 border-b border-iosSeparator/60 flex items-center justify-between transition-colors shrink-0"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-iosCard flex items-center justify-center text-iosMuted">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+              </svg>
+            </div>
+            <span class="text-[14px] font-semibold text-white">Arquivadas</span>
+          </div>
+          <span id="archivedCountBadge" class="text-xs font-semibold text-iosBlue">0</span>
+        </button>
+
+        <div id="adminConversationsList" class="flex-1 overflow-y-auto divide-y divide-iosSeparator/60">
+          <!-- Lista renderizada via JS -->
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TELA 2: CONVERSA DIRETA DO DONO COM O CLIENTE + BOTÃO "+" DE AÇÕES  -->
+      <!-- =================================================================== -->
+      <section id="adminSubChat" class="hidden flex-1 flex flex-col overflow-hidden">
+
+        <!-- Cabeçalho Clicável para abrir o Perfil do Cliente -->
+        <header class="bg-iosBar/95 backdrop-blur-md px-2.5 py-2 border-b border-iosSeparator/80 flex items-center justify-between gap-2 shrink-0 z-20">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <!-- Botão Voltar para Lista de Atendimentos -->
+            <button
+              id="btnAdminBackToList"
+              type="button"
+              class="text-iosBlue flex items-center text-[15px] pr-1 hover:opacity-80 shrink-0"
+            >
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <!-- ÁREA CLICÁVEL DO PERFIL DO SOLICITANTE -->
+            <button
+              id="btnOpenCustomerProfile"
+              type="button"
+              title="Toque para ver dados da conta e do atendimento"
+              class="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl py-1 px-1.5 hover:bg-white/5 transition-colors group"
+            >
+              <div id="adminChatAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                ?
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1">
+                  <h2 id="adminChatCustomerName" class="text-[15px] font-semibold text-white truncate group-hover:text-iosBlue transition-colors">
+                    Atendimento
+                  </h2>
+                  <svg class="w-3.5 h-3.5 text-iosMuted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+                <p id="adminChatSubtitle" class="text-[11px] text-iosBlue truncate">toque aqui para ver dados da conta</p>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        <!-- Área de Mensagens da Conversa -->
+        <div id="adminChatScrollArea" class="flex-1 ios-wa-wallpaper overflow-y-auto px-3 py-3 space-y-2.5">
+          <!-- Mensagens renderizadas via JS -->
+        </div>
+
+        <!-- Menu Estilo iOS aberto ao tocar no "+" do Dono -->
+        <div id="adminPlusActionSheet" class="hidden bg-iosBar/98 backdrop-blur-xl border-t border-iosSeparator px-3 py-3 space-y-2 shrink-0 msg-pop">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-iosMuted">Ações Rápidas do Dono</span>
+            <button id="btnCloseAdminPlusSheet" type="button" class="text-xs text-iosMuted hover:text-white px-1.5 py-0.5 rounded-lg">
+              Fechar ✕
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="btnQuickTogglePro"
+              type="button"
+              class="p-2.5 rounded-2xl bg-iosCard hover:bg-iosCardHover border border-white/10 text-left flex items-center gap-2.5 transition-all"
+            >
+              <span class="w-8 h-8 rounded-xl bg-iosGreen/15 text-iosGreen flex items-center justify-center text-sm shrink-0">⚡</span>
+              <div class="min-w-0">
+                <p id="lblQuickProTitle" class="text-xs font-semibold text-white truncate">Ativar PRO</p>
+                <p class="text-[10px] text-iosMuted truncate">Assinatura</p>
+              </div>
+            </button>
+
+            <button
+              id="btnQuickResetPass"
+              type="button"
+              class="p-2.5 rounded-2xl bg-iosCard hover:bg-iosCardHover border border-white/10 text-left flex items-center gap-2.5 transition-all"
+            >
+              <span class="w-8 h-8 rounded-xl bg-iosBlue/15 text-iosBlue flex items-center justify-center text-sm shrink-0">🔑</span>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">Trocar Senha</p>
+                <p class="text-[10px] text-iosMuted truncate">Enviar link</p>
+              </div>
+            </button>
+
+            <button
+              id="btnQuickToggleBan"
+              type="button"
+              class="p-2.5 rounded-2xl bg-iosCard hover:bg-iosCardHover border border-white/10 text-left flex items-center gap-2.5 transition-all"
+            >
+              <span id="icoQuickBan" class="w-8 h-8 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center text-sm shrink-0">🚫</span>
+              <div class="min-w-0">
+                <p id="lblQuickBanTitle" class="text-xs font-semibold text-red-400 truncate">Banir Conta</p>
+                <p class="text-[10px] text-iosMuted truncate">Suspender</p>
+              </div>
+            </button>
+
+            <button
+              id="btnQuickToggleClose"
+              type="button"
+              class="p-2.5 rounded-2xl bg-iosCard hover:bg-iosCardHover border border-white/10 text-left flex items-center gap-2.5 transition-all"
+            >
+              <span id="icoQuickClose" class="w-8 h-8 rounded-xl bg-white/10 text-white flex items-center justify-center text-sm shrink-0">✅</span>
+              <div class="min-w-0">
+                <p id="lblQuickCloseTitle" class="text-xs font-semibold text-white truncate">Encerrar</p>
+                <p class="text-[10px] text-iosMuted truncate">Chamado</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rodapé para o Dono enviar mensagem como no WhatsApp -->
+        <footer class="bg-iosBar/95 backdrop-blur-md border-t border-iosSeparator/80 px-2.5 pt-2 pb-3 shrink-0">
+          <div class="flex items-end gap-2">
+            <!-- Botão "+" azul estilo iOS para abrir ações do dono -->
+            <button
+              id="btnAdminPlusMenu"
+              type="button"
+              title="Ações rápidas do dono"
+              class="w-8 h-8 rounded-full text-iosBlue hover:bg-white/10 flex items-center justify-center shrink-0 mb-0.5 transition-transform duration-200"
+            >
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
+
+            <div class="flex-1 bg-iosCard border border-white/10 rounded-[20px] px-3.5 py-1.5 flex items-end">
+              <textarea
+                id="adminChatInput"
+                rows="1"
+                placeholder="Responder cliente..."
+                class="w-full bg-transparent text-[15px] text-white placeholder-iosMuted focus:outline-none resize-none max-h-24 leading-snug"
+              ></textarea>
+            </div>
+
+            <button
+              id="btnAdminSendMsg"
+              type="button"
+              class="w-8 h-8 rounded-full bg-iosGreen hover:brightness-110 active:scale-95 text-black flex items-center justify-center shrink-0 mb-0.5 transition-all"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TELA 3: PERFIL DO CLIENTE / DADOS DO ATENDIMENTO (ESTILO CONTATO)   -->
+      <!-- =================================================================== -->
+      <section id="adminSubProfile" class="hidden flex-1 flex flex-col overflow-hidden bg-iosBg">
+        <header class="bg-iosBar/95 backdrop-blur-md px-3 py-2.5 border-b border-iosSeparator/80 flex items-center justify-between shrink-0">
+          <button
+            id="btnBackFromProfileToChat"
+            type="button"
+            class="text-iosBlue flex items-center gap-0.5 text-[15px] font-medium hover:opacity-80"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Voltar</span>
+          </button>
+          <span class="text-[15px] font-semibold text-white">Dados da Conta</span>
+          <span class="w-14"></span>
+        </header>
+
+        <div id="adminProfileContent" class="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth-storage.js"></script>
+  <script src="/admin/atendimentos/supabase.js"></script>
+  <script src="/admin/atendimentos/admin.js"></script>
+
+<script src="/error-ptbr.js" defer></script>
+</body>
+</html>

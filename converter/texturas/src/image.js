@@ -162,5 +162,70 @@ async function decodePNG(u8) {
   }
   return { width, height, data: out };
 }
-Object.assign(FS, { classify, COLOR_TYPES, resize, reconstructZ, renormalize, deflate, inflate, crc32, encodePNG, decodePNG });
+
+async function decodeRaster(bytes) {
+ if(typeof createImageBitmap!=='function'||typeof OffscreenCanvas!=='function')throw new Error('Este navegador não oferece decodificação raster no worker.');
+ const bitmap=await createImageBitmap(new Blob([bytes]));
+ try{const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('Canvas de imagem indisponível no worker.');ctx.drawImage(bitmap,0,0);const pixels=ctx.getImageData(0,0,bitmap.width,bitmap.height);return{width:bitmap.width,height:bitmap.height,data:new Uint8Array(pixels.data)};}finally{if(bitmap.close)bitmap.close();}
+}
+
+function decodeTGA(bytes) {
+  if (bytes.length < 18) throw new Error('Cabeçalho TGA incompleto.');
+  const idLength = bytes[0], colorMapType = bytes[1], imageType = bytes[2];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = view.getUint16(12, true), height = view.getUint16(14, true);
+  const depth = bytes[16], descriptor = bytes[17];
+  if (colorMapType !== 0) throw new Error('TGA com mapa de cores não suportado.');
+  if (![2, 3, 10, 11].includes(imageType)) throw new Error('Tipo de imagem TGA não suportado: ' + imageType);
+  if (!width || !height || width > 16384 || height > 16384) throw new Error('Dimensões TGA inválidas.');
+  const grayscale = imageType === 3 || imageType === 11;
+  if (grayscale ? ![8, 16].includes(depth) : ![16, 24, 32].includes(depth)) throw new Error('Profundidade TGA não suportada: ' + depth);
+  const pixelBytes = depth >> 3, total = width * height;
+  if (!Number.isSafeInteger(total) || total > 67108864) throw new Error('TGA grande demais para processar.');
+  const out = new Uint8Array(total * 4);
+  let pos = 18 + idLength, written = 0;
+  const topOrigin = !!(descriptor & 0x20), rightOrigin = !!(descriptor & 0x10);
+  const readPixel = () => {
+    if (pos + pixelBytes > bytes.length) throw new Error('TGA truncado.');
+    let r, g, b, a = 255;
+    if (grayscale) {
+      r = g = b = bytes[pos++];
+      if (depth === 16) a = bytes[pos++];
+    } else if (depth === 16) {
+      const value = bytes[pos] | (bytes[pos + 1] << 8); pos += 2;
+      r = Math.round(((value >> 10) & 31) * 255 / 31);
+      g = Math.round(((value >> 5) & 31) * 255 / 31);
+      b = Math.round((value & 31) * 255 / 31);
+      a = (descriptor & 15) ? ((value & 0x8000) ? 255 : 0) : 255;
+    } else {
+      b = bytes[pos++]; g = bytes[pos++]; r = bytes[pos++];
+      if (depth === 32) a = bytes[pos++];
+    }
+    return [r, g, b, a];
+  };
+  const writePixel = (pixel) => {
+    const fileX = written % width, fileY = Math.floor(written / width);
+    const x = rightOrigin ? width - 1 - fileX : fileX;
+    const y = topOrigin ? fileY : height - 1 - fileY;
+    const offset = (y * width + x) * 4;
+    out[offset] = pixel[0]; out[offset + 1] = pixel[1]; out[offset + 2] = pixel[2]; out[offset + 3] = pixel[3];
+    written++;
+  };
+  const rle = imageType === 10 || imageType === 11;
+  while (written < total) {
+    if (!rle) { writePixel(readPixel()); continue; }
+    if (pos >= bytes.length) throw new Error('Pacote RLE TGA truncado.');
+    const packet = bytes[pos++], count = (packet & 127) + 1;
+    if (written + count > total) throw new Error('Pacote RLE TGA excede as dimensões.');
+    if (packet & 128) {
+      const pixel = readPixel();
+      for (let i = 0; i < count; i++) writePixel(pixel);
+    } else {
+      for (let i = 0; i < count; i++) writePixel(readPixel());
+    }
+  }
+  return { width, height, data: out };
+}
+
+Object.assign(FS, { classify, COLOR_TYPES, resize, reconstructZ, renormalize, deflate, inflate, crc32, encodePNG, decodePNG, decodeRaster, decodeTGA });
 })(typeof self !== 'undefined' ? self : globalThis);

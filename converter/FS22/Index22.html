@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="/auth-guard.js"></script>
+<script src="/file-picker.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Método FS22 — Conversor FS22 para FS19</title>
@@ -1275,7 +1277,7 @@
     function handleMainButtonClick() {
       if (buttonState === 'idle') {
         
-        zipInput.click();
+        window.CFSOpenFilePicker(zipInput);
       } else if (buttonState === 'selected') {
         startBatchConversion();
       } else if (buttonState === 'ready') {
@@ -1564,7 +1566,7 @@
 
           // Primeiro converte a estrutura FS22 → FS19 no motor independente desta pasta.
           const conversion = await window.ConversionEngine.convertToFS19(
-            file,
+            inputZip,
             { keepDDS: true },
             (progress) => {
               const pct = Math.round(midProgress + Math.max(0, Math.min(1, progress || 0)) * (90 - midProgress));
@@ -2056,5 +2058,7 @@
   </script>
 
 <script src="/error-ptbr.js" defer></script>
+
+<script src="/navigation.js" defer></script>
 </body>
 </html>

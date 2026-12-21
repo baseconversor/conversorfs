@@ -1,8 +1,11 @@
 /* Conversor FS — temas globais consistentes */
 :root {
   color-scheme: dark;
-  --fs-orange: #ff7714;
-  --fs-orange-hover: #ff8a33;
+  --fs-orange: #FF7714;
+  --fs-accent: #FF7714;
+  --fs-accent-hover: #FF8A33;
+  --fs-accent-rgb: 255,119,20;
+  --fs-orange-hover: #FF8A33;
   --fs-bg: #0b0b0c;
   --fs-surface: #141416;
   --fs-card: #19191c;
@@ -945,4 +948,91 @@ html[data-theme] body { text-rendering: optimizeLegibility; -webkit-font-smoothi
 }
 @media(max-width:600px){
   .fs-global-back{top:10px;left:10px;height:34px;min-width:34px;padding:0 8px}
+}
+
+
+/* Tema de jogo global: a preferência FS19/FS22/FS25 altera o destaque,
+   independentemente do modo claro/escuro. */
+html[data-fs-game="fs19"] { --fs-accent:#FF7714; --fs-accent-hover:#FF8A33; --fs-accent-rgb:255,119,20; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game="fs22"] { --fs-accent:#2563EB; --fs-accent-hover:#3B82F6; --fs-accent-rgb:37,99,235; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game="fs25"] { --fs-accent:#22C55E; --fs-accent-hover:#4ADE80; --fs-accent-rgb:34,197,94; --fs-orange:var(--fs-accent); --fs-orange-hover:var(--fs-accent-hover); }
+html[data-fs-game] body {
+  --lime:var(--fs-accent);
+  --lime-hover:var(--fs-accent-hover);
+  --lime-light:var(--fs-accent-hover);
+  --gold:var(--fs-accent);
+  --border-lime:rgba(var(--fs-accent-rgb),.35);
+}
+html[data-fs-game] :where(
+  [class*="text-orange-"],[class*="text-amber-"],[class*="text-accent"],
+  .text-accent,.accent,.brand-accent,.highlight-accent
+) { color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  [class*="bg-orange-"],[class*="bg-amber-"],[class*="bg-accent"]
+) { background-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  [class*="border-orange-"],[class*="border-amber-"],[class*="border-accent"]
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(
+  .btn-primary,.btn-cta-gradient,.main-btn,.upload-btn,.action-btn:not(.secondary):not(.danger),
+  .settings-choice[aria-pressed="true"],.game-thumb
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] :where(.btn-primary,.btn-cta-gradient,.main-btn,.upload-btn,.action-btn:not(.secondary):not(.danger),.settings-choice[aria-pressed="true"],.game-thumb) {
+  background-color:var(--fs-accent) !important;
+}
+html[data-fs-game] :where(input,select,textarea):focus {
+  border-color:var(--fs-accent) !important;
+  outline-color:var(--fs-accent) !important;
+}
+html[data-fs-game] :where(.site-footer .footer-brand strong span,.site-footer .social-icon-link) { color:var(--fs-accent) !important; }
+
+/* Compatibilidade com páginas que usam variáveis de destaque próprias. */
+html[data-fs-game] body {
+  --orange:var(--fs-accent);
+  --orange-dark:var(--fs-accent-hover);
+  --brand-accent:var(--fs-accent);
+  --accent:var(--fs-accent);
+  --accent-color:var(--fs-accent);
+  --g:var(--fs-accent);
+  --g2:var(--fs-accent-hover);
+  --g-rgb:var(--fs-accent-rgb);
+}
+html[data-fs-game="fs19"] body { --pri-grad:linear-gradient(180deg,#FF8A33 0%,#E56509 100%); }
+html[data-fs-game="fs22"] body { --pri-grad:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%); }
+html[data-fs-game="fs25"] body { --pri-grad:linear-gradient(180deg,#4ADE80 0%,#16A34A 100%); }
+
+/* Garagem 3D: paleta independente do modo de luminosidade. */
+html[data-fs-game] body {
+  --g:var(--fs-accent);
+  --g2:var(--fs-accent-hover);
+  --g-rgb:var(--fs-accent-rgb);
+}
+
+
+/* Correção de acentos fixos: todos os detalhes de marca seguem o jogo selecionado. */
+html[data-fs-game] body :where(
+  [class*="text-[#E9680E]"],[class*="text-[#D45B08]"],
+  [class*="text-[#FF7714]"],[class*="text-[#ff7714]"],
+  [class*="text-[#E56509]"],[class*="text-[#e56509]"]
+) { color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(
+  [class*="bg-[#E9680E]"],[class*="bg-[#D45B08]"],
+  [class*="bg-[#FF7714]"],[class*="bg-[#ff7714]"]
+) { background-color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(
+  [class*="border-[#E9680E]"],[class*="border-[#FF7714]"],[class*="border-[#ff7714]"]
+) { border-color:var(--fs-accent) !important; }
+html[data-fs-game] body svg :where([fill="#E9680E"],[fill="#FF7714"],[fill="#ff7714"]) { fill:var(--fs-accent) !important; }
+html[data-fs-game] body svg :where([stroke="#E9680E"],[stroke="#FF7714"],[stroke="#ff7714"]) { stroke:var(--fs-accent) !important; }
+html[data-fs-game] body :where([style*="#FF7714"],[style*="#ff7714"],[style*="#E9680E"],[style*="#e9680e"]) {
+  border-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.text-orange-500,.text-orange-600,.text-amber-500,.text-amber-600) {
+  color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.bg-orange-500,.bg-orange-600,.bg-amber-500,.bg-amber-600) {
+  background-color:var(--fs-accent) !important;
+}
+html[data-fs-game] body :where(.border-orange-500,.border-orange-600,.border-amber-500,.border-amber-600) {
+  border-color:var(--fs-accent) !important;
 }

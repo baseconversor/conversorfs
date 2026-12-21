@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="robots" content="index,follow">
+<title>Central de Ajuda e Guias | Conversor FS</title>
+<meta name="description" content="Guias práticos para preparar arquivos, converter mods, resolver erros comuns e publicar conteúdo com segurança no Conversor FS.">
+<link rel="canonical" href="https://conversorfs.com.br/ajuda">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0b0c;color:#e8e8eb;font:16px/1.75 Inter,system-ui,Arial,sans-serif}a{color:#ff9a52}header,main,footer{width:min(920px,calc(100% - 32px));margin:auto}header{padding:24px 0;border-bottom:1px solid #29292e}header>a{text-decoration:none;color:#fff;font-weight:900;letter-spacing:.04em}nav{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}nav a{font-size:14px}main{padding:34px 0 72px}h1{font-size:clamp(30px,5vw,44px);line-height:1.15;color:#fff;margin:0 0 12px}h2{font-size:23px;line-height:1.3;color:#fff;margin:34px 0 10px}h3{font-size:17px;color:#fff;margin:22px 0 6px}p,li{color:#c5c5cc}.intro{font-size:18px;color:#d7d7dc}.panel{background:#151518;border:1px solid #29292e;border-radius:16px;padding:18px;margin:20px 0}.note{border-left:3px solid #ff7714;padding:12px 15px;background:#171411;border-radius:0 10px 10px 0;color:#e7d4c5}.steps{padding-left:24px}.steps li{padding:4px 0}details{border:1px solid #303036;border-radius:12px;padding:14px 16px;margin:10px 0;background:#121215}summary{color:#fff;font-weight:700;cursor:pointer}details p{margin-bottom:0}footer{padding:22px 0 34px;border-top:1px solid #29292e;color:#999;font-size:13px}.muted{color:#999;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<a href="/inicio">CONVERSOR <span style="color:#ff7714">FS</span></a>
+<nav aria-label="Navegação principal">
+<a href="/inicio">Início</a><a href="/ajuda" aria-current="page">Central de ajuda</a><a href="/sobre">Sobre nós</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/cookies">Cookies</a>
+</nav>
+</header>
+<main>
+<h1>Central de ajuda do Conversor FS</h1>
+<p class="intro">Orientações para preparar seus arquivos, utilizar as ferramentas da plataforma e compartilhar mods de forma responsável. Este material é independente e mantido pela equipe do Conversor FS.</p>
+<div class="panel"><strong>Antes de começar:</strong> o Conversor FS é uma plataforma independente, não oficial e sem vínculo de patrocínio com a GIANTS Software. A compatibilidade pode variar conforme o mod, a versão do jogo e a estrutura dos arquivos.</div>
+
+<h2>1. Como preparar um mod antes da conversão</h2>
+<p>Uma conversão bem-sucedida começa com um arquivo de origem íntegro. Sempre trabalhe com uma cópia do mod e preserve o pacote original em outro local. Assim, você pode recuperar os arquivos caso precise comparar configurações ou refazer uma alteração.</p>
+<ol class="steps">
+<li>Confira se o arquivo foi baixado por completo e se o compactador consegue abri-lo sem apresentar erro.</li>
+<li>Verifique se o pacote contém os arquivos do mod e não apenas uma pasta externa com outro arquivo compactado dentro.</li>
+<li>Quando disponível, confira se há um arquivo de descrição do mod, como <code>modDesc.xml</code>, e se os arquivos referenciados por ele estão presentes.</li>
+<li>Evite renomear ou apagar arquivos internos antes de entender suas referências. XML, modelos 3D, texturas e configurações podem depender uns dos outros.</li>
+<li>Use apenas arquivos que você tenha direito de utilizar e modificar.</li>
+</ol>
+<h2>2. Como utilizar o conversor FS19 para FS20</h2>
+<p>Entre na sua conta e abra a ferramenta de conversão indicada no menu da plataforma. Selecione o pacote de origem aceito pela ferramenta e aguarde a leitura dos arquivos. Quando a ferramenta oferecer opções de saída, escolha o formato de textura compatível com seu objetivo e siga as instruções exibidas na tela.</p>
+<p>Ao terminar, salve o arquivo gerado e mantenha o original. Antes de utilizar o resultado no jogo, confira se o pacote exportado está completo e se não há avisos de arquivos ausentes ou referências que precisem de ajuste.</p>
+<div class="note"><strong>Importante:</strong> nem todo mod FS19 pode ser convertido automaticamente para FS20. Scripts, recursos exclusivos de versões mais recentes, caminhos externos, modelos complexos e dependências ausentes podem exigir edição manual ou impedir a conversão.</div>
+<h2>3. Como investigar problemas comuns</h2>
+<h3>O arquivo não abre</h3>
+<p>Confirme a extensão e tente abrir o pacote com um gerenciador de arquivos confiável. Se o arquivo estiver incompleto ou corrompido, faça um novo download da fonte legítima. Não basta trocar o nome da extensão para transformar um formato em outro.</p>
+<h3>A conversão termina, mas o mod não funciona</h3>
+<p>Verifique se o jogo reconhece o pacote, se a estrutura de pastas está correta e se os XML apontam para arquivos existentes. Compare o resultado com a cópia original. Um arquivo exportado não representa garantia de compatibilidade com todos os dispositivos ou versões do jogo.</p>
+<h3>Texturas aparecem ausentes ou diferentes</h3>
+<p>Confira se as imagens foram incluídas no pacote e se os caminhos referenciados pelos arquivos de configuração correspondem aos nomes e às pastas exportadas. Não exclua texturas que pareçam repetidas sem verificar se algum material ainda as utiliza.</p>
+<h3>O arquivo é muito grande ou o navegador fecha</h3>
+<p>Feche abas e aplicativos que não estiver usando, libere memória no dispositivo e tente novamente com uma cópia local do arquivo. O processamento de pacotes grandes depende dos recursos disponíveis no aparelho e do navegador.</p>
+
+<h2>4. Publicação responsável no ModHub</h2>
+<p>Antes de publicar, confirme que você tem autorização para compartilhar o arquivo, as imagens e os materiais incluídos. Informe um título claro, a categoria correta, uma descrição fiel ao conteúdo e um link de download que funcione. Não publique arquivos maliciosos, cópias não autorizadas, links enganosos ou conteúdo que viole direitos de terceiros.</p>
+<p>Conteúdo enviado por usuários pode passar por análise e ser removido quando houver violação das regras ou uma reclamação fundamentada. Se você encontrar um arquivo suspeito ou uma publicação que viole seus direitos, entre em contato com a equipe e informe o endereço da página e os detalhes necessários para a análise.</p>
+
+<h2>5. Conta, privacidade e segurança</h2>
+<p>Use uma senha exclusiva, não compartilhe códigos de acesso e encerre a sessão em dispositivos que não sejam seus. O Conversor FS não solicita que você envie sua senha por mensagens. Para entender quais dados podem ser tratados, consulte a <a href="/privacidade">Política de Privacidade</a>, os <a href="/termos">Termos de Uso</a> e a <a href="/cookies">Política de Cookies</a>.</p>
+<p>Ao enviar arquivos para ferramentas da plataforma, confirme que não está incluindo documentos pessoais, credenciais, dados privados ou informações que não deseja compartilhar. Faça cópias de segurança antes de editar qualquer pacote.</p>
+
+<h2>6. Perguntas frequentes</h2>
+<details><summary>O Conversor FS é um produto oficial do Farming Simulator?</summary><p>Não. O Conversor FS é um projeto independente. Farming Simulator e suas marcas pertencem aos respectivos titulares.</p></details>
+<details><summary>Todo mod FS19 funciona no FS20 depois da conversão?</summary><p>Não. A compatibilidade depende dos arquivos, scripts, modelos, texturas, referências e recursos utilizados pelo mod. Algumas conversões podem exigir ajustes manuais.</p></details>
+<details><summary>Posso publicar qualquer mod que encontrei na internet?</summary><p>Não necessariamente. Antes de publicar, verifique a licença e obtenha as permissões necessárias do autor ou titular dos direitos. Dar crédito não substitui autorização quando ela é exigida.</p></details>
+<details><summary>Por que devo guardar uma cópia do arquivo original?</summary><p>Porque a conversão ou edição pode alterar arquivos e referências. A cópia original permite comparar o resultado e recuperar o conteúdo inicial.</p></details>
+<details><summary>O que faço se encontrar um erro na ferramenta?</summary><p>Anote o nome da ferramenta, o tipo e o tamanho aproximado do arquivo, a etapa em que o erro aparece e a mensagem exibida. Não envie senhas, tokens ou dados pessoais. Encaminhe essas informações para <a href="mailto:conversorfs@gmail.com">conversorfs@gmail.com</a>.</p></details>
+<details><summary>O Conversor FS garante que um arquivo é seguro?</summary><p>Não. A plataforma não pode garantir a segurança ou a compatibilidade de arquivos enviados por terceiros. Baixe conteúdo apenas de fontes em que confia e utilize ferramentas de segurança no seu dispositivo.</p></details>
+
+<h2>Contato e correções</h2>
+<p>Para dúvidas sobre o funcionamento da plataforma, correções deste guia, denúncias de conteúdo ou solicitações relacionadas à privacidade, escreva para <a href="mailto:conversorfs@gmail.com">conversorfs@gmail.com</a>.</p>
+<p class="muted">Conteúdo informativo. Última atualização: 11 de dezembro de 2026.</p>
+</main>
+<footer>© 2026 Conversor FS · Nan Software. <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a> · <a href="/cookies">Cookies</a> · <a href="/inicio">Início</a></footer>
+
+<script src="/error-ptbr.js" defer></script>
+</body>
+</html>

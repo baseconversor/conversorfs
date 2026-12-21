@@ -2122,5 +2122,23 @@ document.addEventListener('DOMContentLoaded',async()=>{try{let s=await db.auth.g
 </script>
 
 <script src="/error-ptbr.js" defer></script>
+<style id="modhub-live-game-accent">
+html[data-fs-game] #mod-modal #mod-gallery-prev:hover,
+html[data-fs-game] #mod-modal #mod-gallery-next:hover,
+html[data-fs-game] #mod-modal #mod-gallery-dots button.bg-fs-orange {
+  background:var(--fs-accent) !important;
+  border-color:var(--fs-accent) !important;
+}
+html[data-fs-game] #mods-grid :where(.bg-fs-orange,.text-fs-orange,[class*="text-orange-"],[class*="bg-orange-"]) {
+  color:var(--fs-accent) !important;
+  border-color:var(--fs-accent) !important;
+}
+html[data-fs-game] #mods-grid :where(.bg-fs-orange,[class*="bg-orange-"]) {
+  background-color:var(--fs-accent) !important;
+  color:#fff !important;
+}
+</style>
 </body>
 </html>
+
+

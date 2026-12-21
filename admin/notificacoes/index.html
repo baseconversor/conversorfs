@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<script src="/auth-guard.js"></script>
+<meta charset="UTF-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/imagem/icone.png?v=20261208" type="image/png" />
+<link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208" />
+<title>Central ADM de Notificações — Conversor FS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script>
+<style>
+:root{--bg:#0b0b0c;--panel:#141417;--panel2:#1b1b20;--border:#29292e;--text:#f4f4f5;--muted:#a1a1aa;--accent:#ff7714}html[data-theme=light]{--bg:#f3f4f6;--panel:#fff;--panel2:#f7f8fa;--border:#e1e4e8;--text:#202124;--muted:#626873;--accent:#ed6b12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}header{border-bottom:1px solid var(--border);background:var(--panel)}.wrap{max-width:900px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top h1{font:800 22px 'Plus Jakarta Sans';margin:0}.tag{font-size:11px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:20px;padding:6px 10px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-top:20px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px}.panel h2{font:700 16px 'Plus Jakarta Sans';margin:0 0 16px}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}input,textarea,select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:12px;font:14px Inter;outline:none}textarea{min-height:130px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}.hint{font-size:11px;color:var(--muted);margin-top:5px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:11px;padding:11px 14px;font:700 13px Inter;cursor:pointer}.btn.primary{background:var(--accent);color:#171717;border-color:var(--accent)}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;justify-content:flex-end;margin-top:18px}.status{padding:11px;border-radius:10px;background:var(--panel2);font-size:12px;color:var(--muted);margin-top:12px;display:none}.status.show{display:block}.history{display:grid;gap:9px}.history-item{border:1px solid var(--border);background:var(--panel2);border-radius:12px;padding:12px}.history-item strong{font-size:13px}.history-item p{font-size:12px;color:var(--muted);margin:6px 0}.history-item small{font-size:10px;color:var(--muted)}.denied{max-width:540px;margin:70px auto;text-align:center;padding:28px;background:var(--panel);border:1px solid var(--border);border-radius:18px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:14px}.top h1{font-size:18px}.row{grid-template-columns:1fr}}
+</style>  <script src="/auth-storage.js"></script>
+<style id="site-control-contrast-fixes">
+
+/* Ações do painel: botões neutros claros e ação principal laranja */
+html[data-theme="light"] .btn:not(.primary){background:#fff!important;color:#343a40!important;border-color:#dfe3e8!important}
+html[data-theme="light"] .btn.primary{background:#ff7714!important;color:#171717!important;border-color:#ff7714!important}
+
+</style>
+</head>
+<body><header><div class="wrap top"><div><div class="tag">ÁREA RESTRITA · DONO</div><h1>Central de Notificações</h1></div><button class="btn" onclick="location.href='/app'">← Voltar</button></div></header>
+<main class="wrap" id="app" hidden><div class="grid"><section class="panel"><h2>✉ Criar notificação</h2>
+<form id="sendForm">
+<label for="title">Título</label><input id="title" maxlength="120" required placeholder="Ex.: Nova atualização disponível">
+<div class="row"><div><label for="category">Categoria</label><select id="category"><option value="system">Sistema</option><option value="modhub">ModHub</option><option value="subscription">Assinatura</option><option value="profile">Perfil</option></select></div><div><label for="recipient">Destinatário</label><select id="recipient"><option value="all">Todos os usuários</option></select></div></div>
+<label for="summary">Resumo</label><input id="summary" maxlength="300" placeholder="Texto curto exibido na lista">
+<label for="details">Mensagem completa</label><textarea id="details" maxlength="5000" required placeholder="Escreva o conteúdo da notificação…"></textarea>
+<div class="row"><div><label for="actionLabel">Texto do botão (opcional)</label><input id="actionLabel" maxlength="40" placeholder="Ex.: Abrir ModHub"></div><div><label for="actionUrl">Link interno (opcional)</label><input id="actionUrl" maxlength="500" placeholder="/?screen=home"></div></div><p class="hint">O texto e o link do botão devem ser preenchidos juntos. Links externos não são aceitos; use caminhos do próprio Conversor FS. O envio também gera um aviso push para os dispositivos que ativaram as notificações.</p>
+<div class="actions"><button class="btn primary" id="sendBtn" type="submit">Enviar notificação</button></div><div class="status" id="formStatus" role="status"></div></form></section>
+<section class="panel"><h2>◷ Envios recentes</h2><div id="history" class="history"><p class="hint">Carregando histórico…</p></div></section></div></main>
+<div id="denied" class="denied" hidden><h2>Acesso restrito</h2><p>Esta central está disponível somente para o perfil proprietário do Conversor FS.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
+<script>
+(() => {
+const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',OWNER='ebec9bc5-346b-4c37-a3d5-3a879ab43538';
+const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+const $=id=>document.getElementById(id);
+async function call(payload){const {data,error}=await client.functions.invoke('notification-admin',{body:payload});if(error)throw new Error(data?.error||error.message);if(data?.error)throw new Error(data.error);return data;}
+function status(message,error=false){$('formStatus').textContent=message;$('formStatus').classList.add('show');$('formStatus').style.color=error?'#df6262':'var(--muted)';}
+async function init(){
+ if(!client){$('denied').hidden=false;return;}
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){location.href='/login';return;}
+ if(session.user.id!==OWNER){$('denied').hidden=false;return;}
+ $('app').hidden=false;
+ try{
+  const [users,history]=await Promise.all([call({action:'users'}),call({action:'history'})]);
+  users.users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('recipient').append(op);});
+  renderHistory(history.broadcasts||[]);
+ }catch(e){status(e.message,true);}
+}
+function renderHistory(rows){const root=$('history');root.replaceChildren();if(!rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Nenhum envio realizado ainda.';root.append(p);return;}rows.forEach(row=>{const item=document.createElement('article');item.className='history-item';const title=document.createElement('strong');title.textContent=row.title;const msg=document.createElement('p');msg.textContent=row.message;const meta=document.createElement('small');meta.textContent=(row.recipient_count||0)+' destinatário(s) · '+new Date(row.sent_at).toLocaleString('pt-BR');item.append(title,msg,meta);root.append(item);});}
+$('sendForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('title').value.trim(),details=$('details').value.trim(),summary=$('summary').value.trim(),actionLabel=$('actionLabel').value.trim(),actionUrl=$('actionUrl').value.trim();if(Boolean(actionLabel)!==Boolean(actionUrl)){status('Preencha o texto e o link da ação juntos.',true);return;}if(!confirm('Enviar esta notificação para '+($('recipient').value==='all'?'todos os usuários':'o usuário selecionado')+'?'))return;
+ $('sendBtn').disabled=true;$('sendBtn').textContent='Enviando…';
+ try{const result=await call({action:'send',title,full_details:details,summary,category:$('category').value,recipient:$('recipient').value,action_label:actionLabel||null,action_url:actionUrl||null});const push=result.push||{};const pushMessage=push.subscribed?(' Push enviado a '+(push.sent||0)+' dispositivo(s).'+(push.failed?' Falhas: '+push.failed+'.':'')): ' Nenhum dispositivo ativou notificações push ainda.';status('Notificação enviada para '+result.recipient_count+' usuário(s).'+pushMessage);$('sendForm').reset();$('recipient').value='all';const h=await call({action:'history'});renderHistory(h.broadcasts||[]);}
+ catch(err){status(err.message||'Falha ao enviar notificação.',true);}
+ finally{$('sendBtn').disabled=false;$('sendBtn').textContent='Enviar notificação';}
+});
+init();
+})();
+</script>
+
+<script src="/error-ptbr.js" defer></script>
+</body></html>

@@ -9,6 +9,8 @@ const AUTO_BLOCK = { normal: '4x4', icon: '4x4', vmask: '4x4', alpha: '4x4', dif
 /* Tamanho de saída. Ícones de loja nunca são reduzidos pelo limite. */
 function targetSize(w, h, type, o) {
   let tw = w, th = h;
+  const scale = Number(o.scale);
+  if (Number.isFinite(scale) && scale > 0 && scale < 1) { tw = Math.max(1, Math.round(tw * scale)); th = Math.max(1, Math.round(th * scale)); }
   if (o.maxSize && type !== 'icon' && Math.max(w, h) > o.maxSize) {
     const s = o.maxSize / Math.max(w, h);
     tw = Math.max(1, Math.round(w * s)); th = Math.max(1, Math.round(h * s));
@@ -21,6 +23,8 @@ async function convertTexture(bytes, path, options) {
   const o = Object.assign({}, DEFAULTS, options), type = FS.classify(path), warnings = [];
   const stem = path.replace(/\.[^.\/\\]*$/, '');
   const isPNG = bytes[0] === 137 && bytes[1] === 80;
+  const isDDS = bytes[0] === 68 && bytes[1] === 68 && bytes[2] === 83 && bytes[3] === 32;
+  const isTGA = String(path).toLowerCase().endsWith('.tga');
   const isAST = !isPNG && bytes.length >= 16 && bytes[0] === 0x13 && bytes[1] === 0xab && bytes[2] === 0xa1 && bytes[3] === 0x5c;
   let info = null, astInfo = null;
   if (isAST) {
@@ -32,7 +36,8 @@ async function convertTexture(bytes, path, options) {
       throw new Error('Tamanho de bloco ASTC inválido: ' + astInfo.blockWidth + 'x' + astInfo.blockHeight);
     const expected = Math.ceil(astInfo.width / astInfo.blockWidth) * Math.ceil(astInfo.height / astInfo.blockHeight) * 16;
     if (bytes.length - 16 < expected) throw new Error('AST truncado: faltam blocos ASTC');
-  } else if (!isPNG) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
+  } else if (isDDS) { info = FS.parseDDS(bytes); warnings.push(...info.warnings); }
+  const rasterInfo = isTGA ? FS.decodeTGA(bytes) : !isPNG && !isAST && !isDDS ? await FS.decodeRaster(bytes) : null;
   const surfaces = info ? info.surfaces.length : 1, outputs = [];
   let first = null;
   for (let s = 0; s < surfaces; s++) {
@@ -52,7 +57,7 @@ async function convertTexture(bytes, path, options) {
       for (let i = 0; i < bgra.length; i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = bgra[i + 3]; }
       img = { width: astInfo.width, height: astInfo.height, data: rgba };
     } else {
-      img = await FS.decodePNG(bytes);
+      img = isPNG ? await FS.decodePNG(bytes) : rasterInfo;
       [tw, th] = targetSize(img.width, img.height, type, o);
     }
     const twoChannel = info && /^BC5/.test(info.format);

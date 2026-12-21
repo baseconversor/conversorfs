@@ -217,7 +217,7 @@
       option.id = 'fs22-auto-wheel-option';
       option.className = 'flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 cursor-pointer';
       option.innerHTML = `
-        <input id="fs22-auto-wheel-swap" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
+        <input id="fs22-auto-wheel-swap" type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
         <span class="min-w-0">
           <span class="block text-[12px] font-bold text-zinc-900">Substituir rodas automaticamente</span>
           <span class="mt-0.5 block text-[11px] leading-relaxed text-zinc-500">Quando marcada, busca as rodas na biblioteca e adiciona os arquivos e dependências ao mod. Desmarcada, não altera nem adiciona arquivos de rodas.</span>
@@ -270,6 +270,7 @@
     const add = (level, message) => rep.push([level, message]);
     const wheelOption = document.getElementById('fs22-auto-wheel-swap');
     if (!wheelOption || !wheelOption.checked) {
+      add('warn', 'Biblioteca de rodas: substituição automática desativada; nenhum arquivo foi adicionado. Marque a opção para ativar.');
       return { found: 0, missing: 0, copied: 0, skipped: true };
     }
     if (!client || !client.storage) {
@@ -289,6 +290,7 @@
     const localWheelDocs = new Map();
     const localQueue = [];
     const localVisited = new Set();
+    let detectedReferences = 0;
 
     // 1) Examina TODOS os XML/I3D do mod. Só inicia importação por referências
     // explícitas a rodas $data; outros recursos do jogo não são tratados como rodas.
@@ -296,6 +298,7 @@
       const content = await zip.file(documentPath).async('string');
       for (const raw of extractReferences(content)) {
         if (!isWheelRootReference(raw)) continue;
+        detectedReferences++;
         const local = /\$data[s]?\/shared\/assets\/wheelChocks?\//i.test(raw)
           ? findZipAssetFile(raw, documentPath, zip)
           : findZipWheelFile(raw, documentPath, zip);
@@ -449,10 +452,15 @@
     for (const item of [...missing, ...unresolved]) {
       uniqueMissing.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
     }
-    add('ok', 'Biblioteca de rodas: ' + rootSources.size + ' arquivo(s) de referência localizados; ' +
-      copied.size + ' arquivo(s) copiados para ' + DEST + '/. Foram analisados ' +
-      visitedDocuments.size + ' XML/I3D da biblioteca e atualizados ' +
-      rewrittenOriginals + ' documento(s) original(is).');
+    if (!detectedReferences) {
+      add('warn', 'Biblioteca de rodas: nenhum caminho de roda compatível foi encontrado nos XML/I3D do mod. Foram examinados ' + documents.length + ' documento(s).');
+    } else {
+      add('ok', 'Biblioteca de rodas: ' + detectedReferences + ' referência(s) detectada(s); ' +
+        rootSources.size + ' arquivo(s) de origem localizados; ' + copied.size +
+        ' arquivo(s) copiados para ' + DEST + '/. Foram analisados ' +
+        visitedDocuments.size + ' XML/I3D da biblioteca e atualizados ' +
+        rewrittenOriginals + ' documento(s) original(is).');
+    }
     if (uniqueMissing.size) {
       add('warn', 'Biblioteca de rodas: ' + uniqueMissing.size +
         ' dependência(s) não tiveram correspondência segura e mantiveram o caminho original.');

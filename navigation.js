@@ -1,71 +1,36 @@
-/* Conversor FS — botão Voltar padronizado apenas nas ferramentas */
+/* Conversor FS — navegação e restauração de posição */
 (function () {
   "use strict";
+  const scrollKey = "cfs-scroll:" + location.href;
+  try { history.scrollRestoration = "manual"; } catch (_) {}
+  function saveScroll() {
+    try { sessionStorage.setItem(scrollKey, JSON.stringify({ x: window.scrollX, y: window.scrollY })); } catch (_) {}
+  }
+  function restoreScroll() {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(scrollKey) || "null"); } catch (_) {}
+    if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(saved.x, saved.y)));
+  }
+  window.addEventListener("pagehide", saveScroll);
+  window.addEventListener("beforeunload", saveScroll);
+  window.addEventListener("pageshow", restoreScroll);
   function goBack() {
-    if (window.history.length > 1) { window.history.back(); return; }
-    try { const previous = document.referrer ? new URL(document.referrer) : null; if (previous && previous.origin === window.location.origin && previous.href !== window.location.href) window.location.assign(previous.href); } catch (error) { /* sem histórico interno, permanece na página */ }
-  }
-  function findBackControl() {
-    return document.querySelector("[data-fs-back], a.back, button.back, [role='button'].back");
-  }
-  function installStyle() {
-    if (document.getElementById("fs-back-style")) return;
-    const style = document.createElement("style");
-    style.id = "fs-back-style";
-    style.textContent = `
-      .fs-back-standard {
-        box-sizing: border-box !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 8px !important;
-        min-height: 42px !important;
-        padding: 10px 15px !important;
-        border: 1px solid rgba(255,119,20,.42) !important;
-        border-radius: 12px !important;
-        background: rgba(255,119,20,.10) !important;
-        color: var(--fs-text, #fff) !important;
-        font: 700 13px/1.2 Inter, system-ui, sans-serif !important;
-        text-decoration: none !important;
-        cursor: pointer !important;
-        transition: background .18s ease, border-color .18s ease, transform .18s ease !important;
+    if (history.length > 1) { history.back(); return; }
+    try {
+      const previous = document.referrer ? new URL(document.referrer) : null;
+      if (previous && previous.origin === location.origin && previous.href !== location.href) {
+        location.assign(previous.href);
+        return;
       }
-      .fs-back-standard:hover {
-        background: rgba(255,119,20,.18) !important;
-        border-color: #ff7714 !important;
-        transform: translateY(-1px) !important;
-      }
-      .fs-back-floating {
-        position: fixed !important;
-        top: 14px !important;
-        left: 14px !important;
-        z-index: 9999 !important;
-      }
-    `;
-    document.head.appendChild(style);
+    } catch (_) {}
+    location.assign("/app");
   }
-  function init() {
-    installStyle();
-    const existing = findBackControl();
-    if (existing) {
-      existing.classList.add("fs-back-standard");
-      existing.addEventListener("click", function (event) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        goBack();
-      }, true);
-      return;
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "fs-back-standard fs-back-floating";
-    button.dataset.fsBack = "true";
-    button.setAttribute("aria-label", "Voltar à página anterior");
-    button.textContent = "← Voltar";
-    button.addEventListener("click", goBack);
-    document.body.appendChild(button);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
-  else init();
-  window.ConversorFSNavigation = { back: goBack };
+  document.addEventListener("click", function (event) {
+    const control = event.target.closest("[data-fs-back], .back");
+    if (!control) return;
+    event.preventDefault();
+    goBack();
+  }, true);
+  window.ConversorFSNavigation = { back: goBack, saveScroll: saveScroll };
 })();

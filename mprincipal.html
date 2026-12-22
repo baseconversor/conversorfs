@@ -1744,7 +1744,138 @@
   </style>
 
   <link rel="stylesheet" href="/theme.css">
-  <script src="/theme.js"></script>
+  <script>
+    /**
+     * ============================================================================
+     * CONVERSOR FS — PADRÃO GLOBAL DE TEMAS (CLARO / ESCURO + FS19 / FS22 / FS25)
+     * ============================================================================
+     */
+    (function () {
+      const GAME_KEY = "conversorfs-game-theme";
+      const MODE_KEY = "conversorfs-color-mode";
+
+      if (!document.getElementById("conversorfs-shared-theme-style")) {
+        const style = document.createElement("style");
+        style.id = "conversorfs-shared-theme-style";
+        style.textContent = `
+          :root {
+            --bg-page: #F5F6F8;
+            --bg-card: #FFFFFF;
+            --text-dark: #18181B;
+            --border-light: #E4E4E7;
+            /* Padrão FS22 (Azul) */
+            --brand-accent: #0077C8;
+            --brand-accent-light: #008CE6;
+            --brand-accent-dark: #005FA3;
+            --brand-accent-glow: rgba(0, 119, 200, 0.36);
+            --brand-accent-soft: rgba(0, 119, 200, 0.16);
+          }
+          /* Tema FS19 (Laranja) */
+          :root[data-fs-game="fs19"] {
+            --brand-accent: #FF6A00;
+            --brand-accent-light: #FF8524;
+            --brand-accent-dark: #C95100;
+            --brand-accent-glow: rgba(255, 106, 0, 0.38);
+            --brand-accent-soft: rgba(255, 106, 0, 0.16);
+          }
+          /* Tema FS22 (Azul) */
+          :root[data-fs-game="fs22"] {
+            --brand-accent: #0077C8;
+            --brand-accent-light: #008CE6;
+            --brand-accent-dark: #005FA3;
+            --brand-accent-glow: rgba(0, 119, 200, 0.36);
+            --brand-accent-soft: rgba(0, 119, 200, 0.16);
+          }
+          /* Tema FS25 (Verde) */
+          :root[data-fs-game="fs25"] {
+            --brand-accent: #22C55E;
+            --brand-accent-light: #34D36E;
+            --brand-accent-dark: #15803D;
+            --brand-accent-glow: rgba(34, 197, 94, 0.38);
+            --brand-accent-soft: rgba(34, 197, 94, 0.16);
+          }
+          /* Modo Escuro (Automático pelo sistema ou forçado via classe .dark) */
+          @media (prefers-color-scheme: dark) {
+            :root:not(.light) {
+              --bg-page: #09090B;
+              --bg-card: #121215;
+              --text-dark: #F4F4F5;
+              --border-light: #27272A;
+            }
+          }
+          :is(html.dark, body.dark, html[data-theme="dark"]) {
+            --bg-page: #09090B;
+            --bg-card: #121215;
+            --text-dark: #F4F4F5;
+            --border-light: #27272A;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      function detectInitialGame() {
+        try {
+          const saved = localStorage.getItem(GAME_KEY);
+          if (saved && ["fs19", "fs22", "fs25"].includes(saved)) return saved;
+        } catch {}
+        const path = window.location.pathname.toLowerCase();
+        if (path.includes("apk") || path.includes("fs19") || path.includes("fs20")) return "fs19";
+        if (path.includes("fs25")) return "fs25";
+        return "fs22";
+      }
+
+      function setGame(game) {
+        const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs22";
+        const fsAttr = valid === "fs19" ? "default" : valid;
+        document.documentElement.setAttribute("data-fs-game", valid);
+        document.documentElement.setAttribute("data-fs-theme", fsAttr);
+        try {
+          localStorage.setItem(GAME_KEY, valid);
+        } catch {}
+        return valid;
+      }
+
+      function setMode(mode) {
+        const root = document.documentElement;
+        root.classList.remove("light", "dark");
+        if (mode === "light" || mode === "dark") {
+          root.classList.add(mode);
+          root.setAttribute("data-theme", mode);
+          try {
+            localStorage.setItem(MODE_KEY, mode);
+          } catch {}
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          root.setAttribute("data-theme", prefersDark ? "dark" : "light");
+          try {
+            localStorage.removeItem(MODE_KEY);
+          } catch {}
+        }
+      }
+
+      setGame(detectInitialGame());
+      try {
+        const savedMode = localStorage.getItem(MODE_KEY);
+        if (savedMode === "light" || savedMode === "dark") {
+          setMode(savedMode);
+        } else {
+          setMode("system");
+        }
+      } catch {}
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === GAME_KEY && e.newValue) setGame(e.newValue);
+        if (e.key === MODE_KEY) setMode(e.newValue || "system");
+      });
+
+      window.ConversorTheme = {
+        setGame,
+        setMode,
+        getGame: () => document.documentElement.getAttribute("data-fs-game") || "fs22",
+        getMode: () => document.documentElement.getAttribute("data-theme") || "dark"
+      };
+    })();
+  </script>
   <meta name="robots" content="noindex,nofollow">
   <script id="conversorfs-christmas-session-guard">(() => { try { if (sessionStorage.getItem("cfsChristmasSplashSeen") === "1") { document.documentElement.classList.add("cfs-christmas-seen"); } else { sessionStorage.setItem("cfsChristmasSplashSeen", "1"); } } catch (error) {} })();</script>
 </head>
@@ -2409,11 +2540,10 @@
       const settingsButton = $('settingsBtn');
       const applyAppearance = (mode, fsTheme) => {
         const chosenMode = mode === 'light' ? 'light' : 'dark';
-        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs19');
-        const api = window.ConversorFSTheme;
-        if (api) {
-          api.set(chosenMode);
-          api.setGame(chosenGame);
+        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs22');
+        if (window.ConversorTheme) {
+          window.ConversorTheme.setMode(chosenMode);
+          window.ConversorTheme.setGame(chosenGame);
         }
         document.querySelectorAll('[data-color-mode]').forEach((button) => {
           button.setAttribute('aria-pressed', String(button.dataset.colorMode === chosenMode));
@@ -2425,8 +2555,9 @@
       };
 
       const refreshTheme = () => {
-        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'dark', game: 'fs19' };
-        applyAppearance(prefs.mode, prefs.game);
+        const mode = window.ConversorTheme?.getMode?.() || 'dark';
+        const game = window.ConversorTheme?.getGame?.() || 'fs22';
+        applyAppearance(mode, game);
       };
 
       const close = () => {
@@ -2446,14 +2577,14 @@
 
       document.querySelectorAll('[data-color-mode]').forEach((b) => {
         b.addEventListener('click', () => {
-          const currentFs = window.ConversorFSTheme?.getGame?.() || 'fs19';
+          const currentFs = window.ConversorTheme?.getGame?.() || 'fs22';
           applyAppearance(b.dataset.colorMode, currentFs);
         });
       });
 
       document.querySelectorAll('[data-fs-theme]').forEach((b) => {
         b.addEventListener('click', () => {
-          const currentMode = window.ConversorFSTheme?.get?.() || 'dark';
+          const currentMode = window.ConversorTheme?.getMode?.() || 'dark';
           applyAppearance(currentMode, b.dataset.fsTheme);
         });
       });
@@ -2480,15 +2611,13 @@
   })();</script>
 <style id="main-live-game-accent">
 html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn,.settings-choice[aria-pressed="true"]) {
-  --lime:var(--fs-accent) !important;
-  border-color:var(--fs-accent) !important;
+  --lime:var(--brand-accent) !important;
+  border-color:var(--brand-accent) !important;
 }
 html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn) {
-  background-color:var(--fs-accent) !important;
+  background-color:var(--brand-accent) !important;
 }
-html[data-fs-game] body :where(.brand-main-row span,.footer-brand span,.accent-text) { color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(.brand-main-row span,.footer-brand span,.accent-text) { color:var(--brand-accent) !important; }
 </style>
 </body>
 </html>
-
-

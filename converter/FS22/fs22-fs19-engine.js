@@ -253,7 +253,9 @@ const FS22toFS20 = (() => {
   const norm = p => p.replace(/\\/g, '/').replace(/^\.\//, '');
   const low = p => norm(p).toLowerCase();
   const isData = p => /^\$data\//i.test(p);
-  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // Em atributos XML, ">" pode permanecer literal. Isso evita reescrever node="0>..." como node="0&gt;...".
+  // "&" e "<" continuam escapados para manter o XML válido.
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const escA = s => esc(s).replace(/"/g,'&quot;');
 
   /* ---------- DDS (DXT1/DXT3/DXT5 e RGBA sem compressão) ---------- */
@@ -783,35 +785,8 @@ const FS22toFS20 = (() => {
       })(xdoc.documentElement);
       total = refs.length;
       let badRefs = refs.filter(r=>!resolve(r.v));
-      // CORREÇÃO AUTOMÁTICA de caminhos deslocados: o .i3d pode ter um nó "embrulho" a mais (ou a menos) que o XML não prevê.
-      // Existir o nó NÃO basta (um caminho deslocado quase sempre aponta para outro nó que existe) — por isso compara o NOME do nó na cena
-      // com o id de cada <i3dMapping>. Só corrige se a variante acertar bem mais nomes que a original e 100% das referências existirem.
-      const nodeAt = path => {
-        const m = path.match(/^(\d+)>([\d|]+)$/); if (!m) return null;
-        let node = kids(scene)[+m[1]]; if (!node) return null;
-        for (const i of m[2].split('|')){ node = node && kids(node)[+i]; if (!node) return null; }
-        return node;
-      };
-      const nrm = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-      const maps = Array.from(xdoc.getElementsByTagName('i3dMapping')).map(e=>({id:nrm(e.getAttribute('id')), v:e.getAttribute('node')||''})).filter(m=>m.id && /^\d+>[\d|]+$/.test(m.v));
-      const FIX = [
-        ['original', v=>v],
-        ['nível extra no .i3d (0>a|b → 0>a|0|b)', v=>v.replace(/^(\d+>\d+)\|/, '$1|0|')],
-        ['nível a menos no .i3d (0>a|0|b → 0>a|b)', v=>v.replace(/^(\d+>\d+)\|0\|/, '$1|')]
-      ];
-      const score = f => maps.filter(m=>{ const nd = nodeAt(f(m.v)); const a = nd && nrm(nd.getAttribute('name')); return a && (a===m.id || a.includes(m.id) || m.id.includes(a)); }).length;
-      if (maps.length >= 5){
-        const sc = FIX.map(([w,f])=>[w,f,score(f)]);
-        const base = sc[0][2], best = sc.slice(1).sort((a,b)=>b[2]-a[2])[0];
-        if (best[2] >= base + Math.max(3, Math.ceil(maps.length*0.15)) && refs.every(r=>nodeAt(best[1](r.v)))){
-          const txt0 = await out.file(n).async('string');
-          out.file(n, txt0.replace(/(=\s*")(\d+>[\d|]+)(")/g, (m,a,v,c) => a + best[1](v) + c));
-          rep.push(['ok', `${n}: caminhos de nó deslocados em relação ao ${i3dName} — corrigidos automaticamente (${best[0]}); nomes batendo com a cena: ${base} → ${best[2]} de ${maps.length} i3dMapping`]);
-          badRefs = [];
-        } else if (base < maps.length*0.25){
-          rep.push(['warn', `${n}: só ${base} de ${maps.length} i3dMapping apontam para um nó com o mesmo nome na cena de ${i3dName}; nenhuma correção automática segura encontrada — confira a ordem dos nós no .i3d`]);
-        }
-      }
+      // IMPORTANTE: referências de nós pertencem ao mod original.
+      // O conversor apenas valida e informa referências inexistentes; nunca reescreve node="0>...".
       for (const r of badRefs) bad.push(`<${r.tag} ${r.attr}="${r.v}">`);
       if (!bad.length) rep.push(['ok', `${n}: ${total} referências de nó conferem com o ${i3dName}`]);
       else {

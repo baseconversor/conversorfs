@@ -122,7 +122,8 @@ async function init(){
   const {users:rows}=await admin({action:'users'});users=rows||[];
   $('app').hidden=false;updateStats();$('usersCountLabel').textContent=users.length;
   const [s,c]=await Promise.all([admin({action:'subscriptions'}),admin({action:'codes'})]);
-  subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();\n  await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
+  subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();
+  await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
   const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}

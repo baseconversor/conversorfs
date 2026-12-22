@@ -44,6 +44,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 <nav class="tabs" aria-label="Seções administrativas">
  <button class="tab active" data-tab="users">♙ Usuários</button>
  <button class="tab" data-tab="subscriptions">◇ Assinaturas</button>
+ <button class="tab" data-tab="device-requests">▣ Dispositivos <span id="deviceRequestCount" class="pill">0</span></button>
  <button class="tab" data-tab="codes">⌁ Códigos</button>
  <button class="tab" data-tab="notifications">✉ Notificações</button>
  <a class="tab" href="/admin/biblioteca-rodas/">◉ Biblioteca de rodas ↗</a>
@@ -59,6 +60,14 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
    <div class="toolbar"><div><h2>Contas cadastradas</h2><p class="hint">Pesquise por username ou e-mail. A conta do proprietário permanece protegida.</p></div><input class="search" id="userSearch" placeholder="Buscar por usuário ou e-mail"></div>
    <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>E-mail</th><th>Cadastro</th><th>Status</th><th>Ação</th></tr></thead><tbody id="usersBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div>
   </div><div class="status" id="usersStatus"></div>
+ </div>
+</section>
+<section class="section" id="section-device-requests" hidden>
+ <div class="panel">
+  <div class="section-head"><div class="section-title"><span class="section-icon">▣</span><div><h2>Autorizações de dispositivos</h2><p class="hint">Solicitações feitas quando uma conta tenta entrar por um aparelho ainda não autorizado.</p></div></div><button class="btn" id="reloadDeviceRequests">↻ Atualizar</button></div>
+  <p class="hint">As solicitações pendentes expiram automaticamente após 15 minutos. Aprove somente quando reconhecer o titular e o aparelho.</p>
+  <div class="table-wrap"><table><thead><tr><th>Conta</th><th>Dispositivo</th><th>Solicitado em</th><th>Expira em</th><th>Ação</th></tr></thead><tbody id="deviceRequestsBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div>
+  <div class="status" id="deviceRequestsStatus"></div>
  </div>
 </section>
 <section class="section" id="section-subscriptions" hidden>
@@ -99,7 +108,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 (()=>{
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);let users=[],subs=[],codes=[],generatedCodes=[];
+const $=id=>document.getElementById(id);let users=[],subs=[],codes=[],deviceRequests=[],generatedCodes=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleDateString('pt-BR'):'Sem vencimento';
 function status(id,msg,error=false){const el=$(id);el.textContent=msg;el.className='status show'+(error?' error':' success');}
@@ -113,7 +122,7 @@ async function init(){
   const {users:rows}=await admin({action:'users'});users=rows||[];
   $('app').hidden=false;updateStats();$('usersCountLabel').textContent=users.length;
   const [s,c]=await Promise.all([admin({action:'subscriptions'}),admin({action:'codes'})]);
-  subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();
+  subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();\n  await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
   const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}
@@ -125,6 +134,30 @@ function renderUsers(){
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
  rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
  body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));
+}
+async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error)throw new Error(data?.error||error.message);if(data?.error)throw new Error(data.error);return data;}
+async function refreshDeviceRequests(){const r=await invokeAuth({action:'owner_device_requests'});deviceRequests=Array.isArray(r.requests)?r.requests:[];renderDeviceRequests();}
+function renderDeviceRequests(){
+ const body=$('deviceRequestsBody');body.replaceChildren();$('deviceRequestCount').textContent=String(deviceRequests.length);
+ if(!deviceRequests.length){body.innerHTML='<tr><td colspan="5" class="empty">Nenhuma solicitação pendente.</td></tr>';return;}
+ deviceRequests.forEach(req=>{
+  const user=users.find(u=>u.id===req.user_id)||{};
+  const tr=document.createElement('tr');
+  const who=user.username?'@'+user.username:(user.email||'Conta '+String(req.user_id||'').slice(0,8));
+  const requested=req.created_at?new Date(req.created_at).toLocaleString('pt-BR'):'—';
+  const expires=req.expires_at?new Date(req.expires_at).toLocaleString('pt-BR'):'—';
+  tr.innerHTML='<td><strong>'+esc(who)+'</strong><br><span class="muted">'+esc(user.email||'')+'</span></td><td>'+esc(req.device_label||'Dispositivo')+'</td><td>'+esc(requested)+'</td><td>'+esc(expires)+'</td><td><button class="btn primary" data-approve-device="'+esc(req.id)+'">Autorizar</button></td>';
+  body.append(tr);
+ });
+ body.querySelectorAll('[data-approve-device]').forEach(b=>b.onclick=()=>approveDevice(b.dataset.approveDevice));
+}
+async function approveDevice(id){
+ const req=deviceRequests.find(x=>x.id===id);if(!req)return;
+ const user=users.find(u=>u.id===req.user_id)||{};
+ const label=user.username?'@'+user.username:(user.email||'esta conta');
+ if(!confirm('Autorizar o novo dispositivo de '+label+'? Faça isso somente se reconhecer o pedido.'))return;
+ try{await invokeAuth({action:'owner_approve_device',request_id:id,replace_primary:false});status('deviceRequestsStatus','Dispositivo autorizado. O usuário já pode tentar entrar novamente.');await refreshDeviceRequests();}
+ catch(e){status('deviceRequestsStatus',e.message,true);}
 }
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
@@ -156,7 +189,7 @@ function renderHistory(rows){const root=$('noticeHistory');root.replaceChildren(
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.hidden=x.id!=='section-'+b.dataset.tab);});
 $('toggleUsers').addEventListener('click',()=>{const expanded=$('toggleUsers').getAttribute('aria-expanded')==='true';$('toggleUsers').setAttribute('aria-expanded',String(!expanded));$('usersList').hidden=expanded;$('usersCollapsedNote').hidden=!expanded;$('toggleUsers').innerHTML=expanded?'Ver usuários <span class="chevron">⌄</span>':'Ocultar lista <span class="chevron">⌄</span>';if(!expanded)renderUsers();});
 $('userSearch').addEventListener('input',renderUsers);
-$('reloadSubs').onclick=async()=>{try{await refreshSubs();}catch(e){status('subsStatus',e.message,true);}};
+$('reloadSubs').onclick=async()=>{try{await refreshSubs();}catch(e){status('subsStatus',e.message,true);}};\n$('reloadDeviceRequests').onclick=async()=>{try{await refreshDeviceRequests();status('deviceRequestsStatus','Solicitações atualizadas.');}catch(e){status('deviceRequestsStatus',e.message,true);}};
 $('reloadCodes').onclick=async()=>{try{await refreshCodes();}catch(e){status('codesStatus',e.message,true);}};
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('generateCodes');btn.disabled=true;try{const r=await admin({action:'create_codes',plan_id:$('codePlan').value,duration_days:Number($('codeDays').value),quantity:Number($('codeQuantity').value)});generatedCodes=r.codes||[];$('newCodesText').textContent=generatedCodes.join('\n');$('newCodes').hidden=false;status('codesStatus',generatedCodes.length+' código(s) gerado(s). Copie e guarde agora.');await refreshCodes();}catch(err){status('codesStatus',err.message,true);}finally{btn.disabled=false;}});
 $('copyCodes').onclick=async()=>{try{await navigator.clipboard.writeText(generatedCodes.join('\n'));status('codesStatus','Códigos copiados. Guarde-os em local seguro.');}catch(e){status('codesStatus','Não foi possível copiar automaticamente. Selecione os códigos e copie manualmente.',true);}};

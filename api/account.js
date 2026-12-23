@@ -85,7 +85,7 @@ export default async function handler(req, res) {
     // Carrega a matriz oficial de planos e mantém as assinaturas independentes.
     const plansUrl = new URL(`${SUPABASE_URL}/rest/v1/conversor_plans`);
     plansUrl.searchParams.set('select', 'id,name,price,max_mods_per_batch,max_file_size_mb,daily_mod_limit,allows_zip,allows_apk');
-    plansUrl.searchParams.set('active', 'eq.true');
+    plansUrl.searchParams.set('or', '(active.eq.true,id.eq.universal)'); // Mantém acesso de assinaturas Universal antigas renomeadas para FS25.
     const plansResponse = await fetch(plansUrl, {
       headers: {
         apikey: SUPABASE_SECRET_KEY,

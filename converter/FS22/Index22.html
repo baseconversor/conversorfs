@@ -1689,7 +1689,7 @@
         if (window.lucide) lucide.createIcons();
         const issueLines = conversionIssues.filter((line) => !line.includes('textura(s) convertida(s)'));
         if (issueLines.length) {
-          const hasMissingFiles = issueLines.some((line) => /não existem no zip|não existe no zip|citado\(s\)/i.test(line));
+          const hasMissingFiles = issueLines.some((line) => /não existem no zip|não existe no zip|citado\\(s\\)|sem correspondência|ausente|pendente|SHAPES|I3D|XML estrutural/i.test(line));
           const shortMessage = hasMissingFiles
             ? 'Conversão concluída com arquivos referenciados ausentes. Toque para copiar os detalhes.'
             : 'Conversão concluída com avisos. Toque para copiar os detalhes.';

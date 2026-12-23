@@ -876,7 +876,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     let modQueue = []; // [{ id, file, cleanName, sizeMB, status: 'pending' | 'converting' | 'done', blob, outputName, downloaded }]
     let buttonState = 'select'; // 'select' | 'confirm' | 'loading' | 'ready'
 
-    // Limite gratuito compartilhado: 4 conversões em um ciclo de 20 horas; -1 = ilimitado
+    // Limite gratuito compartilhado: 4 créditos compartilhados; recarga 20 horas após o 4º uso; -1 = ilimitado
     const DAILY_LIMIT = 4;
     let remainingConversions = 4;
     let currentPlan = {
@@ -884,10 +884,10 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
       isUnlimited: false,
       dailyLimit: 4,
       benefits: [
-        '4 créditos gratuitos compartilhados entre ZIP e APK',
+        '4 créditos compartilhados entre ZIP e APK',
         'Suporte aos formatos de textura PNG e AST',
         'Empacotamento automático pronto para pasta mods',
-        'Renovação automática do limite após 20 horas'
+        'Recarga 20 horas após o 4º crédito utilizado'
       ]
     };
 
@@ -1680,7 +1680,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     else if(id==='universal')benefits=['Até 50 mods por operação nos métodos ZIP e APK','Conversões ZIP e APK ilimitadas','Tamanho de arquivo ilimitado','Texturas PNG e AST'];
     else if(id==='zip')benefits=['Conversões ZIP ilimitadas','Texturas PNG e AST','Método APK sujeito ao limite gratuito'];
     else if(id==='apk')benefits=['Conversões APK ilimitadas','Método ZIP sujeito ao limite gratuito','Texturas PNG e AST'];
-    else benefits=['4 créditos gratuitos compartilhados entre ZIP e APK','Até 2 mods por operação','Até 70 MB por mod','Texturas PNG e AST'];
+    else benefits=['4 créditos compartilhados entre ZIP e APK','Até 2 arquivos por operação','Até 60 MB por arquivo ZIP','Texturas PNG e AST'];
     currentPlan={name:owner?'Acesso do Proprietário':(info?.plan?.name||({free:'Plano Gratuito',zip:'Plano ZIP',apk:'Plano APK',universal:'Plano Universal'}[id]||'Plano Gratuito')),
       isUnlimited:owner||!!status?.unlimited,dailyLimit:4,benefits};
     if(status?.remaining!=null)remainingConversions=Number(status.remaining);
@@ -1716,8 +1716,8 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     let accepted=Number.isFinite(max)?zips.slice(0,max):zips;
     if(accepted.length<zips.length)showToast('Seu plano permite até '+accepted.length+' mod(s) por operação.');
     if(planId==='free'&&!info?.is_owner){
-      const valid=accepted.filter(file=>file.size<=70*1024*1024);
-      if(valid.length<accepted.length)showToast('No plano gratuito, cada mod pode ter no máximo 70 MB.');
+      const valid=accepted.filter(file=>file.size<=60*1024*1024);
+      if(valid.length<accepted.length)showToast('No plano gratuito, cada mod pode ter no máximo 60 MB.');
       accepted=valid;
     }
     if(!accepted.length){resetMainButton();return;}
@@ -1732,7 +1732,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
   async function reserve(files){
     const info=await account(true),id=String(info.plan?.id||'free').toLowerCase();
     if(id==='free'&&!info.is_owner){
-      if(files.some(file=>file.size>70*1024*1024))throw Error('Cada mod do plano gratuito pode ter no máximo 70 MB.');
+      if(files.some(file=>file.size>60*1024*1024))throw Error('Cada mod do plano gratuito pode ter no máximo 60 MB.');
       if(files.length>2)throw Error('O plano gratuito permite até 2 mods por operação.');
     }
     const max=info.is_owner?Infinity:(info.plan?.max_mods_per_batch!=null?Number(info.plan.max_mods_per_batch):(id==='free'?2:Infinity));

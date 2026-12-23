@@ -590,6 +590,21 @@
       "source": "/ferramentas/modelagem-3d/model3d.html",
       "destination": "/garagem3d",
       "permanent": true
+    },
+    {
+      "source": "/admin/atendimentos/Indexusuário.html",
+      "destination": "/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/biblioteca-rodas/index.html",
+      "destination": "/gestao/rodas",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/biblioteca-rodas/",
+      "destination": "/gestao/rodas",
+      "permanent": true
     }
   ],
   "headers": [

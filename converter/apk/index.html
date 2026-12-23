@@ -1364,6 +1364,12 @@
     showAPKSelectionNotice("");
     try {
       const account = await loadAPKAccount();
+      if (!account.is_owner && account.plan?.id === "free") {
+        const acceptedBySize = files.filter(file => file.size <= FREE_MAX_FILE_SIZE_BYTES);
+        const oversizedCount = files.length - acceptedBySize.length;
+        files = acceptedBySize;
+        if (oversizedCount > 0) showAPKSelectionNotice("O plano gratuito permite até 60 MB por arquivo. " + oversizedCount + " arquivo(s) acima do limite foram removidos.");
+      }
       const max = account.is_owner ? files.length : (Number(account.plan?.max_mods_per_batch) || files.length);
       if (files.length > max) {
         const removed = files.length - max;

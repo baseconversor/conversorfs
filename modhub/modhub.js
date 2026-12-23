@@ -77,7 +77,10 @@
     box.innerHTML=r.data?.length?r.data.map(m=>'<article class="moderation-item"><div><b>'+esc(m.title)+'</b><small>'+esc(m.brand)+' · '+esc(m.author)+' · '+esc(m.category)+' · '+new Date(m.created_at).toLocaleDateString('pt-BR')+'</small></div><div class="moderation-actions"><button class="btn primary" data-moderate="approved" data-id="'+m.id+'">Aprovar</button><button class="btn" data-moderate="rejected" data-id="'+m.id+'">Rejeitar</button></div></article>').join(''):'<p class="empty">Nenhum mod aguardando aprovação.</p>';
   }
   async function moderateClick(e){
-    const b=e.target.closest('[data-moderate]');if(!b||!isOwner)return;
+    if(!isOwner)return;
+    const remove=e.target.closest('[data-delete-mod]');
+    if(remove){if(!confirm('Remover este mod permanentemente?'))return;remove.disabled=true;const deleted=await client.from('conversor_mods').delete().eq('id',remove.dataset.deleteMod);if(deleted.error){toast('Não foi possível remover o mod.');remove.disabled=false;return;}toast('Mod removido.');await Promise.all([loadModeration(),loadCatalog()]);return;}
+    const b=e.target.closest('[data-moderate]');if(!b)return;
     b.disabled=true;const id=b.dataset.id,status=b.dataset.moderate;
     const r=await client.from('conversor_mods').update({status}).eq('id',id);
     if(r.error){toast('Não foi possível atualizar a publicação.');b.disabled=false;return;}

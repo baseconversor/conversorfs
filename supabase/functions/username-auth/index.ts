@@ -178,7 +178,13 @@ Deno.serve(async (req: Request) => {
       const authUser = authRecord.user || authRecord;
       if (String(authUser.email || "").toLowerCase() !== email) throw new Error("Não foi possível validar o e-mail deste cadastro.");
       const existing = await db("profile_by_id", { user_id: userId });
-      if (existing) throw new Error("Esta conta já possui um perfil cadastrado.");
+      if (existing) {
+        if (String(existing.username || "").toLowerCase() !== username || String(existing.auth_email || "").toLowerCase() !== email) {
+          throw new Error("Esta conta já possui um perfil diferente. Entre em contato com o suporte.");
+        }
+        await syncPublicProfile(userId, existing.username);
+        return json({ success: true, message: "Perfil já cadastrado e sincronizado." }, 200, origin);
+      }
       const collision = await db("lookup_username", { username });
       if (collision || await publicUsernameTaken(username, userId)) throw new Error("Esse nome de usuário já está em uso.");
       await db("create_profile", { user_id: userId, username, auth_email: email, display_name: username });

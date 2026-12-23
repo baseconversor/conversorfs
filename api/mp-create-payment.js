@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     const accessToken = authorization.slice(7);
     const { plan_id } = req.body || {};
 
-    if (!['zip', 'apk', 'universal', 'fs22'].includes(plan_id)) {
+    if (!['zip', 'apk', 'fs22'].includes(plan_id)) {
       return res.status(400).json({
         success: false,
         error: 'Plano inválido'

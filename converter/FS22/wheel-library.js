@@ -16,6 +16,8 @@
   const CONCURRENCY = 6;
   const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)/gi;
   const ASSET_EXT = /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i;
+  const TEXTURE_EXT = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|ast|astc)$/i;
+  const isOptionalTexture = path => TEXTURE_EXT.test(String(path || ''));
   // Pastas do $data que indicam roda ou componente de roda (não só "wheels").
   const WHEEL_SEGMENT = /^(?:wheels?|wheel[a-z0-9_]*|tires?|tyres?|rims?|hubs?|hubcaps?|chocks?|counterweights?)$/i;
   let cachedIndex = null;
@@ -231,12 +233,48 @@
     return true;
   }
 
-  // Referência $data a roda ou componente de roda: wheels, tires, rims, hubs, hubcaps,
-  // wheelChocks, wheelWeights, counterweights... (qualquer tag/atributo; só o caminho importa).
-  function isWheelRootReference(raw) {
+  // Analisa a hierarquia XML/I3D no ponto exato da referência. Isso permite reconhecer
+  // referências genéricas dentro de estruturas <wheel>, <rim>, <tire> etc. sem classificar
+  // todo $data como roda. A pilha também considera os atributos das tags ancestrais.
+  function getTagContextAt(source, position) {
+    const prefix = String(source || '').slice(0, position);
+    const tokenPattern = /<!--[\s\S]*?-->|<\/?([A-Za-z_][\w:.-]*)\b[^>]*>/g;
+    const stack = [];
+    let token;
+    while ((token = tokenPattern.exec(prefix))) {
+      const full = token[0];
+      if (full.startsWith('<!--')) continue;
+      const tagName = String(token[1] || '').toLowerCase();
+      if (!tagName) continue;
+      if (/^<\//.test(full)) {
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].name === tagName) { stack.length = i; break; }
+        }
+      } else if (!/\/\s*>$/.test(full)) {
+        stack.push({ name: tagName, attrs: full.slice(tagName.length + 1, -1) });
+      }
+    }
+    return stack.map(item => item.name + ' ' + item.attrs).join(' ');
+  }
+
+  const WHEEL_CONTEXT = /(?:^|[^a-z0-9])(?:wheels?|wheel[a-z0-9_]*|tires?|tyres?|rims?|hubs?|hubcaps?|chocks?|counterweights?)(?:$|[^a-z0-9])/i;
+
+  function isWheelRootReference(raw, context) {
     const value = unquote(raw);
     if (!isData(value) || !isAssetReference(value)) return false;
-    return dir(value).split('/').slice(1).some(seg => WHEEL_SEGMENT.test(seg));
+    const pathMatch = dir(value).split('/').slice(1).some(seg => WHEEL_SEGMENT.test(seg));
+    return pathMatch || WHEEL_CONTEXT.test(String(context || ''));
+  }
+
+  function isWheelReferenceInDocument(raw, source) {
+    const text = String(source || '');
+    const wanted = unquote(raw).toLowerCase();
+    for (const match of text.matchAll(PATH_REF)) {
+      const value = match[0].replace(/[),;]+$/, '');
+      if (value.toLowerCase() === wanted &&
+          isWheelRootReference(value, getTagContextAt(text, match.index))) return true;
+    }
+    return false;
   }
 
   function extractReferences(text) {
@@ -260,7 +298,7 @@
     for (const name of names) {
       const content = await zip.file(name).async('string');
       for (const raw of extractReferences(content)) {
-        if (isWheelRootReference(raw) && !findLocalReference(raw, name, zip)) {
+        if (isWheelReferenceInDocument(raw, content) && !findLocalReference(raw, name, zip)) {
           external.push({ from: name, ref: raw });
         }
       }
@@ -268,25 +306,179 @@
     return { hasExternal: external.length > 0, external, scanned: names.length };
   }
 
+  async function validateCompatibility(zip, settings) {
+    const config = settings || getCompatibilitySettings();
+    const issues = [];
+    const files = Object.keys(zip.files).filter(name => !zip.files[name].dir);
+    const docs = files.filter(name => /\.xml$/i.test(name));
+    const i3dFiles = files.filter(name => /\.i3d$/i.test(name));
+    const imageExt = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp)$/i;
+    const addIssue = (kind, from, ref, detail) => issues.push({ kind, from, ref, detail });
+
+    if (config.validateXmlDependencies && typeof DOMParser !== 'undefined') {
+      for (const name of [...docs, ...i3dFiles]) {
+        const content = await zip.file(name).async('string');
+        const parsed = new DOMParser().parseFromString(content, 'application/xml');
+        if (parsed.getElementsByTagName('parsererror').length) {
+          addIssue('xml', name, '', 'XML não pôde ser interpretado; estrutura preservada.');
+        }
+      }
+    }
+
+    for (const name of [...docs, ...i3dFiles]) {
+      const content = await zip.file(name).async('string');
+      for (const raw of extractReferences(content)) {
+        if (isUrl(raw) || isData(raw) || /^\$moddir\$/i.test(raw)) continue;
+        const isTexture = imageExt.test(raw);
+        if (isTexture && !config.verifyTextures) continue;
+        if (!config.validateXmlDependencies && !(isTexture && config.verifyTextures)) continue;
+        if (!resolveZipPath(name, raw, zip)) {
+          addIssue(isTexture ? 'texture' : 'dependency', name, raw, 'Arquivo referenciado não encontrado dentro do ZIP.');
+        }
+      }
+    }
+
+    if (config.verifyI3DShapes) {
+      for (const name of i3dFiles) {
+        const content = await zip.file(name).async('string');
+        const declaresGeometry = /<(?:Shape|Shapes|File)\b/i.test(content);
+        const shapesPath = name + '.shapes';
+        if (declaresGeometry && !zip.file(shapesPath)) {
+          addIssue('shapes', name, shapesPath, 'Arquivo SHAPES associado não encontrado ao lado do I3D.');
+        }
+      }
+    }
+
+    return {
+      target: 'fs19',
+      scannedXml: docs.length,
+      scannedI3D: i3dFiles.length,
+      issues,
+      valid: issues.length === 0
+    };
+  }
+
+  function getCompatibilitySettings() {
+    const checked = id => {
+      const element = document.getElementById(id);
+      return element ? element.checked : true;
+    };
+    return {
+      target: 'fs19',
+      wheelMode: 'auto',
+      verifyTextures: checked('fs22-verify-textures'),
+      verifyI3DShapes: checked('fs22-verify-i3d-shapes'),
+      validateXmlDependencies: checked('fs22-validate-xml-dependencies')
+    };
+  }
+
   function installWheelOption() {
     const mount = () => {
-      if (document.getElementById('fs22-auto-wheel-swap')) return;
+      if (document.getElementById('fs22-compatibility-settings')) return;
       const button = document.getElementById('btn-select');
       if (!button) return;
-      const option = document.createElement('label');
-      option.id = 'fs22-auto-wheel-option';
-      option.className = 'flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 cursor-pointer';
-      option.innerHTML = `
-        <input id="fs22-auto-wheel-swap" type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
-        <span class="min-w-0">
-          <span class="block text-[12px] font-bold text-zinc-900">Substituir rodas automaticamente</span>
-          <span class="mt-0.5 block text-[11px] leading-relaxed text-zinc-500">Quando marcada, busca as rodas na biblioteca e adiciona os arquivos e dependências ao mod. Desmarcada, não altera nem adiciona arquivos de rodas.</span>
-        </span>`;
-      button.insertAdjacentElement('afterend', option);
+      const panel = document.createElement('section');
+      panel.id = 'fs22-compatibility-settings';
+      panel.className = 'mt-2 rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-3';
+      panel.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-[12px] font-extrabold text-zinc-900">Compatibilidade do mod</span>
+            <span class="block text-[10px] text-zinc-500 mt-0.5">Perfil independente do Conversor FS22</span>
+          </div>
+          <span class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-extrabold text-white">FS19</span>
+        </div>
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-zinc-50 border border-zinc-200 p-2.5">
+          <span class="min-w-0">
+            <span class="block text-[11px] font-bold text-zinc-800">Destino: Farming Simulator 19</span>
+            <span class="block text-[10px] text-zinc-500">Motor FS22 → FS19 ativo</span>
+          </span>
+          <span class="text-[10px] font-bold text-zinc-500">AUTOMÁTICO</span>
+        </div>
+        <label class="flex items-start gap-2.5 cursor-pointer">
+          <input id="fs22-auto-wheel-swap" type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 accent-[#0077C8]" />
+          <span><span class="block text-[11px] font-bold text-zinc-800">Adaptar rodas automaticamente</span><span class="block text-[10px] leading-relaxed text-zinc-500">Identifica rodas por TAGs, atributos e caminhos; procura componentes e dependências na biblioteca.</span></span>
+        </label>
+        <div class="border-t border-zinc-100 pt-2.5 space-y-2">
+          <span class="block text-[10px] font-extrabold uppercase tracking-wider text-zinc-500">Verificações ativadas</span>
+          <label class="flex items-center gap-2.5 cursor-pointer text-[11px] text-zinc-700"><input id="fs22-verify-textures" type="checkbox" checked class="h-4 w-4 accent-[#0077C8]" /> Verificar texturas e referências de imagens</label>
+          <label class="flex items-center gap-2.5 cursor-pointer text-[11px] text-zinc-700"><input id="fs22-verify-i3d-shapes" type="checkbox" checked class="h-4 w-4 accent-[#0077C8]" /> Verificar I3D e arquivos SHAPES</label>
+          <label class="flex items-center gap-2.5 cursor-pointer text-[11px] text-zinc-700"><input id="fs22-validate-xml-dependencies" type="checkbox" checked class="h-4 w-4 accent-[#0077C8]" /> Validar XML e dependências do ZIP</label>
+        </div>
+        <p class="text-[10px] leading-relaxed text-zinc-500">As verificações geram avisos e relatório. Referências de nós node="0&gt;..." são preservadas; recursos $data que não forem rodas não serão substituídos pela biblioteca.</p>`;
+      button.insertAdjacentElement('afterend', panel);
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', mount, { once: true });
     } else mount();
+  }
+
+
+  // Audita os vínculos de nós dos componentes de roda depois da substituição.
+  // Não reescreve nenhum atributo: apenas verifica referências e registra pendências.
+  async function validateWheelNodeBindings(zip) {
+    const issues = [];
+    const files = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+    const xmlFiles = files.filter(path => /\.xml$/i.test(path));
+    const i3dFiles = files.filter(path => /\.i3d$/i.test(path));
+    const nodeIdCache = new Map();
+    const getNodeIds = async path => {
+      const key = path.toLowerCase();
+      if (nodeIdCache.has(key)) return nodeIdCache.get(key);
+      const file = zip.file(path);
+      if (!file) return null;
+      const content = await file.async('string');
+      const ids = new Set([...content.matchAll(/\bnodeId\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]));
+      nodeIdCache.set(key, ids);
+      return ids;
+    };
+    const findI3D = (from, raw) => {
+      const value = unquote(raw);
+      if (!value || !/\.i3d$/i.test(value)) return null;
+      const direct = resolveZipPath(from, value, zip);
+      if (direct) return direct;
+      const matches = i3dFiles.filter(path => base(path) === base(value));
+      return matches.length === 1 ? matches[0] : null;
+    };
+
+    for (const xmlPath of xmlFiles) {
+      const content = await zip.file(xmlPath).async('string');
+      const tokens = /<([A-Za-z_][\w:.-]*)\b([^>]*)>/g;
+      let match;
+      while ((match = tokens.exec(content))) {
+        const tag = match[1].toLowerCase();
+        const attrsText = match[2];
+        const context = getTagContextAt(content, match.index);
+        const componentContext = /(?:hub|rim|tire|tyre|wheel)/i.test(tag + ' ' + context + ' ' + attrsText);
+        if (!componentContext) continue;
+
+        const attrs = {};
+        for (const attr of attrsText.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g)) {
+          attrs[attr[1].toLowerCase()] = attr[3];
+        }
+        const filename = attrs.filename || attrs.file || attrs.i3d;
+        const componentI3D = filename ? findI3D(xmlPath, filename) : null;
+        const componentNodeIds = componentI3D ? await getNodeIds(componentI3D) : null;
+        if (filename && /\.i3d$/i.test(filename) && !componentI3D) {
+          issues.push({ kind: 'component-file', from: xmlPath, ref: filename, detail: 'I3D do componente não foi localizado no ZIP.' });
+        }
+
+        for (const [attrName, rawValue] of Object.entries(attrs)) {
+          if (!/^(?:node(?:left|right)?|linknode|repr|drivenode|steeringnode|suspensionnode|hubnode|rimnode|tirenode)$/i.test(attrName)) continue;
+          const value = String(rawValue || '').trim();
+          if (!value) {
+            issues.push({ kind: 'empty-node', from: xmlPath, ref: attrName, detail: 'Atributo de nó está vazio.' });
+            continue;
+          }
+          if (/^\d+$/.test(value) && componentNodeIds && !componentNodeIds.has(value)) {
+            issues.push({ kind: 'node-id', from: xmlPath, ref: value, detail: 'nodeId não existe no I3D associado: ' + componentI3D });
+          } else if (/^\d+>/.test(value) && !/^\d+>(?:\d+(?:\|\d+)*)?$/.test(value)) {
+            issues.push({ kind: 'node-path', from: xmlPath, ref: value, detail: 'Caminho de nó possui formato inválido.' });
+          }
+        }
+      }
+    }
+    return { issues, scannedXml: xmlFiles.length, scannedI3D: i3dFiles.length };
   }
 
   async function apply(zip, report, client) {
@@ -298,8 +490,15 @@
       return { found: 0, missing: 0, copied: 0, skipped: true };
     }
     if (!client || !client.storage) {
-      add('warn', 'Biblioteca de rodas: sessão indisponível; nenhuma referência foi alterada.');
-      return { found: 0, missing: 0, copied: 0 };
+      let inspection = { external: [] };
+      try { inspection = await inspectWheelDependencies(zip); } catch (_) {}
+      add('warn', 'Biblioteca de rodas indisponível: nenhum componente foi incorporado. O download continuará liberado, mas as referências externas de rodas precisam ser conferidas.');
+      if (inspection.external.length) {
+        add('warn', 'Referências estruturais de rodas ainda externas: ' +
+          inspection.external.slice(0, 12).map(item => item.ref + ' (em ' + item.from + ')').join('; ') +
+          (inspection.external.length > 12 ? '; e mais ' + (inspection.external.length - 12) : ''));
+      }
+      return { found: 0, missing: inspection.external.length, requiredMissing: inspection.external.length, copied: 0, downloadable: true, complete: false };
     }
 
     const index = await listLibrary(client);
@@ -308,6 +507,11 @@
     const documents = zipNames.filter(name => /\.(?:xml|i3d)$/i.test(name));
     const missing = [];
     const downloadErrors = [];
+    const originalNodeAttributes = new Map();
+    for (const documentPath of documents) {
+      const originalText = await zip.file(documentPath).async('string');
+      originalNodeAttributes.set(documentPath, [...originalText.matchAll(/\bnode\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]));
+    }
     const unresolved = [];
     const rootBindings = new Map();   // "documento|referência" -> { source } | { local }
     const depBindings = new Map();    // dependências $data de rodas que já estavam no ZIP
@@ -325,7 +529,7 @@
     for (const documentPath of documents) {
       const content = await zip.file(documentPath).async('string');
       for (const raw of extractReferences(content)) {
-        if (!isWheelRootReference(raw)) continue;
+        if (!isWheelReferenceInDocument(raw, content)) continue;
         const occurrences = Math.max(1, content.split(raw).length - 1);
         detectedReferences += occurrences;
         const bindingKey = documentPath.toLowerCase() + '|' + raw.toLowerCase();
@@ -363,7 +567,7 @@
         if (isData(raw)) {
           // Só importar dependências externas pertencentes à família de rodas.
           // Shaders, materiais e recursos gerais do jogo continuam sendo $data.
-          if (!isWheelRootReference(raw)) continue;
+          if (!isWheelReferenceInDocument(raw, content)) continue;
           const source = choose(raw, index, localPath);
           if (source) {
             depBindings.set(localPath.toLowerCase() + '|' + raw.toLowerCase(), source);
@@ -372,6 +576,9 @@
         } else if (/\.(?:xml|i3d)$/i.test(raw)) {
           const nestedLocal = resolveZipPath(localPath, raw, zip);
           if (nestedLocal && !localVisited.has(nestedLocal.toLowerCase())) localQueue.push(nestedLocal);
+          else if (!nestedLocal) unresolved.push({ from: localPath, ref: raw });
+        } else if (isOptionalTexture(raw) && !findZipAssetFile(raw, localPath, zip)) {
+          unresolved.push({ from: localPath, ref: raw });
         }
       }
     }
@@ -410,14 +617,16 @@
           if (!isAssetReference(raw)) continue;
           // Referências $data fora da família de rodas pertencem ao jogo e não
           // devem ser resolvidas pelo catálogo local da biblioteca.
-          if (isData(raw) && !isWheelRootReference(raw)) continue;
+          if (isData(raw) && !isWheelReferenceInDocument(raw, textContent)) continue;
           const dependency = choose(raw, index, source);
           if (dependency) enqueue(dependency);
-          else if (isData(raw)) unresolved.push({ from: source, ref: raw });
+          else unresolved.push({ from: source, ref: raw });
         }
         if (/\.i3d$/i.test(source)) {
-          const shapes = index.byLower.get((source + '.shapes').toLowerCase());
+          const shapesPath = source + '.shapes';
+          const shapes = index.byLower.get(shapesPath.toLowerCase());
           if (shapes) enqueue(shapes);
+          else unresolved.push({ from: source, ref: shapesPath });
         }
       }
       copied.set(key, { source, blob: data, text: textContent });
@@ -461,8 +670,9 @@
       const destination = sourceToDest.get(item.source.toLowerCase());
       let payload = item.blob;
       if (item.text !== null) {
-        const rewritten = item.text.replace(PATH_REF, raw => {
+        const rewritten = item.text.replace(PATH_REF, (raw, offset) => {
           if (isUrl(raw)) return raw;
+          if (isData(raw) && !isWheelRootReference(raw, getTagContextAt(item.text, offset))) return raw;
           const target = findCopiedTarget(raw, item.source);
           return target ? relative(dir(destination), target) : raw;
         });
@@ -480,8 +690,8 @@
     let rewrittenOriginals = 0;
     for (const documentPath of documents) {
       const original = await zip.file(documentPath).async('string');
-      const rewritten = original.replace(PATH_REF, raw => {
-        if (isUrl(raw) || !isData(raw)) return raw;
+      const rewritten = original.replace(PATH_REF, (raw, offset) => {
+        if (isUrl(raw) || !isData(raw) || !isWheelRootReference(raw, getTagContextAt(original, offset))) return raw;
         const binding = rootBindings.get(documentPath.toLowerCase() + '|' + raw.toLowerCase());
         if (!binding) return raw;
         let target = null;
@@ -502,8 +712,8 @@
 
     // 7) Dependências $data de rodas que já existiam localmente no ZIP.
     for (const [localPath, original] of localWheelDocs) {
-      const rewritten = original.replace(PATH_REF, raw => {
-        if (isUrl(raw) || !isData(raw)) return raw;
+      const rewritten = original.replace(PATH_REF, (raw, offset) => {
+        if (isUrl(raw) || !isData(raw) || !isWheelRootReference(raw, getTagContextAt(original, offset))) return raw;
         const source = depBindings.get(localPath.toLowerCase() + '|' + raw.toLowerCase());
         const target = source ? sourceToDest.get(source.toLowerCase()) : null;
         if (!target) return raw;
@@ -517,6 +727,19 @@
         zip.file(localPath, rewritten);
         rewrittenLibraryDocs++;
       }
+    }
+
+    // Confere os vínculos de nós de Hub, aro e pneu sem modificar seus valores.
+    const wheelNodeAudit = await validateWheelNodeBindings(zip);
+
+    // Confere explicitamente que nenhum atributo node="0>..." foi alterado.
+    const nodeIntegrityErrors = [];
+    for (const [documentPath, originalNodes] of originalNodeAttributes) {
+      const finalFile = zip.file(documentPath);
+      if (!finalFile) { nodeIntegrityErrors.push(documentPath); continue; }
+      const finalText = await finalFile.async('string');
+      const finalNodes = [...finalText.matchAll(/\bnode\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]);
+      if (JSON.stringify(originalNodes) !== JSON.stringify(finalNodes)) nodeIntegrityErrors.push(documentPath);
     }
 
     // 8) Segunda análise, lendo o ZIP final: todo destino gravado existe e todo caminho
@@ -539,15 +762,23 @@
 
     // ---------- relatório ----------
     const uniqueMissing = new Map();
+    const optionalMissingTextures = new Map();
     for (const item of [...missing, ...unresolved]) {
-      uniqueMissing.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
+      const target = isOptionalTexture(item.ref) ? optionalMissingTextures : uniqueMissing;
+      target.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
     }
+    const requiredDownloadErrors = downloadErrors.filter(item => !isOptionalTexture(item.source));
+    const optionalDownloadErrors = downloadErrors.filter(item => isOptionalTexture(item.source));
+    const requiredValidationErrors = validationErrors.filter(item => !isOptionalTexture(item.ref));
+    const optionalValidationErrors = validationErrors.filter(item => isOptionalTexture(item.ref));
+    const requiredStaleRefs = staleRefs.filter(item => !isOptionalTexture(item.ref));
+    const optionalStaleRefs = staleRefs.filter(item => isOptionalTexture(item.ref));
     const reused = Math.max(0, libraryOccurrences - bindingSources.size);
     let componentsCopied = 0;
     for (const key of copied.keys()) if (bindingSources.has(key)) componentsCopied++;
     const dependenciesCopied = copied.size - componentsCopied;
-    const pending = uniqueMissing.size + downloadErrors.length + validationErrors.length +
-      integrityErrors.length + staleRefs.length;
+    const pending = uniqueMissing.size + requiredDownloadErrors.length + requiredValidationErrors.length +
+      integrityErrors.length + requiredStaleRefs.length + nodeIntegrityErrors.length + wheelNodeAudit.issues.length;
 
     // O motor avisa "referência(s) de roda em $data" antes desta etapa; o relatório abaixo o substitui.
     for (let i = rep.length - 1; i >= 0; i--) {
@@ -564,7 +795,9 @@
       add('warn', 'Biblioteca de rodas: nenhuma referência de roda/componente em $data foi encontrada nos ' + documents.length + ' XML/I3D analisados. Nada foi adicionado.');
     } else {
       add(pending ? 'warn' : 'ok',
-        (pending ? 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA COM PENDÊNCIAS (não considere totalmente concluída)' : 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA') +
+        (pending ? 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA COM ARQUIVOS ESTRUTURAIS PENDENTES' :
+          (optionalMissingTextures.size || optionalDownloadErrors.length || optionalValidationErrors.length || optionalStaleRefs.length
+            ? 'SUBSTITUIÇÃO CONCLUÍDA; HÁ TEXTURAS OPCIONAIS AUSENTES' : 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA')) +
         ': ' + detectedReferences + ' referência(s) identificada(s); ' +
         rootSources.size + ' componente(s) localizado(s) na biblioteca; ' +
         copied.size + ' arquivo(s) adicionado(s) a ' + DEST + '/ (' + componentsCopied + ' componente(s) + ' +
@@ -573,34 +806,65 @@
         rewrittenOriginals + ' do mod, ' + rewrittenLibraryDocs + ' da biblioteca); ' +
         reused + ' referência(s) repetida(s) reaproveitada(s); ' +
         localReferences + ' já presente(s) no ZIP; ' +
-        uniqueMissing.size + ' sem correspondência segura; ' +
-        (downloadErrors.length + validationErrors.length + integrityErrors.length + staleRefs.length) + ' erro(s).');
+        uniqueMissing.size + ' arquivo(s) estrutural(is) sem correspondência segura; ' +
+        optionalMissingTextures.size + ' textura(s) opcional(is) ausente(s); ' +
+        (requiredDownloadErrors.length + requiredValidationErrors.length + integrityErrors.length + requiredStaleRefs.length) + ' erro(s) estrutural(is).');
     }
     if (uniqueMissing.size) {
       add('warn', 'Biblioteca de rodas: sem correspondência segura (caminho original mantido): ' +
         listItems([...uniqueMissing.values()], i => i.ref + ' (em ' + i.from + ')'));
     }
-    if (downloadErrors.length) {
-      add('warn', 'Biblioteca de rodas: falha ao baixar ' + downloadErrors.length + ' arquivo(s): ' +
-        listItems(downloadErrors, i => i.source + ' [' + i.reason + ']'));
+    if (requiredDownloadErrors.length) {
+      add('warn', 'Biblioteca de rodas: falha ao baixar ' + requiredDownloadErrors.length + ' arquivo(s) estrutural(is) obrigatório(s): ' +
+        listItems(requiredDownloadErrors, i => i.source + ' [' + i.reason + ']'));
     }
-    if (staleRefs.length) {
-      add('warn', 'Biblioteca de rodas: ' + staleRefs.length + ' referência(s) antiga(s) não puderam ser substituídas: ' +
-        listItems(staleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    if (optionalDownloadErrors.length) {
+      add('warn', 'Texturas opcionais não baixadas (o download do mod continua liberado): ' +
+        listItems(optionalDownloadErrors, i => i.source + ' [' + i.reason + ']'));
     }
-    if (validationErrors.length) {
-      add('warn', 'Biblioteca de rodas: ' + validationErrors.length + ' arquivo(s) citado(s) que não existem no ZIP: ' +
-        listItems(validationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    if (requiredStaleRefs.length) {
+      add('warn', 'Referências estruturais de rodas que permaneceram sem substituição: ' +
+        listItems(requiredStaleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalStaleRefs.length) {
+      add('warn', 'Referências de texturas opcionais que permaneceram sem substituição: ' +
+        listItems(optionalStaleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (requiredValidationErrors.length) {
+      add('warn', 'Arquivos estruturais citados e ausentes no ZIP: ' +
+        listItems(requiredValidationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalValidationErrors.length) {
+      add('warn', 'Texturas citadas e ausentes no ZIP (opcionais): ' +
+        listItems(optionalValidationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalMissingTextures.size) {
+      add('warn', 'A biblioteca não possui todas as texturas. O pacote pode ser baixado, mas algumas rodas poderão aparecer sem textura: ' +
+        listItems([...optionalMissingTextures.values()], i => i.ref + ' (dependência de ' + i.from + ')'));
     }
     if (integrityErrors.length) {
       add('err', 'Biblioteca de rodas: ' + integrityErrors.length + ' documento(s) com alteração além dos caminhos: ' +
         listItems(integrityErrors, i => i.from));
+    }
+    if (wheelNodeAudit.issues.length) {
+      add('warn', 'Verificação de nós de Hub/aro/pneu: ' + wheelNodeAudit.issues.length + ' pendência(s): ' +
+        listItems(wheelNodeAudit.issues, i => i.kind + ' — ' + i.ref + ' (' + i.from + '): ' + i.detail));
+    } else {
+      add('ok', 'Verificação de nós de Hub/aro/pneu: ' + wheelNodeAudit.scannedXml +
+        ' XML(s) analisados; nenhum atributo de nó vazio, nodeId inválido ou caminho malformado foi encontrado.');
+    }
+    if (nodeIntegrityErrors.length) {
+      add('err', 'Proteção de nós: valores node="0>..." foram alterados em ' + nodeIntegrityErrors.length + ' documento(s): ' +
+        listItems(nodeIntegrityErrors, i => i));
     }
 
     return {
       detected: detectedReferences,
       found: rootSources.size,
       missing: uniqueMissing.size,
+      missingTextures: optionalMissingTextures.size + optionalDownloadErrors.length + optionalValidationErrors.length + optionalStaleRefs.length,
+      requiredMissing: uniqueMissing.size,
+      downloadable: true,
       copied: copied.size,
       componentsCopied,
       dependenciesCopied,
@@ -610,11 +874,13 @@
       unresolvedDependencies: unresolved.length,
       validationErrors: validationErrors.length,
       integrityErrors: integrityErrors.length,
+      nodeIntegrityErrors: nodeIntegrityErrors.length,
+      wheelNodeIssues: wheelNodeAudit.issues.length,
       rewrittenDocuments: rewrittenOriginals + rewrittenLibraryDocs,
       complete: pending === 0
     };
   }
 
   installWheelOption();
-  window.FS22WheelLibrary = { apply, inspectWheelDependencies };
+  window.FS22WheelLibrary = { apply, inspectWheelDependencies, validateCompatibility, getCompatibilitySettings };
 })();

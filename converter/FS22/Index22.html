@@ -831,7 +831,7 @@
       <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <span class="block text-[11px] font-semibold text-zinc-500">Limite do plano gratuito</span>
+            <span id="plan-modal-quota-label" class="block text-[11px] font-semibold text-zinc-500">Limites gratuitos do FS22</span>
             <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">2 operações diárias • 1 mod por operação</span>
           </div>
           <span id="plan-modal-status-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
@@ -974,17 +974,17 @@
           <i data-lucide="alert-triangle" class="w-6 h-6"></i>
         </div>
         <div class="min-w-0">
-          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Aviso de rodas ($data)</span>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Dependências externas de rodas</span>
           <h3 id="wheels-warning-mod-name" class="font-extrabold text-base text-zinc-900 leading-tight truncate">Mod selecionado</h3>
         </div>
       </div>
 
       <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 text-xs text-zinc-700 leading-relaxed space-y-1.5">
         <p class="font-bold text-zinc-900">
-          Este mod puxa rodas do diretório padrão (<code class="font-mono text-[#0077C8]">$data</code>).
+          O analisador encontrou uma referência externa associada a uma estrutura de roda. A identificação considera TAGs, atributos e caminhos — não apenas a presença de $data.
         </p>
         <p id="wheels-warning-description">
-          O Conversor FS vai procurar uma roda equivalente na biblioteca automática. Se encontrar, ela será incluída no ZIP; se não encontrar, a referência será mantida e você receberá um aviso. Deseja continuar mesmo assim?
+          O Conversor FS vai procurar o componente correspondente na biblioteca. Se encontrar uma correspondência segura, incluirá o componente e suas dependências no ZIP. Se não encontrar, manterá a referência original e registrará um aviso. Deseja continuar?
         </p>
       </div>
 
@@ -1092,7 +1092,8 @@
     // =========================================================================
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
-    const FREE_MAX_MODS_PER_BATCH = 1;
+    const FS22_FREE_MAX_MODS_PER_BATCH = 1;
+    const FS22_PRO_MAX_MODS_PER_BATCH = 5;
     const FS22_SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
     const FS22_SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
     const fs22Supabase = window.supabase?.createClient(FS22_SUPABASE_URL, FS22_SUPABASE_KEY, {
@@ -1100,7 +1101,7 @@
         storage: window.conversorFsAuthStorage, storageKey: 'fs20-conversor-auth' }
     });
     window.fs22Supabase = fs22Supabase;
-    let fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false };
+    let fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false, is_owner: false, max_mods_per_batch: 1 };
     let selectedFiles = [];
     let convertedResults = [];
     let selectedTextureFormat = 'PNG';
@@ -1179,24 +1180,22 @@
 
       const modal = document.getElementById('plan-details-modal');
       const quotaText = document.getElementById('plan-modal-quota-text');
+      const quotaLabel = document.getElementById('plan-modal-quota-label');
       const statusPill = document.getElementById('plan-modal-status-pill');
       const progressBar = document.getElementById('plan-modal-progress-bar');
       const benefitsList = document.getElementById('plan-modal-benefits');
 
+      if (quotaLabel) quotaLabel.textContent = fs22Quota.unlimited ? 'Benefícios do seu plano' : 'Limites gratuitos do FS22';
+      document.getElementById('plan-modal-title').textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : 'Plano Gratuito';
       quotaText.textContent = fs22Quota.unlimited
-        ? 'Acesso do plano Tudo Ilimitado'
-        : fs22Quota.remaining + ' de 2 conversões disponíveis • renovação às 06:00 do dia seguinte ao último uso';
+        ? (fs22Quota.is_owner ? 'FS DONO • até 5 mods por operação • operações ilimitadas' : 'FS22 PRO • até 5 mods por operação • operações ilimitadas')
+        : fs22Quota.remaining + ' de 2 operações gratuitas disponíveis • renovação diária às 06:00 (sem acumular)';
       progressBar.style.width = (fs22Quota.unlimited ? 100 : (fs22Quota.remaining / 2) * 100) + '%';
-      statusPill.textContent = fs22Quota.unlimited ? 'Acesso ilimitado' : 'Plano gratuito';
+      statusPill.textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : 'Plano gratuito';
 
-      const benefits = [
-        '1 mod por operação (não aceita conversão em lote)',
-        '2 operações disponíveis por dia no plano gratuito',
-        'Saldo renovado diariamente às 06:00 (horário de Brasília)',
-        'Suporte para texturas PNG e AST no FS19',
-        'Detecção automática de rodas ($data) no XML',
-        'Empacotamento direto pronto para a pasta mods'
-      ];
+      const benefits = fs22Quota.unlimited
+        ? ['Até 5 mods por operação', 'Operações ilimitadas', 'Conversão FS22 → FS19', 'Texturas PNG e AST', 'Detecção automática de rodas ($data) no XML']
+        : ['1 mod por operação', '2 operações gratuitas por dia', 'Renovação todos os dias às 06:00 (horário de Brasília)', 'Operações não acumulam de um dia para o outro', 'Até 100 MB por arquivo', 'Suporte para texturas PNG e AST no FS19'];
 
       benefitsList.innerHTML = benefits.map((item) => `
         <li class="flex items-center gap-2.5">
@@ -1316,13 +1315,14 @@
         return;
       }
 
-      if (validFiles.length > FREE_MAX_MODS_PER_BATCH) {
-        showToast('O FS22 permite selecionar apenas 1 mod por operação. Apenas o primeiro arquivo foi selecionado.');
+      await loadFs22Quota();
+      const maxAllowed = Math.max(1, Number(fs22Quota.max_mods_per_batch) || FS22_FREE_MAX_MODS_PER_BATCH);
+      if (validFiles.length > maxAllowed) {
+        showToast('Seu acesso FS22 permite até ' + maxAllowed + ' mod(s) por operação. Os arquivos excedentes foram ignorados.');
       }
-      selectedFiles = validFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
+      selectedFiles = validFiles.slice(0, maxAllowed);
 
       // O limite de tamanho é aplicado somente ao acesso gratuito do FS22.
-      await loadFs22Quota();
       if (!fs22Quota.unlimited && selectedFiles.some((file) => file.size > 100 * 1024 * 1024)) {
         selectedFiles = [];
         showToast('O plano gratuito permite arquivos de até 100 MB.');
@@ -1506,9 +1506,10 @@
 
     async function startBatchConversion() {
       if (selectedFiles.length === 0 || buttonState === 'converting') return;
-      if (selectedFiles.length > FREE_MAX_MODS_PER_BATCH) {
-        showToast('O FS22 permite somente 1 mod por operação.');
-        selectedFiles = selectedFiles.slice(0, FREE_MAX_MODS_PER_BATCH);
+      const maxAllowed = Math.max(1, Number(fs22Quota.max_mods_per_batch) || FS22_FREE_MAX_MODS_PER_BATCH);
+      if (selectedFiles.length > maxAllowed) {
+        showToast('Seu acesso FS22 permite até ' + maxAllowed + ' mod(s) por operação.');
+        selectedFiles = selectedFiles.slice(0, maxAllowed);
         processSelectedFiles(selectedFiles);
         return;
       }
@@ -1530,22 +1531,14 @@
       let fs22OperationId = null;
 
       try {
+        // Todos os avisos são apresentados antes da reserva para que cancelar não consuma crédito.
+        const preparedZips = [];
         for (let i = 0; i < selectedFiles.length; i++) {
           const file = selectedFiles[i];
-          const baseProgress = Math.round((i / selectedFiles.length) * 90);
-          updateProgressUI(Math.max(8, baseProgress), `Analisando ${file.name}...`);
-          btnSelectSubtitle.textContent = `Mod ${i + 1} de ${selectedFiles.length}`;
-
-          if (!window.ConversionEngine || typeof window.ConversionEngine.convertToFS19 !== 'function') {
-            throw new Error('Motor FS22 não carregado. Atualize a página e tente novamente.');
-          }
-
-          const arrayBuffer = await file.arrayBuffer();
-          const inputZip = await JSZip.loadAsync(arrayBuffer);
-
-          // O aviso acontece antes da reserva: cancelar não consome crédito.
+          updateProgressUI(Math.max(8, Math.round((i / selectedFiles.length) * 12)), `Verificando ${file.name}...`);
+          btnSelectSubtitle.textContent = `Verificando mod ${i + 1} de ${selectedFiles.length}`;
+          const inputZip = await JSZip.loadAsync(await file.arrayBuffer());
           const foundWheelsWithData = await hasWheelsPullingData(inputZip);
-
           if (foundWheelsWithData) {
             const shouldContinue = await promptWheelsDataWarning(file.name);
             if (!shouldContinue) {
@@ -1555,12 +1548,25 @@
               return;
             }
           }
+          preparedZips.push(inputZip);
+        }
 
-          // O crédito só é reservado depois que o usuário escolhe Continuar.
-          const quotaResult = await reserveFs22Operation(file.size);
-          fs22OperationId = quotaResult.operation_id;
-          await loadFs22Quota();
+        if (!window.ConversionEngine || typeof window.ConversionEngine.convertToFS19 !== 'function') {
+          throw new Error('Motor FS22 não carregado. Atualize a página e tente novamente.');
+        }
 
+        // Uma reserva representa a operação inteira: 1 mod no gratuito ou até 5 no FS22 PRO.
+        const largestFileBytes = Math.max(...selectedFiles.map(file => file.size));
+        const quotaResult = await reserveFs22Operation(largestFileBytes, selectedFiles.length);
+        fs22OperationId = quotaResult.operation_id;
+        await loadFs22Quota();
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const file = selectedFiles[i];
+          const inputZip = preparedZips[i];
+          const baseProgress = Math.round((i / selectedFiles.length) * 90);
+          updateProgressUI(Math.max(12, baseProgress), `Analisando ${file.name}...`);
+          btnSelectSubtitle.textContent = `Mod ${i + 1} de ${selectedFiles.length}`;
           const midProgress = Math.round(((i + 0.7) / selectedFiles.length) * 90);
           updateProgressUI(midProgress, 'Executando motor FS22 → FS19...');
 
@@ -1588,6 +1594,26 @@
             }
           }
 
+          // Validação independente do perfil FS19: XML, referências de texturas, I3D e SHAPES.
+          if (window.FS22WheelLibrary && typeof window.FS22WheelLibrary.validateCompatibility === 'function') {
+            try {
+              const compatibilitySettings = window.FS22WheelLibrary.getCompatibilitySettings();
+              const validation = await window.FS22WheelLibrary.validateCompatibility(conversion.zip, compatibilitySettings);
+              if (validation.issues.length) {
+                conversion.report.push(['warn', 'Verificação de compatibilidade FS19: ' + validation.issues.length + ' pendência(s) em ' +
+                  validation.scannedXml + ' XML e ' + validation.scannedI3D + ' I3D.']);
+                validation.issues.slice(0, 30).forEach(issue => {
+                  conversion.report.push(['warn', 'Compatibilidade ' + issue.kind + ': ' + issue.ref + ' (' + issue.from + ') — ' + issue.detail]);
+                });
+                if (validation.issues.length > 30) conversion.report.push(['warn', 'Mais ' + (validation.issues.length - 30) + ' pendência(s) omitida(s) do relatório resumido.']);
+              } else {
+                conversion.report.push(['ok', 'Verificação FS19 concluída: ' + validation.scannedXml + ' XML e ' + validation.scannedI3D + ' I3D verificados; nenhuma pendência local encontrada.']);
+              }
+            } catch (validationError) {
+              conversion.report.push(['warn', 'Não foi possível concluir todas as verificações FS19: ' + (validationError?.message || 'erro desconhecido')]);
+            }
+          }
+
           // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.
           const textureFiles = Object.keys(conversion.zip.files).filter((name) =>
             !conversion.zip.files[name].dir && /\.(dds|ast|astc|png|jpe?g)$/i.test(name)
@@ -1596,7 +1622,10 @@
           let textureSummary = 'Nenhuma textura compatível encontrada; pacote estrutural mantido.';
           if (textureFiles.length > 0) {
             updateProgressUI(92, `Preparando texturas ${selectedTextureFormat}...`);
-            const convertedStructure = await conversion.zip.generateAsync({ type: 'arraybuffer' });
+            const convertedStructure = await conversion.zip.generateAsync({ type: 'arraybuffer' }, (meta) => {
+              const pct = Math.round(90 + (Math.max(0, Math.min(100, Number(meta && meta.percent) || 0)) / 100) * 2);
+              updateProgressUI(pct, `Preparando pacote para texturas ${file.name}...`);
+            });
             const textureResult = await convertTexturesWithSharedEngine(
               convertedStructure,
               selectedTextureFormat,
@@ -1609,7 +1638,10 @@
             convertedTextureCount += Number(textureResult.converted || 0);
             textureSummary = `${textureResult.converted || 0} textura(s) convertida(s) para ${selectedTextureFormat}; ${textureResult.refs || 0} referência(s) atualizada(s).`;
           } else {
-            finalZipBytes = await conversion.zip.generateAsync({ type: 'uint8array' });
+            finalZipBytes = await conversion.zip.generateAsync({ type: 'uint8array' }, (meta) => {
+              const pct = Math.round(92 + (Math.max(0, Math.min(100, Number(meta && meta.percent) || 0)) / 100) * 7);
+              updateProgressUI(pct, `Compactando pacote final ${file.name}...`);
+            });
           }
 
           if (Array.isArray(conversion.report)) {
@@ -1626,6 +1658,7 @@
           results.push({
             outputName,
             blob: outBlob,
+            report: Array.isArray(conversion.report) ? conversion.report.map((entry) => Array.isArray(entry) ? [entry[0], entry[1]] : entry) : [],
             downloaded: false
           });
         }
@@ -1639,7 +1672,7 @@
         updateProgressUI(100, 'Conversão concluída!');
         await new Promise((r) => setTimeout(r, 350));
 
-        // Cada operação FS22 processa exatamente um mod; o saldo diário é validado no servidor.
+        // A reserva única cobre todos os mods desta operação; o servidor valida o limite do plano.
 
         convertedResults = results;
         buttonState = 'ready';
@@ -1662,7 +1695,7 @@
         if (window.lucide) lucide.createIcons();
         const issueLines = conversionIssues.filter((line) => !line.includes('textura(s) convertida(s)'));
         if (issueLines.length) {
-          const hasMissingFiles = issueLines.some((line) => /não existem no zip|não existe no zip|citado\(s\)/i.test(line));
+          const hasMissingFiles = issueLines.some((line) => /não existem no zip|não existe no zip|citado\(s\)|sem correspondência|ausente|pendente|SHAPES|I3D|XML estrutural/i.test(line));
           const shortMessage = hasMissingFiles
             ? 'Conversão concluída com arquivos referenciados ausentes. Toque para copiar os detalhes.'
             : 'Conversão concluída com avisos. Toque para copiar os detalhes.';
@@ -1691,20 +1724,40 @@
       }
     }
 
+    function escapeReportHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
     function renderConvertedQueue() {
       modsQueueContainer.classList.remove('hidden');
       modsQueueContainer.innerHTML = convertedResults
         .map((item, idx) => {
           const sizeMB = (item.blob.size / (1024 * 1024)).toFixed(2);
+          const reportEntries = (Array.isArray(item.report) ? item.report : []).filter((entry) =>
+            Array.isArray(entry) && (['warn', 'err'].includes(entry[0]) ||
+              /SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA|SUBSTITUIÇÃO CONCLUÍDA/i.test(String(entry[1] || '')))
+          );
+          const reportHtml = reportEntries.length
+            ? reportEntries.map((entry) => {
+                const isError = entry[0] === 'err';
+                const isWarning = entry[0] === 'warn';
+                const color = isError ? 'text-red-700' : isWarning ? 'text-amber-800' : 'text-zinc-700';
+                const marker = isError ? 'ERRO' : isWarning ? 'AVISO' : 'OK';
+                return `<li class="text-[10px] leading-relaxed ${color}"><strong>${marker}:</strong> ${escapeReportHtml(entry[1])}</li>`;
+              }).join('')
+            : '<li class="text-[10px] text-zinc-600">Nenhuma pendência de biblioteca foi registrada.</li>';
+          const hasWarnings = reportEntries.some((entry) => ['warn', 'err'].includes(entry[0]));
           return `
             <div class="p-3 flex items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-[#69C82B]/15 text-[#52A81D] flex items-center justify-center shrink-0">
-                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <div class="w-8 h-8 rounded-lg ${hasWarnings ? 'bg-amber-100 text-amber-700' : 'bg-[#69C82B]/15 text-[#52A81D]'} flex items-center justify-center shrink-0">
+                  <i data-lucide="${hasWarnings ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4"></i>
                 </div>
                 <div class="min-w-0">
-                  <span class="block text-xs font-bold text-zinc-900 truncate">${item.outputName}</span>
-                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • ${selectedTextureFormat}</span>
+                  <span class="block text-xs font-bold text-zinc-900 truncate">${escapeReportHtml(item.outputName)}</span>
+                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • ${escapeReportHtml(selectedTextureFormat)}</span>
                 </div>
               </div>
               <button
@@ -1714,6 +1767,14 @@
               >
                 ${item.downloaded ? 'Baixado' : 'Baixar'}
               </button>
+            </div>
+            <div class="mx-3 mb-3 rounded-xl border ${hasWarnings ? 'border-amber-300 bg-amber-50' : 'border-zinc-200 bg-zinc-50'} p-3">
+              <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4 text-zinc-700"></i>
+                <strong class="text-[11px] text-zinc-900">Relatório da conversão e biblioteca de rodas</strong>
+              </div>
+              <ul class="space-y-1.5 list-none">${reportHtml}</ul>
+              ${hasWarnings ? '<p class="mt-2 text-[10px] font-bold text-amber-900">O download continua liberado. Confira os arquivos indicados: se faltar XML, I3D ou SHAPES, o mod pode não carregar corretamente. Texturas ausentes são opcionais.</p>' : ''}
             </div>
           `;
         })
@@ -1804,6 +1865,7 @@
         const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!session?.user) {
+          fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false, is_owner: false, max_mods_per_batch: 1 };
           quotaBadge.textContent = 'LOGIN';
           quotaSubtitle.textContent = 'Entre na sua conta para consultar o saldo';
           return;
@@ -1815,26 +1877,32 @@
           remaining: Number(row.remaining ?? 0),
           operations_used: Number(row.used ?? 0),
           unlimited: !!row.unlimited,
+          is_owner: !!row.is_owner,
+          max_mods_per_batch: Number(row.max_mods_per_batch ?? (row.unlimited ? FS22_PRO_MAX_MODS_PER_BATCH : FS22_FREE_MAX_MODS_PER_BATCH)),
           pending: Number(row.pending ?? 0),
-          reset_at: row.resets_at || null,
-          };
-        quotaBadge.textContent = fs22Quota.unlimited ? 'ILIMITADO' : fs22Quota.remaining + ' / 2';
-        quotaSubtitle.textContent = fs22Quota.unlimited ? 'Acesso Tudo Ilimitado ativo' : (fs22Quota.remaining > 0
-          ? fs22Quota.remaining + ' de 2 conversões FS22 • renovação às 06:00 após o último uso'
-          : 'Limite FS22 atingido • renovação às 06:00 após o último uso');
+          reset_at: row.resets_at || null
+        };
+        quotaBadge.textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : fs22Quota.remaining + ' / 2';
+        quotaSubtitle.textContent = fs22Quota.unlimited
+          ? (fs22Quota.is_owner ? 'Acesso do proprietário • até 5 mods por operação' : 'FS22 PRO ativo • até 5 mods por operação')
+          : fs22Quota.remaining + ' de 2 operações gratuitas • renovação diária às 06:00 (sem acumular)';
       } catch (error) {
         console.error('FS22 quota:', error);
+        fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false, is_owner: false, max_mods_per_batch: 1 };
         quotaBadge.textContent = '-- / 2';
         quotaSubtitle.textContent = 'Não foi possível consultar o saldo';
       }
     }
 
-    async function reserveFs22Operation(fileSizeBytes) {
+    async function reserveFs22Operation(fileSizeBytes, modsCount = 1) {
       if (!fs22Supabase) throw new Error('Autenticação FS22 indisponível. Atualize a página.');
       const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
-      const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito', { p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024) });
+      const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito', {
+        p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024),
+        p_mods_count: Number(modsCount)
+      });
       if (error) throw new Error(error.message || 'Não foi possível reservar uma operação FS22.');
       if (!data?.authorized || !data?.operation_id) throw new Error('O servidor não autorizou esta operação FS22.');
       return data;
@@ -1959,7 +2027,7 @@
         targetId: 'quota-card',
         badge: 'Passo 5 de 7',
         title: 'Acompanhe suas conversões',
-        desc: 'Toque no cartão "Conversões disponíveis" para conferir as 2 conversões gratuitas e renovação às 06:00 do dia seguinte ao último uso.',
+        desc: 'Toque no cartão "Conversões disponíveis" para conferir as 2 conversões gratuitas e renovação diária às 06:00, sem acumular.',
         showNext: false,
         showFinish: false
       },

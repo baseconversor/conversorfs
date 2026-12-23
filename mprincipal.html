@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="/auth-guard.js"></script>
+  <script src="/auth-guard.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#FF7714" />
@@ -88,6 +88,28 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
+    }
+
+    .version-corner-badge {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 40;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+    }
+
+    html[data-theme="light"] .version-corner-badge,
+    body[data-theme="light"] .version-corner-badge {
+      background: transparent;
+      color: var(--muted);
+      border: none;
     }
 
     .admin-top-btn {
@@ -930,6 +952,51 @@
       }
     }
 
+    .support-center-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      margin-top: 6px;
+      animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+
+    .support-center-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 240px;
+      padding: 14px 26px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--lime) 0%, var(--lime-hover) 100%);
+      border: 1px solid var(--lime-hover);
+      color: #111113;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 8px 22px var(--border-lime);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .support-center-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    html[data-fs-theme="fs22"] .support-center-btn,
+    body[data-fs-theme="fs22"] .support-center-btn,
+    html[data-theme="light"] .support-center-btn,
+    body[data-theme="light"] .support-center-btn {
+      color: #FFFFFF;
+    }
+
+    html[data-fs-theme="fs25"] .support-center-btn,
+    body[data-fs-theme="fs25"] .support-center-btn {
+      color: #0B140E;
+    }
+
     .latest-mod-empty {
       padding: 26px 16px;
       text-align: center;
@@ -1737,10 +1804,252 @@
 
     /* Splash natalino */
     html.cfs-christmas-seen #cfsChristmasSplash { display: none; }
-    #cfsChristmasSplash { position: fixed; inset: 0; z-index: 99999; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    #cfsChristmasSplash { position: fixed; inset: 0; z-index: 99999; background: #000; overflow: hidden; display: none; align-items: center; justify-content: center; cursor: pointer; }
     #cfsChristmasSvgMount { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease-out; }
     #cfsChristmasSvgMount svg { display: block; width: 100vw; height: 100dvh; object-fit: contain; }
     #cfsChristmasSplash.cfs-leaving #cfsChristmasSvgMount { transform: scale(1.65); opacity: 0; }
+
+    /* Card de Nota de Atualização ao entrar na tela (de baixo para cima) */
+    .update-notice-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: transparent;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 12px 0;
+      overflow-y: auto;
+    }
+
+    .update-notice-backdrop.open {
+      display: flex;
+      animation: wheelBackdropIn 0.24s ease-out forwards;
+    }
+
+    @keyframes updateSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .update-notice-card {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(170deg, #1A1A20 0%, #111115 100%);
+      border: 1px solid var(--border-lime);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 20px 22px calc(24px + env(safe-area-inset-bottom));
+      color: #FFFFFF;
+      box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      overflow-y: auto;
+      animation: updateSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .update-notice-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 10px;
+      flex-shrink: 0;
+    }
+
+    html[data-theme="light"] .update-notice-handle,
+    body[data-theme="light"] .update-notice-handle {
+      background: rgba(17, 17, 19, 0.2);
+    }
+
+    .update-notice-top {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .update-notice-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E4E4E7;
+      font-size: 0.95rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .update-notice-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--lime);
+      color: #FFFFFF;
+    }
+
+    html[data-theme="light"] .update-notice-close,
+    body[data-theme="light"] .update-notice-close {
+      background: rgba(17, 17, 19, 0.08);
+      border-color: rgba(17, 17, 19, 0.16);
+      color: #111113;
+    }
+
+    .update-notice-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--border-lime);
+      border: 1px solid var(--lime);
+      color: var(--lime-light);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .update-notice-card h3 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+      color: inherit;
+    }
+
+    .update-notice-subtitle {
+      font-size: 0.84rem;
+      color: #A1A1AA;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .update-notice-list {
+      list-style: none;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 20px;
+    }
+
+    .update-notice-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #E4E4E7;
+    }
+
+    .update-notice-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--lime);
+      margin-top: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px var(--lime);
+    }
+
+    .update-notice-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .update-btn-primary {
+      background: linear-gradient(135deg, var(--lime) 0%, var(--lime-hover) 100%);
+      border: 1px solid var(--lime-hover);
+      color: #111113;
+      font-weight: 800;
+      box-shadow: 0 8px 20px var(--border-lime);
+    }
+
+    html[data-fs-theme="fs22"] .update-btn-primary,
+    body[data-fs-theme="fs22"] .update-btn-primary {
+      color: #FFFFFF;
+    }
+
+    html[data-fs-theme="fs25"] .update-btn-primary,
+    body[data-fs-theme="fs25"] .update-btn-primary {
+      color: #0B140E;
+    }
+
+    .update-btn-install {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .update-btn-install:hover {
+      border-color: var(--lime);
+      color: var(--lime-light);
+    }
+
+    .update-notice-feedback {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      color: var(--lime-light);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    html[data-theme="light"] .update-notice-card,
+    body[data-theme="light"] .update-notice-card {
+      background: linear-gradient(170deg, #FFFFFF 0%, #F4F4F6 100%);
+      color: #111113;
+      box-shadow: 0 24px 55px rgba(17, 17, 19, 0.22);
+    }
+
+    html[data-theme="light"] .update-notice-subtitle,
+    body[data-theme="light"] .update-notice-subtitle {
+      color: #52525B;
+    }
+
+    html[data-theme="light"] .update-notice-list,
+    body[data-theme="light"] .update-notice-list {
+      background: rgba(17, 17, 19, 0.04);
+      border-color: rgba(17, 17, 19, 0.09);
+    }
+
+    html[data-theme="light"] .update-notice-list li,
+    body[data-theme="light"] .update-notice-list li {
+      color: #27272A;
+    }
+
+    html[data-theme="light"] .update-btn-install,
+    body[data-theme="light"] .update-btn-install {
+      background: #141418;
+      border-color: #282830;
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 420px) {
+      .update-notice-actions {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 
   <link rel="stylesheet" href="/theme.css">
@@ -1763,12 +2072,12 @@
             --bg-card: #FFFFFF;
             --text-dark: #18181B;
             --border-light: #E4E4E7;
-            /* Padrão FS22 (Azul) */
-            --brand-accent: #0077C8;
-            --brand-accent-light: #008CE6;
-            --brand-accent-dark: #005FA3;
-            --brand-accent-glow: rgba(0, 119, 200, 0.36);
-            --brand-accent-soft: rgba(0, 119, 200, 0.16);
+            /* Padrão FS19 (Laranja) */
+            --brand-accent: #FF6A00;
+            --brand-accent-light: #FF8524;
+            --brand-accent-dark: #C95100;
+            --brand-accent-glow: rgba(255, 106, 0, 0.38);
+            --brand-accent-soft: rgba(255, 106, 0, 0.16);
           }
           /* Tema FS19 (Laranja) */
           :root[data-fs-game="fs19"] {
@@ -1819,13 +2128,13 @@
           if (saved && ["fs19", "fs22", "fs25"].includes(saved)) return saved;
         } catch {}
         const path = window.location.pathname.toLowerCase();
-        if (path.includes("apk") || path.includes("fs19") || path.includes("fs20")) return "fs19";
+        if (path.includes("fs22")) return "fs22";
         if (path.includes("fs25")) return "fs25";
-        return "fs22";
+        return "fs19";
       }
 
       function setGame(game) {
-        const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs22";
+        const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs19";
         const fsAttr = valid === "fs19" ? "default" : valid;
         document.documentElement.setAttribute("data-fs-game", valid);
         document.documentElement.setAttribute("data-fs-theme", fsAttr);
@@ -1871,7 +2180,7 @@
       window.ConversorTheme = {
         setGame,
         setMode,
-        getGame: () => document.documentElement.getAttribute("data-fs-game") || "fs22",
+        getGame: () => document.documentElement.getAttribute("data-fs-game") || "fs19",
         getMode: () => document.documentElement.getAttribute("data-theme") || "dark"
       };
     })();
@@ -1880,6 +2189,8 @@
   <script id="conversorfs-christmas-session-guard">(() => { try { if (sessionStorage.getItem("cfsChristmasSplashSeen") === "1") { document.documentElement.classList.add("cfs-christmas-seen"); } else { sessionStorage.setItem("cfsChristmasSplashSeen", "1"); } } catch (error) {} })();</script>
 </head>
 <body>
+
+<div class="version-corner-badge" id="versionCornerBadge" aria-label="Versão do site">1.1.0</div>
 
 <div id="cfsChristmasSplash" role="button" tabindex="0" aria-label="Entrar no Conversor FS">
   <div id="cfsChristmasSvgMount" aria-hidden="true"></div>
@@ -1905,14 +2216,11 @@
   <button type="button" id="settingsBtn" hidden aria-hidden="true" tabindex="-1"></button>
 
   <div class="settings-backdrop" id="settingsBackdrop" aria-hidden="true">
-    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-head">
-        <h2 id="settingsTitle">Configurações</h2>
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-label="Configurações">
+      <div class="settings-head" style="justify-content: flex-end; margin-bottom: 4px; padding-bottom: 0;">
         <button type="button" class="settings-close" id="settingsClose" aria-label="Fechar configurações">×</button>
       </div>
       <div class="settings-section">
-        <h3>Aparência</h3>
-        <p>Escolha primeiro entre Claro ou Escuro (com destaque laranja). Se quiser, aplique um tema opcional do jogo apenas na cor de destaque.</p>
         <div class="settings-actions" aria-label="Modo claro ou escuro">
           <button type="button" class="settings-choice" data-color-mode="light" aria-pressed="false">☀️ Claro</button>
           <button type="button" class="settings-choice" data-color-mode="dark" aria-pressed="true">🌙 Escuro</button>
@@ -1924,25 +2232,12 @@
         </div>
       </div>
       <div class="settings-section">
-        <h3>Aplicativo</h3>
-        <p>Instale o Conversor FS na tela inicial do celular para abrir como aplicativo.</p>
         <button type="button" class="btn btn-lime settings-action" id="installAppBtn">＋ Instalar aplicativo</button>
-        <div class="settings-status" id="installAppStatus">Disponível em navegadores compatíveis.</div>
       </div>
       <div class="settings-section">
-        <h3>Notificações</h3>
-        <p>Receba avisos do Conversor FS mesmo quando o site estiver fechado.</p>
         <button type="button" class="btn btn-lime settings-action" id="settingsPushBtn">Ativar notificações</button>
-        <div class="settings-status" id="settingsPushStatus">Verificando suporte do navegador…</div>
       </div>
       <div class="settings-section">
-        <h3>Sobre o Conversor FS</h3>
-        <p>Versão instalada</p>
-        <div class="settings-status" id="converterVersion">Versão 1.0.0</div>
-      </div>
-      <div class="settings-section">
-        <h3>Suporte</h3>
-        <p>Precisa de ajuda? Fale diretamente com a equipe do Conversor FS.</p>
         <button type="button" class="btn btn-lime settings-action" id="settingsSupportBtn">Falar com suporte</button>
       </div>
     </section>
@@ -2042,6 +2337,16 @@
         <span class="dual-tool-cta">Abrir</span>
       </button>
     </section>
+
+    <div class="support-center-wrap">
+      <a href="/atendimento" class="support-center-btn" aria-label="Abrir Central de Atendimento">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+        <span>Central de Atendimento</span>
+      </a>
+    </div>
 
   </main>
 
@@ -2263,6 +2568,32 @@
     </div>
   </div>
 
+  <!-- Card de Nota de Atualização ao entrar na tela -->
+  <div class="update-notice-backdrop" id="updateNoticeBackdrop" role="dialog" aria-modal="true" aria-labelledby="updateNoticeTitle">
+    <div class="update-notice-card">
+      <div>
+        <div class="update-notice-handle" aria-hidden="true"></div>
+        <div class="update-notice-top">
+          <button type="button" class="update-notice-close" id="closeUpdateNoticeBtn" aria-label="Fechar nota de atualização">✕</button>
+        </div>
+        <h3 id="updateNoticeTitle">Nova atualização disponível</h3>
+        <p class="update-notice-subtitle">Confira tudo o que chegou nesta nova versão do Conversor FS antes de continuar:</p>
+      </div>
+      <ul class="update-notice-list" id="updateNoticeList"></ul>
+      <div>
+        <div class="update-notice-actions">
+          <button type="button" class="btn update-btn-primary" id="updateNowBtn">
+            ↻ Atualizar agora
+          </button>
+          <button type="button" class="btn update-btn-install" id="installFromNoticeBtn">
+            ＋ Instalar app
+          </button>
+        </div>
+        <div class="update-notice-feedback" id="updateNoticeFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const wheelOverlay = document.getElementById('wheelOverlay');
@@ -2476,53 +2807,31 @@
         const adminBtn = document.getElementById('adminTopBtn');
         if (!adminBtn) return;
 
-        const temTagDono = (valor) => {
-          if (!valor) return false;
-          if (Array.isArray(valor)) {
-            return valor.some((item) => String(item || '').trim().toLowerCase() === 'dono');
-          }
-          if (typeof valor === 'string') {
-            return valor
-              .split(/[,;\s]+/)
-              .some((parte) => parte.trim().toLowerCase() === 'dono');
-          }
-          return false;
-        };
-
-        let isOwner = false;
+        // Fechado por padrão: somente a validação server-side libera o botão.
+        adminBtn.classList.remove('is-owner');
 
         try {
-          if (supabaseClient?.auth) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const user = session?.user;
-            if (user) {
-              const meta = user.user_metadata || {};
-              const appMeta = user.app_metadata || {};
-              isOwner =
-                temTagDono(meta.tag) ||
-                temTagDono(meta.tags) ||
-                temTagDono(meta.role) ||
-                temTagDono(appMeta.tag) ||
-                temTagDono(appMeta.tags) ||
-                temTagDono(appMeta.role);
+          if (!supabaseClient?.auth) return;
+          const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+          if (sessionError || !session?.access_token) return;
 
-              if (!isOwner) {
-                const { data: profile } = await supabaseClient
-                  .from('profiles')
-                  .select('tag, tags, role')
-                  .eq('id', user.id)
-                  .maybeSingle();
-                if (profile && (temTagDono(profile.tag) || temTagDono(profile.tags) || temTagDono(profile.role))) {
-                  isOwner = true;
-                }
-              }
-            }
-          }
+          const response = await fetch(SUPABASE_URL + '/functions/v1/admin-dashboard', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': 'Bearer ' + session.access_token
+            },
+            body: JSON.stringify({ action: 'verify_owner' }),
+            cache: 'no-store'
+          });
+          if (!response.ok) return;
+          const result = await response.json();
+          const isOwner = result?.success === true && result?.user_id === session.user?.id;
+          adminBtn.classList.toggle('is-owner', isOwner);
         } catch (_) {
-          isOwner = false;
+          adminBtn.classList.remove('is-owner');
         }
-
-        adminBtn.classList.toggle('is-owner', Boolean(isOwner));
       }
 
       verificarTagDono();
@@ -2540,10 +2849,11 @@
       const settingsButton = $('settingsBtn');
       const applyAppearance = (mode, fsTheme) => {
         const chosenMode = mode === 'light' ? 'light' : 'dark';
-        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs22');
-        if (window.ConversorTheme) {
-          window.ConversorTheme.setMode(chosenMode);
-          window.ConversorTheme.setGame(chosenGame);
+        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs19');
+        const api = window.ConversorTheme;
+        if (api) {
+          api.setMode(chosenMode);
+          api.setGame(chosenGame);
         }
         document.querySelectorAll('[data-color-mode]').forEach((button) => {
           button.setAttribute('aria-pressed', String(button.dataset.colorMode === chosenMode));
@@ -2556,7 +2866,7 @@
 
       const refreshTheme = () => {
         const mode = window.ConversorTheme?.getMode?.() || 'dark';
-        const game = window.ConversorTheme?.getGame?.() || 'fs22';
+        const game = window.ConversorTheme?.getGame?.() || 'fs19';
         applyAppearance(mode, game);
       };
 
@@ -2577,7 +2887,7 @@
 
       document.querySelectorAll('[data-color-mode]').forEach((b) => {
         b.addEventListener('click', () => {
-          const currentFs = window.ConversorTheme?.getGame?.() || 'fs22';
+          const currentFs = window.ConversorTheme?.getGame?.() || 'fs19';
           applyAppearance(b.dataset.colorMode, currentFs);
         });
       });
@@ -2602,13 +2912,66 @@
     const enter = () => { if (closing) return; closing = true; splash.classList.add("cfs-leaving"); window.setTimeout(() => splash.remove(), 700); };
     splash.addEventListener("click", enter);
     fetch("/imagem/tela-natalina.svg?v=20261220-2", { cache: "no-cache" })
-      .then((r) => r.ok ? r.text() : Promise.reject())
+      .then((r) => {
+        const type = r.headers.get("content-type") || "";
+        return r.ok && type.includes("svg") ? r.text() : Promise.reject();
+      })
       .then((source) => {
         const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
-        if (parsed.documentElement.localName === "svg") mount.appendChild(document.importNode(parsed.documentElement, true));
+        if (parsed.documentElement.localName === "svg") {
+          mount.appendChild(document.importNode(parsed.documentElement, true));
+          splash.style.display = "flex";
+        } else {
+          splash.remove();
+        }
       })
       .catch(() => splash.remove());
   })();</script>
+
+  <script id="update-notice-controller">
+(() => {
+ const backdrop=document.getElementById('updateNoticeBackdrop'), closeBtn=document.getElementById('closeUpdateNoticeBtn'), updateBtn=document.getElementById('updateNowBtn'), installBtn=document.getElementById('installFromNoticeBtn'), feedback=document.getElementById('updateNoticeFeedback'), titleEl=document.getElementById('updateNoticeTitle'), subtitleEl=backdrop?.querySelector('.update-notice-subtitle'), listEl=document.getElementById('updateNoticeList');
+ if(!backdrop||!listEl)return;
+ const URL='https://piskplionlvgrthmpzai.supabase.co', KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+ let promptEvent=null,version='';
+ window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();promptEvent=ev;});
+ const key=v=>'conversorfs_update_notice_seen_'+v, seen=v=>{try{localStorage.setItem(key(v),'1')}catch(_){}};
+ const installed=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+ const close=()=>{if(version)seen(version);backdrop.classList.remove('open')};
+ closeBtn?.addEventListener('click',close);
+ function render(n){
+  if(!n||n.active!==true||!n.version)return;
+  version=String(n.version).trim();
+  try{if(localStorage.getItem(key(version))==='1')return}catch(_){}
+  titleEl.textContent=n.title||'Nova atualização disponível';
+  if(subtitleEl)subtitleEl.textContent=n.subtitle||'Confira as novidades desta versão do Conversor FS:';
+  listEl.replaceChildren();
+  (Array.isArray(n.notes)?n.notes:[]).forEach(value=>{const li=document.createElement('li'),dot=document.createElement('span'),txt=document.createElement('span');dot.className='update-notice-dot';txt.textContent=String(value||'').trim();if(txt.textContent){li.append(dot,txt);listEl.append(li)}});
+  seen(version);
+  backdrop.classList.add('open');
+ }
+ async function load(){
+  try{const r=await fetch(URL+'/functions/v1/admin-dashboard',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({action:'update_notice_public'}),cache:'no-store'});if(r.ok){const data=await r.json();render(data.notice)}}catch(err){console.warn('Falha ao carregar aviso de atualização:',err)}
+ }
+ async function install(){
+  if(promptEvent){promptEvent.prompt();const choice=await promptEvent.userChoice;promptEvent=null;if(choice?.outcome==='accepted')close();else if(feedback)feedback.textContent='Instalação não concluída. Você pode tentar pelo menu do navegador.';return}
+  if(feedback)feedback.textContent='Abra o menu do navegador (⋮) e escolha “Instalar app” ou “Adicionar à tela inicial”. A instalação usará a versão atual do site.';
+ }
+ updateBtn?.addEventListener('click',async()=>{
+  updateBtn.disabled=true;const label=updateBtn.textContent;updateBtn.textContent='Atualizando...';
+  try{
+   if(!installed()){if(feedback)feedback.textContent='O aplicativo ainda não está instalado neste dispositivo. Iniciando a instalação da versão atual...';await install();return}
+   if(feedback)feedback.textContent='Verificando a versão mais recente do aplicativo...';
+   if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');if(reg)await reg.update()}
+   await fetch(location.href,{cache:'reload',credentials:'same-origin'});
+   close();location.reload();
+  }catch(err){if(feedback)feedback.textContent='Não foi possível atualizar automaticamente. Feche e abra o aplicativo novamente.';console.error(err)}
+  finally{updateBtn.disabled=false;updateBtn.textContent=label}
+ });
+ installBtn?.addEventListener('click',install);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
+})();
+</script>
 <style id="main-live-game-accent">
 html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn,.settings-choice[aria-pressed="true"]) {
   --lime:var(--brand-accent) !important;

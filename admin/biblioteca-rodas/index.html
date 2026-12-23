@@ -67,7 +67,7 @@ async function init(){
   $('app').hidden=false;
  }catch(e){$('denied').hidden=false;console.error(e)}
 }
-$('back').onclick=()=>location.href='/admin/painel/';
+$('back').onclick=()=>location.href='/gestao';
 $('zipFile').addEventListener('change',e=>{
  selected=e.target.files?.[0]||null;
  $('start').disabled=!selected||busy;

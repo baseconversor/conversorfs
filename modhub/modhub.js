@@ -72,7 +72,7 @@
 
   async function loadModeration(){
     const panel=$('#moderationPanel'),box=$('#moderationList');if(!panel||!box||!isOwner)return;panel.hidden=false;
-    const r=await client.from('conversor_mods').select('id,title,brand,author,category,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+    const r=await client.from('conversor_mods').select('id,title,brand,author,category,created_at,status').in('status',['pending','approved','rejected']).order('created_at',{ascending:false}).limit(200);
     if(r.error){box.innerHTML='<p class="empty">Não foi possível carregar a fila de análise.</p>';return;}
     box.innerHTML=r.data?.length?r.data.map(m=>'<article class="moderation-item"><div><b>'+esc(m.title)+'</b><small>'+esc(m.brand)+' · '+esc(m.author)+' · '+esc(m.category)+' · '+new Date(m.created_at).toLocaleDateString('pt-BR')+'</small></div><div class="moderation-actions"><button class="btn primary" data-moderate="approved" data-id="'+m.id+'">Aprovar</button><button class="btn" data-moderate="rejected" data-id="'+m.id+'">Rejeitar</button></div></article>').join(''):'<p class="empty">Nenhum mod aguardando aprovação.</p>';
   }

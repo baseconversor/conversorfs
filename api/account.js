@@ -138,20 +138,23 @@ export default async function handler(req, res) {
 
     // 3. Determinar o plano do usuário
     const OWNER_USER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
-    const ownerTagUrl = new URL(`${SUPABASE_URL}/rest/v1/user_tags`);
-    ownerTagUrl.searchParams.set('select', 'id');
-    ownerTagUrl.searchParams.set('user_id', `eq.${user.id}`);
-    ownerTagUrl.searchParams.set('tag', 'eq.dono');
-    ownerTagUrl.searchParams.set('limit', '1');
-    const ownerTagResponse = await fetch(ownerTagUrl, {
-      headers: {
-        apikey: SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
-      }
-    });
-    if (!ownerTagResponse.ok) throw new Error('Falha ao verificar permissões da conta');
-    const ownerTags = await ownerTagResponse.json();
-    const isOwner = user.id === OWNER_USER_ID || ownerTags.length > 0;
+    let isOwner = user.id === OWNER_USER_ID;
+    if (!isOwner) {
+      const ownerTagUrl = new URL(`${SUPABASE_URL}/rest/v1/user_tags`);
+      ownerTagUrl.searchParams.set('select', 'id');
+      ownerTagUrl.searchParams.set('user_id', `eq.${user.id}`);
+      ownerTagUrl.searchParams.set('tag', 'eq.dono');
+      ownerTagUrl.searchParams.set('limit', '1');
+      const ownerTagResponse = await fetch(ownerTagUrl, {
+        headers: {
+          apikey: SUPABASE_SECRET_KEY,
+          Authorization: `Bearer ${SUPABASE_SECRET_KEY}`
+        }
+      });
+      if (!ownerTagResponse.ok) throw new Error('Falha ao verificar permissões da conta');
+      const ownerTags = await ownerTagResponse.json();
+      isOwner = ownerTags.length > 0;
+    }
 
     const planId = isOwner ? 'unlimited' : (subscription?.plan_id || 'free');
     const plan = planMap.get(planId);

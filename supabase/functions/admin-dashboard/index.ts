@@ -51,16 +51,17 @@ async function allUsers() {
     for(const p of data??[]) profileMap.set(p.id,p);
   }
   const tagMap=new Set<string>();
+  const publisherMap=new Set<string>();
   for(let i=0;i<ids.length;i+=500){
-    const {data,error}=await admin.from("user_tags").select("user_id").eq("tag","dono").in("user_id",ids.slice(i,i+500));
+    const {data,error}=await admin.from("user_tags").select("user_id,tag").in("tag",["dono","publicador"]).in("user_id",ids.slice(i,i+500));
     if(error) throw error;
-    for(const t of data??[]) tagMap.add(t.user_id);
+    for(const t of data??[]){ if(t.tag==="dono") tagMap.add(t.user_id); if(t.tag==="publicador") publisherMap.add(t.user_id); }
   }
   const now=Date.now();
   return users.map(u=>{
     const p=profileMap.get(u.id);
     const banned=Boolean(u.app_metadata?.conversorfs_banned) || Boolean(u.banned_until && new Date(u.banned_until).getTime()>now);
-    return {id:u.id,email:u.email??"",username:p?.username??"",display_name:p?.display_name??"",created_at:u.created_at,banned,is_owner:tagMap.has(u.id),ban_reason:u.app_metadata?.conversorfs_ban_reason??""};
+    return {id:u.id,email:u.email??"",username:p?.username??"",display_name:p?.display_name??"",created_at:u.created_at,banned,is_owner:tagMap.has(u.id),is_publisher:publisherMap.has(u.id),ban_reason:u.app_metadata?.conversorfs_ban_reason??""};
   }).sort((a,b)=>(a.display_name||a.username||a.email).localeCompare(b.display_name||b.username||b.email,"pt-BR"));
 }
 Deno.serve(async(req:Request)=>{
@@ -75,6 +76,23 @@ Deno.serve(async(req:Request)=>{
     const action=String(body.action??"");
 
     if(action==="verify_owner") return json({success:true,user_id:actor.id},200,origin);
+
+    if(action==="set_publisher"){
+      const username=String(body.username??"").trim().replace(/^@/,"").toLowerCase();
+      const enabled=body.enabled===true;
+      if(!/^[a-z0-9_]{3,10}$/.test(username)) return json({error:"Informe um username válido."},400,origin);
+      const {data:profile,error:profileError}=await admin.from("profiles").select("id,username").eq("username",username).maybeSingle();
+      if(profileError) throw profileError;
+      if(!profile) return json({error:"Usuário não encontrado."},404,origin);
+      if(enabled){
+        const {error}=await admin.from("user_tags").upsert({user_id:profile.id,tag:"publicador",assigned_by:actor.id},{onConflict:"user_id,tag"});
+        if(error) throw error;
+      }else{
+        const {error}=await admin.from("user_tags").delete().eq("user_id",profile.id).eq("tag","publicador");
+        if(error) throw error;
+      }
+      return json({success:true,username,is_publisher:enabled},200,origin);
+    }
 
     if(action==="users") return json({users:await allUsers()},200,origin);
 

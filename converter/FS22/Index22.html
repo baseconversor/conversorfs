@@ -1862,6 +1862,7 @@
         const { data: { session }, error: sessionError } = await fs22Supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!session?.user) {
+          fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false, is_owner: false, max_mods_per_batch: 1 };
           quotaBadge.textContent = 'LOGIN';
           quotaSubtitle.textContent = 'Entre na sua conta para consultar o saldo';
           return;
@@ -1884,6 +1885,7 @@
           : fs22Quota.remaining + ' de 2 operações gratuitas • renovação diária às 06:00 (sem acumular)';
       } catch (error) {
         console.error('FS22 quota:', error);
+        fs22Quota = { remaining: 2, operations_used: 0, reset_at: null, unlimited: false, is_owner: false, max_mods_per_batch: 1 };
         quotaBadge.textContent = '-- / 2';
         quotaSubtitle.textContent = 'Não foi possível consultar o saldo';
       }

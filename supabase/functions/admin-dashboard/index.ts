@@ -24,7 +24,7 @@ function newCode(plan: string) {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(10));
   const raw = [...bytes].map(v => alphabet[v & 31]).join("");
-  const prefix = plan === "universal" ? "UNI" : plan === "unlimited" ? "UNL" : plan.toUpperCase();
+  const prefix = plan === "unlimited" ? "UNL" : plan.toUpperCase();
   return prefix + "-" + raw.slice(0,5) + "-" + raw.slice(5);
 }
 async function requireOwner(token:string) {
@@ -127,7 +127,7 @@ Deno.serve(async(req:Request)=>{
       const plan=String(body.plan_id??"");
       const days=Number(body.duration_days);
       const quantity=Number(body.quantity??1);
-      if(!["zip","apk","universal","fs22","unlimited"].includes(plan)) return json({error:"Selecione ZIP, APK, Universal, FS22 ou Tudo Ilimitado."},400,origin);
+      if(!["zip","apk","fs22","unlimited"].includes(plan)) return json({error:"Selecione ZIP, APK, FS22 ou Tudo Ilimitado."},400,origin);
       if(!Number.isInteger(days)||days<1||days>3650) return json({error:"A duração deve ser de 1 a 3650 dias."},400,origin);
       if(!Number.isInteger(quantity)||quantity<1||quantity>100) return json({error:"Gere entre 1 e 100 códigos por vez."},400,origin);
       const generated=Array.from({length:quantity},()=>newCode(plan));

@@ -181,7 +181,7 @@ html[data-theme="fs25"] .profile-banner:not(.has-image){background:radial-gradie
           </div>
           <div class="username-row">
             <span id="currentUsername" class="username-display" aria-live="polite">Carregando...</span>
-            <input id="inlineUsernameInput" class="username-inline-input" type="text" minlength="3" maxlength="10" placeholder="usuario_fs" aria-label="Editar usuário FS" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'');syncEditProfileButtonState()">
+            <input id="inlineUsernameInput" class="username-inline-input" type="text"  placeholder="usuario_fs" aria-label="Editar usuário FS" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'');syncEditProfileButtonState()">
           </div>
           <div id="userEmail" class="user-gmail">Carregando...</div>
         </div>
@@ -399,8 +399,8 @@ async function saveInlineProfile() {
   const input = $("inlineUsernameInput");
   const btn = $("editProfileToggleBtn");
   const nextUsername = (input.value || "").trim().toLowerCase();
-  if (!/^[a-z0-9_]{3,10}$/.test(nextUsername)) {
-    return showStatus("O usuário deve ter de 3 a 10 caracteres (letras, números e _).", "error");
+  if (!/^[a-z0-9_]+$/.test(nextUsername)) {
+    return showStatus("Use apenas letras minúsculas, números ou underline no usuário.", "error");
   }
 
   const prevLabel = btn.textContent;
@@ -594,8 +594,8 @@ function runProfileAction(action) {
     $("securityModalTitle").textContent = "Alterar senha";
     $("securityModalDesc").textContent = "Confirme sua senha atual e escolha uma nova senha.";
     addField(fields, "modalCredential", "Senha atual", "password", { autocomplete: "current-password", placeholder: "Senha atual" });
-    addField(fields, "modalNewPassword", "Nova senha", "password", { autocomplete: "new-password", minlength: 8, maxlength: 72, placeholder: "Mínimo de 8 caracteres" });
-    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", { autocomplete: "new-password", minlength: 8, maxlength: 72, placeholder: "Repita a nova senha" });
+    addField(fields, "modalNewPassword", "Nova senha", "password", { autocomplete: "new-password", placeholder: "Nova senha" });
+    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", { autocomplete: "new-password", placeholder: "Repita a nova senha" });
     submit.textContent = "Salvar senha";
   } else if (action === "delete") {
     $("securityModalTitle").textContent = "Excluir conta";
@@ -665,8 +665,8 @@ async function submitSecurityModal(event) {
       const nextPassword = $("modalNewPassword").value || "";
       const confirmPassword = $("modalConfirmPassword").value || "";
       if (!credential.trim()) throw new Error("Informe sua senha atual.");
-      if (nextPassword.length < 8 || nextPassword.length > 72 || nextPassword !== confirmPassword) {
-        throw new Error("As senhas devem coincidir e ter entre 8 e 72 caracteres.");
+      if (!nextPassword.length || new TextEncoder().encode(nextPassword).length > 72 || nextPassword !== confirmPassword) {
+        throw new Error("As senhas devem coincidir e ter no máximo 72 bytes.");
       }
       const result = await invokeUsernameAuth({ action: "change_password", new_password: nextPassword, current_password: credential });
       closeSecurityModal();

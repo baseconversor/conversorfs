@@ -236,7 +236,7 @@
   // todo $data como roda. A pilha também considera os atributos das tags ancestrais.
   function getTagContextAt(source, position) {
     const prefix = String(source || '').slice(0, position);
-    const tokenPattern = /<!--[\\s\\S]*?-->|<\\/?([A-Za-z_][\\w:.-]*)\\b[^>]*>/g;
+    const tokenPattern = /<!--[\s\S]*?-->|<\/?([A-Za-z_][\w:.-]*)\b[^>]*>/g;
     const stack = [];
     let token;
     while ((token = tokenPattern.exec(prefix))) {
@@ -244,11 +244,11 @@
       if (full.startsWith('<!--')) continue;
       const tagName = String(token[1] || '').toLowerCase();
       if (!tagName) continue;
-      if (/^<\\//.test(full)) {
+      if (/^<\//.test(full)) {
         for (let i = stack.length - 1; i >= 0; i--) {
           if (stack[i].name === tagName) { stack.length = i; break; }
         }
-      } else if (!/\\/\\s*>$/.test(full)) {
+      } else if (!/\/\s*>$/.test(full)) {
         stack.push({ name: tagName, attrs: full.slice(tagName.length + 1, -1) });
       }
     }
@@ -308,9 +308,9 @@
     const config = settings || getCompatibilitySettings();
     const issues = [];
     const files = Object.keys(zip.files).filter(name => !zip.files[name].dir);
-    const docs = files.filter(name => /\\.xml$/i.test(name));
-    const i3dFiles = files.filter(name => /\\.i3d$/i.test(name));
-    const imageExt = /\\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp)$/i;
+    const docs = files.filter(name => /\.xml$/i.test(name));
+    const i3dFiles = files.filter(name => /\.i3d$/i.test(name));
+    const imageExt = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp)$/i;
     const addIssue = (kind, from, ref, detail) => issues.push({ kind, from, ref, detail });
 
     if (config.validateXmlDependencies && typeof DOMParser !== 'undefined') {
@@ -326,7 +326,7 @@
     for (const name of [...docs, ...i3dFiles]) {
       const content = await zip.file(name).async('string');
       for (const raw of extractReferences(content)) {
-        if (isUrl(raw) || isData(raw) || /^\\$moddir\\$/i.test(raw)) continue;
+        if (isUrl(raw) || isData(raw) || /^\$moddir\$/i.test(raw)) continue;
         const isTexture = imageExt.test(raw);
         if (isTexture && !config.verifyTextures) continue;
         if (!config.validateXmlDependencies && !(isTexture && config.verifyTextures)) continue;
@@ -339,7 +339,7 @@
     if (config.verifyI3DShapes) {
       for (const name of i3dFiles) {
         const content = await zip.file(name).async('string');
-        const declaresGeometry = /<(?:Shape|Shapes|File)\\b/i.test(content);
+        const declaresGeometry = /<(?:Shape|Shapes|File)\b/i.test(content);
         const shapesPath = name + '.shapes';
         if (declaresGeometry && !zip.file(shapesPath)) {
           addIssue('shapes', name, shapesPath, 'Arquivo SHAPES associado não encontrado ao lado do I3D.');
@@ -490,7 +490,7 @@
         if (isData(raw)) {
           // Só importar dependências externas pertencentes à família de rodas.
           // Shaders, materiais e recursos gerais do jogo continuam sendo $data.
-          if (!isWheelRootReference(raw)) continue;
+          if (!isWheelReferenceInDocument(raw, content)) continue;
           const source = choose(raw, index, localPath);
           if (source) {
             depBindings.set(localPath.toLowerCase() + '|' + raw.toLowerCase(), source);

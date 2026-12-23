@@ -1,5 +1,5 @@
 (() => {
-  const URL='https://piskplionlvgrthmpzai.supabase.co', KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K', BUCKET='modhub-public';
+  const URL='https://piskplionlvgrthmpzai.supabase.co', KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
   const safeHttpUrl=value=>{try{const parsed=new window.URL(String(value??''),location.origin);return parsed.protocol==='https:'||parsed.protocol==='http:'?parsed.href:'';}catch{return '';}};
   const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
   const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,7 +26,7 @@
   function wire(){
     ['search','category','origin','sort'].forEach(id=>$('#'+id)?.addEventListener(id==='search'?'input':'change',renderCatalog));
     $('#onlyFav')?.addEventListener('click',e=>{e.currentTarget.classList.toggle('active');renderCatalog();});
-    $('#publishForm')?.addEventListener('submit',publish);$('#commentForm')?.addEventListener('submit',addComment);
+    $('#commentForm')?.addEventListener('submit',addComment);
     $('#shareBtn')?.addEventListener('click',shareCurrent);$('#downloadZip')?.addEventListener('click',()=>download('zip'));$('#downloadApk')?.addEventListener('click',()=>download('apk'));
     $('#rateStars')?.addEventListener('click',e=>{const b=e.target.closest('[data-rating]');if(b)rate(Number(b.dataset.rating));});
     $('#moderationList')?.addEventListener('click',moderateClick);$('#commentsList')?.addEventListener('click',moderateCommentClick);
@@ -86,21 +86,6 @@
     const r=await client.from('conversor_mods').update({status}).eq('id',id);
     if(r.error){toast('Não foi possível atualizar a publicação.');b.disabled=false;return;}
     toast(status==='approved'?'Mod aprovado e publicado!':'Mod rejeitado.');await Promise.all([loadModeration(),loadCatalog()]);
-  }
-  async function publish(e){
-    e.preventDefault();if(!session||!publisher){toast('Sua conta não tem permissão para publicar mods.');return;}
-    const form=e.currentTarget,fd=new FormData(form),zip=fd.get('archive'),image=fd.get('image');if(!(zip instanceof File)||!zip.size){toast('Selecione o arquivo ZIP ou APK.');return;}if(zip.size>1500*1024*1024){toast('O arquivo deve ter no máximo 1,5 GB.');return;}
-    const btn=form.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Enviando...';
-    try{
-      const ext=(zip.name.split('.').pop()||'zip').toLowerCase();if(!['zip','apk'].includes(ext))throw new Error('Envie um arquivo ZIP ou APK.');
-      const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext,up=await client.storage.from(BUCKET).upload(path,zip,{upsert:false,contentType:zip.type||'application/octet-stream'});if(up.error)throw up.error;
-      const fileUrl=client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;let images=[];
-      if(image instanceof File&&image.size){if(!/^image\/(jpeg|png|webp)$/i.test(image.type))throw new Error('A imagem deve ser JPG, PNG ou WEBP.');const ip=session.user.id+'/'+crypto.randomUUID()+'-'+image.name.replace(/[^a-z0-9._-]/gi,'_'),iu=await client.storage.from(BUCKET).upload(ip,image,{upsert:false,contentType:image.type});if(iu.error)throw iu.error;images=[client.storage.from(BUCKET).getPublicUrl(ip).data.publicUrl];}
-      const row={user_id:session.user.id,title:String(fd.get('title')).trim(),origin:fd.get('origin'),category:String(fd.get('category')).trim(),brand:String(fd.get('brand')).trim(),power:fd.get('power')?Number(fd.get('power')):null,size:zip.size/1048576,author:String(fd.get('author')||session.user.user_metadata?.username||'Comunidade').trim(),original_author:String(fd.get('original_author')||'').trim(),link:fileUrl,link_zip:ext==='zip'?fileUrl:null,link_apk:ext==='apk'?fileUrl:null,description:String(fd.get('description')||'').trim(),image_urls:images,status:'pending'};
-      const saved=await client.from('conversor_mods').insert(row).select('id').single();if(saved.error)throw saved.error;
-      form.reset();toast('Mod enviado para análise. Após aprovação, ficará público para download e compartilhamento.');
-    }catch(err){console.error(err);toast(err.message||'Falha ao publicar mod.');}
-    finally{btn.disabled=false;btn.textContent='Enviar para análise';}
   }
   document.addEventListener('DOMContentLoaded',init);
 })();

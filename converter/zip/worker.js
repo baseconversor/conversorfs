@@ -65,7 +65,8 @@ async function processZip(buffer,name,format){
  progress('Compactando pacote final…',.88);
  let output=new JSZip();for(const [p,d] of files)output.file(p,d,{compression:/\.(png|ast|ogg|jpg|jpeg|webp|mp3|mp4|zip|gz|7z|rar)$/i.test(p)?'STORE':'DEFLATE'});
  const cleanBase=String(name||'MOD').replace(/\.zip$/i,'').replace(/(^|[-_\s])FS(?:19|20|22|25)(?:[-_\s]|$)/gi,'$1').replace(/^(?:ZIP|APK)_/i,'').replace(/_CONVERSORFS$/i,'').replace(/_FSCONVERT$/i,'').replace(/^[\s_-]+|[\s_-]+$/g,'');const mod=cleanBase.replace(/[^A-Za-z0-9_-]/g,'_')||'MOD';const outName='ZIP_'+mod+'_CONVERSORFS.zip';
- const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',streamFiles:true});
+ const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',streamFiles:true},meta=>{const pct=Number(meta&&meta.percent)||0;progress('Compactando pacote final… '+Math.round(pct)+'%',.88+(pct/100)*.11);});
+  progress('Finalizando pacote convertido…',.995);
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
  const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],removedFiles,files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
  return {name:outName,data,log,analysis,engine:format};

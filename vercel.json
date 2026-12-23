@@ -91,7 +91,7 @@
     },
     {
       "source": "/modhub",
-      "destination": "/modhub/index.html"
+      "destination": "/modhub/catalogo.html"
     },
     {
       "source": "/admin/notificacoes",
@@ -228,6 +228,10 @@
     {
       "source": "/fs22conversor/fs22converte.html",
       "destination": "/converter/FS22/Index22.html"
+    },
+    {
+      "source": "/modhub/publicar-mods",
+      "destination": "/modhub/publicar-mods.html"
     }
   ],
   "redirects": [

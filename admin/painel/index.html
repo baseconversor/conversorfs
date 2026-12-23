@@ -47,6 +47,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  <button class="tab" data-tab="device-requests">▣ Dispositivos <span id="deviceRequestCount" class="pill">0</span></button>
  <button class="tab" data-tab="codes">⌁ Códigos</button>
  <button class="tab" data-tab="notifications">✉ Notificações</button>
+ <button class="tab" data-tab="publisher-roles">◆ Cargos</button>
  <a class="tab" href="/admin/biblioteca-rodas/">◉ Biblioteca de rodas ↗</a>
  <a class="tab" href="/admin/atendimentos">☏ Atendimento ↗</a>
 </nav>
@@ -87,6 +88,14 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  </div>
  <div class="panel" style="margin-top:14px"><div class="section-head"><div><h2>Códigos emitidos</h2><p class="hint">Consulte o estado e cancele códigos ainda não utilizados.</p></div><button class="btn" id="reloadCodes">↻ Atualizar</button></div>
  <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Duração</th><th>Criado em</th><th>Estado</th><th>Resgatado por</th><th>Ação</th></tr></thead><tbody id="codesBody"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody></table></div></div>
+</section>
+<section class="section" id="section-publisher-roles" hidden>
+ <div class="panel">
+  <div class="section-head"><div class="section-title"><span class="section-icon">◆</span><div><h2>Gerenciar cargo de publicador</h2><p class="hint">Pesquise pelo username e conceda ou retire a permissão de publicar mods. Somente o dono pode alterar cargos.</p></div></div></div>
+  <div class="toolbar"><input class="search" id="publisherSearch" placeholder="Pesquisar username"><span class="hint" id="publisherResultCount">Pesquise um usuário</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>E-mail</th><th>Cargo</th><th>Ação</th></tr></thead><tbody id="publisherUsersBody"><tr><td colspan="4" class="muted">Digite um username para pesquisar.</td></tr></tbody></table></div>
+  <div class="status" id="publisherStatus"></div>
+ </div>
 </section>
 <section class="section" id="section-notifications" hidden>
  <div class="grid">
@@ -190,6 +199,26 @@ function renderHistory(rows){const root=$('noticeHistory');root.replaceChildren(
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.hidden=x.id!=='section-'+b.dataset.tab);});
 $('toggleUsers').addEventListener('click',()=>{const expanded=$('toggleUsers').getAttribute('aria-expanded')==='true';$('toggleUsers').setAttribute('aria-expanded',String(!expanded));$('usersList').hidden=expanded;$('usersCollapsedNote').hidden=!expanded;$('toggleUsers').innerHTML=expanded?'Ver usuários <span class="chevron">⌄</span>':'Ocultar lista <span class="chevron">⌄</span>';if(!expanded)renderUsers();});
 $('userSearch').addEventListener('input',renderUsers);
+function renderPublisherUsers(){
+ const q=($('publisherSearch').value||'').trim().replace(/^@/,'').toLowerCase(),body=$('publisherUsersBody');
+ body.replaceChildren();
+ if(!q){body.innerHTML='<tr><td colspan="4" class="muted">Digite um username para pesquisar.</td></tr>';$('publisherResultCount').textContent='Pesquise um usuário';return;}
+ const rows=users.filter(u=>String(u.username||'').toLowerCase().includes(q));
+ $('publisherResultCount').textContent=rows.length+' resultado(s)';
+ if(!rows.length){body.innerHTML='<tr><td colspan="4" class="muted">Nenhum username encontrado.</td></tr>';return;}
+ rows.forEach(u=>{
+  const tr=document.createElement('tr'),enabled=Boolean(u.is_publisher);
+  tr.innerHTML='<td><strong>@'+esc(u.username||'')+'</strong></td><td>'+esc(u.email)+'</td><td>'+(enabled?'<span class="pill active">PUBLICADOR</span>':'<span class="pill">SEM CARGO</span>')+'</td><td><button class="btn '+(enabled?'danger':'primary')+'" data-publisher-user="'+esc(u.username)+'" data-enabled="'+(!enabled)+'">'+(enabled?'Retirar cargo':'Tornar publicador')+'</button></td>';
+  body.append(tr);
+ });
+ body.querySelectorAll('[data-publisher-user]').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;
+  try{await admin({action:'set_publisher',username:b.dataset.publisherUser,enabled:b.dataset.enabled==='true'});status('publisherStatus',b.dataset.enabled==='true'?'Cargo de publicador atribuído.':'Cargo de publicador removido.');await refreshUsers();renderPublisherUsers();}
+  catch(err){status('publisherStatus',err.message,true);b.disabled=false;}
+ });
+}
+$('publisherSearch').addEventListener('input',renderPublisherUsers);
+
 $('reloadSubs').onclick=async()=>{try{await refreshSubs();}catch(e){status('subsStatus',e.message,true);}};
 $('reloadDeviceRequests').onclick=async()=>{try{await refreshDeviceRequests();status('deviceRequestsStatus','Solicitações atualizadas.');}catch(e){status('deviceRequestsStatus',e.message,true);}};
 $('reloadCodes').onclick=async()=>{try{await refreshCodes();}catch(e){status('codesStatus',e.message,true);}};

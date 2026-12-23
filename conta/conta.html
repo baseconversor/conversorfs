@@ -392,13 +392,13 @@ function runProfileAction(action) {
     title.textContent = "Alterar senha";
     desc.textContent = "Confirme sua identidade com a senha atual ou código de recuperação e escolha uma nova senha.";
     addField(fields, "modalCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
-    addField(fields, "modalNewPassword", "Nova senha", "password", {autocomplete:"new-password", minlength:8, placeholder:"Mínimo de 8 caracteres"});
-    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", {autocomplete:"new-password", minlength:8, placeholder:"Repita a nova senha"});
+    addField(fields, "modalNewPassword", "Nova senha", "password", {autocomplete:"new-password", placeholder:"Nova senha"});
+    addField(fields, "modalConfirmPassword", "Confirmar nova senha", "password", {autocomplete:"new-password", placeholder:"Repita a nova senha"});
     submit.textContent = "Salvar senha";
   } else if (action === "username") {
     title.textContent = "Alterar usuário";
-    desc.textContent = "Use de 3 a 10 caracteres: letras minúsculas, números e underline. A alteração respeita o intervalo de 5 dias.";
-    const username = addField(fields, "modalNewUsername", "Novo nome de usuário", "text", {autocomplete:"off", minlength:3, maxlength:10, value:originalUsername, placeholder:"seu_usuario"});
+    desc.textContent = "Use letras minúsculas, números e underline. A alteração respeita o intervalo de 5 dias.";
+    const username = addField(fields, "modalNewUsername", "Novo nome de usuário", "text", {autocomplete:"off", value:originalUsername, placeholder:"seu_usuario"});
     username.addEventListener("input", () => { username.value = username.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
     addField(fields, "modalUserCredential", "Senha atual ou código CFS", "password", {autocomplete:"current-password", placeholder:"Senha atual ou CFS-..."});
     submit.textContent = "Salvar usuário";
@@ -464,7 +464,7 @@ async function submitSecurityModal(event) {
     if (activeSecurityAction === "username") {
       const nextUsername = ($("modalNewUsername").value || "").trim().toLowerCase();
       const credential = $("modalUserCredential").value || "";
-      if (!/^[a-z0-9_]{3,10}$/.test(nextUsername)) throw new Error("O usuário deve ter de 3 a 10 caracteres (letras, números e _).");
+      if (!/^[a-z0-9_]+$/.test(nextUsername)) throw new Error("Use apenas letras minúsculas, números ou underline no usuário.");
       if (nextUsername === originalUsername) throw new Error("Esse já é seu nome de usuário.");
       const authProof = /^CFS-/i.test(credential.trim())
         ? {recovery_code:credential.trim().toUpperCase()}
@@ -482,8 +482,8 @@ async function submitSecurityModal(event) {
       const credential = $("modalCredential").value || "";
       const nextPassword = $("modalNewPassword").value || "";
       const confirmPassword = $("modalConfirmPassword").value || "";
-      if (nextPassword.length < 8 || nextPassword.length > 72 || nextPassword !== confirmPassword) {
-        throw new Error("As senhas devem coincidir e ter entre 8 e 72 caracteres.");
+      if (!nextPassword.length || new TextEncoder().encode(nextPassword).length > 72 || nextPassword !== confirmPassword) {
+        throw new Error("As senhas devem coincidir e ter no máximo 72 bytes.");
       }
       const authProof = /^CFS-/i.test(credential.trim())
         ? {recovery_code:credential.trim().toUpperCase()}

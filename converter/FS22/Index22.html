@@ -1588,6 +1588,26 @@
             }
           }
 
+          // Validação independente do perfil FS19: XML, referências de texturas, I3D e SHAPES.
+          if (window.FS22WheelLibrary && typeof window.FS22WheelLibrary.validateCompatibility === 'function') {
+            try {
+              const compatibilitySettings = window.FS22WheelLibrary.getCompatibilitySettings();
+              const validation = await window.FS22WheelLibrary.validateCompatibility(conversion.zip, compatibilitySettings);
+              if (validation.issues.length) {
+                conversion.report.push(['warn', 'Verificação de compatibilidade FS19: ' + validation.issues.length + ' pendência(s) em ' +
+                  validation.scannedXml + ' XML e ' + validation.scannedI3D + ' I3D.']);
+                validation.issues.slice(0, 30).forEach(issue => {
+                  conversion.report.push(['warn', 'Compatibilidade ' + issue.kind + ': ' + issue.ref + ' (' + issue.from + ') — ' + issue.detail]);
+                });
+                if (validation.issues.length > 30) conversion.report.push(['warn', 'Mais ' + (validation.issues.length - 30) + ' pendência(s) omitida(s) do relatório resumido.']);
+              } else {
+                conversion.report.push(['ok', 'Verificação FS19 concluída: ' + validation.scannedXml + ' XML e ' + validation.scannedI3D + ' I3D verificados; nenhuma pendência local encontrada.']);
+              }
+            } catch (validationError) {
+              conversion.report.push(['warn', 'Não foi possível concluir todas as verificações FS19: ' + (validationError?.message || 'erro desconhecido')]);
+            }
+          }
+
           // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.
           const textureFiles = Object.keys(conversion.zip.files).filter((name) =>
             !conversion.zip.files[name].dir && /\.(dds|ast|astc|png|jpe?g)$/i.test(name)

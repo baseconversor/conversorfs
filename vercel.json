@@ -2,24 +2,28 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/gestao",
+      "destination": "/api/admin-page?page=main"
+    },
+    {
+      "source": "/gestao/rodas",
+      "destination": "/api/admin-page?page=wheels"
+    },
+    {
+      "source": "/gestao/notificacoes",
+      "destination": "/api/admin-page?page=notifications"
+    },
+    {
+      "source": "/gestao/atendimento",
+      "destination": "/api/admin-page?page=support"
+    },
+    {
       "source": "/modhub/mod",
       "destination": "/modhub/mod.html"
     },
     {
       "source": "/atendimento",
       "destination": "/admin/atendimentos/Indexusuário.html"
-    },
-    {
-      "source": "/admin/atendimentos",
-      "destination": "/admin/atendimentos/indexadm.html"
-    },
-    {
-      "source": "/admin",
-      "destination": "/admin/painel/index.html"
-    },
-    {
-      "source": "/admin/biblioteca-rodas",
-      "destination": "/admin/biblioteca-rodas/index.html"
     },
     {
       "source": "/privacidade",
@@ -91,11 +95,7 @@
     },
     {
       "source": "/modhub",
-      "destination": "/modhub/index.html"
-    },
-    {
-      "source": "/admin/notificacoes",
-      "destination": "/admin/notificacoes/index.html"
+      "destination": "/modhub/catalogo.html"
     },
     {
       "source": "/garagem3d",
@@ -228,9 +228,188 @@
     {
       "source": "/fs22conversor/fs22converte.html",
       "destination": "/converter/FS22/Index22.html"
+    },
+    {
+      "source": "/modhub/publicar-mods",
+      "destination": "/modhub/publicar-mods.html"
     }
   ],
   "redirects": [
+    {
+      "source": "/admin",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/admin/",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/admin/painel/index.html",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/admin/painel/",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/admin/painel",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/admin/biblioteca-rodas/index.html",
+      "destination": "/gestao/rodas",
+      "permanent": true
+    },
+    {
+      "source": "/admin/biblioteca-rodas/",
+      "destination": "/gestao/rodas",
+      "permanent": true
+    },
+    {
+      "source": "/admin/biblioteca-rodas",
+      "destination": "/gestao/rodas",
+      "permanent": true
+    },
+    {
+      "source": "/admin/notificacoes/index.html",
+      "destination": "/gestao/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/admin/notificacoes/",
+      "destination": "/gestao/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/admin/notificacoes",
+      "destination": "/gestao/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/admin/atendimentos/indexadm.html",
+      "destination": "/gestao/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/admin/atendimentos/",
+      "destination": "/gestao/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/admin/atendimentos",
+      "destination": "/gestao/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/ADM",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/paineladm/index.html",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/paineladm/",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/paineladm",
+      "destination": "/gestao",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/notificacoes.html",
+      "destination": "/gestao/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/atendimentos/indexadm.html",
+      "destination": "/gestao/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/atendimentos/",
+      "destination": "/gestao/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/admin-notificacoes.html",
+      "destination": "/gestao/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/configurações.html",
+      "destination": "/configuracoes",
+      "permanent": true
+    },
+    {
+      "source": "/conta/conta.html",
+      "destination": "/conta",
+      "permanent": true
+    },
+    {
+      "source": "/paginas/planos/index.html",
+      "destination": "/planos",
+      "permanent": true
+    },
+    {
+      "source": "/paginas/ajuda/index.html",
+      "destination": "/ajuda",
+      "permanent": true
+    },
+    {
+      "source": "/paginas/sobre/index.html",
+      "destination": "/sobre",
+      "permanent": true
+    },
+    {
+      "source": "/paginas/notificacoes/index.html",
+      "destination": "/notificacoes",
+      "permanent": true
+    },
+    {
+      "source": "/seguranca/privacidade.html",
+      "destination": "/privacidade",
+      "permanent": true
+    },
+    {
+      "source": "/seguranca/termos.html",
+      "destination": "/termos",
+      "permanent": true
+    },
+    {
+      "source": "/seguranca/cookies.html",
+      "destination": "/cookies",
+      "permanent": true
+    },
+    {
+      "source": "/modhub/catalogo.html",
+      "destination": "/modhub",
+      "permanent": true
+    },
+    {
+      "source": "/modhub/publicar-mods.html",
+      "destination": "/modhub/publicar-mods",
+      "permanent": true
+    },
+    {
+      "source": "/garagem3d/3deditor.html",
+      "destination": "/garagem3d",
+      "permanent": true
+    },
     {
       "source": "/fsmanager/dist/fs-mod-manager.html",
       "destination": "/fsmanager",
@@ -272,38 +451,8 @@
       "permanent": true
     },
     {
-      "source": "/ADM/notificacoes.html",
-      "destination": "/admin/notificacoes",
-      "permanent": true
-    },
-    {
-      "source": "/ADM/paineladm/index.html",
-      "destination": "/admin",
-      "permanent": true
-    },
-    {
-      "source": "/ADM/paineladm/",
-      "destination": "/admin",
-      "permanent": true
-    },
-    {
-      "source": "/ADM/paineladm",
-      "destination": "/admin",
-      "permanent": true
-    },
-    {
-      "source": "/ADM/atendimentos/",
-      "destination": "/admin/atendimentos",
-      "permanent": true
-    },
-    {
       "source": "/ADM/atendimentos/Indexusuário.html",
       "destination": "/atendimento",
-      "permanent": true
-    },
-    {
-      "source": "/ADM/atendimentos/indexadm.html",
-      "destination": "/admin/atendimentos",
       "permanent": true
     },
     {
@@ -319,11 +468,6 @@
     {
       "source": "/ModHub/mod.html",
       "destination": "/modhub/mod.html",
-      "permanent": true
-    },
-    {
-      "source": "/admin-notificacoes.html",
-      "destination": "/admin/notificacoes",
       "permanent": true
     },
     {
@@ -446,6 +590,21 @@
       "source": "/ferramentas/modelagem-3d/model3d.html",
       "destination": "/garagem3d",
       "permanent": true
+    },
+    {
+      "source": "/admin/atendimentos/Indexusuário.html",
+      "destination": "/atendimento",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/biblioteca-rodas/index.html",
+      "destination": "/gestao/rodas",
+      "permanent": true
+    },
+    {
+      "source": "/ADM/biblioteca-rodas/",
+      "destination": "/gestao/rodas",
+      "permanent": true
     }
   ],
   "headers": [
@@ -474,5 +633,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/admin-page.js": {
+      "includeFiles": "admin/**/*.html"
+    }
+  }
 }

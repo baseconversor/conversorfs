@@ -58,9 +58,9 @@ export default async function handler(req, res) {
         try {
           const searchUrl = new URL('https://api.mercadopago.com/v1/payments/search');
           searchUrl.searchParams.set('external_reference', payment.id);
-          searchUrl.searchParams.set('sort', 'date_created');
+          searchUrl.searchParams.set('sort', 'date_last_updated');
           searchUrl.searchParams.set('criteria', 'desc');
-          searchUrl.searchParams.set('range', 'date_created');
+          searchUrl.searchParams.set('range', 'date_last_updated');
           searchUrl.searchParams.set('begin_date', 'NOW-90DAYS');
           searchUrl.searchParams.set('end_date', 'NOW');
           searchUrl.searchParams.set('limit', '10');
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
             results[index] = { payment_id: payment.id, market_status: 'not_found', synced: false, message: 'Nenhum pagamento localizado para esta referência.' };
             continue;
           }
-          const mpPayment = found.find(item => item.status === 'approved') || found[0];
+          const mpPayment = found[0];
           const marketStatus = String(mpPayment.status || 'unknown');
           if (marketStatus !== 'approved') {
             results[index] = { payment_id: payment.id, market_status: marketStatus, mp_payment_id: String(mpPayment.id || ''), synced: false, message: 'O Mercado Pago ainda não confirmou este pagamento como aprovado.' };

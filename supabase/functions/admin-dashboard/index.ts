@@ -68,14 +68,33 @@ Deno.serve(async(req:Request)=>{
   const origin=req.headers.get("origin");
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
   if(req.method!=="POST") return json({error:"Método não permitido."},405,origin);
-  const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
-  if(!token) return json({error:"Faça login para continuar."},401,origin);
   try{
-    const actor=await requireOwner(token);
     const body=await req.json();
     const action=String(body.action??"");
+    if(action==="update_notice_public"){
+      const {data,error}=await admin.from("conversor_update_notices").select("version,title,subtitle,notes,active,updated_at").eq("id",1).maybeSingle();
+      if(error) throw error;
+      return json({notice:data??null},200,origin);
+    }
+    const token=(req.headers.get("authorization")??"").replace(/^Bearer\\s+/i,"");
+    if(!token) return json({error:"Faça login para continuar."},401,origin);
+    const actor=await requireOwner(token);
 
     if(action==="verify_owner") return json({success:true,user_id:actor.id},200,origin);
+    if(action==="update_notice_admin_get"){
+      const {data,error}=await admin.from("conversor_update_notices").select("version,title,subtitle,notes,active,updated_at").eq("id",1).maybeSingle();
+      if(error) throw error;
+      return json({notice:data??null},200,origin);
+    }
+    if(action==="update_notice_admin_save"){
+      const version=String(body.version??"").trim().slice(0,32), title=String(body.title??"").trim().slice(0,120), subtitle=String(body.subtitle??"").trim().slice(0,240);
+      const notes=Array.isArray(body.notes)?body.notes.map((x:unknown)=>String(x??"").trim()).filter(Boolean):[];
+      if(!version||!title||!notes.length) return json({error:"Informe versão, título e pelo menos uma novidade."},400,origin);
+      if(notes.length>20||notes.some((x:string)=>x.length>300)) return json({error:"Use até 20 novidades, com no máximo 300 caracteres cada."},400,origin);
+      const {data,error}=await admin.from("conversor_update_notices").upsert({id:1,version,title,subtitle,notes,active:body.active===true,updated_at:new Date().toISOString(),updated_by:actor.id},{onConflict:"id"}).select("version,title,subtitle,notes,active,updated_at").single();
+      if(error) throw error;
+      return json({success:true,notice:data},200,origin);
+    }
 
     if(action==="set_publisher"){
       const username=String(body.username??"").trim().replace(/^@/,"").toLowerCase();

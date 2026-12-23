@@ -1900,8 +1900,7 @@
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
       const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito', {
-        p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024),
-        p_mods_count: Number(modsCount)
+        p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024)
       });
       if (error) throw new Error(error.message || 'Não foi possível reservar uma operação FS22.');
       if (!data?.authorized || !data?.operation_id) throw new Error('O servidor não autorizou esta operação FS22.');

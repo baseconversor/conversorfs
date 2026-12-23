@@ -16,7 +16,7 @@
   async function init(){
     if(!client){toast('Não foi possível iniciar a conexão com o catálogo.');return;}
     const s=await client.auth.getSession();session=s.data?.session||null;
-    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));isOwner=(t.data||[]).some(x=>x.tag==='dono');}
+    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>x.tag==='publicador');isOwner=(t.data||[]).some(x=>x.tag==='dono');}
     if(session)await loadFavorites();
     const pub=$('#publishPanel');if(pub&&publisher)pub.hidden=false;
     const account=$('#accountHint');if(account)account.textContent=session?'Conta conectada':'Downloads livres, sem login';

@@ -16,7 +16,7 @@
   async function init(){
     if(!client){toast('Não foi possível iniciar a conexão com o catálogo.');return;}
     const s=await client.auth.getSession();session=s.data?.session||null;
-    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>['publicador','dono'].includes(x.tag));isOwner=(t.data||[]).some(x=>x.tag==='dono');}
+    if(session){const t=await client.from('user_tags').select('tag').eq('user_id',session.user.id);publisher=(t.data||[]).some(x=>x.tag==='publicador');isOwner=(t.data||[]).some(x=>x.tag==='dono');}
     if(session)await loadFavorites();
     const pub=$('#publishPanel');if(pub&&publisher)pub.hidden=false;
     const account=$('#accountHint');if(account)account.textContent=session?'Conta conectada':'Downloads livres, sem login';
@@ -72,12 +72,15 @@
 
   async function loadModeration(){
     const panel=$('#moderationPanel'),box=$('#moderationList');if(!panel||!box||!isOwner)return;panel.hidden=false;
-    const r=await client.from('conversor_mods').select('id,title,brand,author,category,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+    const r=await client.from('conversor_mods').select('id,title,brand,author,category,created_at,status').in('status',['pending','approved','rejected']).order('created_at',{ascending:false}).limit(200);
     if(r.error){box.innerHTML='<p class="empty">Não foi possível carregar a fila de análise.</p>';return;}
     box.innerHTML=r.data?.length?r.data.map(m=>'<article class="moderation-item"><div><b>'+esc(m.title)+'</b><small>'+esc(m.brand)+' · '+esc(m.author)+' · '+esc(m.category)+' · '+new Date(m.created_at).toLocaleDateString('pt-BR')+'</small></div><div class="moderation-actions"><button class="btn primary" data-moderate="approved" data-id="'+m.id+'">Aprovar</button><button class="btn" data-moderate="rejected" data-id="'+m.id+'">Rejeitar</button></div></article>').join(''):'<p class="empty">Nenhum mod aguardando aprovação.</p>';
   }
   async function moderateClick(e){
-    const b=e.target.closest('[data-moderate]');if(!b||!isOwner)return;
+    if(!isOwner)return;
+    const remove=e.target.closest('[data-delete-mod]');
+    if(remove){if(!confirm('Remover este mod permanentemente?'))return;remove.disabled=true;const deleted=await client.from('conversor_mods').delete().eq('id',remove.dataset.deleteMod);if(deleted.error){toast('Não foi possível remover o mod.');remove.disabled=false;return;}toast('Mod removido.');await Promise.all([loadModeration(),loadCatalog()]);return;}
+    const b=e.target.closest('[data-moderate]');if(!b)return;
     b.disabled=true;const id=b.dataset.id,status=b.dataset.moderate;
     const r=await client.from('conversor_mods').update({status}).eq('id',id);
     if(r.error){toast('Não foi possível atualizar a publicação.');b.disabled=false;return;}

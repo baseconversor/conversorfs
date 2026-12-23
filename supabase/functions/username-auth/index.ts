@@ -240,6 +240,7 @@ Deno.serve(async (req: Request) => {
         profile = await db("profile_by_id", { user_id: user.id });
       }
       if (!profile || profile.account_status !== "active") throw new Error("Perfil sem permissão de acesso.");
+      await syncPublicProfile(user.id, profile.username).catch(() => null);
       const device = await gateway("device_lookup_user", { device_key_hash: deviceHash, user_id: user.id });
       const linkedCount = Number(await gateway("device_count", { device_key_hash: deviceHash }));
       const devices = await gateway("user_devices", { user_id: user.id });

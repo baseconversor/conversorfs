@@ -47,6 +47,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  <button class="tab" data-tab="device-requests">▣ Dispositivos <span id="deviceRequestCount" class="pill">0</span></button>
  <button class="tab" data-tab="codes">⌁ Códigos</button>
  <button class="tab" data-tab="notifications">✉ Notificações</button>
+ <button class="tab" data-tab="update-notice">↻ Atualização</button>
  <button class="tab" data-tab="publisher-roles">◆ Cargos</button>
  <a class="tab" href="/gestao/rodas">◉ Biblioteca de rodas ↗</a>
  <a class="tab" href="/gestao/atendimento">☏ Atendimento ↗</a>
@@ -111,6 +112,18 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
   <div class="panel"><div class="section-title"><span class="section-icon">◷</span><div><h2>Envios recentes</h2><p class="hint">Histórico de comunicados enviados pelo painel.</p></div></div><div id="noticeHistory" class="hint">Carregando histórico…</div></div>
  </div>
 </section>
+<section class="section" id="section-update-notice" hidden>
+ <div class="panel">
+  <div class="section-title"><span class="section-icon">↻</span><div><h2>Mensagem de atualização</h2><p class="hint">Edite o conteúdo exibido no menu principal. O aviso aparece uma vez por versão em cada dispositivo.</p></div></div>
+  <form id="updateNoticeForm">
+   <div class="row"><div class="field"><label for="updateNoticeVersion">Versão</label><input id="updateNoticeVersion" maxlength="32" required placeholder="Ex.: 1.1.1"></div><div class="field"><label for="updateNoticeTitleAdmin">Título</label><input id="updateNoticeTitleAdmin" maxlength="120" required></div></div>
+   <div class="field"><label for="updateNoticeSubtitleAdmin">Texto de apresentação</label><input id="updateNoticeSubtitleAdmin" maxlength="240" placeholder="Confira o que chegou nesta versão:"></div>
+   <div class="field"><label for="updateNoticeNotesAdmin">O que vem nesta atualização</label><textarea id="updateNoticeNotesAdmin" maxlength="6000" rows="9" required placeholder="Escreva uma novidade por linha."></textarea><p class="hint">Cada linha será exibida como um item separado.</p></div>
+   <div class="field"><label><input type="checkbox" id="updateNoticeActiveAdmin" checked> Publicar esta mensagem no menu principal</label></div>
+   <div class="actions"><button class="btn primary" id="saveUpdateNotice" type="submit">Salvar atualização</button></div>
+  </form><div class="status" id="updateNoticeAdminStatus"></div>
+ </div>
+</section>
 </main>
 <div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Este painel está disponível somente para contas que possuem a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
 <script>
@@ -134,6 +147,11 @@ async function init(){
   subs=s.subscriptions||[];codes=c.codes||[];renderSubs();renderCodes();updateStats();
   await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
   const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
+  const config=await admin({action:'update_notice_admin_get'}), n=config.notice||{};
+  $('updateNoticeVersion').value=n.version||'1.1.0';$('updateNoticeTitleAdmin').value=n.title||'Nova atualização disponível';
+  $('updateNoticeSubtitleAdmin').value=n.subtitle||'Confira tudo o que chegou nesta nova versão do Conversor FS:';
+  $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\\n'):'';
+  $('updateNoticeActiveAdmin').checked=n.active!==false;
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}
 }
@@ -224,6 +242,15 @@ $('reloadDeviceRequests').onclick=async()=>{try{await refreshDeviceRequests();st
 $('reloadCodes').onclick=async()=>{try{await refreshCodes();}catch(e){status('codesStatus',e.message,true);}};
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('generateCodes');btn.disabled=true;try{const r=await admin({action:'create_codes',plan_id:$('codePlan').value,duration_days:Number($('codeDays').value),quantity:Number($('codeQuantity').value)});generatedCodes=r.codes||[];$('newCodesText').textContent=generatedCodes.join('\n');$('newCodes').hidden=false;status('codesStatus',generatedCodes.length+' código(s) gerado(s). Copie e guarde agora.');await refreshCodes();}catch(err){status('codesStatus',err.message,true);}finally{btn.disabled=false;}});
 $('copyCodes').onclick=async()=>{try{await navigator.clipboard.writeText(generatedCodes.join('\n'));status('codesStatus','Códigos copiados. Guarde-os em local seguro.');}catch(e){status('codesStatus','Não foi possível copiar automaticamente. Selecione os códigos e copie manualmente.',true);}};
+$('updateNoticeForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=$('saveUpdateNotice');btn.disabled=true;
+ try{const notes=$('updateNoticeNotesAdmin').value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  if(!notes.length)throw new Error('Escreva pelo menos uma novidade.');
+  if(notes.length>20)throw new Error('Use no máximo 20 novidades.');
+  await admin({action:'update_notice_admin_save',version:$('updateNoticeVersion').value.trim(),title:$('updateNoticeTitleAdmin').value.trim(),subtitle:$('updateNoticeSubtitleAdmin').value.trim(),notes,active:$('updateNoticeActiveAdmin').checked});
+  status('updateNoticeAdminStatus','Mensagem salva. Ela será exibida uma vez por versão no menu principal.');
+ }catch(err){status('updateNoticeAdminStatus',err.message,true)}finally{btn.disabled=false}
+});
 $('noticeForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('noticeTitle').value.trim(),details=$('noticeDetails').value.trim(),summary=$('noticeSummary').value.trim(),actionLabel=$('noticeActionLabel').value.trim(),actionUrl=$('noticeActionUrl').value.trim();if(Boolean(actionLabel)!==Boolean(actionUrl)){status('noticeStatus','Preencha o texto e o link do botão juntos.',true);return;}if(!confirm('Enviar esta notificação '+($('noticeRecipient').value==='all'?'para todos os usuários':'para o usuário selecionado')+'?'))return;const btn=$('sendNotice');btn.disabled=true;try{const r=await invoke('notification-admin',{action:'send',title,full_details:details,summary,category:$('noticeCategory').value,recipient:$('noticeRecipient').value,action_label:actionLabel||null,action_url:actionUrl||null});const push=r.push||{};status('noticeStatus','Notificação enviada para '+r.recipient_count+' usuário(s). Push enviado: '+(push.sent||0)+'.');$('noticeForm').reset();$('noticeRecipient').value='all';const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);}catch(err){status('noticeStatus',err.message,true);}finally{btn.disabled=false;}});
 $('backBtn').onclick=()=>{if(history.length>1)history.back();else location.href='/mprincipal.html';};
 init();

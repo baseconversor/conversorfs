@@ -1652,6 +1652,7 @@
           results.push({
             outputName,
             blob: outBlob,
+            report: Array.isArray(conversion.report) ? conversion.report.map((entry) => Array.isArray(entry) ? [entry[0], entry[1]] : entry) : [],
             downloaded: false
           });
         }
@@ -1717,20 +1718,40 @@
       }
     }
 
+    function escapeReportHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
     function renderConvertedQueue() {
       modsQueueContainer.classList.remove('hidden');
       modsQueueContainer.innerHTML = convertedResults
         .map((item, idx) => {
           const sizeMB = (item.blob.size / (1024 * 1024)).toFixed(2);
+          const reportEntries = (Array.isArray(item.report) ? item.report : []).filter((entry) =>
+            Array.isArray(entry) && (['warn', 'err'].includes(entry[0]) ||
+              /SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA|SUBSTITUIÇÃO CONCLUÍDA/i.test(String(entry[1] || '')))
+          );
+          const reportHtml = reportEntries.length
+            ? reportEntries.map((entry) => {
+                const isError = entry[0] === 'err';
+                const isWarning = entry[0] === 'warn';
+                const color = isError ? 'text-red-700' : isWarning ? 'text-amber-800' : 'text-zinc-700';
+                const marker = isError ? 'ERRO' : isWarning ? 'AVISO' : 'OK';
+                return `<li class="text-[10px] leading-relaxed ${color}"><strong>${marker}:</strong> ${escapeReportHtml(entry[1])}</li>`;
+              }).join('')
+            : '<li class="text-[10px] text-zinc-600">Nenhuma pendência de biblioteca foi registrada.</li>';
+          const hasWarnings = reportEntries.some((entry) => ['warn', 'err'].includes(entry[0]));
           return `
             <div class="p-3 flex items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-[#69C82B]/15 text-[#52A81D] flex items-center justify-center shrink-0">
-                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <div class="w-8 h-8 rounded-lg ${hasWarnings ? 'bg-amber-100 text-amber-700' : 'bg-[#69C82B]/15 text-[#52A81D]'} flex items-center justify-center shrink-0">
+                  <i data-lucide="${hasWarnings ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4"></i>
                 </div>
                 <div class="min-w-0">
-                  <span class="block text-xs font-bold text-zinc-900 truncate">${item.outputName}</span>
-                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • ${selectedTextureFormat}</span>
+                  <span class="block text-xs font-bold text-zinc-900 truncate">${escapeReportHtml(item.outputName)}</span>
+                  <span class="block text-[10px] font-medium text-zinc-500">${sizeMB} MB • ${escapeReportHtml(selectedTextureFormat)}</span>
                 </div>
               </div>
               <button
@@ -1740,6 +1761,14 @@
               >
                 ${item.downloaded ? 'Baixado' : 'Baixar'}
               </button>
+            </div>
+            <div class="mx-3 mb-3 rounded-xl border ${hasWarnings ? 'border-amber-300 bg-amber-50' : 'border-zinc-200 bg-zinc-50'} p-3">
+              <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="clipboard-list" class="w-4 h-4 text-zinc-700"></i>
+                <strong class="text-[11px] text-zinc-900">Relatório da conversão e biblioteca de rodas</strong>
+              </div>
+              <ul class="space-y-1.5 list-none">${reportHtml}</ul>
+              ${hasWarnings ? '<p class="mt-2 text-[10px] font-bold text-amber-900">O download continua liberado. Confira os arquivos indicados: se faltar XML, I3D ou SHAPES, o mod pode não carregar corretamente. Texturas ausentes são opcionais.</p>' : ''}
             </div>
           `;
         })

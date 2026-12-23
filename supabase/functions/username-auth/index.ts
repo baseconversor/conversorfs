@@ -25,10 +25,10 @@ function makeRecoveryCode() {
   return "CFS-" + raw.match(/.{1,6}/g)!.join("-");
 }
 function validUsername(v: unknown) {
-  return typeof v === "string" && /^[a-z0-9_]{3,20}$/.test(v.toLowerCase());
+  return typeof v === "string" && /^[a-z0-9_]+$/.test(v.toLowerCase());
 }
 function validNewUsername(v: unknown) {
-  return typeof v === "string" && /^[a-z0-9_]{3,10}$/.test(v);
+  return typeof v === "string" && /^[a-z0-9_]+$/.test(v);
 }
 async function syncPublicProfile(userId: string, username: string) {
   await rest("/rest/v1/profiles?on_conflict=id", {
@@ -42,7 +42,7 @@ async function publicUsernameTaken(username: string, exceptUserId = "") {
   return Array.isArray(rows) && rows.some((row: any) => row.id !== exceptUserId);
 }
 function validPassword(v: unknown) {
-  return typeof v === "string" && v.length >= 8 && v.length <= 72;
+  return typeof v === "string" && v.length > 0 && new TextEncoder().encode(v).length <= 72;
 }
 async function rest(path: string, init: RequestInit = {}) {
   const response = await fetch(SUPABASE_URL + path, {
@@ -131,8 +131,8 @@ Deno.serve(async (req: Request) => {
       const username = String(body.username || "").trim().toLowerCase();
       const password = body.password;
       if (/^CFS-/i.test(username)) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
-      if (!validNewUsername(username)) throw new Error("Use um usuário de 3 a 10 caracteres: letras minúsculas, números ou underline.");
-      if (!validPassword(password)) throw new Error("A senha deve ter entre 8 e 72 caracteres.");
+      if (!validNewUsername(username)) throw new Error("Use apenas letras minúsculas, números ou underline no usuário.");
+      if (!validPassword(password)) throw new Error("A senha deve ter entre 1 e 72 bytes.");
       if (!deviceHash) throw new Error("Não foi possível identificar este dispositivo. Atualize a página.");
       const linkedCount = Number(await gateway("device_count", { device_key_hash: deviceHash }));
       if (linkedCount >= 2) throw new Error("Este aparelho já atingiu o limite de 2 contas.");
@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
       const username = String(body.username || "").trim().toLowerCase();
       const email = String(body.email || "").trim().toLowerCase();
       const userId = String(body.user_id || "");
-      if (!validNewUsername(username)) throw new Error("Use um usuário de 3 a 10 caracteres: letras minúsculas, números ou underline.");
+      if (!validNewUsername(username)) throw new Error("Use apenas letras minúsculas, números ou underline no usuário.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Informe um Gmail ou endereço de e-mail válido.");
       if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("Cadastro inválido. Atualize a página e tente novamente.");
       const authRecord = await admin("GET", "users/" + userId);
@@ -288,7 +288,7 @@ Deno.serve(async (req: Request) => {
       const username = String(body.username || "").trim().toLowerCase();
       const code = String(body.recovery_code || "").trim().toUpperCase();
       const password = body.new_password;
-      if (!validPassword(password)) throw new Error("A nova senha deve ter entre 8 e 72 caracteres.");
+      if (!validPassword(password)) throw new Error("A senha deve ter entre 1 e 72 bytes.");
       const profile = await db("lookup_username", { username });
       if (!profile) throw new Error("Usuário ou código inválido.");
       if ((await db("recovery_hash_exists", { code_hash: await sha256(password) }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
@@ -301,7 +301,7 @@ Deno.serve(async (req: Request) => {
     if (action === "change_password") {
       const { user, profile } = await authProfile(req);
       const nextPassword = body.new_password;
-      if (!validPassword(nextPassword)) throw new Error("A nova senha deve ter entre 8 e 72 caracteres.");
+      if (!validPassword(nextPassword)) throw new Error("A senha deve ter entre 1 e 72 bytes.");
       if ((await db("recovery_hash_exists", { code_hash: await sha256(String(nextPassword).trim().toUpperCase()) }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
       let usedCode = false;
       if (body.recovery_code) { await verifyRecovery(user.id, String(body.recovery_code)); usedCode = true; }
@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
       const { user, profile } = await authProfile(req);
       const username = String(body.new_username || "").trim().toLowerCase();
       if (/^CFS-/i.test(username)) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
-      if (!validNewUsername(username)) throw new Error("Use um usuário de 3 a 10 caracteres: letras minúsculas, números ou underline.");
+      if (!validNewUsername(username)) throw new Error("Use apenas letras minúsculas, números ou underline no usuário.");
       const hashCandidate = await sha256(username.trim().toUpperCase());
       if ((await db("recovery_hash_exists", { code_hash: hashCandidate }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
       const collision = await db("lookup_username", { username });
@@ -351,7 +351,7 @@ Deno.serve(async (req: Request) => {
       if (!(await isOwner(user.id))) throw new Error("Acesso restrito ao proprietário.");
       const username = String(body.username || "").trim().toLowerCase();
       const nextPassword = body.new_password;
-      if (!validPassword(nextPassword)) throw new Error("A nova senha deve ter entre 8 e 72 caracteres.");
+      if (!validPassword(nextPassword)) throw new Error("A senha deve ter entre 1 e 72 bytes.");
       if ((await db("recovery_hash_exists", { code_hash: await sha256(String(nextPassword).trim().toUpperCase()) }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
       const target = await db("lookup_username", { username });
       if (!target) throw new Error("Conta não encontrada.");

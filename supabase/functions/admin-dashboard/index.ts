@@ -107,7 +107,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="set_publisher"){
       const username=String(body.username??"").trim().replace(/^@/,"").toLowerCase();
       const enabled=body.enabled===true;
-      if(!/^[a-z0-9_]{3,10}$/.test(username)) return json({error:"Informe um username válido."},400,origin);
+      if(!/^[a-z0-9_]+$/.test(username)) return json({error:"Informe um username válido."},400,origin);
       const {data:profile,error:profileError}=await admin.from("profiles").select("id,username").eq("username",username).maybeSingle();
       if(profileError) throw profileError;
       if(!profile) return json({error:"Usuário não encontrado."},404,origin);

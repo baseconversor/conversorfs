@@ -29,7 +29,9 @@ export default async function handler(req, res) {
     if (!authResponse.ok) return res.status(401).json({ success: false, error: 'Sessão inválida ou expirada.' });
     const user = await authResponse.json();
 
-    const ownerUrl = new URL(SUPABASE_URL + '/rest/v1/user_tags');
+    const OWNER_USER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
+  if (user.id !== OWNER_USER_ID) {
+  const ownerUrl = new URL(SUPABASE_URL + '/rest/v1/user_tags');
     ownerUrl.searchParams.set('user_id', 'eq.' + user.id);
     ownerUrl.searchParams.set('tag', 'eq.dono');
     ownerUrl.searchParams.set('select', 'id');
@@ -38,6 +40,7 @@ export default async function handler(req, res) {
     if (!ownerResponse.ok) throw new Error('Não foi possível validar a permissão de proprietário.');
     const ownerTags = await ownerResponse.json();
     if (!Array.isArray(ownerTags) || !ownerTags.length) return res.status(403).json({ success: false, error: 'Acesso permitido somente para contas com a tag dono.' });
+  }
 
     const pendingUrl = new URL(SUPABASE_URL + '/rest/v1/conversor_payments');
     pendingUrl.searchParams.set('select', 'id,user_id,plan_id,amount,status,mp_preference_id,created_at');

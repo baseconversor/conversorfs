@@ -37,7 +37,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 <section class="welcome"><div><div class="eyebrow">VISÃO GERAL</div><h2>Central de controle</h2><p>Gerencie contas, assinaturas, benefícios e comunicações do Conversor FS em um só lugar.</p></div><div class="welcome-mark">ÁREA EXCLUSIVA DO PROPRIETÁRIO</div></section>
 <section class="stats">
  <div class="stat"><div class="stat-top"><span>Contas cadastradas</span><span class="stat-icon">♙</span></div><strong id="statUsers">—</strong><small>Usuários registrados</small></div>
- <div class="stat"><div class="stat-top"><span>Assinaturas ativas</span><span class="stat-icon">◇</span></div><strong id="statSubs">—</strong><small>Planos em vigor</small></div>
+ <div class="stat"><div class="stat-top"><span>Assinaturas ativas</span><span class="stat-icon">◇</span></div><strong id="statSubs">—</strong><small id="statSubsDetail">Conferindo pagamentos...</small></div>
  <div class="stat"><div class="stat-top"><span>Códigos disponíveis</span><span class="stat-icon">⌁</span></div><strong id="statCodes">—</strong><small>Prontos para resgate</small></div>
  <div class="stat"><div class="stat-top"><span>Usuários banidos</span><span class="stat-icon">⊘</span></div><strong id="statBanned">—</strong><small>Contas bloqueadas</small></div>
 </section>
@@ -148,7 +148,7 @@ const $=id=>document.getElementById(id);let users=[],subs=[],payments=[],codes=[
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleDateString('pt-BR'):'Sem vencimento';
 function status(id,msg,error=false){const el=$(id);el.textContent=msg;el.className='status show'+(error?' error':' success');}
-async function invoke(name,payload){const {data,error}=await client.functions.invoke(name,{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch{}throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
+async function invoke(name,payload){const {data,error}=await client.functions.invoke(name,{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}else if(response&&typeof response==='object'){detail=response.error||response.message||detail;}}catch{}if(!detail&&error.context?.status===403)detail='Acesso restrito: entre com a conta proprietária conversorfs@gmail.com.';if(!detail&&error.context?.status===401)detail='Sua sessão expirou. Entre novamente.';throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
 async function admin(payload){return invoke('admin-dashboard',payload)}
 async function init(){
  if(!client){$('denied').hidden=false;return;}
@@ -169,7 +169,17 @@ async function init(){
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){console.error(e);$('denied').hidden=false;$('app').hidden=true;const current=session?.user?.email||'não identificada';$('deniedMessage').textContent=/Acesso permitido|dono|restrito/i.test(e.message)?'A sessão atual ('+current+') não possui a tag dono. Saia desta conta e entre com a conta proprietária conversorfs@gmail.com.':e.message;}
 }
-function updateStats(){$('statUsers').textContent=users.length;$('usersCountLabel').textContent=users.length;$('statSubs').textContent=subs.filter(s=>(s.effective_status||s.status)==='active').length;$('statCodes').textContent=codes.filter(c=>!c.redeemed_at&&!c.canceled_at).length;$('statBanned').textContent=users.filter(u=>u.banned).length;}
+function updateStats(){
+ $('statUsers').textContent=users.length;$('usersCountLabel').textContent=users.length;
+ const active=subs.filter(s=>(s.effective_status||s.status)==='active');
+ const paid=active.filter(s=>Number(s.approved_payments)>0).length;
+ const withoutApproval=active.length-paid;
+ const now=Date.now(),expired=subs.filter(s=>(s.effective_status||s.status)==='expired'||((s.effective_status||s.status)==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=now)).length;
+ $('statSubs').textContent=active.length;
+ $('statSubsDetail').textContent=paid+' com pagamento aprovado · '+withoutApproval+' sem pagamento aprovado · '+expired+' vencida(s)';
+ $('statCodes').textContent=codes.filter(c=>!c.redeemed_at&&!c.canceled_at).length;
+ $('statBanned').textContent=users.filter(u=>u.banned).length;
+}
 function renderUsers(){
  const q=$('userSearch').value.trim().toLowerCase(),body=$('usersBody');body.replaceChildren();
  const rows=users.filter(u=>[u.username,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
@@ -177,7 +187,7 @@ function renderUsers(){
  rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
  body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));
 }
-async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch{}throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
+async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}else if(response&&typeof response==='object'){detail=response.error||response.message||detail;}}catch{}if(!detail&&error.context?.status===403)detail='Acesso restrito: entre com a conta proprietária conversorfs@gmail.com.';if(!detail&&error.context?.status===401)detail='Sua sessão expirou. Entre novamente.';throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
 async function refreshDeviceRequests(){const r=await invokeAuth({action:'owner_device_requests'});deviceRequests=Array.isArray(r.requests)?r.requests:[];renderDeviceRequests();}
 function renderDeviceRequests(){
  const body=$('deviceRequestsBody');body.replaceChildren();$('deviceRequestCount').textContent=String(deviceRequests.length);
@@ -204,23 +214,24 @@ async function approveDevice(id){
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
  if(!subs.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhuma assinatura encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr'),state=s.effective_status||s.status,expired=state==='expired'||(state==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=Date.now()),label=state==='active'?'ATIVA':state==='expired'?'VENCIDA':state==='cancelled'?(expired?'CANCELADA · VENCIDA':'CANCELADA'):String(state).toUpperCase(),pill=state==='active'?'active':'blocked',plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[s.plan_id]||String(s.plan_id).toUpperCase()),paid=Number(s.paid_total)||0,payText=(s.approved_payments?('Pago: R$ '+paid.toFixed(2).replace('.',',')):'Sem pagamento aprovado')+(s.pending_payments?' · '+s.pending_payments+' pendente(s)':'');
- tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(plan)+'</strong></td><td><span class="pill '+pill+'">'+esc(label)+'</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td>'+esc(payText)+'</td><td>'+(state==='active'?'<button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button>':'—')+'</td>';body.append(tr);});
+ subs.forEach(s=>{const tr=document.createElement('tr'),account=users.find(u=>u.id===s.user_id)||{},state=s.effective_status||s.status,expired=state==='expired'||(state==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=Date.now()),label=state==='active'?'ATIVA':state==='expired'?'VENCIDA':state==='cancelled'?(expired?'CANCELADA · VENCIDA':'CANCELADA'):String(state).toUpperCase(),pill=state==='active'?'active':'blocked',plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[s.plan_id]||String(s.plan_id).toUpperCase()),paid=Number(s.paid_total)||0,payText=(s.approved_payments?('Pago: R$ '+paid.toFixed(2).replace('.',',')):'Sem pagamento aprovado')+(s.pending_payments?' · '+s.pending_payments+' pendente(s)':'');
+ tr.innerHTML='<td><strong>'+esc(s.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td><strong>'+esc(plan)+'</strong></td><td><span class="pill '+pill+'">'+esc(label)+'</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td>'+esc(payText)+'</td><td>'+(state==='active'?'<button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button>':'—')+'</td>';body.append(tr);});
  body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }
 function paymentStatusLabel(status){return status==='approved'?'PAGO · CONFIRMADO':status==='pending'?'PENDENTE · NÃO CONFIRMADO':status==='rejected'?'RECUSADO':status==='cancelled'?'CANCELADO':String(status||'DESCONHECIDO').toUpperCase();}
 function mercadoPagoStatusLabel(status){return ({approved:'PAGO · MP APROVADO',pending:'PENDENTE NO MERCADO PAGO',in_process:'EM PROCESSAMENTO NO MP',rejected:'RECUSADO NO MERCADO PAGO',cancelled:'CANCELADO NO MERCADO PAGO',refunded:'ESTORNADO NO MERCADO PAGO',charged_back:'CONTESTADO NO MERCADO PAGO',not_found:'NÃO LOCALIZADO NO MERCADO PAGO',mismatch:'DIVERGÊNCIA DE VALOR/MOEDA',error:'ERRO NA CONSULTA'}[status]||('STATUS MP: '+String(status||'DESCONHECIDO').toUpperCase()));}
 function renderPayments(){
  const body=$('paymentsBody'),q=($('paymentSearch')?.value||'').trim().toLowerCase();body.replaceChildren();
- const rows=payments.filter(p=>[p.username,p.plan_id,p.mp_payment_id,p.mp_preference_id,p.status].some(v=>String(v||'').toLowerCase().includes(q)));
+ const userById=new Map(users.map(u=>[u.id,u]));
+ const rows=payments.filter(p=>[p.username,userById.get(p.user_id)?.email,p.plan_id,p.mp_payment_id,p.mp_preference_id,p.status].some(v=>String(v||'').toLowerCase().includes(q)));
  const approved=payments.filter(p=>p.status==='approved'),pending=payments.filter(p=>p.status==='pending'),other=payments.filter(p=>!['approved','pending'].includes(p.status));
  $('paymentApprovedCount').textContent=String(approved.length);$('paymentApprovedTotal').textContent='R$ '+approved.reduce((n,p)=>n+Number(p.amount||0),0).toFixed(2).replace('.',',')+' confirmados';
  $('paymentPendingCount').textContent=String(pending.length);$('paymentPendingTotal').textContent='R$ '+pending.reduce((n,p)=>n+Number(p.amount||0),0).toFixed(2).replace('.',',')+' sem confirmação';
  $('paymentOtherCount').textContent=String(other.length);
  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhum pagamento encontrado.</td></tr>';return;}
- rows.forEach(p=>{const tr=document.createElement('tr'),plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
+ rows.forEach(p=>{const tr=document.createElement('tr'),account=userById.get(p.user_id)||{},plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
  const audit=mpAuditResults[p.id],auditLabel=audit?(audit.market_status==='approved'&&!audit.synced?'APROVADO NO MP · FALHA NA SINCRONIZAÇÃO':mercadoPagoStatusLabel(audit.market_status)):paymentStatusLabel(p.status),auditClass=audit?.market_status==='approved'&&audit.synced?'active':audit?.market_status==='pending'||audit?.market_status==='in_process'?'':audit?'blocked':p.status==='approved'?'active':p.status==='pending'?'':'blocked';
- tr.innerHTML='<td>'+esc(p.username||'Usuário')+'</td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+auditClass+'">'+esc(auditLabel)+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
+ tr.innerHTML='<td><strong>'+esc(p.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+auditClass+'">'+esc(auditLabel)+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
 }
 async function refreshPayments(){const r=await admin({action:'payments'});payments=r.payments||[];renderPayments();}
 async function auditMercadoPago(){

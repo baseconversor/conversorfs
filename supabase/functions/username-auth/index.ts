@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const OWNER_USER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
 const ALLOWED_ORIGINS = new Set(["https://conversorfs.com.br", "https://www.conversorfs.com.br"]);
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://conversorfs.com.br",
@@ -99,6 +100,7 @@ async function verifyRecovery(userId: string, code: string) {
   if (!consumed?.consumed) throw new Error("Código de recuperação inválido ou já utilizado.");
 }
 async function isOwner(userId: string) {
+  if (userId === OWNER_USER_ID) return true;
   const rows = await rest("/rest/v1/user_tags?user_id=eq." + encodeURIComponent(userId) + "&tag=eq.dono&select=id&limit=1");
   return Array.isArray(rows) && rows.length > 0;
 }

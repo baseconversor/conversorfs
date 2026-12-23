@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const OWNER_USER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
 const ALLOWED = new Set(["https://conversorfs.com.br","https://www.conversorfs.com.br","https://conversorfs.vercel.app"]);
 const isProjectPreview = (origin: string | null) => {
   try {
@@ -38,7 +39,7 @@ async function requireOwner(token:string) {
   if(error||!data.user) throw new Error("Sessão inválida ou expirada.");
   const {data:tag,error:tagError}=await admin.from("user_tags").select("id").eq("user_id",data.user.id).eq("tag","dono").maybeSingle();
   if(tagError) throw tagError;
-  if(!tag) throw new Error("Acesso permitido somente para contas com a tag dono.");
+  if(data.user.id!==OWNER_USER_ID&&!tag) throw new Error("Acesso permitido somente para contas com a tag dono.");
   return data.user;
 }
 async function allUsers() {

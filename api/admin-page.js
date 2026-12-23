@@ -52,6 +52,7 @@ export default async function handler(req, res) {
   const pagePath = PAGE_PATHS[page];
   if (!file || !pagePath) return res.status(404).send("Not found");
 
+  const OWNER_USER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SECRET_KEY;
   if (!supabaseUrl || !serviceKey) {
@@ -83,27 +84,19 @@ export default async function handler(req, res) {
       return res.redirect(302, "/login?next=" + encodeURIComponent(pagePath));
     }
 
-    const tagUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/rest/v1/user_tags");
-    tagUrl.searchParams.set("select", "id");
-    tagUrl.searchParams.set("user_id", "eq." + user.id);
-    tagUrl.searchParams.set("tag", "eq.dono");
-    tagUrl.searchParams.set("limit", "1");
-
-    const tagResponse = await fetch(tagUrl, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: "Bearer " + serviceKey
-      },
-      cache: "no-store"
-    });
-
-    if (!tagResponse.ok) {
-      return res.status(503).send("Não foi possível validar a permissão administrativa.");
-    }
-
-    const ownerTags = await tagResponse.json();
-    if (!Array.isArray(ownerTags) || ownerTags.length === 0) {
-      return res.status(404).send("Not found");
+    if (user.id !== OWNER_USER_ID) {
+      const tagUrl = new URL(supabaseUrl.replace(/\/$/, "") + "/rest/v1/user_tags");
+      tagUrl.searchParams.set("select", "id");
+      tagUrl.searchParams.set("user_id", "eq." + user.id);
+      tagUrl.searchParams.set("tag", "eq.dono");
+      tagUrl.searchParams.set("limit", "1");
+      const tagResponse = await fetch(tagUrl, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        cache: "no-store"
+      });
+      if (!tagResponse.ok) return res.status(503).send("Não foi possível validar a permissão administrativa.");
+      const ownerTags = await tagResponse.json();
+      if (!Array.isArray(ownerTags) || ownerTags.length === 0) return res.status(404).send("Not found");
     }
 
     const html = readFileSync(join(process.cwd(), file), "utf8");

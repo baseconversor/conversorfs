@@ -173,10 +173,11 @@ function updateStats(){
  $('statUsers').textContent=users.length;$('usersCountLabel').textContent=users.length;
  const active=subs.filter(s=>(s.effective_status||s.status)==='active');
  const paid=active.filter(s=>Number(s.approved_payments)>0).length;
- const withoutApproval=active.length-paid;
+ const byCode=active.filter(s=>!Number(s.approved_payments)&&s.redeemed_code).length;
+ const withoutOrigin=active.length-paid-byCode;
  const now=Date.now(),expired=subs.filter(s=>(s.effective_status||s.status)==='expired'||((s.effective_status||s.status)==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=now)).length;
  $('statSubs').textContent=active.length;
- $('statSubsDetail').textContent=paid+' com pagamento aprovado · '+withoutApproval+' sem pagamento aprovado · '+expired+' vencida(s)';
+ $('statSubsDetail').textContent=paid+' pagas · '+byCode+' por código · '+withoutOrigin+' sem origem confirmada · '+expired+' vencida(s)';
  $('statCodes').textContent=codes.filter(c=>!c.redeemed_at&&!c.canceled_at).length;
  $('statBanned').textContent=users.filter(u=>u.banned).length;
 }
@@ -214,7 +215,7 @@ async function approveDevice(id){
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
  if(!subs.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhuma assinatura encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr'),account=users.find(u=>u.id===s.user_id)||{},state=s.effective_status||s.status,expired=state==='expired'||(state==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=Date.now()),label=state==='active'?'ATIVA':state==='expired'?'VENCIDA':state==='cancelled'?(expired?'CANCELADA · VENCIDA':'CANCELADA'):String(state).toUpperCase(),pill=state==='active'?'active':'blocked',plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[s.plan_id]||String(s.plan_id).toUpperCase()),paid=Number(s.paid_total)||0,payText=(s.approved_payments?('Pago: R$ '+paid.toFixed(2).replace('.',',')):'Sem pagamento aprovado')+(s.pending_payments?' · '+s.pending_payments+' pendente(s)':'');
+ subs.forEach(s=>{const tr=document.createElement('tr'),account=users.find(u=>u.id===s.user_id)||{},state=s.effective_status||s.status,expired=state==='expired'||(state==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=Date.now()),label=state==='active'?'ATIVA':state==='expired'?'VENCIDA':state==='cancelled'?(expired?'CANCELADA · VENCIDA':'CANCELADA'):String(state).toUpperCase(),pill=state==='active'?'active':'blocked',plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[s.plan_id]||String(s.plan_id).toUpperCase()),paid=Number(s.paid_total)||0,payText=(s.approved_payments?('Pago: R$ '+paid.toFixed(2).replace('.',',')):s.redeemed_code?('Código resgatado · '+Number(s.redeemed_code_days||0)+' dias'):'Sem pagamento/código confirmado')+(s.pending_payments?' · '+s.pending_payments+' tentativa(s) pendente(s)':'');
  tr.innerHTML='<td><strong>'+esc(s.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td><strong>'+esc(plan)+'</strong></td><td><span class="pill '+pill+'">'+esc(label)+'</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td>'+esc(payText)+'</td><td>'+(state==='active'?'<button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button>':'—')+'</td>';body.append(tr);});
  body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }

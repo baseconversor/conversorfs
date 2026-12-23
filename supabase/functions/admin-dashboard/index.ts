@@ -143,17 +143,29 @@ Deno.serve(async(req:Request)=>{
         if(result.error) throw result.error;
         paymentRows=result.data??[];
       }
+      let redeemRows:any[]=[];
+      if(ids.length){
+        const result=await admin.from("conversor_redeem_codes").select("redeemed_by,plan_id,duration_days,redeemed_at").in("redeemed_by",ids).not("redeemed_at","is",null).order("redeemed_at",{ascending:false}).limit(1000);
+        if(result.error) throw result.error;
+        redeemRows=result.data??[];
+      }
       const pmap=new Map(profiles.map(p=>[p.id,p]));
       const paymap=new Map<string,any[]>();
       for(const pay of paymentRows){const key=pay.subscription_id;if(!key)continue;const list=paymap.get(key)??[];list.push(pay);paymap.set(key,list);}
+      const redeemMap=new Map<string,any[]>();
+      for(const code of redeemRows){const key=code.redeemed_by;const list=redeemMap.get(key)??[];list.push(code);redeemMap.set(key,list);}
       const now=Date.now();
       return json({subscriptions:rows.map(x=>{
         const related=paymap.get(x.id)??[];
+        const approved=related.filter(p=>p.status==="approved");
+        const matchingCode=(redeemMap.get(x.user_id)??[]).find(code=>code.plan_id===x.plan_id&&code.redeemed_at&&x.starts_at&&Math.abs(new Date(code.redeemed_at).getTime()-new Date(x.starts_at).getTime())<=5*60*1000);
         const effective_status=x.status==="active"&&x.expires_at&&new Date(x.expires_at).getTime()<=now?"expired":x.status;
         return {...x,effective_status,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??"",
-          approved_payments:related.filter(p=>p.status==="approved").length,
+          approved_payments:approved.length,
           pending_payments:related.filter(p=>p.status==="pending").length,
-          paid_total:related.filter(p=>p.status==="approved").reduce((sum,p)=>sum+Number(p.amount||0),0)};
+          paid_total:approved.reduce((sum,p)=>sum+Number(p.amount||0),0),
+          redeemed_code:Boolean(matchingCode),
+          redeemed_code_days:matchingCode?.duration_days??null};
       })},200,origin);
     }
 

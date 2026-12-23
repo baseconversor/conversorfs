@@ -80,8 +80,13 @@ async function signIn(email: string, password: string, publicKey: string) {
     headers: { apikey: publicKey, "Content-Type": "application/json" },
     body: JSON.stringify({ email, password })
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error("Usuário ou senha incorretos.");
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const reason = String(data.msg || data.message || data.error_description || "").toLowerCase();
+    if (reason.includes("email not confirmed")) throw new Error("Confirme seu e-mail pelo link enviado antes de entrar.");
+    if (reason.includes("invalid login credentials")) throw new Error("Usuário ou senha incorretos.");
+    throw new Error("O serviço de autenticação não conseguiu validar o acesso. Tente novamente em instantes.");
+  }
   return data;
 }
 async function newRecoveryCode(userId: string) {
@@ -184,7 +189,7 @@ Deno.serve(async (req: Request) => {
     if (action === "login_email") {
       const email = String(body.email || "").trim().toLowerCase();
       const password = body.password;
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || typeof password !== "string") throw new Error("Informe e-mail e senha.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validPassword(password)) throw new Error("Informe e-mail e uma senha válida.");
       if (!deviceHash) throw new Error("Não foi possível identificar este dispositivo.");
       const profile = await db("lookup_email", { email });
       if (!profile || profile.account_status !== "active") throw new Error("E-mail ou senha incorretos.");
@@ -214,13 +219,12 @@ Deno.serve(async (req: Request) => {
         const email = String(user.email || "").toLowerCase();
         if (!email || !user.email_confirmed_at) throw new Error("Confirme seu e-mail Google antes de continuar.");
         const localPart = email.split("@")[0] || "usuario";
-        let base = localPart.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 10);
-        if (base.length < 3) base = ("usr" + base).slice(0, 10);
+        let base = localPart.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+        if (!base) base = "usuario";
         let username = "";
-        for (let n = 0; n < 200; n++) {
+        for (let n = 0; n < 1000; n++) {
           const suffix = n === 0 ? "" : n.toString(36);
-          const candidate = (base.slice(0, 10 - suffix.length) + suffix).slice(0, 10);
-          if (candidate.length < 3) continue;
+          const candidate = base + suffix;
           const collision = await db("lookup_username", { username: candidate });
           if (!collision && !(await publicUsernameTaken(candidate, user.id))) { username = candidate; break; }
         }
@@ -248,7 +252,7 @@ Deno.serve(async (req: Request) => {
       const username = String(body.username || "").trim().toLowerCase();
       const password = body.password;
       if (/^CFS-/i.test(username)) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
-      if (!validUsername(username) || typeof password !== "string") throw new Error("Informe usuário e senha.");
+      if (!validUsername(username) || !validPassword(password)) throw new Error("Informe usuário e uma senha válida.");
       if (!deviceHash) throw new Error("Não foi possível identificar este dispositivo.");
       const source = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
       const sourceHash = await sha256(source);

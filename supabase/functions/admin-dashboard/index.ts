@@ -37,9 +37,10 @@ function newCode(plan: string) {
 async function requireOwner(token:string) {
   const {data,error}=await auth.auth.getUser(token);
   if(error||!data.user) throw new Error("Sessão inválida ou expirada.");
+  if(data.user.id===OWNER_USER_ID) return data.user;
   const {data:tag,error:tagError}=await admin.from("user_tags").select("id").eq("user_id",data.user.id).eq("tag","dono").maybeSingle();
   if(tagError) throw tagError;
-  if(data.user.id!==OWNER_USER_ID&&!tag) throw new Error("Acesso permitido somente para contas com a tag dono.");
+  if(!tag) throw new Error("Acesso permitido somente para contas com a tag dono.");
   return data.user;
 }
 async function allUsers() {

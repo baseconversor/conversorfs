@@ -1596,7 +1596,10 @@
           let textureSummary = 'Nenhuma textura compatível encontrada; pacote estrutural mantido.';
           if (textureFiles.length > 0) {
             updateProgressUI(92, `Preparando texturas ${selectedTextureFormat}...`);
-            const convertedStructure = await conversion.zip.generateAsync({ type: 'arraybuffer' });
+            const convertedStructure = await conversion.zip.generateAsync({ type: 'arraybuffer' }, (meta) => {
+              const pct = Math.round(90 + (Math.max(0, Math.min(100, Number(meta && meta.percent) || 0)) / 100) * 2);
+              updateProgressUI(pct, `Preparando pacote para texturas ${file.name}...`);
+            });
             const textureResult = await convertTexturesWithSharedEngine(
               convertedStructure,
               selectedTextureFormat,
@@ -1609,7 +1612,10 @@
             convertedTextureCount += Number(textureResult.converted || 0);
             textureSummary = `${textureResult.converted || 0} textura(s) convertida(s) para ${selectedTextureFormat}; ${textureResult.refs || 0} referência(s) atualizada(s).`;
           } else {
-            finalZipBytes = await conversion.zip.generateAsync({ type: 'uint8array' });
+            finalZipBytes = await conversion.zip.generateAsync({ type: 'uint8array' }, (meta) => {
+              const pct = Math.round(92 + (Math.max(0, Math.min(100, Number(meta && meta.percent) || 0)) / 100) * 7);
+              updateProgressUI(pct, `Compactando pacote final ${file.name}...`);
+            });
           }
 
           if (Array.isArray(conversion.report)) {

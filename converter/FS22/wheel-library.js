@@ -433,7 +433,7 @@
     const originalNodeAttributes = new Map();
     for (const documentPath of documents) {
       const originalText = await zip.file(documentPath).async('string');
-      originalNodeAttributes.set(documentPath, [...originalText.matchAll(/\\bnode\\s*=\\s*(["'])(.*?)\\1/gi)].map(match => match[2]));
+      originalNodeAttributes.set(documentPath, [...originalText.matchAll(/\bnode\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]));
     }
     const unresolved = [];
     const rootBindings = new Map();   // "documento|referência" -> { source } | { local }
@@ -653,7 +653,7 @@
       const finalFile = zip.file(documentPath);
       if (!finalFile) { nodeIntegrityErrors.push(documentPath); continue; }
       const finalText = await finalFile.async('string');
-      const finalNodes = [...finalText.matchAll(/\\bnode\\s*=\\s*(["'])(.*?)\\1/gi)].map(match => match[2]);
+      const finalNodes = [...finalText.matchAll(/\bnode\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]);
       if (JSON.stringify(originalNodes) !== JSON.stringify(finalNodes)) nodeIntegrityErrors.push(documentPath);
     }
 

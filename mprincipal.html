@@ -1762,7 +1762,7 @@
           <span class="brand-tagline">MODS &amp; FERRAMENTAS</span>
         </span>
       </a>
-      <a href="/admin" class="admin-top-btn" id="adminTopBtn" aria-label="Painel de administração">
+      <a href="/gestao" class="admin-top-btn" id="adminTopBtn" aria-label="Painel de administração">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
         </svg>
@@ -1780,17 +1780,9 @@
         <button type="button" class="settings-close" id="settingsClose" aria-label="Fechar configurações">×</button>
       </div>
       <div class="settings-section">
-        <h3>Aparência</h3>
-        <p>Escolha primeiro entre Claro ou Escuro (com destaque laranja). Se quiser, aplique um tema opcional do jogo apenas na cor de destaque.</p>
-        <div class="settings-actions" aria-label="Modo claro ou escuro">
-          <button type="button" class="settings-choice" data-color-mode="light" aria-pressed="false">☀️ Claro</button>
-          <button type="button" class="settings-choice" data-color-mode="dark" aria-pressed="true">🌙 Escuro</button>
-        </div>
-        <div class="settings-actions" style="margin-top: 8px;" aria-label="Tema opcional do jogo">
-          <button type="button" class="settings-choice" data-fs-theme="default" aria-pressed="true">🧡 FS19</button>
-          <button type="button" class="settings-choice" data-fs-theme="fs22" aria-pressed="false">🚜 FS22</button>
-          <button type="button" class="settings-choice" data-fs-theme="fs25" aria-pressed="false">🌾 FS25</button>
-        </div>
+        <h3>Preferências de aparência</h3>
+        <p>O tema claro/escuro e o destaque FS19, FS22 ou FS25 são ajustados na página Configurações.</p>
+        <a class="btn btn-lime settings-action" href="/configuracoes">Abrir Configurações</a>
       </div>
       <div class="settings-section">
         <h3>Aplicativo</h3>
@@ -2375,28 +2367,7 @@
       const $ = (id) => document.getElementById(id);
       const backdrop = $('settingsBackdrop');
       const settingsButton = $('settingsBtn');
-      const applyAppearance = (mode, fsTheme) => {
-        const chosenMode = mode === 'light' ? 'light' : 'dark';
-        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs19');
-        const api = window.ConversorFSTheme;
-        if (api) {
-          api.set(chosenMode);
-          api.setGame(chosenGame);
-        }
-        document.querySelectorAll('[data-color-mode]').forEach((button) => {
-          button.setAttribute('aria-pressed', String(button.dataset.colorMode === chosenMode));
-        });
-        document.querySelectorAll('[data-fs-theme]').forEach((button) => {
-          const buttonGame = button.dataset.fsTheme === 'default' ? 'fs19' : button.dataset.fsTheme;
-          button.setAttribute('aria-pressed', String(buttonGame === chosenGame));
-        });
-      };
-
-      const refreshTheme = () => {
-        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'dark', game: 'fs19' };
-        applyAppearance(prefs.mode, prefs.game);
-      };
-
+      const refreshTheme = () => window.ConversorFSTheme?.getPreferences?.();
       const close = () => {
         backdrop?.classList.remove('open');
         backdrop?.setAttribute('aria-hidden', 'true');
@@ -2411,21 +2382,6 @@
       $('settingsClose')?.addEventListener('click', close);
       backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
       $('settingsSupportBtn')?.addEventListener('click', () => { window.location.href = '/atendimento'; });
-
-      document.querySelectorAll('[data-color-mode]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const currentFs = window.ConversorFSTheme?.getGame?.() || 'fs19';
-          applyAppearance(b.dataset.colorMode, currentFs);
-        });
-      });
-
-      document.querySelectorAll('[data-fs-theme]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const currentMode = window.ConversorFSTheme?.get?.() || 'dark';
-          applyAppearance(currentMode, b.dataset.fsTheme);
-        });
-      });
-
       refreshTheme();
     })();
   </script>

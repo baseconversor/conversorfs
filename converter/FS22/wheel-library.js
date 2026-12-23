@@ -423,8 +423,15 @@
       return { found: 0, missing: 0, copied: 0, skipped: true };
     }
     if (!client || !client.storage) {
-      add('warn', 'Biblioteca de rodas: sessão indisponível; nenhuma referência foi alterada.');
-      return { found: 0, missing: 0, copied: 0 };
+      let inspection = { external: [] };
+      try { inspection = await inspectWheelDependencies(zip); } catch (_) {}
+      add('warn', 'Biblioteca de rodas indisponível: nenhum componente foi incorporado. O download continuará liberado, mas as referências externas de rodas precisam ser conferidas.');
+      if (inspection.external.length) {
+        add('warn', 'Referências estruturais de rodas ainda externas: ' +
+          inspection.external.slice(0, 12).map(item => item.ref + ' (em ' + item.from + ')').join('; ') +
+          (inspection.external.length > 12 ? '; e mais ' + (inspection.external.length - 12) : ''));
+      }
+      return { found: 0, missing: inspection.external.length, requiredMissing: inspection.external.length, copied: 0, downloadable: true, complete: false };
     }
 
     const index = await listLibrary(client);
@@ -778,7 +785,7 @@
       detected: detectedReferences,
       found: rootSources.size,
       missing: uniqueMissing.size,
-      missingTextures: optionalMissingTextures.size,
+      missingTextures: optionalMissingTextures.size + optionalDownloadErrors.length + optionalValidationErrors.length + optionalStaleRefs.length,
       requiredMissing: uniqueMissing.size,
       downloadable: true,
       copied: copied.size,

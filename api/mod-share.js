@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     const host = req.headers["x-forwarded-host"] || req.headers.host || "conversorfs.com.br";
     const protocol = req.headers["x-forwarded-proto"] || "https";
     const origin = protocol + "://" + String(host).split(",")[0].trim();
-    const destination = origin + "/modhub?mod=" + encodeURIComponent(id);
+    const destination = origin + "/modhub/mod?id=" + encodeURIComponent(id);
     const safeTitle = escapeHtml(title);
     const safeDescription = escapeHtml(description);
     const safeImage = escapeHtml(image);

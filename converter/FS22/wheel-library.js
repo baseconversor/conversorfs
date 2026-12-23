@@ -16,6 +16,9 @@
   const CONCURRENCY = 6;
   const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)/gi;
   const ASSET_EXT = /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i;
+  const TEXTURE_EXT = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|ast|astc)$/i;
+  const STRUCTURAL_EXT = /\.(?:xml|i3d|i3d\.shapes|shapes)$/i;
+  const isOptionalTexture = path => TEXTURE_EXT.test(String(path || ''));
   // Pastas do $data que indicam roda ou componente de roda (não só "wheels").
   const WHEEL_SEGMENT = /^(?:wheels?|wheel[a-z0-9_]*|tires?|tyres?|rims?|hubs?|hubcaps?|chocks?|counterweights?)$/i;
   let cachedIndex = null;
@@ -499,6 +502,9 @@
         } else if (/\.(?:xml|i3d)$/i.test(raw)) {
           const nestedLocal = resolveZipPath(localPath, raw, zip);
           if (nestedLocal && !localVisited.has(nestedLocal.toLowerCase())) localQueue.push(nestedLocal);
+          else if (!nestedLocal) unresolved.push({ from: localPath, ref: raw });
+        } else if (isOptionalTexture(raw) && !findZipAssetFile(raw, localPath, zip)) {
+          unresolved.push({ from: localPath, ref: raw });
         }
       }
     }
@@ -540,11 +546,13 @@
           if (isData(raw) && !isWheelReferenceInDocument(raw, textContent)) continue;
           const dependency = choose(raw, index, source);
           if (dependency) enqueue(dependency);
-          else if (isData(raw)) unresolved.push({ from: source, ref: raw });
+          else unresolved.push({ from: source, ref: raw });
         }
         if (/\.i3d$/i.test(source)) {
-          const shapes = index.byLower.get((source + '.shapes').toLowerCase());
+          const shapesPath = source + '.shapes';
+          const shapes = index.byLower.get(shapesPath.toLowerCase());
           if (shapes) enqueue(shapes);
+          else unresolved.push({ from: source, ref: shapesPath });
         }
       }
       copied.set(key, { source, blob: data, text: textContent });
@@ -677,15 +685,23 @@
 
     // ---------- relatório ----------
     const uniqueMissing = new Map();
+    const optionalMissingTextures = new Map();
     for (const item of [...missing, ...unresolved]) {
-      uniqueMissing.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
+      const target = isOptionalTexture(item.ref) ? optionalMissingTextures : uniqueMissing;
+      target.set(item.from.toLowerCase() + '|' + item.ref.toLowerCase(), item);
     }
+    const requiredDownloadErrors = downloadErrors.filter(item => !isOptionalTexture(item.source));
+    const optionalDownloadErrors = downloadErrors.filter(item => isOptionalTexture(item.source));
+    const requiredValidationErrors = validationErrors.filter(item => !isOptionalTexture(item.ref));
+    const optionalValidationErrors = validationErrors.filter(item => isOptionalTexture(item.ref));
+    const requiredStaleRefs = staleRefs.filter(item => !isOptionalTexture(item.ref));
+    const optionalStaleRefs = staleRefs.filter(item => isOptionalTexture(item.ref));
     const reused = Math.max(0, libraryOccurrences - bindingSources.size);
     let componentsCopied = 0;
     for (const key of copied.keys()) if (bindingSources.has(key)) componentsCopied++;
     const dependenciesCopied = copied.size - componentsCopied;
-    const pending = uniqueMissing.size + downloadErrors.length + validationErrors.length +
-      integrityErrors.length + staleRefs.length + nodeIntegrityErrors.length;
+    const pending = uniqueMissing.size + requiredDownloadErrors.length + requiredValidationErrors.length +
+      integrityErrors.length + requiredStaleRefs.length + nodeIntegrityErrors.length;
 
     // O motor avisa "referência(s) de roda em $data" antes desta etapa; o relatório abaixo o substitui.
     for (let i = rep.length - 1; i >= 0; i--) {
@@ -702,7 +718,9 @@
       add('warn', 'Biblioteca de rodas: nenhuma referência de roda/componente em $data foi encontrada nos ' + documents.length + ' XML/I3D analisados. Nada foi adicionado.');
     } else {
       add(pending ? 'warn' : 'ok',
-        (pending ? 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA COM PENDÊNCIAS (não considere totalmente concluída)' : 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA') +
+        (pending ? 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA COM ARQUIVOS ESTRUTURAIS PENDENTES' :
+          (optionalMissingTextures.size || optionalDownloadErrors.length || optionalValidationErrors.length || optionalStaleRefs.length
+            ? 'SUBSTITUIÇÃO CONCLUÍDA; HÁ TEXTURAS OPCIONAIS AUSENTES' : 'SUBSTITUIÇÃO AUTOMÁTICA CONCLUÍDA')) +
         ': ' + detectedReferences + ' referência(s) identificada(s); ' +
         rootSources.size + ' componente(s) localizado(s) na biblioteca; ' +
         copied.size + ' arquivo(s) adicionado(s) a ' + DEST + '/ (' + componentsCopied + ' componente(s) + ' +
@@ -711,24 +729,41 @@
         rewrittenOriginals + ' do mod, ' + rewrittenLibraryDocs + ' da biblioteca); ' +
         reused + ' referência(s) repetida(s) reaproveitada(s); ' +
         localReferences + ' já presente(s) no ZIP; ' +
-        uniqueMissing.size + ' sem correspondência segura; ' +
-        (downloadErrors.length + validationErrors.length + integrityErrors.length + staleRefs.length) + ' erro(s).');
+        uniqueMissing.size + ' arquivo(s) estrutural(is) sem correspondência segura; ' +
+        optionalMissingTextures.size + ' textura(s) opcional(is) ausente(s); ' +
+        (requiredDownloadErrors.length + requiredValidationErrors.length + integrityErrors.length + requiredStaleRefs.length) + ' erro(s) estrutural(is).');
     }
     if (uniqueMissing.size) {
       add('warn', 'Biblioteca de rodas: sem correspondência segura (caminho original mantido): ' +
         listItems([...uniqueMissing.values()], i => i.ref + ' (em ' + i.from + ')'));
     }
-    if (downloadErrors.length) {
-      add('warn', 'Biblioteca de rodas: falha ao baixar ' + downloadErrors.length + ' arquivo(s): ' +
-        listItems(downloadErrors, i => i.source + ' [' + i.reason + ']'));
+    if (requiredDownloadErrors.length) {
+      add('warn', 'Biblioteca de rodas: falha ao baixar ' + requiredDownloadErrors.length + ' arquivo(s) estrutural(is) obrigatório(s): ' +
+        listItems(requiredDownloadErrors, i => i.source + ' [' + i.reason + ']'));
     }
-    if (staleRefs.length) {
-      add('warn', 'Biblioteca de rodas: ' + staleRefs.length + ' referência(s) antiga(s) não puderam ser substituídas: ' +
-        listItems(staleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    if (optionalDownloadErrors.length) {
+      add('warn', 'Texturas opcionais não baixadas (o download do mod continua liberado): ' +
+        listItems(optionalDownloadErrors, i => i.source + ' [' + i.reason + ']'));
     }
-    if (validationErrors.length) {
-      add('warn', 'Biblioteca de rodas: ' + validationErrors.length + ' arquivo(s) citado(s) que não existem no ZIP: ' +
-        listItems(validationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    if (requiredStaleRefs.length) {
+      add('warn', 'Referências estruturais de rodas que permaneceram sem substituição: ' +
+        listItems(requiredStaleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalStaleRefs.length) {
+      add('warn', 'Referências de texturas opcionais que permaneceram sem substituição: ' +
+        listItems(optionalStaleRefs, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (requiredValidationErrors.length) {
+      add('warn', 'Arquivos estruturais citados e ausentes no ZIP: ' +
+        listItems(requiredValidationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalValidationErrors.length) {
+      add('warn', 'Texturas citadas e ausentes no ZIP (opcionais): ' +
+        listItems(optionalValidationErrors, i => i.ref + ' (em ' + i.from + ')'));
+    }
+    if (optionalMissingTextures.size) {
+      add('warn', 'A biblioteca não possui todas as texturas. O pacote pode ser baixado, mas algumas rodas poderão aparecer sem textura: ' +
+        listItems([...optionalMissingTextures.values()], i => i.ref + ' (dependência de ' + i.from + ')'));
     }
     if (integrityErrors.length) {
       add('err', 'Biblioteca de rodas: ' + integrityErrors.length + ' documento(s) com alteração além dos caminhos: ' +
@@ -743,6 +778,9 @@
       detected: detectedReferences,
       found: rootSources.size,
       missing: uniqueMissing.size,
+      missingTextures: optionalMissingTextures.size,
+      requiredMissing: uniqueMissing.size,
+      downloadable: true,
       copied: copied.size,
       componentsCopied,
       dependenciesCopied,

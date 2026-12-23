@@ -831,7 +831,7 @@
       <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <span class="block text-[11px] font-semibold text-zinc-500">Limite do plano gratuito</span>
+            <span id="plan-modal-quota-label" class="block text-[11px] font-semibold text-zinc-500">Limites gratuitos do FS22</span>
             <span id="plan-modal-quota-text" class="block font-extrabold text-sm text-zinc-900 mt-0.5">2 operações diárias • 1 mod por operação</span>
           </div>
           <span id="plan-modal-status-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
@@ -1180,10 +1180,13 @@
 
       const modal = document.getElementById('plan-details-modal');
       const quotaText = document.getElementById('plan-modal-quota-text');
+      const quotaLabel = document.getElementById('plan-modal-quota-label');
       const statusPill = document.getElementById('plan-modal-status-pill');
       const progressBar = document.getElementById('plan-modal-progress-bar');
       const benefitsList = document.getElementById('plan-modal-benefits');
 
+      if (quotaLabel) quotaLabel.textContent = fs22Quota.unlimited ? 'Benefícios do seu plano' : 'Limites gratuitos do FS22';
+      document.getElementById('plan-modal-title').textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : 'Plano Gratuito';
       quotaText.textContent = fs22Quota.unlimited
         ? (fs22Quota.is_owner ? 'FS DONO • até 5 mods por operação • operações ilimitadas' : 'FS22 PRO • até 5 mods por operação • operações ilimitadas')
         : fs22Quota.remaining + ' de 2 operações gratuitas disponíveis • renovação diária às 06:00 (sem acumular)';

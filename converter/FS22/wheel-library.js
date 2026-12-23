@@ -17,7 +17,6 @@
   const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)/gi;
   const ASSET_EXT = /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i;
   const TEXTURE_EXT = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|ast|astc)$/i;
-  const STRUCTURAL_EXT = /\.(?:xml|i3d|i3d\.shapes|shapes)$/i;
   const isOptionalTexture = path => TEXTURE_EXT.test(String(path || ''));
   // Pastas do $data que indicam roda ou componente de roda (não só "wheels").
   const WHEEL_SEGMENT = /^(?:wheels?|wheel[a-z0-9_]*|tires?|tyres?|rims?|hubs?|hubcaps?|chocks?|counterweights?)$/i;

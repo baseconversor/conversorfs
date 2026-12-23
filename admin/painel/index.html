@@ -150,7 +150,7 @@ async function init(){
   const config=await admin({action:'update_notice_admin_get'}), n=config.notice||{};
   $('updateNoticeVersion').value=n.version||'1.1.0';$('updateNoticeTitleAdmin').value=n.title||'Nova atualização disponível';
   $('updateNoticeSubtitleAdmin').value=n.subtitle||'Confira tudo o que chegou nesta nova versão do Conversor FS:';
-  $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\\n'):'';
+  $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\n'):'';
   $('updateNoticeActiveAdmin').checked=n.active!==false;
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
  }catch(e){if(/Acesso permitido|dono/.test(e.message)){$('denied').hidden=false;$('app').hidden=true;}else{console.error(e);$('denied').hidden=false;}}

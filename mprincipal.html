@@ -2807,53 +2807,31 @@
         const adminBtn = document.getElementById('adminTopBtn');
         if (!adminBtn) return;
 
-        const temTagDono = (valor) => {
-          if (!valor) return false;
-          if (Array.isArray(valor)) {
-            return valor.some((item) => String(item || '').trim().toLowerCase() === 'dono');
-          }
-          if (typeof valor === 'string') {
-            return valor
-              .split(/[,;\s]+/)
-              .some((parte) => parte.trim().toLowerCase() === 'dono');
-          }
-          return false;
-        };
-
-        let isOwner = false;
+        // Fechado por padrão: somente a validação server-side libera o botão.
+        adminBtn.classList.remove('is-owner');
 
         try {
-          if (supabaseClient?.auth) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const user = session?.user;
-            if (user) {
-              const meta = user.user_metadata || {};
-              const appMeta = user.app_metadata || {};
-              isOwner =
-                temTagDono(meta.tag) ||
-                temTagDono(meta.tags) ||
-                temTagDono(meta.role) ||
-                temTagDono(appMeta.tag) ||
-                temTagDono(appMeta.tags) ||
-                temTagDono(appMeta.role);
+          if (!supabaseClient?.auth) return;
+          const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+          if (sessionError || !session?.access_token) return;
 
-              if (!isOwner) {
-                const { data: profile } = await supabaseClient
-                  .from('profiles')
-                  .select('tag, tags, role')
-                  .eq('id', user.id)
-                  .maybeSingle();
-                if (profile && (temTagDono(profile.tag) || temTagDono(profile.tags) || temTagDono(profile.role))) {
-                  isOwner = true;
-                }
-              }
-            }
-          }
+          const response = await fetch(SUPABASE_URL + '/functions/v1/admin-dashboard', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': 'Bearer ' + session.access_token
+            },
+            body: JSON.stringify({ action: 'verify_owner' }),
+            cache: 'no-store'
+          });
+          if (!response.ok) return;
+          const result = await response.json();
+          const isOwner = result?.success === true && result?.user_id === session.user?.id;
+          adminBtn.classList.toggle('is-owner', isOwner);
         } catch (_) {
-          isOwner = false;
+          adminBtn.classList.remove('is-owner');
         }
-
-        adminBtn.classList.toggle('is-owner', Boolean(isOwner));
       }
 
       verificarTagDono();

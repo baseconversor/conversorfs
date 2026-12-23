@@ -2787,7 +2787,7 @@
               </div>
             `;
             grid.querySelector('[data-open-mod]')?.addEventListener('click', () => {
-              window.location.href = '/modhub?mod=' + encodeURIComponent(mod.id);
+              window.location.href = '/modhub/mod?id=' + encodeURIComponent(mod.id);
             });
           };
           const stopTimer = () => { if (timer) window.clearInterval(timer); timer = null; };

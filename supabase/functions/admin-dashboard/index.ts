@@ -4,8 +4,14 @@ const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ALLOWED = new Set(["https://conversorfs.com.br","https://www.conversorfs.com.br","https://conversorfs.vercel.app"]);
+const isProjectPreview = (origin: string | null) => {
+  try {
+    const host = new URL(origin ?? "").hostname;
+    return host.startsWith("conversorfs-") && host.endsWith(".vercel.app");
+  } catch { return false; }
+};
 const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : "https://conversorfs.com.br",
+  "Access-Control-Allow-Origin": origin && (ALLOWED.has(origin) || isProjectPreview(origin)) ? origin : "https://conversorfs.com.br",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",

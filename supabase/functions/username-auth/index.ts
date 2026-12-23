@@ -2,10 +2,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const OWNER_ID = "ebec9bc5-346b-4c37-a3d5-3a879ab43538";
-const ALLOWED_ORIGINS = new Set(["https://conversorfs.com.br", "https://www.conversorfs.com.br", "https://conversorfs.vercel.app"]);
+const ALLOWED_ORIGINS = new Set(["https://conversorfs.com.br", "https://www.conversorfs.com.br"]);
 const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://conversorfs.vercel.app",
+  "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://conversorfs.com.br",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -99,6 +98,10 @@ async function verifyRecovery(userId: string, code: string) {
   const consumed = await db("consume_recovery", { user_id: userId, code_hash: hash });
   if (!consumed?.consumed) throw new Error("Código de recuperação inválido ou já utilizado.");
 }
+async function isOwner(userId: string) {
+  const rows = await rest("/rest/v1/user_tags?user_id=eq." + encodeURIComponent(userId) + "&tag=eq.dono&select=id&limit=1");
+  return Array.isArray(rows) && rows.length > 0;
+}
 async function authProfile(req: Request) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("Sessão não informada.");
@@ -189,7 +192,7 @@ Deno.serve(async (req: Request) => {
       const devices = await gateway("user_devices", { user_id: profile.user_id });
       const ownDevice = Boolean(device);
       if (!ownDevice && linkedCount >= 2) throw new Error("Este aparelho já atingiu o limite de 2 contas.");
-      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && profile.user_id !== OWNER_ID) {
+      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && !(await isOwner(profile.user_id))) {
         await gateway("device_request", { user_id: profile.user_id, device_key_hash: deviceHash, device_label: deviceLabel });
         return json({ error: "Este é um novo dispositivo. Foi enviada uma solicitação de autorização ao proprietário." }, 403, origin);
       }
@@ -230,7 +233,7 @@ Deno.serve(async (req: Request) => {
       const devices = await gateway("user_devices", { user_id: user.id });
       const ownDevice = Boolean(device);
       if (!ownDevice && linkedCount >= 2) throw new Error("Este aparelho já atingiu o limite de 2 contas.");
-      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && user.id !== OWNER_ID) {
+      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && !(await isOwner(user.id))) {
         await gateway("device_request", { user_id: user.id, device_key_hash: deviceHash, device_label: deviceLabel });
         throw new Error("Este é um novo dispositivo. Foi enviada uma solicitação de autorização ao proprietário.");
       }
@@ -268,7 +271,7 @@ Deno.serve(async (req: Request) => {
         await gateway("log_attempt", { username, source_hash: sourceHash, succeeded: false });
         throw new Error("Este aparelho já atingiu o limite de 2 contas.");
       }
-      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && profile.user_id !== OWNER_ID) {
+      if (!ownDevice && (devices || []).length > 0 && linkedCount === 0 && !(await isOwner(profile.user_id))) {
         await gateway("device_request", { user_id: profile.user_id, device_key_hash: deviceHash, device_label: deviceLabel });
         await gateway("log_attempt", { username, source_hash: sourceHash, succeeded: false });
         return json({ error: "Este é um novo dispositivo. Foi enviada uma solicitação de autorização ao proprietário." }, 403, origin);
@@ -329,7 +332,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "delete_account") {
       const { user, profile } = await authProfile(req);
-      if (user.id === OWNER_ID) throw new Error("A conta do proprietário não pode ser excluída.");
+      if (await isOwner(user.id)) throw new Error("A conta do proprietário não pode ser excluída.");
       if (body.recovery_code) await verifyRecovery(user.id, String(body.recovery_code));
       else await verifyPassword(profile, String(body.current_password || ""), publicKey);
       await admin("DELETE", "users/" + user.id);
@@ -343,14 +346,14 @@ Deno.serve(async (req: Request) => {
 
     if (action === "owner_recover_account") {
       const { user } = await authProfile(req);
-      if (user.id !== OWNER_ID) throw new Error("Acesso restrito ao proprietário.");
+      if (!(await isOwner(user.id))) throw new Error("Acesso restrito ao proprietário.");
       const username = String(body.username || "").trim().toLowerCase();
       const nextPassword = body.new_password;
       if (!validPassword(nextPassword)) throw new Error("A nova senha deve ter entre 8 e 72 caracteres.");
       if ((await db("recovery_hash_exists", { code_hash: await sha256(String(nextPassword).trim().toUpperCase()) }))?.exists) throw new Error("Você não pode usar o código de recuperação como usuário ou senha.");
       const target = await db("lookup_username", { username });
       if (!target) throw new Error("Conta não encontrada.");
-      if (target.user_id === OWNER_ID) throw new Error("A recuperação da própria conta do proprietário deve ser feita pelo acesso seguro do Supabase.");
+      if (await isOwner(target.user_id)) throw new Error("A recuperação da própria conta do proprietário deve ser feita pelo acesso seguro do Supabase.");
       await admin("PUT", "users/" + target.user_id, { password: nextPassword });
       const recoveryCode = await newRecoveryCode(target.user_id);
       return json({ success: true, username, recovery_code: recoveryCode, message: "Senha redefinida pelo proprietário. Entregue o novo código ao titular por um canal seguro." }, 200, origin);
@@ -358,21 +361,21 @@ Deno.serve(async (req: Request) => {
 
     if (action === "owner_device_requests") {
       const { user } = await authProfile(req);
-      if (user.id !== OWNER_ID) throw new Error("Acesso restrito ao proprietário.");
-      return json({ success: true, requests: await gateway("owner_requests", { owner_id: OWNER_ID }) }, 200, origin);
+      if (!(await isOwner(user.id))) throw new Error("Acesso restrito ao proprietário.");
+      return json({ success: true, requests: await gateway("owner_requests", { owner_id: user.id }) }, 200, origin);
     }
 
     if (action === "owner_approve_device") {
       const { user } = await authProfile(req);
-      if (user.id !== OWNER_ID) throw new Error("Acesso restrito ao proprietário.");
-      await gateway("owner_approve_device", { owner_id: OWNER_ID, request_id: body.request_id, replace_primary: Boolean(body.replace_primary) });
+      if (!(await isOwner(user.id))) throw new Error("Acesso restrito ao proprietário.");
+      await gateway("owner_approve_device", { owner_id: user.id, request_id: body.request_id, replace_primary: Boolean(body.replace_primary) });
       return json({ success: true }, 200, origin);
     }
 
     if (action === "owner_revoke_device") {
       const { user } = await authProfile(req);
-      if (user.id !== OWNER_ID) throw new Error("Acesso restrito ao proprietário.");
-      await gateway("owner_revoke_device", { owner_id: OWNER_ID, device_id: body.device_id });
+      if (!(await isOwner(user.id))) throw new Error("Acesso restrito ao proprietário.");
+      await gateway("owner_revoke_device", { owner_id: user.id, device_id: body.device_id });
       return json({ success: true }, 200, origin);
     }
 

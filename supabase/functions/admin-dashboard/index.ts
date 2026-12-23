@@ -122,18 +122,55 @@ Deno.serve(async(req:Request)=>{
     if(action==="users") return json({users:await allUsers()},200,origin);
 
     if(action==="subscriptions"){
-      const now=new Date().toISOString();
       const {data,error}=await admin.from("conversor_subscriptions")
-        .select("id,user_id,plan_id,status,renewal_type,starts_at,expires_at,created_at")
-        .eq("status","active").or("expires_at.is.null,expires_at.gt."+now)
-        .order("expires_at",{ascending:true});
+        .select("id,user_id,plan_id,status,renewal_type,starts_at,expires_at,created_at,updated_at")
+        .order("created_at",{ascending:false}).limit(500);
       if(error) throw error;
       const rows=data??[];
       const ids=[...new Set(rows.map(x=>x.user_id))];
-      const {data:profiles,error:profileError}=ids.length?await admin.from("profiles").select("id,username,display_name").in("id",ids):{data:[],error:null};
-      if(profileError) throw profileError;
-      const pmap=new Map((profiles??[]).map(p=>[p.id,p]));
-      return json({subscriptions:rows.map(x=>({...x,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??""}))},200,origin);
+      const subIds=rows.map(x=>x.id);
+      let profiles:any[]=[];
+      if(ids.length){
+        const result=await admin.from("profiles").select("id,username,display_name").in("id",ids);
+        if(result.error) throw result.error;
+        profiles=result.data??[];
+      }
+      let paymentRows:any[]=[];
+      if(subIds.length){
+        const result=await admin.from("conversor_payments").select("subscription_id,status,amount,paid_at,mp_payment_id").in("subscription_id",subIds).limit(1000);
+        if(result.error) throw result.error;
+        paymentRows=result.data??[];
+      }
+      const pmap=new Map(profiles.map(p=>[p.id,p]));
+      const paymap=new Map<string,any[]>();
+      for(const pay of paymentRows){const key=pay.subscription_id;if(!key)continue;const list=paymap.get(key)??[];list.push(pay);paymap.set(key,list);}
+      const now=Date.now();
+      return json({subscriptions:rows.map(x=>{
+        const related=paymap.get(x.id)??[];
+        const effective_status=x.status==="active"&&x.expires_at&&new Date(x.expires_at).getTime()<=now?"expired":x.status;
+        return {...x,effective_status,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??"",
+          approved_payments:related.filter(p=>p.status==="approved").length,
+          pending_payments:related.filter(p=>p.status==="pending").length,
+          paid_total:related.filter(p=>p.status==="approved").reduce((sum,p)=>sum+Number(p.amount||0),0)};
+      })},200,origin);
+    }
+
+    if(action==="payments"){
+      const {data,error}=await admin.from("conversor_payments")
+        .select("id,user_id,subscription_id,plan_id,amount,status,payment_method,mp_payment_id,mp_preference_id,created_at,paid_at")
+        .order("created_at",{ascending:false}).limit(500);
+      if(error) throw error;
+      const rows=data??[];
+      const ids=[...new Set(rows.map(x=>x.user_id))];
+      let profiles:any[]=[];
+      if(ids.length){
+        const result=await admin.from("profiles").select("id,username,display_name").in("id",ids);
+        if(result.error) throw result.error;
+        profiles=result.data??[];
+      }
+      const pmap=new Map(profiles.map(p=>[p.id,p]));
+      const summary=rows.reduce((acc,x)=>{acc.total++;acc[x.status]=(acc[x.status]??0)+1;acc.amounts[x.status]=(acc.amounts[x.status]??0)+Number(x.amount||0);return acc;},{total:0,amounts:{} as Record<string,number>} as any);
+      return json({payments:rows.map(x=>({...x,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??""})),summary},200,origin);
     }
 
     if(action==="cancel_subscription"){

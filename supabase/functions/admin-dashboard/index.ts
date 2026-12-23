@@ -76,7 +76,7 @@ Deno.serve(async(req:Request)=>{
       if(error) throw error;
       return json({notice:data??null},200,origin);
     }
-    const token=(req.headers.get("authorization")??"").replace(/^Bearer\\s+/i,"");
+    const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
     if(!token) return json({error:"Faça login para continuar."},401,origin);
     const actor=await requireOwner(token);
 

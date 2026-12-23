@@ -79,7 +79,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 </section>
 <section class="section" id="section-payments" hidden>
  <div class="panel">
-  <div class="section-head"><div class="section-title"><span class="section-icon">R$</span><div><h2>Pagamentos e confirmações</h2><p class="hint">Somente status aprovado conta como pagamento confirmado. Pendente não comprova pagamento.</p></div></div><button class="btn" id="reloadPayments">↻ Atualizar</button></div>
+  <div class="section-head"><div class="section-title"><span class="section-icon">R$</span><div><h2>Pagamentos e confirmações</h2><p class="hint">Somente status aprovado conta como pagamento confirmado. Pendente não comprova pagamento.</p></div></div><button class="btn" id="auditMercadoPago">Verificar no Mercado Pago</button><button class="btn" id="reloadPayments">↻ Atualizar</button></div>
   <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0">
    <div class="stat"><div class="stat-top"><span>Confirmados</span></div><strong id="paymentApprovedCount">—</strong><small id="paymentApprovedTotal">—</small></div>
    <div class="stat"><div class="stat-top"><span>Pendentes</span></div><strong id="paymentPendingCount">—</strong><small id="paymentPendingTotal">—</small></div>
@@ -144,7 +144,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 (()=>{
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);let users=[],subs=[],payments=[],codes=[],deviceRequests=[],generatedCodes=[];
+const $=id=>document.getElementById(id);let users=[],subs=[],payments=[],codes=[],deviceRequests=[],generatedCodes=[],mpAuditResults={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleDateString('pt-BR'):'Sem vencimento';
 function status(id,msg,error=false){const el=$(id);el.textContent=msg;el.className='status show'+(error?' error':' success');}
@@ -218,9 +218,23 @@ function renderPayments(){
  $('paymentOtherCount').textContent=String(other.length);
  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhum pagamento encontrado.</td></tr>';return;}
  rows.forEach(p=>{const tr=document.createElement('tr'),plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
- tr.innerHTML='<td>'+esc(p.username||'Usuário')+'</td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+(p.status==='approved'?'active':p.status==='pending'?'':'blocked')+'">'+esc(paymentStatusLabel(p.status))+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
+ const audit=mpAuditResults[p.id],auditLabel=audit?(audit.market_status==='not_found'?'NÃO LOCALIZADO NO MP':audit.market_status==='approved'?(audit.synced?'PAGO · MP CONFIRMADO':'APROVADO NO MP · FALHA NA SINCRONIZAÇÃO'):audit.market_status==='pending'||audit.market_status==='in_process'?'PENDENTE NO MERCADO PAGO':audit.market_status==='rejected'?'RECUSADO NO MERCADO PAGO':audit.market_status==='cancelled'?'CANCELADO NO MERCADO PAGO':audit.market_status==='mismatch'?'DIVERGÊNCIA DE VALOR/MOEDA':audit.market_status==='error'?'ERRO NA CONSULTA':paymentStatusLabel(p.status)):paymentStatusLabel(p.status),auditClass=audit?.market_status==='approved'&&audit.synced?'active':audit?.market_status==='pending'||audit?.market_status==='in_process'?'':audit?'blocked':p.status==='approved'?'active':p.status==='pending'?'':'blocked';
+ tr.innerHTML='<td>'+esc(p.username||'Usuário')+'</td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+auditClass+'">'+esc(auditLabel)+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
 }
 async function refreshPayments(){const r=await admin({action:'payments'});payments=r.payments||[];renderPayments();}
+async function auditMercadoPago(){
+ const button=$('auditMercadoPago');button.disabled=true;button.textContent='Consultando...';
+ try{
+  const {data:{session},error}=await client.auth.getSession();if(error||!session?.access_token)throw new Error('Sua sessão expirou. Entre novamente.');
+  const response=await fetch('/api/mp-audit-payments',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Não foi possível consultar o Mercado Pago.');
+  mpAuditResults=Object.fromEntries((result.results||[]).map(item=>[item.payment_id,item]));
+  const s=result.summary||{},synced=Number(s.synced||0),pending=Number(s.pending||0)+Number(s.in_process||0),notFound=Number(s.not_found||0),rejected=Number(s.rejected||0)+Number(s.cancelled||0),errors=Number(s.error||0)+Number(s.mismatch||0);
+  status('paymentsStatus','Consulta concluída: '+result.checked+' tentativa(s), '+synced+' pagamento(s) aprovado(s) sincronizado(s), '+pending+' ainda pendente(s), '+rejected+' recusado(s)/cancelado(s), '+notFound+' sem pagamento localizado e '+errors+' caso(s) para revisar.',false);
+  await refreshPayments();
+ }catch(e){status('paymentsStatus',e.message,true);renderPayments();}
+ finally{button.disabled=false;button.textContent='Verificar no Mercado Pago';}
+}
 function codeState(c){if(c.canceled_at)return '<span class="pill blocked">CANCELADO</span>';if(c.redeemed_at)return '<span class="pill">RESGATADO</span>';return '<span class="pill active">DISPONÍVEL</span>';}
 function renderCodes(){
  const body=$('codesBody');body.replaceChildren();
@@ -267,6 +281,7 @@ $('publisherSearch').addEventListener('input',renderPublisherUsers);
 
 $('reloadSubs').onclick=async()=>{try{await refreshSubs();}catch(e){status('subsStatus',e.message,true);}};
 $('reloadPayments').onclick=async()=>{try{await refreshPayments();status('paymentsStatus','Pagamentos atualizados.');}catch(e){status('paymentsStatus',e.message,true);}};
+$('auditMercadoPago').onclick=auditMercadoPago;
 $('paymentSearch').addEventListener('input',renderPayments);
 $('reloadDeviceRequests').onclick=async()=>{try{await refreshDeviceRequests();status('deviceRequestsStatus','Solicitações atualizadas.');}catch(e){status('deviceRequestsStatus',e.message,true);}};
 $('reloadCodes').onclick=async()=>{try{await refreshCodes();}catch(e){status('codesStatus',e.message,true);}};

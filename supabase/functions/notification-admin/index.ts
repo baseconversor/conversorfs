@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const OWNER_ID = "ebec9bc5-346b-4c37-a3d5-3a879ab43538";
+const OWNER_ID = "fe3797a8-4754-4e51-abc3-113113afe207";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

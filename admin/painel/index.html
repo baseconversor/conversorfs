@@ -244,7 +244,7 @@ $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$
 $('copyCodes').onclick=async()=>{try{await navigator.clipboard.writeText(generatedCodes.join('\n'));status('codesStatus','Códigos copiados. Guarde-os em local seguro.');}catch(e){status('codesStatus','Não foi possível copiar automaticamente. Selecione os códigos e copie manualmente.',true);}};
 $('updateNoticeForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('saveUpdateNotice');btn.disabled=true;
- try{const notes=$('updateNoticeNotesAdmin').value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ try{const notes=$('updateNoticeNotesAdmin').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(!notes.length)throw new Error('Escreva pelo menos uma novidade.');
   if(notes.length>20)throw new Error('Use no máximo 20 novidades.');
   await admin({action:'update_notice_admin_save',version:$('updateNoticeVersion').value.trim(),title:$('updateNoticeTitleAdmin').value.trim(),subtitle:$('updateNoticeSubtitleAdmin').value.trim(),notes,active:$('updateNoticeActiveAdmin').checked});

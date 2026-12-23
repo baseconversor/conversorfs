@@ -314,7 +314,7 @@
     const addIssue = (kind, from, ref, detail) => issues.push({ kind, from, ref, detail });
 
     if (config.validateXmlDependencies && typeof DOMParser !== 'undefined') {
-      for (const name of docs) {
+      for (const name of [...docs, ...i3dFiles]) {
         const content = await zip.file(name).async('string');
         const parsed = new DOMParser().parseFromString(content, 'application/xml');
         if (parsed.getElementsByTagName('parsererror').length) {

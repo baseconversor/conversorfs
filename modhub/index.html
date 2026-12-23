@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark" class="dark">
 <head>
@@ -629,7 +630,7 @@
                         <i data-lucide="heart" class="w-5 h-5 text-rose-500"></i>
                         <h2 class="font-display font-bold text-lg text-white">Meus favoritos</h2>
                     </div>
-                    <p class="text-xs text-zinc-400 mt-1">Todos os mods que você salvou neste preview local.</p>
+                    <p class="text-xs text-zinc-400 mt-1">Todos os mods que você salvou nos favoritos.</p>
                 </div>
 
                 <div id="mods-grid" class="grid grid-cols-2 gap-3.5 sm:gap-5"></div>
@@ -786,7 +787,7 @@
                                 type="text"
                                 id="comment-user"
                                 required
-                                placeholder="Seu apelido no preview (ex: AgroPlayer)"
+                                placeholder="Seu apelido (ex: AgroPlayer)"
                                 class="flex-1 bg-fs-card text-xs text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-fs-orange"
                             >
                             <select id="comment-stars" class="bg-fs-card text-xs text-white rounded-lg px-3 py-2 focus:outline-none">
@@ -865,222 +866,11 @@
     </div>
 
     <script>
-        const STORAGE_KEY_MODS = "fs20_preview_mods_v3";
-        const STORAGE_KEY_FAVS = "fs20_preview_favs_v1";
+        const STORAGE_KEY_MODS = "fs20_modhub_mods_v1";
+        const STORAGE_KEY_FAVS = "fs20_modhub_favs_v1";
         const STORAGE_KEY_THEME = "fs20_preview_theme_v1";
         const STORAGE_KEY_LAYOUT = "fs20_preview_layout_v1";
-        const DEFAULT_MODS = [
-            {
-                id: 1700000000001,
-                title: "Trator Valtra BH 194 G4 - Edição Brasileira",
-                category: "Tratores",
-                brand: "Valtra",
-                format: "ZIP",
-                formats: ["ZIP"],
-                size: "42 MB",
-                author: "AgroMods BR",
-                converter: "Conversor FS",
-                downloads: 128,
-                rating: "4.9",
-                isPreview: true,
-                previewTag: "Prévia v1.2 · FS20/FS19",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Valtra+BH+194+G4",
-                    "https://placehold.co/800x450/222228/FF7714?text=PR%C3%89VIA+%E2%80%A2+Cabine+BR"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Valtra+BH+194+G4",
-                description: "[PRÉVIA] Trator nacional Valtra BH 194 G4 com 195 CV de potência. Possui opcionais de pneus duplos, filipados, arrozeiros, pesos frontais configuráveis, engate traseiro funcional e som realista do motor AGCO Power.",
-                comments: [
-                    { user: "FazendeiroSP", stars: 5, text: "Rodou muito liso no meu celular, excelente detalhamento e peso perfeito!", date: "Há 2 dias" }
-                ]
-            },
-            {
-                id: 1700000000002,
-                title: "Scania R450 6x4 Bitrem Graneleiro",
-                category: "Caminhões",
-                brand: "Scania",
-                format: "ZIP / APK",
-                formats: ["ZIP", "APK"],
-                size: "68 MB",
-                author: "RotaSul Mods",
-                converter: "Conversor FS",
-                downloads: 342,
-                rating: "4.8",
-                isPreview: true,
-                previewTag: "Prévia WIP · Bitrem 30t",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Scania+R450+6x4"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Scania+R450+6x4",
-                description: "[PRÉVIA] Conjunto rodoviário brasileiro com som de escape direto, luzes de trabalho e compatibilidade para transporte de soja, milho e trigo.",
-                comments: []
-            },
-            {
-                id: 1700000000003,
-                title: "Colheitadeira John Deere S790 Drapper 40ft",
-                category: "Colheitadeiras",
-                brand: "John Deere",
-                format: "APK",
-                formats: ["APK"],
-                size: "54 MB",
-                author: "CerradoFS",
-                converter: "Conversor FS",
-                downloads: 215,
-                rating: "5.0",
-                isPreview: true,
-                previewTag: "Prévia Beta · Plataforma 40ft",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+John+Deere+S790"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+John+Deere+S790",
-                description: "[PRÉVIA] Colheitadeira de alta capacidade com plataforma draper, descarga rápida e animação de esteiras/rodas.",
-                comments: []
-            },
-            {
-                id: 1700000000004,
-                title: "Plantadeira Massey Ferguson MF 500 18 Linhas",
-                category: "Plantadeiras",
-                brand: "Massey Ferguson",
-                format: "ZIP",
-                formats: ["ZIP"],
-                size: "31 MB",
-                author: "AgroMods BR",
-                converter: "Conversor FS",
-                downloads: 96,
-                rating: "4.7",
-                isPreview: false,
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=MF+500+Plantadeira+%E2%80%A2+FS20"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=MF+500+Plantadeira+%E2%80%A2+FS20",
-                description: "Plantadeira dobrável com marcadores de linha ativos e reservatório de sementes e adubo.",
-                comments: []
-            },
-            {
-                id: 1700000000005,
-                title: "Prancha Carrega-Tudo 3 Eixos Reforçada",
-                category: "Pranchas",
-                brand: "Randon",
-                format: "ZIP",
-                formats: ["ZIP"],
-                size: "24 MB",
-                author: "SulTransportes",
-                converter: "Conversor FS",
-                downloads: 174,
-                rating: "4.6",
-                isPreview: false,
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=Prancha+Randon+%E2%80%A2+FS20"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=Prancha+Randon+%E2%80%A2+FS20",
-                description: "Ideal para transportar tratores pesados, colheitadeiras e escavadeiras entre fazendas.",
-                comments: []
-            },
-            {
-                id: 1700000000006,
-                title: "Galpão Metálico Fazendão + Silo",
-                category: "Galpões",
-                brand: "ConstruFS",
-                format: "ZIP / APK",
-                formats: ["ZIP", "APK"],
-                size: "19 MB",
-                author: "MapaBR",
-                converter: "Conversor FS",
-                downloads: 88,
-                rating: "4.9",
-                isPreview: true,
-                previewTag: "Prévia Cenário · Iluminação LED",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Galpao+Metalico"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Galpao+Metalico",
-                description: "[PRÉVIA] Estrutura ampla para abrigar frota completa com iluminação noturna integrada.",
-                comments: []
-            },
-            {
-                id: 1700000000007,
-                title: "Pulverizador Jacto UniPort 3030 NPK",
-                category: "Pulverizadores",
-                brand: "Jacto",
-                format: "ZIP",
-                formats: ["ZIP"],
-                size: "49 MB",
-                author: "BrasilAgro3D",
-                converter: "Conversor FS",
-                downloads: 183,
-                rating: "4.8",
-                isPreview: true,
-                previewTag: "Prévia · Barras 36m",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Jacto+UniPort+3030"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Jacto+UniPort+3030",
-                description: "[PRÉVIA] Autopropelido nacional com abertura hidráulica das barras, controle de altura e tanque de 3.000L.",
-                comments: []
-            },
-            {
-                id: 1700000000008,
-                title: "Reboque Graneleiro Guerra 3 Eixos",
-                category: "Reboques",
-                brand: "Guerra",
-                format: "ZIP / APK",
-                formats: ["ZIP", "APK"],
-                size: "27 MB",
-                author: "SulTransportes",
-                converter: "Conversor FS",
-                downloads: 254,
-                rating: "4.7",
-                isPreview: true,
-                previewTag: "Prévia · Lona Animada",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Guerra+3+Eixos"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Guerra+3+Eixos",
-                description: "[PRÉVIA] Carreta graneleira com opção de faixa refletiva, tampa traseira funcional e alta capacidade.",
-                comments: []
-            },
-            {
-                id: 1700000000009,
-                title: "Picape Hilux SRX 4x4 Agro Edition",
-                category: "Carros",
-                brand: "Toyota",
-                format: "APK",
-                formats: ["APK"],
-                size: "33 MB",
-                author: "EstradaFS",
-                converter: "Conversor FS",
-                downloads: 412,
-                rating: "4.9",
-                isPreview: true,
-                previewTag: "Prévia · Som V8/Diesel",
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Hilux+SRX+Agro"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=PR%C3%89VIA+%E2%80%A2+Hilux+SRX+Agro",
-                description: "[PRÉVIA] Apoio rápido para inspeção de lavouras, engate para carretinha e faróis em LED.",
-                comments: []
-            },
-            {
-                id: 1700000000010,
-                title: "Pack Pesos Frontais & Engates BR",
-                category: "Pesos",
-                brand: "AgroMods BR",
-                format: "ZIP",
-                formats: ["ZIP"],
-                size: "14 MB",
-                author: "AgroMods BR",
-                converter: "Conversor FS",
-                downloads: 159,
-                rating: "4.6",
-                isPreview: false,
-                images: [
-                    "https://placehold.co/800x450/18181C/FF7714?text=Pack+Pesos+BR+%E2%80%A2+FS20"
-                ],
-                image: "https://placehold.co/800x450/18181C/FF7714?text=Pack+Pesos+BR+%E2%80%A2+FS20",
-                description: "Conjunto de 600kg a 2200kg para equilibrar tratores pesados em subidas e implementos largos.",
-                comments: []
-            }
-        ];
+        const DEFAULT_MODS = [];
 
         const CATEGORY_GROUPS = [
             {
@@ -1255,12 +1045,16 @@
 
         function loadFromStorage() {
             try {
+                // Limpa chaves antigas de demonstração caso existam no navegador
+                localStorage.removeItem("fs20_preview_mods_v3");
+                localStorage.removeItem("fs20_preview_favs_v1");
+
                 const savedMods = localStorage.getItem(STORAGE_KEY_MODS);
                 const savedFavs = localStorage.getItem(STORAGE_KEY_FAVS);
-                allMods = savedMods ? JSON.parse(savedMods) : [...DEFAULT_MODS];
+                allMods = savedMods ? JSON.parse(savedMods) : [];
                 favorites = savedFavs ? JSON.parse(savedFavs) : [];
             } catch (_) {
-                allMods = [...DEFAULT_MODS];
+                allMods = [];
                 favorites = [];
             }
         }
@@ -1745,7 +1539,7 @@
             renderModalComments(mod);
             renderModsGrid();
             document.getElementById("comment-text").value = "";
-            showToast("Comentário e avaliação salvos no preview local!");
+            showToast("Comentário e avaliação publicados!");
             lucide.createIcons();
         }
 
@@ -1785,3 +1579,4 @@
     </script>
 </body>
 </html>
+```

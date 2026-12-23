@@ -974,17 +974,17 @@
           <i data-lucide="alert-triangle" class="w-6 h-6"></i>
         </div>
         <div class="min-w-0">
-          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Aviso de rodas ($data)</span>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Dependências externas de rodas</span>
           <h3 id="wheels-warning-mod-name" class="font-extrabold text-base text-zinc-900 leading-tight truncate">Mod selecionado</h3>
         </div>
       </div>
 
       <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5 text-xs text-zinc-700 leading-relaxed space-y-1.5">
         <p class="font-bold text-zinc-900">
-          Este mod puxa rodas do diretório padrão (<code class="font-mono text-[#0077C8]">$data</code>).
+          O analisador encontrou uma referência externa associada a uma estrutura de roda. A identificação considera TAGs, atributos e caminhos — não apenas a presença de $data.
         </p>
         <p id="wheels-warning-description">
-          O Conversor FS vai procurar uma roda equivalente na biblioteca automática. Se encontrar, ela será incluída no ZIP; se não encontrar, a referência será mantida e você receberá um aviso. Deseja continuar mesmo assim?
+          O Conversor FS vai procurar o componente correspondente na biblioteca. Se encontrar uma correspondência segura, incluirá o componente e suas dependências no ZIP. Se não encontrar, manterá a referência original e registrará um aviso. Deseja continuar?
         </p>
       </div>
 

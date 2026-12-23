@@ -413,6 +413,74 @@
     } else mount();
   }
 
+
+  // Audita os vínculos de nós dos componentes de roda depois da substituição.
+  // Não reescreve nenhum atributo: apenas verifica referências e registra pendências.
+  async function validateWheelNodeBindings(zip) {
+    const issues = [];
+    const files = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+    const xmlFiles = files.filter(path => /\.xml$/i.test(path));
+    const i3dFiles = files.filter(path => /\.i3d$/i.test(path));
+    const nodeIdCache = new Map();
+    const getNodeIds = async path => {
+      const key = path.toLowerCase();
+      if (nodeIdCache.has(key)) return nodeIdCache.get(key);
+      const file = zip.file(path);
+      if (!file) return null;
+      const content = await file.async('string');
+      const ids = new Set([...content.matchAll(/\bnodeId\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]));
+      nodeIdCache.set(key, ids);
+      return ids;
+    };
+    const findI3D = (from, raw) => {
+      const value = unquote(raw);
+      if (!value || !/\.i3d$/i.test(value)) return null;
+      const direct = resolveZipPath(from, value, zip);
+      if (direct) return direct;
+      const matches = i3dFiles.filter(path => base(path) === base(value));
+      return matches.length === 1 ? matches[0] : null;
+    };
+
+    for (const xmlPath of xmlFiles) {
+      const content = await zip.file(xmlPath).async('string');
+      const tokens = /<([A-Za-z_][\w:.-]*)\b([^>]*)>/g;
+      let match;
+      while ((match = tokens.exec(content))) {
+        const tag = match[1].toLowerCase();
+        const attrsText = match[2];
+        const context = getTagContextAt(content, match.index);
+        const componentContext = /(?:hub|rim|tire|tyre|wheel)/i.test(tag + ' ' + context + ' ' + attrsText);
+        if (!componentContext) continue;
+
+        const attrs = {};
+        for (const attr of attrsText.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g)) {
+          attrs[attr[1].toLowerCase()] = attr[3];
+        }
+        const filename = attrs.filename || attrs.file || attrs.i3d;
+        const componentI3D = filename ? findI3D(xmlPath, filename) : null;
+        const componentNodeIds = componentI3D ? await getNodeIds(componentI3D) : null;
+        if (filename && /\.i3d$/i.test(filename) && !componentI3D) {
+          issues.push({ kind: 'component-file', from: xmlPath, ref: filename, detail: 'I3D do componente não foi localizado no ZIP.' });
+        }
+
+        for (const [attrName, rawValue] of Object.entries(attrs)) {
+          if (!/^(?:node(?:left|right)?|linknode|repr|drivenode|steeringnode|suspensionnode|hubnode|rimnode|tirenode)$/i.test(attrName)) continue;
+          const value = String(rawValue || '').trim();
+          if (!value) {
+            issues.push({ kind: 'empty-node', from: xmlPath, ref: attrName, detail: 'Atributo de nó está vazio.' });
+            continue;
+          }
+          if (/^\d+$/.test(value) && componentNodeIds && !componentNodeIds.has(value)) {
+            issues.push({ kind: 'node-id', from: xmlPath, ref: value, detail: 'nodeId não existe no I3D associado: ' + componentI3D });
+          } else if (/^\d+>/.test(value) && !/^\d+>(?:\d+(?:\|\d+)*)?$/.test(value)) {
+            issues.push({ kind: 'node-path', from: xmlPath, ref: value, detail: 'Caminho de nó possui formato inválido.' });
+          }
+        }
+      }
+    }
+    return { issues, scannedXml: xmlFiles.length, scannedI3D: i3dFiles.length };
+  }
+
   async function apply(zip, report, client) {
     const rep = Array.isArray(report) ? report : [];
     const add = (level, message) => rep.push([level, message]);
@@ -661,6 +729,9 @@
       }
     }
 
+    // Confere os vínculos de nós de Hub, aro e pneu sem modificar seus valores.
+    const wheelNodeAudit = await validateWheelNodeBindings(zip);
+
     // Confere explicitamente que nenhum atributo node="0>..." foi alterado.
     const nodeIntegrityErrors = [];
     for (const [documentPath, originalNodes] of originalNodeAttributes) {
@@ -707,7 +778,7 @@
     for (const key of copied.keys()) if (bindingSources.has(key)) componentsCopied++;
     const dependenciesCopied = copied.size - componentsCopied;
     const pending = uniqueMissing.size + requiredDownloadErrors.length + requiredValidationErrors.length +
-      integrityErrors.length + requiredStaleRefs.length + nodeIntegrityErrors.length;
+      integrityErrors.length + requiredStaleRefs.length + nodeIntegrityErrors.length + wheelNodeAudit.issues.length;
 
     // O motor avisa "referência(s) de roda em $data" antes desta etapa; o relatório abaixo o substitui.
     for (let i = rep.length - 1; i >= 0; i--) {
@@ -775,6 +846,13 @@
       add('err', 'Biblioteca de rodas: ' + integrityErrors.length + ' documento(s) com alteração além dos caminhos: ' +
         listItems(integrityErrors, i => i.from));
     }
+    if (wheelNodeAudit.issues.length) {
+      add('warn', 'Verificação de nós de Hub/aro/pneu: ' + wheelNodeAudit.issues.length + ' pendência(s): ' +
+        listItems(wheelNodeAudit.issues, i => i.kind + ' — ' + i.ref + ' (' + i.from + '): ' + i.detail));
+    } else {
+      add('ok', 'Verificação de nós de Hub/aro/pneu: ' + wheelNodeAudit.scannedXml +
+        ' XML(s) analisados; nenhum atributo de nó vazio, nodeId inválido ou caminho malformado foi encontrado.');
+    }
     if (nodeIntegrityErrors.length) {
       add('err', 'Proteção de nós: valores node="0>..." foram alterados em ' + nodeIntegrityErrors.length + ' documento(s): ' +
         listItems(nodeIntegrityErrors, i => i));
@@ -797,6 +875,7 @@
       validationErrors: validationErrors.length,
       integrityErrors: integrityErrors.length,
       nodeIntegrityErrors: nodeIntegrityErrors.length,
+      wheelNodeIssues: wheelNodeAudit.issues.length,
       rewrittenDocuments: rewrittenOriginals + rewrittenLibraryDocs,
       complete: pending === 0
     };

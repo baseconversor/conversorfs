@@ -209,6 +209,7 @@ function renderSubs(){
  body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }
 function paymentStatusLabel(status){return status==='approved'?'PAGO · CONFIRMADO':status==='pending'?'PENDENTE · NÃO CONFIRMADO':status==='rejected'?'RECUSADO':status==='cancelled'?'CANCELADO':String(status||'DESCONHECIDO').toUpperCase();}
+function mercadoPagoStatusLabel(status){return ({approved:'PAGO · MP APROVADO',pending:'PENDENTE NO MERCADO PAGO',in_process:'EM PROCESSAMENTO NO MP',rejected:'RECUSADO NO MERCADO PAGO',cancelled:'CANCELADO NO MERCADO PAGO',refunded:'ESTORNADO NO MERCADO PAGO',charged_back:'CONTESTADO NO MERCADO PAGO',not_found:'NÃO LOCALIZADO NO MERCADO PAGO',mismatch:'DIVERGÊNCIA DE VALOR/MOEDA',error:'ERRO NA CONSULTA'}[status]||('STATUS MP: '+String(status||'DESCONHECIDO').toUpperCase()));}
 function renderPayments(){
  const body=$('paymentsBody'),q=($('paymentSearch')?.value||'').trim().toLowerCase();body.replaceChildren();
  const rows=payments.filter(p=>[p.username,p.plan_id,p.mp_payment_id,p.mp_preference_id,p.status].some(v=>String(v||'').toLowerCase().includes(q)));
@@ -218,7 +219,7 @@ function renderPayments(){
  $('paymentOtherCount').textContent=String(other.length);
  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhum pagamento encontrado.</td></tr>';return;}
  rows.forEach(p=>{const tr=document.createElement('tr'),plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
- const audit=mpAuditResults[p.id],auditLabel=audit?(audit.market_status==='not_found'?'NÃO LOCALIZADO NO MP':audit.market_status==='approved'?(audit.synced?'PAGO · MP CONFIRMADO':'APROVADO NO MP · FALHA NA SINCRONIZAÇÃO'):audit.market_status==='pending'||audit.market_status==='in_process'?'PENDENTE NO MERCADO PAGO':audit.market_status==='rejected'?'RECUSADO NO MERCADO PAGO':audit.market_status==='cancelled'?'CANCELADO NO MERCADO PAGO':audit.market_status==='mismatch'?'DIVERGÊNCIA DE VALOR/MOEDA':audit.market_status==='error'?'ERRO NA CONSULTA':paymentStatusLabel(p.status)):paymentStatusLabel(p.status),auditClass=audit?.market_status==='approved'&&audit.synced?'active':audit?.market_status==='pending'||audit?.market_status==='in_process'?'':audit?'blocked':p.status==='approved'?'active':p.status==='pending'?'':'blocked';
+ const audit=mpAuditResults[p.id],auditLabel=audit?(audit.market_status==='approved'&&!audit.synced?'APROVADO NO MP · FALHA NA SINCRONIZAÇÃO':mercadoPagoStatusLabel(audit.market_status)):paymentStatusLabel(p.status),auditClass=audit?.market_status==='approved'&&audit.synced?'active':audit?.market_status==='pending'||audit?.market_status==='in_process'?'':audit?'blocked':p.status==='approved'?'active':p.status==='pending'?'':'blocked';
  tr.innerHTML='<td>'+esc(p.username||'Usuário')+'</td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+auditClass+'">'+esc(auditLabel)+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
 }
 async function refreshPayments(){const r=await admin({action:'payments'});payments=r.payments||[];renderPayments();}
@@ -229,8 +230,8 @@ async function auditMercadoPago(){
   const response=await fetch('/api/mp-audit-payments',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Não foi possível consultar o Mercado Pago.');
   mpAuditResults=Object.fromEntries((result.results||[]).map(item=>[item.payment_id,item]));
-  const s=result.summary||{},synced=Number(s.synced||0),pending=Number(s.pending||0)+Number(s.in_process||0),notFound=Number(s.not_found||0),rejected=Number(s.rejected||0)+Number(s.cancelled||0),errors=Number(s.error||0)+Number(s.mismatch||0);
-  status('paymentsStatus','Consulta concluída: '+result.checked+' tentativa(s), '+synced+' pagamento(s) aprovado(s) sincronizado(s), '+pending+' ainda pendente(s), '+rejected+' recusado(s)/cancelado(s), '+notFound+' sem pagamento localizado e '+errors+' caso(s) para revisar.',false);
+  const s=result.summary||{},synced=Number(s.synced||0),pending=Number(s.pending||0)+Number(s.in_process||0),notFound=Number(s.not_found||0),rejected=Number(s.rejected||0)+Number(s.cancelled||0)+Number(s.refunded||0)+Number(s.charged_back||0),errors=Number(s.error||0)+Number(s.mismatch||0);
+  status('paymentsStatus','Consulta concluída: '+result.checked+' tentativa(s), '+synced+' pagamento(s) aprovado(s) sincronizado(s), '+pending+' ainda pendente(s), '+rejected+' recusado(s)/cancelado(s)/estornado(s), '+notFound+' sem pagamento localizado e '+errors+' caso(s) para revisar.',false);
   await refreshPayments();
  }catch(e){status('paymentsStatus',e.message,true);renderPayments();}
  finally{button.disabled=false;button.textContent='Verificar no Mercado Pago';}

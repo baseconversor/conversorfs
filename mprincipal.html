@@ -2984,7 +2984,8 @@
   try{
    if(!installed()){if(feedback)feedback.textContent='O aplicativo ainda não está instalado neste dispositivo. Iniciando a instalação da versão atual...';await install();return}
    if(feedback)feedback.textContent='Verificando a versão mais recente do aplicativo...';
-   if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');if(reg)await reg.update();await navigator.serviceWorker.ready}
+   if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');if(reg)await reg.update()}
+   await fetch(location.href,{cache:'reload',credentials:'same-origin'});
    close();location.reload();
   }catch(err){if(feedback)feedback.textContent='Não foi possível atualizar automaticamente. Feche e abra o aplicativo novamente.';console.error(err)}
   finally{updateBtn.disabled=false;updateBtn.textContent=label}

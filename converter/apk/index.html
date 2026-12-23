@@ -1233,7 +1233,8 @@
     const p = n.lastIndexOf(".");
     return p < 0 ? "" : n.slice(p + 1);
   }
-  function setProgress(v) { $("progress").classList.remove("hidden"); $("progressBar").style.width = Math.max(0, Math.min(100, v)) + "%"; }
+  let lastProgressValue = 0;
+  function setProgress(v) { const next = Math.max(lastProgressValue, Math.max(0, Math.min(100, Number(v) || 0))); lastProgressValue = next; $("progress").classList.remove("hidden"); $("progressBar").style.width = next + "%"; }
   function extractOriginalGameReferences(text) {
     const refs = new Set();
     const re = /["'](\$data[\\/][^"']+)["']/gi;
@@ -1449,7 +1450,7 @@
         const buffer = await blob.arrayBuffer();
         worker.onmessage = e => {
           const m = e.data || {};
-          if (m.type === "progress") { setProgress(87 + (Number(m.value) || 0) * 7); if (m.label) status(m.label, "warning"); }
+          if (m.type === "progress") { setProgress(89 + (Number(m.value) || 0) * 9); if (m.label) status(m.label, "warning"); }
           else if (m.type === "done") { worker.terminate(); resolve(m.result || {}); }
           else if (m.type === "error") { worker.terminate(); reject(new Error(m.message || "Falha ao converter texturas.")); }
         };
@@ -1465,7 +1466,7 @@
     clearReport(); clearDiagnostics(); fileRegistry = createFileRegistry();
     const audit = { totalFiles: 0, xmlFilesModified: 0, i3dFilesModified: 0, referencesUpdated: 0, iivcIdentified: 0 };
 
-    setProgress(10); status("Conectando à base IIVC...", "warning");
+    lastProgressValue = 0; setProgress(10); status("Conectando à base IIVC...", "warning");
     await initializeIIVCForAnalysis();
 
     setProgress(25); status("Lendo ZIP original...", "warning");
@@ -1546,7 +1547,7 @@
     }
 
     setProgress(85);
-    const assembled = await outZip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 5 } });
+    const assembled = await outZip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 5 } }, meta => { setProgress(85 + (Number(meta && meta.percent) || 0) * 0.04); status(`Compactando estrutura do mod... ${Math.round(Number(meta && meta.percent) || 0)}%`, "warning"); });
     const textureFormat = $("textureFormat").value || "png";
     const texRes = await convertTextureArchive(assembled, textureFormat);
     outputBlob = new Blob([texRes.zip], { type: "application/zip" });

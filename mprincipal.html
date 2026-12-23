@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="/auth-guard.js"></script>
+  <script src="/auth-guard.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#FF7714" />
@@ -88,6 +88,28 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
+    }
+
+    .version-corner-badge {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 40;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+    }
+
+    html[data-theme="light"] .version-corner-badge,
+    body[data-theme="light"] .version-corner-badge {
+      background: transparent;
+      color: var(--muted);
+      border: none;
     }
 
     .admin-top-btn {
@@ -930,6 +952,51 @@
       }
     }
 
+    .support-center-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      margin-top: 6px;
+      animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+
+    .support-center-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 240px;
+      padding: 14px 26px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--lime) 0%, var(--lime-hover) 100%);
+      border: 1px solid var(--lime-hover);
+      color: #111113;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 8px 22px var(--border-lime);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .support-center-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    html[data-fs-theme="fs22"] .support-center-btn,
+    body[data-fs-theme="fs22"] .support-center-btn,
+    html[data-theme="light"] .support-center-btn,
+    body[data-theme="light"] .support-center-btn {
+      color: #FFFFFF;
+    }
+
+    html[data-fs-theme="fs25"] .support-center-btn,
+    body[data-fs-theme="fs25"] .support-center-btn {
+      color: #0B140E;
+    }
+
     .latest-mod-empty {
       padding: 26px 16px;
       text-align: center;
@@ -1737,18 +1804,393 @@
 
     /* Splash natalino */
     html.cfs-christmas-seen #cfsChristmasSplash { display: none; }
-    #cfsChristmasSplash { position: fixed; inset: 0; z-index: 99999; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    #cfsChristmasSplash { position: fixed; inset: 0; z-index: 99999; background: #000; overflow: hidden; display: none; align-items: center; justify-content: center; cursor: pointer; }
     #cfsChristmasSvgMount { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease-out; }
     #cfsChristmasSvgMount svg { display: block; width: 100vw; height: 100dvh; object-fit: contain; }
     #cfsChristmasSplash.cfs-leaving #cfsChristmasSvgMount { transform: scale(1.65); opacity: 0; }
+
+    /* Card de Nota de Atualização ao entrar na tela (de baixo para cima) */
+    .update-notice-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: transparent;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 12px 0;
+      overflow-y: auto;
+    }
+
+    .update-notice-backdrop.open {
+      display: flex;
+      animation: wheelBackdropIn 0.24s ease-out forwards;
+    }
+
+    @keyframes updateSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .update-notice-card {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(170deg, #1A1A20 0%, #111115 100%);
+      border: 1px solid var(--border-lime);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 20px 22px calc(24px + env(safe-area-inset-bottom));
+      color: #FFFFFF;
+      box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      overflow-y: auto;
+      animation: updateSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .update-notice-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 10px;
+      flex-shrink: 0;
+    }
+
+    html[data-theme="light"] .update-notice-handle,
+    body[data-theme="light"] .update-notice-handle {
+      background: rgba(17, 17, 19, 0.2);
+    }
+
+    .update-notice-top {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .update-notice-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E4E4E7;
+      font-size: 0.95rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .update-notice-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--lime);
+      color: #FFFFFF;
+    }
+
+    html[data-theme="light"] .update-notice-close,
+    body[data-theme="light"] .update-notice-close {
+      background: rgba(17, 17, 19, 0.08);
+      border-color: rgba(17, 17, 19, 0.16);
+      color: #111113;
+    }
+
+    .update-notice-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--border-lime);
+      border: 1px solid var(--lime);
+      color: var(--lime-light);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .update-notice-card h3 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+      color: inherit;
+    }
+
+    .update-notice-subtitle {
+      font-size: 0.84rem;
+      color: #A1A1AA;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .update-notice-list {
+      list-style: none;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 20px;
+    }
+
+    .update-notice-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #E4E4E7;
+    }
+
+    .update-notice-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--lime);
+      margin-top: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px var(--lime);
+    }
+
+    .update-notice-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .update-btn-primary {
+      background: linear-gradient(135deg, var(--lime) 0%, var(--lime-hover) 100%);
+      border: 1px solid var(--lime-hover);
+      color: #111113;
+      font-weight: 800;
+      box-shadow: 0 8px 20px var(--border-lime);
+    }
+
+    html[data-fs-theme="fs22"] .update-btn-primary,
+    body[data-fs-theme="fs22"] .update-btn-primary {
+      color: #FFFFFF;
+    }
+
+    html[data-fs-theme="fs25"] .update-btn-primary,
+    body[data-fs-theme="fs25"] .update-btn-primary {
+      color: #0B140E;
+    }
+
+    .update-btn-install {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .update-btn-install:hover {
+      border-color: var(--lime);
+      color: var(--lime-light);
+    }
+
+    .update-notice-feedback {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      color: var(--lime-light);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    html[data-theme="light"] .update-notice-card,
+    body[data-theme="light"] .update-notice-card {
+      background: linear-gradient(170deg, #FFFFFF 0%, #F4F4F6 100%);
+      color: #111113;
+      box-shadow: 0 24px 55px rgba(17, 17, 19, 0.22);
+    }
+
+    html[data-theme="light"] .update-notice-subtitle,
+    body[data-theme="light"] .update-notice-subtitle {
+      color: #52525B;
+    }
+
+    html[data-theme="light"] .update-notice-list,
+    body[data-theme="light"] .update-notice-list {
+      background: rgba(17, 17, 19, 0.04);
+      border-color: rgba(17, 17, 19, 0.09);
+    }
+
+    html[data-theme="light"] .update-notice-list li,
+    body[data-theme="light"] .update-notice-list li {
+      color: #27272A;
+    }
+
+    html[data-theme="light"] .update-btn-install,
+    body[data-theme="light"] .update-btn-install {
+      background: #141418;
+      border-color: #282830;
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 420px) {
+      .update-notice-actions {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 
   <link rel="stylesheet" href="/theme.css">
-  <script src="/theme.js"></script>
+  <script>
+    /**
+     * ============================================================================
+     * CONVERSOR FS — PADRÃO GLOBAL DE TEMAS (CLARO / ESCURO + FS19 / FS22 / FS25)
+     * ============================================================================
+     */
+    (function () {
+      const GAME_KEY = "conversorfs-game-theme";
+      const MODE_KEY = "conversorfs-color-mode";
+
+      if (!document.getElementById("conversorfs-shared-theme-style")) {
+        const style = document.createElement("style");
+        style.id = "conversorfs-shared-theme-style";
+        style.textContent = `
+          :root {
+            --bg-page: #F5F6F8;
+            --bg-card: #FFFFFF;
+            --text-dark: #18181B;
+            --border-light: #E4E4E7;
+            /* Padrão FS19 (Laranja) */
+            --brand-accent: #FF6A00;
+            --brand-accent-light: #FF8524;
+            --brand-accent-dark: #C95100;
+            --brand-accent-glow: rgba(255, 106, 0, 0.38);
+            --brand-accent-soft: rgba(255, 106, 0, 0.16);
+          }
+          /* Tema FS19 (Laranja) */
+          :root[data-fs-game="fs19"] {
+            --brand-accent: #FF6A00;
+            --brand-accent-light: #FF8524;
+            --brand-accent-dark: #C95100;
+            --brand-accent-glow: rgba(255, 106, 0, 0.38);
+            --brand-accent-soft: rgba(255, 106, 0, 0.16);
+          }
+          /* Tema FS22 (Azul) */
+          :root[data-fs-game="fs22"] {
+            --brand-accent: #0077C8;
+            --brand-accent-light: #008CE6;
+            --brand-accent-dark: #005FA3;
+            --brand-accent-glow: rgba(0, 119, 200, 0.36);
+            --brand-accent-soft: rgba(0, 119, 200, 0.16);
+          }
+          /* Tema FS25 (Verde) */
+          :root[data-fs-game="fs25"] {
+            --brand-accent: #22C55E;
+            --brand-accent-light: #34D36E;
+            --brand-accent-dark: #15803D;
+            --brand-accent-glow: rgba(34, 197, 94, 0.38);
+            --brand-accent-soft: rgba(34, 197, 94, 0.16);
+          }
+          /* Modo Escuro (Automático pelo sistema ou forçado via classe .dark) */
+          @media (prefers-color-scheme: dark) {
+            :root:not(.light) {
+              --bg-page: #09090B;
+              --bg-card: #121215;
+              --text-dark: #F4F4F5;
+              --border-light: #27272A;
+            }
+          }
+          :is(html.dark, body.dark, html[data-theme="dark"]) {
+            --bg-page: #09090B;
+            --bg-card: #121215;
+            --text-dark: #F4F4F5;
+            --border-light: #27272A;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      function detectInitialGame() {
+        try {
+          const saved = localStorage.getItem(GAME_KEY);
+          if (saved && ["fs19", "fs22", "fs25"].includes(saved)) return saved;
+        } catch {}
+        const path = window.location.pathname.toLowerCase();
+        if (path.includes("fs22")) return "fs22";
+        if (path.includes("fs25")) return "fs25";
+        return "fs19";
+      }
+
+      function setGame(game) {
+        const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs19";
+        const fsAttr = valid === "fs19" ? "default" : valid;
+        document.documentElement.setAttribute("data-fs-game", valid);
+        document.documentElement.setAttribute("data-fs-theme", fsAttr);
+        try {
+          localStorage.setItem(GAME_KEY, valid);
+        } catch {}
+        return valid;
+      }
+
+      function setMode(mode) {
+        const root = document.documentElement;
+        root.classList.remove("light", "dark");
+        if (mode === "light" || mode === "dark") {
+          root.classList.add(mode);
+          root.setAttribute("data-theme", mode);
+          try {
+            localStorage.setItem(MODE_KEY, mode);
+          } catch {}
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          root.setAttribute("data-theme", prefersDark ? "dark" : "light");
+          try {
+            localStorage.removeItem(MODE_KEY);
+          } catch {}
+        }
+      }
+
+      setGame(detectInitialGame());
+      try {
+        const savedMode = localStorage.getItem(MODE_KEY);
+        if (savedMode === "light" || savedMode === "dark") {
+          setMode(savedMode);
+        } else {
+          setMode("system");
+        }
+      } catch {}
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === GAME_KEY && e.newValue) setGame(e.newValue);
+        if (e.key === MODE_KEY) setMode(e.newValue || "system");
+      });
+
+      window.ConversorTheme = {
+        setGame,
+        setMode,
+        getGame: () => document.documentElement.getAttribute("data-fs-game") || "fs19",
+        getMode: () => document.documentElement.getAttribute("data-theme") || "dark"
+      };
+    })();
+  </script>
   <meta name="robots" content="noindex,nofollow">
   <script id="conversorfs-christmas-session-guard">(() => { try { if (sessionStorage.getItem("cfsChristmasSplashSeen") === "1") { document.documentElement.classList.add("cfs-christmas-seen"); } else { sessionStorage.setItem("cfsChristmasSplashSeen", "1"); } } catch (error) {} })();</script>
 </head>
 <body>
+
+<div class="version-corner-badge" id="versionCornerBadge" aria-label="Versão do site">1.1.0</div>
 
 <div id="cfsChristmasSplash" role="button" tabindex="0" aria-label="Entrar no Conversor FS">
   <div id="cfsChristmasSvgMount" aria-hidden="true"></div>
@@ -1762,7 +2204,7 @@
           <span class="brand-tagline">MODS &amp; FERRAMENTAS</span>
         </span>
       </a>
-      <a href="/gestao" class="admin-top-btn" id="adminTopBtn" aria-label="Painel de administração">
+      <a href="/admin" class="admin-top-btn" id="adminTopBtn" aria-label="Painel de administração">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
         </svg>
@@ -1774,36 +2216,28 @@
   <button type="button" id="settingsBtn" hidden aria-hidden="true" tabindex="-1"></button>
 
   <div class="settings-backdrop" id="settingsBackdrop" aria-hidden="true">
-    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-head">
-        <h2 id="settingsTitle">Configurações</h2>
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-label="Configurações">
+      <div class="settings-head" style="justify-content: flex-end; margin-bottom: 4px; padding-bottom: 0;">
         <button type="button" class="settings-close" id="settingsClose" aria-label="Fechar configurações">×</button>
       </div>
       <div class="settings-section">
-        <h3>Preferências de aparência</h3>
-        <p>O tema claro/escuro e o destaque FS19, FS22 ou FS25 são ajustados na página Configurações.</p>
-        <a class="btn btn-lime settings-action" href="/configuracoes">Abrir Configurações</a>
+        <div class="settings-actions" aria-label="Modo claro ou escuro">
+          <button type="button" class="settings-choice" data-color-mode="light" aria-pressed="false">☀️ Claro</button>
+          <button type="button" class="settings-choice" data-color-mode="dark" aria-pressed="true">🌙 Escuro</button>
+        </div>
+        <div class="settings-actions" style="margin-top: 8px;" aria-label="Tema opcional do jogo">
+          <button type="button" class="settings-choice" data-fs-theme="default" aria-pressed="true">🧡 FS19</button>
+          <button type="button" class="settings-choice" data-fs-theme="fs22" aria-pressed="false">🚜 FS22</button>
+          <button type="button" class="settings-choice" data-fs-theme="fs25" aria-pressed="false">🌾 FS25</button>
+        </div>
       </div>
       <div class="settings-section">
-        <h3>Aplicativo</h3>
-        <p>Instale o Conversor FS na tela inicial do celular para abrir como aplicativo.</p>
         <button type="button" class="btn btn-lime settings-action" id="installAppBtn">＋ Instalar aplicativo</button>
-        <div class="settings-status" id="installAppStatus">Disponível em navegadores compatíveis.</div>
       </div>
       <div class="settings-section">
-        <h3>Notificações</h3>
-        <p>Receba avisos do Conversor FS mesmo quando o site estiver fechado.</p>
         <button type="button" class="btn btn-lime settings-action" id="settingsPushBtn">Ativar notificações</button>
-        <div class="settings-status" id="settingsPushStatus">Verificando suporte do navegador…</div>
       </div>
       <div class="settings-section">
-        <h3>Sobre o Conversor FS</h3>
-        <p>Versão instalada</p>
-        <div class="settings-status" id="converterVersion">Versão 1.0.0</div>
-      </div>
-      <div class="settings-section">
-        <h3>Suporte</h3>
-        <p>Precisa de ajuda? Fale diretamente com a equipe do Conversor FS.</p>
         <button type="button" class="btn btn-lime settings-action" id="settingsSupportBtn">Falar com suporte</button>
       </div>
     </section>
@@ -1903,6 +2337,16 @@
         <span class="dual-tool-cta">Abrir</span>
       </button>
     </section>
+
+    <div class="support-center-wrap">
+      <a href="/atendimento" class="support-center-btn" aria-label="Abrir Central de Atendimento">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+        <span>Central de Atendimento</span>
+      </a>
+    </div>
 
   </main>
 
@@ -2124,6 +2568,40 @@
     </div>
   </div>
 
+  <!-- Card de Nota de Atualização ao entrar na tela -->
+  <div class="update-notice-backdrop" id="updateNoticeBackdrop" role="dialog" aria-modal="true" aria-labelledby="updateNoticeTitle">
+    <div class="update-notice-card">
+      <div>
+        <div class="update-notice-handle" aria-hidden="true"></div>
+        <div class="update-notice-top">
+          <button type="button" class="update-notice-close" id="closeUpdateNoticeBtn" aria-label="Fechar nota de atualização">✕</button>
+        </div>
+        <h3 id="updateNoticeTitle">Nova atualização disponível</h3>
+        <p class="update-notice-subtitle">Confira tudo o que chegou nesta nova versão do Conversor FS antes de continuar:</p>
+      </div>
+      <ul class="update-notice-list">
+        <li><span class="update-notice-dot"></span><span><strong>Temas Globais:</strong> Alterne entre os modos <strong>Claro / Escuro</strong> e as cores oficiais <strong>FS19, FS22 e FS25</strong>.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>Conversor de Mods Turbo:</strong> Processamento mais rápido e estável para pacotes <strong>ZIP, APK, FS22 e FS25</strong> no FS20.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>Conversor de Texturas em Lote:</strong> Conversão otimizada de <strong>DDS, PNG e AST</strong> com menor perda de qualidade.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>Editor 3D Aprimorado:</strong> Visualização mais fluida de malhas, rodas e componentes diretamente no celular.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>Editor de Arquivos XML e i3D:</strong> Correção automática de caminhos de texturas e shaders incompatíveis.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>ModHub Integrado:</strong> Carregamento mais leve das novidades da comunidade e acesso direto aos mods aprovados.</span></li>
+        <li><span class="update-notice-dot"></span><span><strong>Modo Aplicativo (PWA):</strong> Melhor suporte para instalação na tela inicial com abertura instantânea.</span></li>
+      </ul>
+      <div>
+        <div class="update-notice-actions">
+          <button type="button" class="btn update-btn-primary" id="updateNowBtn">
+            ↻ Atualizar agora
+          </button>
+          <button type="button" class="btn update-btn-install" id="installFromNoticeBtn">
+            ＋ Instalar app
+          </button>
+        </div>
+        <div class="update-notice-feedback" id="updateNoticeFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const wheelOverlay = document.getElementById('wheelOverlay');
@@ -2337,21 +2815,53 @@
         const adminBtn = document.getElementById('adminTopBtn');
         if (!adminBtn) return;
 
-        // Usa a mesma autorização do painel /admin, definida no servidor.
-        // A visibilidade do botão nunca concede permissão por si só.
-        adminBtn.classList.remove('is-owner');
-        try {
-          if (!supabaseClient?.auth) return;
-          const { data: { session } } = await supabaseClient.auth.getSession();
-          if (!session?.user) return;
+        const temTagDono = (valor) => {
+          if (!valor) return false;
+          if (Array.isArray(valor)) {
+            return valor.some((item) => String(item || '').trim().toLowerCase() === 'dono');
+          }
+          if (typeof valor === 'string') {
+            return valor
+              .split(/[,;\s]+/)
+              .some((parte) => parte.trim().toLowerCase() === 'dono');
+          }
+          return false;
+        };
 
-          const { data, error } = await supabaseClient.rpc('is_admin');
-          if (error) throw error;
-          adminBtn.classList.toggle('is-owner', data === true);
-        } catch (error) {
-          console.warn('Não foi possível verificar a permissão de administrador:', error);
-          adminBtn.classList.remove('is-owner');
+        let isOwner = false;
+
+        try {
+          if (supabaseClient?.auth) {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const user = session?.user;
+            if (user) {
+              const meta = user.user_metadata || {};
+              const appMeta = user.app_metadata || {};
+              isOwner =
+                temTagDono(meta.tag) ||
+                temTagDono(meta.tags) ||
+                temTagDono(meta.role) ||
+                temTagDono(appMeta.tag) ||
+                temTagDono(appMeta.tags) ||
+                temTagDono(appMeta.role);
+
+              if (!isOwner) {
+                const { data: profile } = await supabaseClient
+                  .from('profiles')
+                  .select('tag, tags, role')
+                  .eq('id', user.id)
+                  .maybeSingle();
+                if (profile && (temTagDono(profile.tag) || temTagDono(profile.tags) || temTagDono(profile.role))) {
+                  isOwner = true;
+                }
+              }
+            }
+          }
+        } catch (_) {
+          isOwner = false;
         }
+
+        adminBtn.classList.toggle('is-owner', Boolean(isOwner));
       }
 
       verificarTagDono();
@@ -2367,7 +2877,29 @@
       const $ = (id) => document.getElementById(id);
       const backdrop = $('settingsBackdrop');
       const settingsButton = $('settingsBtn');
-      const refreshTheme = () => window.ConversorFSTheme?.getPreferences?.();
+      const applyAppearance = (mode, fsTheme) => {
+        const chosenMode = mode === 'light' ? 'light' : 'dark';
+        const chosenGame = fsTheme === 'default' ? 'fs19' : (['fs19', 'fs22', 'fs25'].includes(fsTheme) ? fsTheme : 'fs19');
+        const api = window.ConversorTheme;
+        if (api) {
+          api.setMode(chosenMode);
+          api.setGame(chosenGame);
+        }
+        document.querySelectorAll('[data-color-mode]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.colorMode === chosenMode));
+        });
+        document.querySelectorAll('[data-fs-theme]').forEach((button) => {
+          const buttonGame = button.dataset.fsTheme === 'default' ? 'fs19' : button.dataset.fsTheme;
+          button.setAttribute('aria-pressed', String(buttonGame === chosenGame));
+        });
+      };
+
+      const refreshTheme = () => {
+        const mode = window.ConversorTheme?.getMode?.() || 'dark';
+        const game = window.ConversorTheme?.getGame?.() || 'fs19';
+        applyAppearance(mode, game);
+      };
+
       const close = () => {
         backdrop?.classList.remove('open');
         backdrop?.setAttribute('aria-hidden', 'true');
@@ -2382,6 +2914,21 @@
       $('settingsClose')?.addEventListener('click', close);
       backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
       $('settingsSupportBtn')?.addEventListener('click', () => { window.location.href = '/atendimento'; });
+
+      document.querySelectorAll('[data-color-mode]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const currentFs = window.ConversorTheme?.getGame?.() || 'fs19';
+          applyAppearance(b.dataset.colorMode, currentFs);
+        });
+      });
+
+      document.querySelectorAll('[data-fs-theme]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const currentMode = window.ConversorTheme?.getMode?.() || 'dark';
+          applyAppearance(currentMode, b.dataset.fsTheme);
+        });
+      });
+
       refreshTheme();
     })();
   </script>
@@ -2395,24 +2942,106 @@
     const enter = () => { if (closing) return; closing = true; splash.classList.add("cfs-leaving"); window.setTimeout(() => splash.remove(), 700); };
     splash.addEventListener("click", enter);
     fetch("/imagem/tela-natalina.svg?v=20261220-2", { cache: "no-cache" })
-      .then((r) => r.ok ? r.text() : Promise.reject())
+      .then((r) => {
+        const type = r.headers.get("content-type") || "";
+        return r.ok && type.includes("svg") ? r.text() : Promise.reject();
+      })
       .then((source) => {
         const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
-        if (parsed.documentElement.localName === "svg") mount.appendChild(document.importNode(parsed.documentElement, true));
+        if (parsed.documentElement.localName === "svg") {
+          mount.appendChild(document.importNode(parsed.documentElement, true));
+          splash.style.display = "flex";
+        } else {
+          splash.remove();
+        }
       })
       .catch(() => splash.remove());
   })();</script>
+
+  <script id="update-notice-controller">
+    (() => {
+      const backdrop = document.getElementById('updateNoticeBackdrop');
+      const closeBtn = document.getElementById('closeUpdateNoticeBtn');
+      const updateBtn = document.getElementById('updateNowBtn');
+      const installBtn = document.getElementById('installFromNoticeBtn');
+      const feedback = document.getElementById('updateNoticeFeedback');
+      if (!backdrop) return;
+
+      let deferredInstallPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      const openNotice = () => {
+        backdrop.classList.add('open');
+      };
+
+      const closeNotice = () => {
+        backdrop.classList.remove('open');
+      };
+
+      closeBtn?.addEventListener('click', closeNotice);
+
+      updateBtn?.addEventListener('click', async () => {
+        updateBtn.disabled = true;
+        updateBtn.textContent = 'Atualizando...';
+        if (feedback) feedback.textContent = 'Aplicando a versão mais recente do Conversor FS...';
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update()));
+          }
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch (_) {}
+        window.setTimeout(() => {
+          closeNotice();
+          window.location.reload();
+        }, 650);
+      });
+
+      installBtn?.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (choice?.outcome === 'accepted') {
+            closeNotice();
+          } else if (feedback) {
+            feedback.textContent = 'Instalação cancelada. Escolha Atualizar agora ou Instalar app para continuar.';
+          }
+          return;
+        }
+        const settingsInstallBtn = document.getElementById('installAppBtn');
+        if (settingsInstallBtn && typeof settingsInstallBtn.onclick === 'function') {
+          settingsInstallBtn.click();
+          closeNotice();
+          return;
+        }
+        if (feedback) {
+          feedback.textContent = 'Abra o menu do navegador (⋮ ou Compartilhar) e toque em "Adicionar à tela inicial".';
+        }
+        window.setTimeout(closeNotice, 1800);
+      });
+
+      window.addEventListener('load', () => {
+        window.setTimeout(openNotice, 350);
+      });
+    })();
+  </script>
 <style id="main-live-game-accent">
 html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn,.settings-choice[aria-pressed="true"]) {
-  --lime:var(--fs-accent) !important;
-  border-color:var(--fs-accent) !important;
+  --lime:var(--brand-accent) !important;
+  border-color:var(--brand-accent) !important;
 }
 html[data-fs-game] body :where(.pill-nav-item.active,.main-btn,.tool-card .btn) {
-  background-color:var(--fs-accent) !important;
+  background-color:var(--brand-accent) !important;
 }
-html[data-fs-game] body :where(.brand-main-row span,.footer-brand span,.accent-text) { color:var(--fs-accent) !important; }
+html[data-fs-game] body :where(.brand-main-row span,.footer-brand span,.accent-text) { color:var(--brand-accent) !important; }
 </style>
 </body>
 </html>
-
-

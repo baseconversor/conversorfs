@@ -79,12 +79,12 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  <div class="grid">
   <div class="panel"><div class="section-title"><span class="section-icon">⌁</span><div><h2>Gerar códigos promocionais</h2><p class="hint">Crie benefícios de uso único e copie os códigos gerados.</p></div></div>
    <form id="codeForm">
-    <div class="field"><label for="codePlan">Plano do benefício</label><select id="codePlan"><option value="zip">ZIP</option><option value="apk">APK</option><option value="fs22">FS22</option><option value="unlimited">Tudo Ilimitado</option></select></div>
+    <div class="field"><label for="codePlan">Plano do benefício</label><select id="codePlan"><option value="zip">FS ZIP</option><option value="apk">FS APK</option><option value="fs22">FS 22 PRO</option><option value="unlimited">FS DONO</option></select></div>
     <div class="row"><div class="field"><label for="codeDays">Duração (dias)</label><input id="codeDays" type="number" min="1" max="3650" value="30" required></div><div class="field"><label for="codeQuantity">Quantidade</label><input id="codeQuantity" type="number" min="1" max="100" value="1" required></div></div>
     <div class="actions"><button class="btn primary" id="generateCodes" type="submit">＋ Gerar códigos</button></div>
    </form><div class="status" id="codesStatus"></div><div class="code-result" id="newCodes" hidden><strong>Códigos gerados — copie e guarde</strong><pre id="newCodesText"></pre><button class="btn" id="copyCodes" type="button">Copiar todos</button></div>
   </div>
-  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato ZIP, APK, FS22 ou UNL com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado, inclusive Tudo Ilimitado (ZIP, APK e FS22).<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
+  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato FS ZIP, FS APK, FS22 PRO ou FS DONO com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado, inclusive FS DONO (ZIP, APK e FS22).<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
  </div>
  <div class="panel" style="margin-top:14px"><div class="section-head"><div><h2>Códigos emitidos</h2><p class="hint">Consulte o estado e cancele códigos ainda não utilizados.</p></div><button class="btn" id="reloadCodes">↻ Atualizar</button></div>
  <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Duração</th><th>Criado em</th><th>Estado</th><th>Resgatado por</th><th>Ação</th></tr></thead><tbody id="codesBody"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody></table></div></div>
@@ -172,14 +172,14 @@ async function approveDevice(id){
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
  if(!subs.length){body.innerHTML='<tr><td colspan="6" class="muted">Nenhuma assinatura ativa encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(({unlimited:'TUDO ILIMITADO',universal:'FS25 (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||String(s.plan_id).toUpperCase()))+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td><button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button></td>';body.append(tr);});
+ subs.forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(s.username||'Usuário')+'</td><td><strong>'+esc(({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||String(s.plan_id).toUpperCase()))+'</strong></td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td><button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button></td>';body.append(tr);});
  body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }
 function codeState(c){if(c.canceled_at)return '<span class="pill blocked">CANCELADO</span>';if(c.redeemed_at)return '<span class="pill">RESGATADO</span>';return '<span class="pill active">DISPONÍVEL</span>';}
 function renderCodes(){
  const body=$('codesBody');body.replaceChildren();
  if(!codes.length){body.innerHTML='<tr><td colspan="6" class="muted">Nenhum código gerado ainda.</td></tr>';return;}
- codes.forEach(c=>{const tr=document.createElement('tr');const action=!c.canceled_at&&!c.redeemed_at?'<button class="btn danger" data-cancel="'+esc(c.id)+'">Cancelar</button>':'—';tr.innerHTML='<td><strong>'+esc(({unlimited:'TUDO ILIMITADO',universal:'UNIVERSAL',zip:'ZIP',apk:'APK',fs22:'FS22'}[c.plan_id]||c.plan_id.toUpperCase()))+'</strong></td><td>'+esc(c.duration_days)+' dias</td><td>'+esc(date(c.created_at))+'</td><td>'+codeState(c)+'</td><td>'+esc(c.redeemed_username||'—')+'</td><td>'+action+'</td>';body.append(tr);});
+ codes.forEach(c=>{const tr=document.createElement('tr');const action=!c.canceled_at&&!c.redeemed_at?'<button class="btn danger" data-cancel="'+esc(c.id)+'">Cancelar</button>':'—';tr.innerHTML='<td><strong>'+esc(({unlimited:'FS DONO',universal:'UNIVERSAL',zip:'ZIP',apk:'APK',fs22:'FS22'}[c.plan_id]||c.plan_id.toUpperCase()))+'</strong></td><td>'+esc(c.duration_days)+' dias</td><td>'+esc(date(c.created_at))+'</td><td>'+codeState(c)+'</td><td>'+esc(c.redeemed_username||'—')+'</td><td>'+action+'</td>';body.append(tr);});
  body.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancelCode(b.dataset.cancel));
 }
 async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
@@ -187,7 +187,7 @@ async function refreshCodes(){const r=await admin({action:'codes'});codes=r.code
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
 async function cancelSubscription(id){
  const s=subs.find(x=>x.id===id);if(!s)return;
- const plan=({unlimited:'Tudo Ilimitado',universal:'FS25 (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());
+ const plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());
  if(!confirm('Remover a assinatura '+plan+' deste usuário? O acesso será encerrado imediatamente. O histórico de pagamentos será preservado.'))return;
  try{await admin({action:'cancel_subscription',id});status('subsStatus','Assinatura removida. O histórico foi preservado.');await refreshSubs();}
  catch(e){status('subsStatus',e.message,true);}

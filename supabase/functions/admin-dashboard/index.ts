@@ -4,8 +4,14 @@ const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ALLOWED = new Set(["https://conversorfs.com.br","https://www.conversorfs.com.br","https://conversorfs.vercel.app"]);
+const isProjectPreview = (origin: string | null) => {
+  try {
+    const host = new URL(origin ?? "").hostname;
+    return host.startsWith("conversorfs-") && host.endsWith(".vercel.app");
+  } catch { return false; }
+};
 const cors = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : "https://conversorfs.com.br",
+  "Access-Control-Allow-Origin": origin && (ALLOWED.has(origin) || isProjectPreview(origin)) ? origin : "https://conversorfs.com.br",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -24,7 +30,7 @@ function newCode(plan: string) {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(10));
   const raw = [...bytes].map(v => alphabet[v & 31]).join("");
-  const prefix = plan === "universal" ? "UNI" : plan === "unlimited" ? "UNL" : plan.toUpperCase();
+  const prefix = plan === "unlimited" ? "UNL" : plan.toUpperCase();
   return prefix + "-" + raw.slice(0,5) + "-" + raw.slice(5);
 }
 async function requireOwner(token:string) {
@@ -51,30 +57,67 @@ async function allUsers() {
     for(const p of data??[]) profileMap.set(p.id,p);
   }
   const tagMap=new Set<string>();
+  const publisherMap=new Set<string>();
   for(let i=0;i<ids.length;i+=500){
-    const {data,error}=await admin.from("user_tags").select("user_id").eq("tag","dono").in("user_id",ids.slice(i,i+500));
+    const {data,error}=await admin.from("user_tags").select("user_id,tag").in("tag",["dono","publicador"]).in("user_id",ids.slice(i,i+500));
     if(error) throw error;
-    for(const t of data??[]) tagMap.add(t.user_id);
+    for(const t of data??[]){ if(t.tag==="dono") tagMap.add(t.user_id); if(t.tag==="publicador") publisherMap.add(t.user_id); }
   }
   const now=Date.now();
   return users.map(u=>{
     const p=profileMap.get(u.id);
     const banned=Boolean(u.app_metadata?.conversorfs_banned) || Boolean(u.banned_until && new Date(u.banned_until).getTime()>now);
-    return {id:u.id,email:u.email??"",username:p?.username??"",display_name:p?.display_name??"",created_at:u.created_at,banned,is_owner:tagMap.has(u.id),ban_reason:u.app_metadata?.conversorfs_ban_reason??""};
+    return {id:u.id,email:u.email??"",username:p?.username??"",display_name:p?.display_name??"",created_at:u.created_at,banned,is_owner:tagMap.has(u.id),is_publisher:publisherMap.has(u.id),ban_reason:u.app_metadata?.conversorfs_ban_reason??""};
   }).sort((a,b)=>(a.display_name||a.username||a.email).localeCompare(b.display_name||b.username||b.email,"pt-BR"));
 }
 Deno.serve(async(req:Request)=>{
   const origin=req.headers.get("origin");
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors(origin)});
   if(req.method!=="POST") return json({error:"Método não permitido."},405,origin);
-  const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
-  if(!token) return json({error:"Faça login para continuar."},401,origin);
   try{
-    const actor=await requireOwner(token);
     const body=await req.json();
     const action=String(body.action??"");
+    if(action==="update_notice_public"){
+      const {data,error}=await admin.from("conversor_update_notices").select("version,title,subtitle,notes,active,updated_at").eq("id",1).maybeSingle();
+      if(error) throw error;
+      return json({notice:data??null},200,origin);
+    }
+    const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
+    if(!token) return json({error:"Faça login para continuar."},401,origin);
+    const actor=await requireOwner(token);
 
     if(action==="verify_owner") return json({success:true,user_id:actor.id},200,origin);
+    if(action==="update_notice_admin_get"){
+      const {data,error}=await admin.from("conversor_update_notices").select("version,title,subtitle,notes,active,updated_at").eq("id",1).maybeSingle();
+      if(error) throw error;
+      return json({notice:data??null},200,origin);
+    }
+    if(action==="update_notice_admin_save"){
+      const version=String(body.version??"").trim().slice(0,32), title=String(body.title??"").trim().slice(0,120), subtitle=String(body.subtitle??"").trim().slice(0,240);
+      const notes=Array.isArray(body.notes)?body.notes.map((x:unknown)=>String(x??"").trim()).filter(Boolean):[];
+      if(!version||!title||!notes.length) return json({error:"Informe versão, título e pelo menos uma novidade."},400,origin);
+      if(notes.length>20||notes.some((x:string)=>x.length>300)) return json({error:"Use até 20 novidades, com no máximo 300 caracteres cada."},400,origin);
+      const {data,error}=await admin.from("conversor_update_notices").upsert({id:1,version,title,subtitle,notes,active:body.active===true,updated_at:new Date().toISOString(),updated_by:actor.id},{onConflict:"id"}).select("version,title,subtitle,notes,active,updated_at").single();
+      if(error) throw error;
+      return json({success:true,notice:data},200,origin);
+    }
+
+    if(action==="set_publisher"){
+      const username=String(body.username??"").trim().replace(/^@/,"").toLowerCase();
+      const enabled=body.enabled===true;
+      if(!/^[a-z0-9_]{3,10}$/.test(username)) return json({error:"Informe um username válido."},400,origin);
+      const {data:profile,error:profileError}=await admin.from("profiles").select("id,username").eq("username",username).maybeSingle();
+      if(profileError) throw profileError;
+      if(!profile) return json({error:"Usuário não encontrado."},404,origin);
+      if(enabled){
+        const {error}=await admin.from("user_tags").upsert({user_id:profile.id,tag:"publicador",assigned_by:actor.id},{onConflict:"user_id,tag"});
+        if(error) throw error;
+      }else{
+        const {error}=await admin.from("user_tags").delete().eq("user_id",profile.id).eq("tag","publicador");
+        if(error) throw error;
+      }
+      return json({success:true,username,is_publisher:enabled},200,origin);
+    }
 
     if(action==="users") return json({users:await allUsers()},200,origin);
 
@@ -109,7 +152,7 @@ Deno.serve(async(req:Request)=>{
       const plan=String(body.plan_id??"");
       const days=Number(body.duration_days);
       const quantity=Number(body.quantity??1);
-      if(!["zip","apk","universal","fs22","unlimited"].includes(plan)) return json({error:"Selecione ZIP, APK, Universal, FS22 ou Tudo Ilimitado."},400,origin);
+      if(!["zip","apk","fs22","unlimited"].includes(plan)) return json({error:"Selecione ZIP, APK, FS22 ou Tudo Ilimitado."},400,origin);
       if(!Number.isInteger(days)||days<1||days>3650) return json({error:"A duração deve ser de 1 a 3650 dias."},400,origin);
       if(!Number.isInteger(quantity)||quantity<1||quantity>100) return json({error:"Gere entre 1 e 100 códigos por vez."},400,origin);
       const generated=Array.from({length:quantity},()=>newCode(plan));

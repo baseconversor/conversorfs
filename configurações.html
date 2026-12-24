@@ -520,7 +520,7 @@
       }
 
       function renderInstallState() {
-        const standalone = readInstalledState();
+        const standalone = readInstalledState() || localStorage.getItem('conversor_fs_install_confirmed') === 'true';
         isAppInstalled = standalone;
         btnInstall.classList.toggle('hidden', standalone);
         btnUpdateApp.classList.toggle('hidden', !standalone);
@@ -563,6 +563,7 @@
 
       window.addEventListener('appinstalled', () => {
         deferredPrompt = null;
+        try { localStorage.setItem('conversor_fs_install_confirmed', 'true'); } catch (_) {}
         renderInstallState();
         showToast('Instalação confirmada pelo navegador.');
       });

@@ -14,8 +14,8 @@
   const ROOT = 'wheels';
   const DEST = 'rodaconversorfs';
   const CONCURRENCY = 6;
-  const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)/gi;
-  const ASSET_EXT = /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json)$/i;
+  const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json|shader|glsl|cg|fx|sfx|vert|frag|vsh|fsh|hlsl|inc)/gi;
+  const ASSET_EXT = /\.(?:i3d\.shapes|shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json|shader|glsl|cg|fx|sfx|vert|frag|vsh|fsh|hlsl|inc)$/i;
   const TEXTURE_EXT = /\.(?:dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|ast|astc)$/i;
   const isOptionalTexture = path => TEXTURE_EXT.test(String(path || ''));
   // Pastas do $data que indicam roda ou componente de roda (não só "wheels").

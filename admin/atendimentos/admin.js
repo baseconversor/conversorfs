@@ -86,7 +86,7 @@
   function subscribeRealtime(){
     if(channel)db.removeChannel(channel);
     channel=db.channel('conversor-support-admin')
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_tickets'},queueRefresh)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_tickets'},payload=>{notifyAdmin('Novo atendimento aberto','Um cliente iniciou um atendimento. Toque para visualizar.',payload.new.id);queueRefresh();})
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_tickets'},queueRefresh)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'conversor_support_messages'},payload=>{if(payload.new.sender_id!==adminUser.id)notifyAdmin('Nova mensagem no atendimento','Você recebeu uma mensagem de um cliente.',payload.new.ticket_id);queueRefresh();})
       .on('postgres_changes',{event:'*',schema:'public',table:'conversor_support_messages'},queueRefresh)
@@ -137,7 +137,7 @@
       let att='';
       if(m.attachment){const url=await attachmentUrl(m.attachment);if(m.attachment.isImage&&url)att='<a href="'+esc(url)+'" target="_blank" rel="noopener" class="mb-1.5 rounded-xl overflow-hidden border border-white/10 block"><img src="'+esc(url)+'" class="max-h-44 w-full object-cover" alt="'+esc(m.attachment.name)+'"></a>';else att='<a href="'+esc(url||'#')+'" target="_blank" rel="noopener" class="mb-1.5 px-2.5 py-2 rounded-xl bg-black/25 flex items-center gap-2 text-xs"><span>📎</span><span class="truncate font-medium">'+esc(m.attachment.name)+'</span></a>';}
       const bubble=document.createElement('div');bubble.className='max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm '+(owner?'ios-bubble-out bg-iosOutgoing text-white':'ios-bubble-in bg-iosIncoming text-white');
-      bubble.innerHTML=att+'<div>'+fmt(m.text||'')+'</div><div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] '+(owner?'text-emerald-200/80':'text-iosMuted')+'">'+esc(m.time)+'</span>'+(owner?'<span class="text-[11px] text-[#53BDEB] font-bold">✓✓</span>':'')+'</div>';
+      bubble.innerHTML=att+'<div>'+fmt(m.text||'')+'</div><div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] '+(owner?'text-emerald-200/80':'text-iosMuted')+'">'+esc(m.time)+'</span>'+(owner?'<span title="'+(m.read_at?'Lida pelo cliente':'Enviada')+'" class="text-[11px] '+(m.read_at?'text-[#53BDEB]':'text-emerald-100/60')+' font-bold">'+(m.read_at?'✓✓':'✓')+'</span>':'')+'</div>';
       row.appendChild(bubble);area.appendChild(row);
     }
     area.scrollTop=area.scrollHeight;

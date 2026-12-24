@@ -62,6 +62,8 @@ export default async function handler(req, res) {
     );
     subscriptionUrl.searchParams.set('user_id', `eq.${user.id}`);
     subscriptionUrl.searchParams.set('status', 'eq.active');
+    // Assinaturas com início futuro ainda não liberam benefícios.
+    subscriptionUrl.searchParams.set('starts_at', `lte.${now}`);
     subscriptionUrl.searchParams.set(
       'or',
       `(expires_at.is.null,expires_at.gt.${now})`

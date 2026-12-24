@@ -35,7 +35,7 @@ async function keepModDescImagesPNG(sourceFiles,convertedFiles,report){
 }
 async function convertFiles(files,format,options){
  const kind=String(format||'png').toLowerCase()==='ast'?'ast':'png';
- const opts=Object.assign({format:kind,references:'auto',convertPNG:kind==='ast',parallel:1,scale:1},options||{});
+ const opts=Object.assign({format:kind,references:'auto',convertPNG:true,parallel:1,scale:1},options||{});
  const result=await FS.convertMod(files,opts);
  if(result.report.errors.length){const first=result.report.errors[0];throw new Error('Falha ao converter '+result.report.errors.length+' textura(s). '+first.name+': '+first.message);}
  if(opts.iconAsPng!==false&&kind==='ast')await keepModDescImagesPNG(files,result.files,result.report);

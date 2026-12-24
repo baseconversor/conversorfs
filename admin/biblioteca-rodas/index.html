@@ -31,13 +31,13 @@ main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 
 <body>
 <header><div class="wrap top"><div class="brand"><div class="mark">FS</div><div><div class="eyebrow">CONVERSOR FS · ADMIN</div><h1>Importar biblioteca de rodas</h1></div></div><button class="btn" id="back">← Painel ADM</button></div></header>
 <main class="wrap" id="app" hidden>
-<section class="intro"><div class="eyebrow">SUPABASE STORAGE</div><h2>Enviar arquivo wheels.zip</h2><p>O ZIP será extraído no navegador e cada arquivo será enviado separadamente para o bucket privado <b>biblioteca-rodas</b>. A estrutura final começa em <b>wheels/</b>, sem pastas extras.</p></section>
+<section class="intro"><div class="eyebrow">SUPABASE STORAGE</div><h2>Adicionar arquivos à pasta Wheels</h2><p>Adicione ZIPs, XML, I3D, SHAPES, DDS, PNG, shaders ou qualquer outro arquivo. Tudo será organizado dentro de <b>biblioteca-rodas/wheels/</b>.</p></section>
 <section class="panel">
-<h3>1. Selecione o arquivo ZIP</h3>
-<label class="drop" for="zipFile"><strong>Escolher wheels.zip</strong><span class="hint">Funciona também no celular. Mantenha esta página aberta durante o envio.</span><input id="zipFile" type="file" accept=".zip,application/zip"></label>
+<h3>1. Adicione os arquivos</h3>
+<div class="drop" id="dropZone"><strong>Adicionar arquivos à biblioteca Wheels</strong><span class="hint">Selecione vários arquivos, ZIPs ou uma pasta completa. Os caminhos das subpastas serão preservados.</span><div class="actions" style="justify-content:center"><label class="btn" for="filesInput">Selecionar arquivos / ZIPs</label><label class="btn" for="folderInput">Selecionar pasta</label></div><input id="filesInput" type="file" multiple hidden><input id="folderInput" type="file" webkitdirectory directory multiple hidden></div>
 <div class="meta" id="fileMeta">Nenhum arquivo selecionado.</div>
-<div class="actions"><button class="btn primary" id="start" disabled>Iniciar importação</button></div>
-<div class="status" id="notice">O importador preserva nomes e subpastas. Arquivos já existentes serão ignorados; se o envio for interrompido, selecione o mesmo ZIP novamente para continuar.</div>
+<div class="actions"><button class="btn primary" id="start" disabled>Enviar para Wheels</button></div>
+<div class="status" id="notice">Todos os arquivos serão enviados para wheels/. Arquivos existentes serão ignorados. Se o envio for interrompido, selecione os mesmos arquivos novamente para continuar.</div>
 </section>
 <section class="panel">
 <h3>2. Progresso do envio</h3>
@@ -53,7 +53,7 @@ main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 
 (()=>{
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',BUCKET='biblioteca-rodas';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);let selected=null,busy=false;
+const $=id=>document.getElementById(id);let selectedFiles=[],busy=false;
 const say=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status'+(kind?' '+kind:'')};
 const log=msg=>{$('log').textContent+=('\n'+msg);$('log').scrollTop=$('log').scrollHeight};
 function counts(a,b,c){$('sent').textContent=a;$('skipped').textContent=b;$('failed').textContent=c}
@@ -68,12 +68,21 @@ async function init(){
  }catch(e){$('denied').hidden=false;console.error(e)}
 }
 $('back').onclick=()=>location.href='/gestao';
-$('zipFile').addEventListener('change',e=>{
- selected=e.target.files?.[0]||null;
- $('start').disabled=!selected||busy;
- $('fileMeta').textContent=selected?selected.name+' · '+(selected.size/1024/1024).toFixed(1)+' MB':'Nenhum arquivo selecionado.';
- $('progressText').textContent='Arquivo pronto para análise.';
-});
+function setFiles(list){
+ selectedFiles=Array.from(list||[]);
+ $('start').disabled=!selectedFiles.length||busy;
+ const total=selectedFiles.reduce((n,f)=>n+f.size,0);
+ $('fileMeta').textContent=selectedFiles.length
+  ? selectedFiles.length+' arquivo(s) selecionado(s) · '+(total/1024/1024).toFixed(1)+' MB'
+  : 'Nenhum arquivo selecionado.';
+ $('progressText').textContent=selectedFiles.length?'Arquivos prontos para envio.':'Aguardando arquivos.';
+}
+$('filesInput').addEventListener('change',e=>setFiles(e.target.files));
+$('folderInput').addEventListener('change',e=>setFiles(e.target.files));
+const dropZone=$('dropZone');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.style.borderColor='var(--good)'});
+dropZone.addEventListener('dragleave',()=>dropZone.style.borderColor='');
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.style.borderColor='';setFiles(e.dataTransfer.files)});
 async function listExisting(){
  const found=new Set();
  async function walk(folder){
@@ -103,48 +112,74 @@ function safePath(raw){
  if(p.startsWith('wheels/__MACOSX/')||p.endsWith('/.DS_Store')||p.includes('/._'))return null;
  return p;
 }
+function safeLoosePath(file){
+ const raw=file.webkitRelativePath||file.name;
+ let parts=String(raw).replace(/\\\\/g,'/').split('/').filter(Boolean);
+ if(parts.some(x=>x==='.'||x==='..'))return null;
+ // Remove o nome da pasta escolhida; a raiz de destino é sempre wheels/.
+ if(file.webkitRelativePath&&parts.length>1)parts=parts.slice(1);
+ if(!parts.length)return null;
+ return 'wheels/'+parts.join('/');
+}
+function safeZipPath(raw){
+ let parts=String(raw||'').replace(/\\\\/g,'/').split('/').filter(Boolean);
+ if(parts.some(x=>x==='.'||x==='..'))return null;
+ const wi=parts.findIndex(x=>x.toLowerCase()==='wheels');
+ if(wi>=0)parts=parts.slice(wi+1);
+ if(!parts.length)return null;
+ return 'wheels/'+parts.join('/');
+}
 async function run(){
- if(!selected||busy)return;
+ if(!selectedFiles.length||busy)return;
  if(!window.zip?.ZipReader){say('result','O leitor de ZIP não carregou. Atualize a página e tente novamente.','bad');return}
- busy=true;$('start').disabled=true;$('zipFile').disabled=true;
+ busy=true;$('start').disabled=true;$('filesInput').disabled=true;$('folderInput').disabled=true;
  let sent=0,skipped=0,failed=0,processed=0;
  counts(0,0,0);$('bar').style.width='0%';$('log').textContent='';
  try{
-  say('result','Lendo a estrutura do ZIP…');
-  const reader=new zip.ZipReader(new zip.BlobReader(selected));
-  const entries=await reader.getEntries();
-  const files=entries.filter(e=>!e.directory&&safePath(e.filename));
-  if(!files.length)throw new Error('Não encontrei arquivos dentro da pasta wheels/ no ZIP.');
-  log('Arquivos encontrados em wheels/: '+files.length);
-  say('result','Consultando arquivos que já estão no Supabase…');
+  const queue=[];
+  for(const file of selectedFiles){
+   if(file.name.toLowerCase().endsWith('.zip')){
+    say('result','Lendo '+file.name+'…');
+    const reader=new zip.ZipReader(new zip.BlobReader(file));
+    const entries=await reader.getEntries();
+    for(const entry of entries){
+     if(entry.directory)continue;
+     const path=safeZipPath(entry.filename);
+     if(path)queue.push({path,getBlob:()=>entry.getData(new zip.BlobWriter()),source:file.name});
+    }
+    await reader.close();
+   }else{
+    const path=safeLoosePath(file);
+    if(path)queue.push({path,getBlob:async()=>file,source:file.name});
+   }
+  }
+  if(!queue.length)throw new Error('Nenhum arquivo válido foi encontrado para adicionar à pasta Wheels.');
+  log('Arquivos preparados para Wheels/: '+queue.length);
+  say('result','Consultando os arquivos que já existem no Supabase…');
   const existing=await listExisting();
   log('Arquivos já existentes no bucket: '+existing.size);
-  let totalBytes=0;
-  for(const entry of files){if(Number.isFinite(entry.uncompressedSize))totalBytes+=entry.uncompressedSize}
-  $('progressText').textContent=files.length+' arquivos · '+(totalBytes/1024/1024).toFixed(1)+' MB descompactados';
-  for(let i=0;i<files.length;i++){
-   const entry=files[i],path=safePath(entry.filename);
-   processed++;
-   if(existing.has(path)){skipped++;counts(sent,skipped,failed);log('IGNORADO (já existe): '+path)}
+  $('progressText').textContent=queue.length+' arquivos preparados para envio';
+  for(let i=0;i<queue.length;i++){
+   const item=queue[i];processed++;
+   if(existing.has(item.path)){skipped++;counts(sent,skipped,failed);log('IGNORADO (já existe): '+item.path)}
    else{
     try{
-     const blob=await entry.getData(new zip.BlobWriter());
-     const {error}=await client.storage.from(BUCKET).upload(path,blob,{cacheControl:'3600',upsert:false,contentType:blob.type||'application/octet-stream'});
+     const blob=await item.getBlob();
+     const {error}=await client.storage.from(BUCKET).upload(item.path,blob,{cacheControl:'3600',upsert:false,contentType:blob.type||'application/octet-stream'});
      if(error)throw error;
-     sent++;existing.add(path);log('ENVIADO: '+path+' ('+(blob.size/1024).toFixed(0)+' KB)');
-    }catch(err){failed++;log('FALHA: '+path+' — '+(err?.message||String(err)))}
+     sent++;existing.add(item.path);log('ENVIADO: '+item.path+' ('+(blob.size/1024).toFixed(0)+' KB)');
+    }catch(err){failed++;log('FALHA: '+item.path+' — '+(err?.message||String(err)))}
     counts(sent,skipped,failed);
    }
-   $('bar').style.width=((processed/files.length)*100).toFixed(1)+'%';
-   $('progressText').textContent=processed+' de '+files.length+' arquivos processados';
+   $('bar').style.width=((processed/queue.length)*100).toFixed(1)+'%';
+   $('progressText').textContent=processed+' de '+queue.length+' arquivos processados';
    if(i%5===0)await new Promise(resolve=>setTimeout(resolve,0));
   }
-  await reader.close();
-  const summary='Importação finalizada. Enviados: '+sent+' · Já existentes: '+skipped+' · Falhas: '+failed+'.';
+  const summary='Envio finalizado. Enviados: '+sent+' · Já existentes: '+skipped+' · Falhas: '+failed+'.';
   say('result',summary,failed?'bad':'good');log(summary);
-  if(failed)log('Para retomar, selecione o mesmo ZIP e inicie novamente. Os objetos enviados serão pulados.');
+  if(failed)log('Para retomar, selecione novamente os arquivos que falharam. Os objetos já enviados serão ignorados.');
  }catch(err){say('result','Não foi possível concluir: '+(err?.message||String(err)),'bad');log('ERRO: '+(err?.message||String(err)))}
- finally{busy=false;$('zipFile').disabled=false;$('start').disabled=!selected}
+ finally{busy=false;$('filesInput').disabled=false;$('folderInput').disabled=false;$('start').disabled=!selectedFiles.length}
 }
 $('start').onclick=run;
 init();

@@ -116,7 +116,7 @@ async function convertMod(files, options) {
     else if (low.endsWith('.png')) {
       if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
-    } else if (/\.(jpe?g|webp|bmp|tga)$/i.test(low) && o.format === 'ast' && o.convertPNG) {
+    } else if (/\.(jpe?g|webp|bmp|tga)$/i.test(low) && o.convertPNG) {
       if (hasDDS.has(low.slice(0, -4))) report.warnings.push(f.name + ': existe uma textura DDS/AST com o mesmo nome; ela foi priorizada');
       else jobs.push(f);
     }

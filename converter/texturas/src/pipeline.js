@@ -61,7 +61,9 @@ async function convertTexture(bytes, path, options) {
       [tw, th] = targetSize(img.width, img.height, type, o);
     }
     const twoChannel = info && /^BC5/.test(info.format);
-    // BC5 armazena dois canais; reconstruir Z automaticamente só é seguro quando o nome identifica um normal map.\n    // Para outros tipos, preservar o canal azul original evita alterar diffuse/specular/height.\n    const rebuild = o.normalZ === 'always' ? (type === 'normal' && twoChannel) : o.normalZ === 'auto' && type === 'normal' && twoChannel;
+    // BC5 armazena dois canais; reconstruir Z automaticamente só é seguro quando o nome identifica um normal map.
+    // Para outros tipos, preservar o canal azul original evita alterar diffuse/specular/height.
+    const rebuild = o.normalZ === 'always' ? (type === 'normal' && twoChannel) : o.normalZ === 'auto' && type === 'normal' && twoChannel;
     if (rebuild) FS.reconstructZ(img);
     const alphaWeight = FS.COLOR_TYPES.includes(type);
     if (img.width !== tw || img.height !== th) {

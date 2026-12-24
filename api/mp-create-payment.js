@@ -88,7 +88,10 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3. Registrar pagamento pendente
+    // 3. Registrar pagamento pendente por 30 minutos
+    const paymentCreatedAt = new Date();
+    const paymentExpiresAt = new Date(paymentCreatedAt.getTime() + 30 * 60 * 1000);
+
     const paymentResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/conversor_payments`,
       {
@@ -104,6 +107,7 @@ export default async function handler(req, res) {
           plan_id: plan.id,
           amount: plan.price,
           status: 'pending',
+          expires_at: paymentExpiresAt.toISOString(),
           payment_method: 'mercadopago_checkout'
         })
       }
@@ -132,6 +136,9 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          expires: true,
+          expiration_date_from: new Date(paymentCreatedAt.getTime() - 5000).toISOString(),
+          expiration_date_to: paymentExpiresAt.toISOString(),
           items: [
             {
               id: plan.id,

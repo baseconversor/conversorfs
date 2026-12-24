@@ -1,6 +1,6 @@
 (() => {
- const URL="https://piskplionlvgrthmpzai.supabase.co", KEY="sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
- const db=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}});
+ const SUPABASE_URL="https://piskplionlvgrthmpzai.supabase.co", KEY="sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+ const db=window.supabase?.createClient(SUPABASE_URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:"fs20-conversor-auth"}});
  let session=null, cloudFavs=new Set();
  const safeUrl=v=>{try{const u=new URL(String(v||""));return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}};
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

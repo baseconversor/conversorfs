@@ -101,7 +101,7 @@
       }
       const bubble = document.createElement('div');
       bubble.className = 'max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm ' + (outgoing ? 'ios-bubble-out bg-iosOutgoing text-white' : 'ios-bubble-in bg-iosIncoming text-white');
-      bubble.innerHTML = attachmentHtml + '<div>' + fmt(msg.text || '') + '</div>' + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span class="text-[11px] text-[#53BDEB] font-bold">✓✓</span>' : '') + '</div>';
+      bubble.innerHTML = attachmentHtml + '<div>' + fmt(msg.text || '') + '</div>' + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span title="' + (msg.read_at ? 'Lida pelo suporte' : 'Enviada') + '" class="text-[11px] ' + (msg.read_at ? 'text-[#53BDEB]' : 'text-emerald-100/60') + ' font-bold">' + (msg.read_at ? '✓✓' : '✓') + '</span>' : '') + '</div>';
       wrap.appendChild(bubble); list.appendChild(wrap);
     }
     list.querySelectorAll('.topic-choice-btn').forEach(btn => btn.addEventListener('click', () => handleSelectTopic(btn.getAttribute('data-topic-id'))));
@@ -144,10 +144,14 @@
         ticket = Object.assign({},ticket,payload.new);
         if (ticket.status === 'closed' || ticket.status === 'resolved') state.step = 'closed';
         updateFooter();
+      })
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversor_support_messages',filter:'ticket_id=eq.'+ticket.id},payload => {
+        const msg=state.messages.find(item=>item.id===payload.new.id);
+        if(msg){msg.read_at=payload.new.read_at||null;renderMessages();}
       }).subscribe();
   }
   function mapMessage(row) {
-    return {id:row.id,from:row.sender_id === user.id ? 'user' : 'owner',text:row.body,created_at:row.created_at,attachment:row.attachment || null};
+    return {id:row.id,from:row.sender_id === user.id ? 'user' : 'owner',text:row.body,created_at:row.created_at,read_at:row.read_at || null,attachment:row.attachment || null};
   }
   async function loadTicketMessages() {
     const result = await db.from('conversor_support_messages').select('id,ticket_id,sender_id,body,created_at,attachment,read_at').eq('ticket_id',ticket.id).order('created_at',{ascending:true});
@@ -226,13 +230,11 @@
   async function finishQuickReport() {
     if (!ticket || !state.topic || !state.topic.quick) return;
     try {
-      await persistMessage('Enviei tudo, encerrar envio',null);
-      const result = await db.from('conversor_support_tickets').update({status:'resolved'}).eq('id',ticket.id);
-      if (result.error) throw result.error;
-      ticket.status = 'resolved'; state.step = 'closed';
-      localMessage('bot','Muito obrigado pelo seu reporte! Sua solicitação foi registrada e ficará disponível no histórico do atendimento.');
-      updateFooter(); toast('Atendimento encerrado',3500);
-    } catch (error) { console.error(error); toast('Não foi possível encerrar: '+(error.message || 'tente novamente'),5000); }
+      await persistMessage('Enviei as informações do reporte. O atendimento pode continuar aberto.',null);
+      state.step = 'human_wait';
+      localMessage('bot','Obrigado! Seu reporte foi enviado à equipe. Este atendimento continuará aberto até a equipe concluir a análise. Você pode enviar mais informações por aqui.');
+      updateFooter();
+    } catch (error) { console.error(error); toast('Não foi possível enviar: '+(error.message || 'tente novamente'),5000); }
   }
   async function loadExistingTicket() {
     const result = await db.from('conversor_support_tickets').select('*').eq('user_id',user.id).order('last_message_at',{ascending:false}).limit(1);
@@ -264,8 +266,7 @@
       }
     } catch (error) {
       console.error(error);
-      toast('Erro ao carregar atendimentos: '+(error.message || 'verifique sua conexão'),5000);
-      await newChat();
+      toast('Não foi possível recuperar o histórico. A conversa não foi reiniciada; tente atualizar novamente. '+(error.message || ''),6000);
     }
   }
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));

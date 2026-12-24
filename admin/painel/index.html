@@ -99,7 +99,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
     <div class="actions"><button class="btn primary" id="generateCodes" type="submit">＋ Gerar códigos</button></div>
    </form><div class="status" id="codesStatus"></div><div class="code-result" id="newCodes" hidden><strong>Códigos gerados — copie e guarde</strong><pre id="newCodesText"></pre><button class="btn" id="copyCodes" type="button">Copiar todos</button></div>
   </div>
-  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato FS ZIP, FS APK, FS22 PRO ou FS DONO com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado, inclusive FS DONO (ZIP, APK e FS22).<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
+  <div class="panel"><h2>Regras dos códigos</h2><p class="hint">• Formato FS ZIP, FS APK, FS Universal, FS22 PRO ou FS DONO com letras e números.<br>• Um resgate por código, globalmente.<br>• O benefício segue o plano selecionado: Universal libera ZIP + APK; FS DONO libera ZIP + APK + FS22.<br>• A duração é configurada em dias.<br>• Códigos cancelados não podem ser utilizados.<br>• O painel guarda somente o hash do código, não o texto original.</p></div>
  </div>
  <div class="panel" style="margin-top:14px"><div class="section-head"><div><h2>Códigos emitidos</h2><p class="hint">Consulte o estado e cancele códigos ainda não utilizados.</p></div><button class="btn" id="reloadCodes">↻ Atualizar</button></div>
  <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Duração</th><th>Criado em</th><th>Estado</th><th>Resgatado por</th><th>Ação</th></tr></thead><tbody id="codesBody"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody></table></div></div>
@@ -157,16 +157,21 @@ async function init(){
  try{
   const {users:rows}=await admin({action:'users'});users=rows||[];
   $('app').hidden=false;updateStats();$('usersCountLabel').textContent=users.length;
-  const [s,c,p]=await Promise.all([admin({action:'subscriptions'}),admin({action:'codes'}),admin({action:'payments'})]);
-  subs=s.subscriptions||[];codes=c.codes||[];payments=p.payments||[];renderSubs();renderCodes();renderPayments();updateStats();
-  await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
-  const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);
-  const config=await admin({action:'update_notice_admin_get'}), n=config.notice||{};
-  $('updateNoticeVersion').value=n.version||'1.1.0';$('updateNoticeTitleAdmin').value=n.title||'Nova atualização disponível';
-  $('updateNoticeSubtitleAdmin').value=n.subtitle||'Confira tudo o que chegou nesta nova versão do Conversor FS:';
-  $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\n'):'';
-  $('updateNoticeActiveAdmin').checked=n.active!==false;
   users.forEach(u=>{const op=document.createElement('option');op.value=u.id;op.textContent=u.username||u.email||'Usuário';$('noticeRecipient').append(op);});
+  const results=await Promise.allSettled([admin({action:'subscriptions'}),admin({action:'codes'}),admin({action:'payments'})]);
+  if(results[0].status==='fulfilled'){subs=results[0].value.subscriptions||[];renderSubs();}else status('subsStatus','Falha ao carregar assinaturas: '+(results[0].reason?.message||results[0].reason),true);
+  if(results[1].status==='fulfilled'){codes=results[1].value.codes||[];renderCodes();}else status('codesStatus','Falha ao carregar códigos: '+(results[1].reason?.message||results[1].reason),true);
+  if(results[2].status==='fulfilled'){payments=results[2].value.payments||[];renderPayments();}else status('paymentsStatus','Falha ao carregar pagamentos: '+(results[2].reason?.message||results[2].reason),true);
+  updateStats();
+  await refreshDeviceRequests().catch(e=>status("deviceRequestsStatus","Não foi possível carregar as solicitações: "+e.message,true));
+  try{const h=await invoke('notification-admin',{action:'history'});renderHistory(h.broadcasts||[]);}catch(e){status('noticeStatus','Não foi possível carregar o histórico de notificações: '+e.message,true);}
+  try{
+   const config=await admin({action:'update_notice_admin_get'}), n=config.notice||{};
+   $('updateNoticeVersion').value=n.version||'1.1.0';$('updateNoticeTitleAdmin').value=n.title||'Nova atualização disponível';
+   $('updateNoticeSubtitleAdmin').value=n.subtitle||'Confira tudo o que chegou nesta nova versão do Conversor FS:';
+   $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\\n'):'';
+   $('updateNoticeActiveAdmin').checked=n.active!==false;
+  }catch(e){status('updateNoticeAdminStatus','Não foi possível carregar a configuração da atualização: '+e.message,true);}
  }catch(e){console.error(e);$('denied').hidden=false;$('app').hidden=true;const current=session?.user?.email||'não identificada';$('deniedMessage').textContent=/Acesso permitido|dono|restrito/i.test(e.message)?'A sessão atual ('+current+') não possui a tag dono. Saia desta conta e entre com a conta proprietária conversorfs@gmail.com.':e.message;}
 }
 function updateStats(){

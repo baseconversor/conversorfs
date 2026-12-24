@@ -3,188 +3,87 @@
 <head>
 <script src="/auth-guard.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b0b0c"><meta name="robots" content="noindex,nofollow">
-<title>Importar biblioteca de rodas | Conversor FS</title>
+<meta name="theme-color" content="#0b0d12"><meta name="robots" content="noindex,nofollow">
+<title>Indexador avançado de rodas | Conversor FS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.57/dist/zip.min.js"></script>
 <link rel="stylesheet" href="/theme.css"><script src="/theme.js"></script><script src="/auth-storage.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#090a0c;--panel:#111318;--panel2:#181c23;--border:#282e38;--text:#f5f7fa;--muted:#98a2b3;--accent:#ff7714;--soft:rgba(255,119,20,.13);--good:#37c98b;--bad:#ff6868}
-html[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--panel2:#f7f8fa;--border:#e2e6ed;--text:#202631;--muted:#687386;--accent:#ed6b12;--soft:rgba(237,107,18,.10);--good:#14885c;--bad:#d84b4b}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,var(--soft),transparent 34%),var(--bg);color:var(--text);font-family:Inter,sans-serif}
-header{border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 90%,transparent);position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
-.wrap{width:min(960px,100%);margin:auto;padding:16px 22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:12px}.mark{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--accent);color:#171717;font:900 17px 'Plus Jakarta Sans'}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--accent);margin-bottom:4px}.top h1{font:800 18px 'Plus Jakarta Sans';margin:0}
-.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:11px;padding:11px 14px;font:700 12px Inter;cursor:pointer}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn:disabled{opacity:.5;cursor:not-allowed}
-main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 0 20px}.intro h2{font:800 clamp(23px,4vw,30px) 'Plus Jakarta Sans';margin:0 0 8px;letter-spacing:-.04em}.intro p,.hint{font-size:12px;line-height:1.65;color:var(--muted);margin:0}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:14px}.panel h3{font:800 15px 'Plus Jakarta Sans';margin:0 0 7px}
-.drop{display:block;border:1px dashed color-mix(in srgb,var(--accent) 65%,var(--border));border-radius:15px;background:var(--panel2);padding:22px;text-align:center;cursor:pointer}.drop strong{display:block;margin-bottom:6px}.drop input{display:block;width:100%;max-width:360px;margin:13px auto 0;color:var(--muted);font:12px Inter}
-.meta{margin-top:12px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
-.progress{height:11px;border-radius:20px;background:var(--panel2);overflow:hidden;border:1px solid var(--border);margin:14px 0 8px}.bar{height:100%;width:0;background:var(--accent);transition:width .18s}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.stat{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;font:800 20px 'Plus Jakarta Sans';margin-top:5px}
-.status{padding:12px;border-radius:11px;background:var(--panel2);font-size:12px;line-height:1.6;color:var(--muted);margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.status.good{color:var(--good)}.status.bad{color:var(--bad)}
-.log{max-height:240px;overflow:auto;font:11px/1.7 ui-monospace,monospace;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.denied{max-width:500px;margin:70px auto;text-align:center;padding:24px;background:var(--panel);border:1px solid var(--border);border-radius:18px}
-@media(max-width:600px){.wrap{padding:14px}.top h1{font-size:15px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:18px}.panel{padding:15px}}
+:root{color-scheme:dark;--bg:#090b10;--panel:#111620;--panel2:#171f2c;--line:#273244;--txt:#f4f7fb;--muted:#91a0b5;--accent:#ff821c;--good:#35ce91;--warn:#f2b84b;--bad:#ff6675}
+html[data-theme=light]{color-scheme:light;--bg:#f3f6fa;--panel:#fff;--panel2:#f7f9fc;--line:#dfe6ef;--txt:#1d2735;--muted:#68778c;--accent:#e87518;--good:#16875c;--warn:#a86c08;--bad:#c63d50}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 35%),var(--bg);color:var(--txt);font-family:Inter,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,100%);margin:auto;padding:16px 22px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#ffb04b);color:#17110a;font-weight:900}.eyebrow{font-size:10px;letter-spacing:.16em;font-weight:800;color:var(--accent);margin-bottom:4px}.top h1{font:800 17px 'Plus Jakarta Sans';margin:0}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:11px 14px;border-radius:12px;font:700 12px Inter;cursor:pointer}.btn.primary{background:var(--accent);border-color:var(--accent);color:#201307}.btn:disabled{opacity:.45;cursor:not-allowed}
+main{padding-top:28px!important;padding-bottom:64px!important}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}.hero h2{font:800 clamp(25px,4vw,34px) 'Plus Jakarta Sans';letter-spacing:-.045em;margin:0 0 8px}.hero p{max-width:680px;color:var(--muted);font-size:13px;line-height:1.65;margin:0}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:8px 11px;font-size:11px;color:var(--muted);white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:19px;box-shadow:0 12px 36px #0000000d}.panel h3{font:800 15px 'Plus Jakarta Sans';margin:0 0 7px}.sub{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 16px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.mode button{padding:14px;text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:14px;color:var(--txt);cursor:pointer}.mode button.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel2));box-shadow:inset 0 0 0 1px var(--accent)}.mode strong{display:block;font-size:13px;margin-bottom:5px}.mode span{font-size:11px;color:var(--muted)}
+.drop{border:1.5px dashed color-mix(in srgb,var(--accent) 65%,var(--line));background:var(--panel2);border-radius:16px;padding:25px 16px;text-align:center;transition:.2s}.drop.over{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--panel2))}.drop .glyph{width:46px;height:46px;border-radius:15px;margin:0 auto 10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 13%,var(--panel));font-size:22px}.drop strong{display:block;font-size:13px;margin-bottom:6px}.drop small{color:var(--muted);font-size:11px}.pickers{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.file-meta{margin-top:12px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}.rowline span{font-size:11px;color:var(--muted)}.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px}.stat b{display:block;font:800 22px 'Plus Jakarta Sans'}.stat small{font-size:10px;color:var(--muted)}
+.progress{height:9px;border-radius:30px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),#ffc05a);transition:width .2s}
+.notice{border-radius:12px;padding:12px;background:var(--panel2);color:var(--muted);font-size:11px;line-height:1.6;margin-top:13px;white-space:pre-wrap;overflow-wrap:anywhere}.notice.good{color:var(--good)}.notice.bad{color:var(--bad)}.notice.warn{color:var(--warn)}
+.list{margin-top:14px;border:1px solid var(--line);border-radius:13px;overflow:hidden}.listhead,.item{display:grid;grid-template-columns:minmax(0,1fr) 100px 95px;gap:10px;padding:10px 12px;align-items:center}.listhead{background:var(--panel2);font-size:10px;color:var(--muted);font-weight:800}.item{border-top:1px solid var(--line);font-size:11px}.fname{overflow-wrap:anywhere}.fstatus{font-size:10px;font-weight:700}.fstatus.new{color:var(--good)}.fstatus.dup{color:var(--warn)}.fstatus.skip{color:var(--muted)}.fstatus.err{color:var(--bad)}.scroll{max-height:310px;overflow:auto}.log{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.7 ui-monospace,monospace;color:var(--muted)}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:15px}.denied{max-width:500px;margin:70px auto;text-align:center;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+@media(max-width:760px){.wrap{padding:14px}.grid{grid-template-columns:1fr}.hero{display:block}.hero .pill{margin-top:14px}.statgrid{grid-template-columns:repeat(2,1fr)}.top h1{font-size:14px}.listhead,.item{grid-template-columns:minmax(0,1fr) 75px 78px;padding:9px}.panel{padding:15px}}
 </style>
 </head>
 <body>
-<header><div class="wrap top"><div class="brand"><div class="mark">FS</div><div><div class="eyebrow">CONVERSOR FS · ADMIN</div><h1>Importar biblioteca de rodas</h1></div></div><button class="btn" id="back">← Painel ADM</button></div></header>
+<header><div class="wrap top"><div class="brand"><div class="logo">FS</div><div><div class="eyebrow">CONVERSOR FS · ADMINISTRAÇÃO</div><h1>Indexador de rodas</h1></div></div><button class="btn" id="back">← Painel ADM</button></div></header>
 <main class="wrap" id="app" hidden>
-<section class="intro"><div class="eyebrow">SUPABASE STORAGE</div><h2>Adicionar arquivos à pasta Wheels</h2><p>Adicione ZIPs, XML, I3D, SHAPES, DDS, PNG, shaders ou qualquer outro arquivo. Tudo será organizado dentro de <b>biblioteca-rodas/wheels/</b>.</p></section>
+<section class="hero"><div><div class="eyebrow">BIBLIOTECA INTELIGENTE</div><h2>Organize a biblioteca Wheels</h2><p>Importe somente o tipo de arquivo desejado. O indexador analisa ZIPs, preserva as pastas, calcula hashes e identifica arquivos repetidos antes de gravar no Supabase.</p></div><div class="pill">● Acervo preservado · <b id="bucketCount">wheels/</b></div></section>
+<div class="grid">
 <section class="panel">
-<h3>1. Adicione os arquivos</h3>
-<div class="drop" id="dropZone"><strong>Adicionar arquivos à biblioteca Wheels</strong><span class="hint">Selecione vários arquivos, ZIPs ou uma pasta completa. Os caminhos das subpastas serão preservados.</span><div class="actions" style="justify-content:center"><label class="btn" for="filesInput">Selecionar arquivos / ZIPs</label><label class="btn" for="folderInput">Selecionar pasta</label></div><input id="filesInput" type="file" multiple hidden><input id="folderInput" type="file" webkitdirectory directory multiple hidden></div>
-<div class="meta" id="fileMeta">Nenhum arquivo selecionado.</div>
-<div class="actions"><button class="btn primary" id="start" disabled>Enviar para Wheels</button></div>
-<div class="status" id="notice">Todos os arquivos serão enviados para wheels/. Arquivos existentes serão ignorados. Se o envio for interrompido, selecione os mesmos arquivos novamente para continuar.</div>
+<h3>1. Escolha o que deseja indexar</h3><p class="sub">O modo selecionado define exatamente quais extensões entram na biblioteca. Os outros arquivos encontrados no ZIP serão ignorados.</p>
+<div class="mode"><button type="button" class="active" data-mode="textures"><strong>▧ Somente texturas</strong><span>DDS · PNG · AST</span></button><button type="button" data-mode="structure"><strong>⌘ Arquivos estruturais</strong><span>XML · I3D · SHAPES</span></button></div>
+<div class="drop" id="drop"><div class="glyph">⇧</div><strong id="dropTitle">Solte ZIPs, texturas ou uma pasta aqui</strong><small id="dropHint">No modo texturas, ZIPs são filtrados automaticamente para DDS, PNG e AST.</small><div class="pickers"><button class="btn" id="chooseFiles">Selecionar arquivos / ZIPs</button><button class="btn" id="chooseFolder">Selecionar pasta</button></div><input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory directory multiple hidden></div>
+<div class="file-meta" id="fileMeta">Nenhum arquivo selecionado.</div>
+<div class="notice" id="modeNote">Serão aceitos apenas DDS, PNG e AST. XML, I3D, SHAPES e outros formatos dentro do ZIP serão descartados da importação.</div>
+<div class="actions"><button class="btn" id="clear" disabled>Limpar seleção</button><button class="btn primary" id="analyze" disabled>Analisar arquivos</button></div>
 </section>
 <section class="panel">
-<h3>2. Progresso do envio</h3>
-<div class="progress"><div class="bar" id="bar"></div></div>
-<div class="hint" id="progressText">Aguardando arquivo.</div>
-<div class="stats"><div class="stat"><small>Enviados nesta sessão</small><strong id="sent">0</strong></div><div class="stat"><small>Já existiam / ignorados</small><strong id="skipped">0</strong></div><div class="stat"><small>Falhas</small><strong id="failed">0</strong></div></div>
-<div class="status" id="result">Nenhuma importação iniciada.</div>
+<h3>2. Análise e duplicados</h3><p class="sub">A análise é feita antes do envio. Arquivos com o mesmo conteúdo recebem o mesmo SHA-256, mesmo que tenham nomes diferentes.</p>
+<div class="statgrid"><div class="stat"><b id="total">0</b><small>Encontrados</small></div><div class="stat"><b id="valid">0</b><small>Válidos</small></div><div class="stat"><b id="dupes">0</b><small>Repetidos</small></div><div class="stat"><b id="ignored">0</b><small>Ignorados</small></div></div>
+<div class="rowline"><span id="progressLabel">Aguardando análise</span><b id="percent">0%</b></div><div class="progress"><div class="bar" id="bar"></div></div>
+<div class="notice" id="result">Selecione arquivos para começar. A biblioteca existente não será sobrescrita nem apagada.</div>
+<div class="actions"><button class="btn primary" id="upload" disabled>Enviar arquivos novos</button></div>
 </section>
-<section class="panel"><h3>Registro da operação</h3><div class="log" id="log">Aguardando início…</div></section>
+</div>
+<section class="panel" style="margin-top:15px"><div class="rowline"><div><h3>3. Prévia dos arquivos</h3><p class="sub" style="margin:5px 0 0">Confira o destino e o resultado da comparação antes de enviar.</p></div><span id="previewCount">0 itens</span></div><div class="list"><div class="listhead"><span>Arquivo / destino</span><span>Tipo</span><span>Resultado</span></div><div class="scroll" id="preview"><div class="item"><span class="fname">Nenhum arquivo analisado.</span><span>—</span><span>—</span></div></div></div></section>
+<section class="panel" style="margin-top:15px"><div class="rowline"><h3>4. Progresso e registro</h3><span id="uploadProgress">Pronto</span></div><div class="progress"><div class="bar" id="uploadBar"></div></div><div class="notice" id="uploadResult">Nenhum envio iniciado.</div><div class="log" id="log">Aguardando operação…</div></section>
 </main>
-<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint">Esta ferramenta está disponível somente para a conta com a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
+<div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="sub">Esta ferramenta está disponível somente para a conta com a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
 <script>
-(()=>{
-const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',BUCKET='biblioteca-rodas';
-const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);let selectedFiles=[],busy=false;
-const say=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status'+(kind?' '+kind:'')};
-const log=msg=>{$('log').textContent+=('\n'+msg);$('log').scrollTop=$('log').scrollHeight};
-function counts(a,b,c){$('sent').textContent=a;$('skipped').textContent=b;$('failed').textContent=c}
-async function init(){
- if(!client){$('denied').hidden=false;return}
- const {data:{session},error}=await client.auth.getSession();
- if(error||!session){location.href='/login';return}
- try{
-  const {data,error:fnError}=await client.functions.invoke('admin-dashboard',{body:{action:'verify_owner'}});
-  if(fnError||data?.error)throw new Error(data?.error||fnError.message);
-  $('app').hidden=false;
- }catch(e){$('denied').hidden=false;console.error(e)}
-}
-$('back').onclick=()=>location.href='/gestao';
-function setFiles(list){
- selectedFiles=Array.from(list||[]);
- $('start').disabled=!selectedFiles.length||busy;
- const total=selectedFiles.reduce((n,f)=>n+f.size,0);
- $('fileMeta').textContent=selectedFiles.length
-  ? selectedFiles.length+' arquivo(s) selecionado(s) · '+(total/1024/1024).toFixed(1)+' MB'
-  : 'Nenhum arquivo selecionado.';
- $('progressText').textContent=selectedFiles.length?'Arquivos prontos para envio.':'Aguardando arquivos.';
-}
-$('filesInput').addEventListener('change',e=>setFiles(e.target.files));
-$('folderInput').addEventListener('change',e=>setFiles(e.target.files));
-const dropZone=$('dropZone');
-dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.style.borderColor='var(--good)'});
-dropZone.addEventListener('dragleave',()=>dropZone.style.borderColor='');
-dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.style.borderColor='';setFiles(e.dataTransfer.files)});
-async function listExisting(){
- const found=new Set();
- async function walk(folder){
-  let offset=0;
-  while(true){
-   const {data,error}=await client.storage.from(BUCKET).list(folder,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
-   if(error)throw error;
-   const rows=data||[];
-   for(const item of rows){
-    const path=folder?folder+'/'+item.name:item.name;
-    if(item.id===null){await walk(path)}else found.add(path);
-   }
-   if(rows.length<100)break;
-   offset+=rows.length;
-  }
- }
- await walk('wheels');
- return found;
-}
-function safePath(raw){
- let p=String(raw||'').replace(/\\/g,'/').replace(/^\/+/, '');
- const parts=p.split('/').filter(Boolean);
- if(parts.some(x=>x==='.'||x==='..'))return null;
- const i=parts.findIndex(x=>x.toLowerCase()==='wheels');
- if(i<0||i===parts.length-1)return null;
- p=parts.slice(i).join('/');
- if(p.startsWith('wheels/__MACOSX/')||p.endsWith('/.DS_Store')||p.includes('/._'))return null;
- return p;
-}
-function safeLoosePath(file){
- const raw=file.webkitRelativePath||file.name;
- let parts=String(raw).replace(/\\\\/g,'/').split('/').filter(Boolean);
- if(parts.some(x=>x==='.'||x==='..'))return null;
- // Remove o nome da pasta escolhida; a raiz de destino é sempre wheels/.
- if(file.webkitRelativePath&&parts.length>1)parts=parts.slice(1);
- if(!parts.length)return null;
- return 'wheels/'+parts.join('/');
-}
-function safeZipPath(raw){
- let parts=String(raw||'').replace(/\\\\/g,'/').split('/').filter(Boolean);
- if(parts.some(x=>x==='.'||x==='..'))return null;
- const wi=parts.findIndex(x=>x.toLowerCase()==='wheels');
- if(wi>=0)parts=parts.slice(wi+1);
- if(!parts.length)return null;
- return 'wheels/'+parts.join('/');
-}
-async function run(){
- if(!selectedFiles.length||busy)return;
- if(!window.zip?.ZipReader){say('result','O leitor de ZIP não carregou. Atualize a página e tente novamente.','bad');return}
- busy=true;$('start').disabled=true;$('filesInput').disabled=true;$('folderInput').disabled=true;
- let sent=0,skipped=0,failed=0,processed=0;
- counts(0,0,0);$('bar').style.width='0%';$('log').textContent='';
- try{
-  const queue=[];
-  for(const file of selectedFiles){
-   if(file.name.toLowerCase().endsWith('.zip')){
-    say('result','Lendo '+file.name+'…');
-    const reader=new zip.ZipReader(new zip.BlobReader(file));
-    const entries=await reader.getEntries();
-    for(const entry of entries){
-     if(entry.directory)continue;
-     const path=safeZipPath(entry.filename);
-     if(path)queue.push({path,getBlob:()=>entry.getData(new zip.BlobWriter()),source:file.name});
-    }
-    await reader.close();
-   }else{
-    const path=safeLoosePath(file);
-    if(path)queue.push({path,getBlob:async()=>file,source:file.name});
-   }
-  }
-  if(!queue.length)throw new Error('Nenhum arquivo válido foi encontrado para adicionar à pasta Wheels.');
-  log('Arquivos preparados para Wheels/: '+queue.length);
-  say('result','Consultando os arquivos que já existem no Supabase…');
-  const existing=await listExisting();
-  log('Arquivos já existentes no bucket: '+existing.size);
-  $('progressText').textContent=queue.length+' arquivos preparados para envio';
-  for(let i=0;i<queue.length;i++){
-   const item=queue[i];processed++;
-   if(existing.has(item.path)){skipped++;counts(sent,skipped,failed);log('IGNORADO (já existe): '+item.path)}
-   else{
-    try{
-     const blob=await item.getBlob();
-     const {error}=await client.storage.from(BUCKET).upload(item.path,blob,{cacheControl:'3600',upsert:false,contentType:blob.type||'application/octet-stream'});
-     if(error)throw error;
-     sent++;existing.add(item.path);log('ENVIADO: '+item.path+' ('+(blob.size/1024).toFixed(0)+' KB)');
-    }catch(err){failed++;log('FALHA: '+item.path+' — '+(err?.message||String(err)))}
-    counts(sent,skipped,failed);
-   }
-   $('bar').style.width=((processed/queue.length)*100).toFixed(1)+'%';
-   $('progressText').textContent=processed+' de '+queue.length+' arquivos processados';
-   if(i%5===0)await new Promise(resolve=>setTimeout(resolve,0));
-  }
-  const summary='Envio finalizado. Enviados: '+sent+' · Já existentes: '+skipped+' · Falhas: '+failed+'.';
-  say('result',summary,failed?'bad':'good');log(summary);
-  if(failed)log('Para retomar, selecione novamente os arquivos que falharam. Os objetos já enviados serão ignorados.');
- }catch(err){say('result','Não foi possível concluir: '+(err?.message||String(err)),'bad');log('ERRO: '+(err?.message||String(err)))}
- finally{busy=false;$('filesInput').disabled=false;$('folderInput').disabled=false;$('start').disabled=!selectedFiles.length}
-}
-$('start').onclick=run;
-init();
+(()=>{'use strict';
+const SUPABASE_URL='https://piskplionlvgrthmpzai.supabase.co',SUPABASE_KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',BUCKET='biblioteca-rodas',ROOT='wheels',MAX_FILE=100*1024*1024;
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+const $=id=>document.getElementById(id);let mode='textures',selected=[],records=[],busy=false,ignoredCount=0;
+const EXT={textures:/\.(?:dds|png|ast)$/i,structure:/\.(?:xml|i3d|shapes|i3d\.shapes)$/i};
+const typeOf=p=>{const n=p.toLowerCase();return /\.dds$/.test(n)?'DDS':/\.png$/.test(n)?'PNG':/\.ast$/.test(n)?'AST':/\.xml$/.test(n)?'XML':/\.i3d$/.test(n)?'I3D':'SHAPES'};
+const setNotice=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='notice'+(kind?' '+kind:'')};
+const log=msg=>{$('log').textContent+='\n'+msg;$('log').scrollTop=$('log').scrollHeight};
+const fmt=n=>n<1024? n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+function safeParts(raw){const p=String(raw||'').replace(/\\/g,'/').split('/').filter(Boolean);if(p.some(x=>x==='.'||x==='..'||x.includes('\0')))return null;return p}
+function zipPath(raw){let p=safeParts(raw);if(!p||!p.length)return null;const wi=p.findIndex(x=>x.toLowerCase()==='wheels');if(wi>=0)p=p.slice(wi+1);if(!p.length)return null;if(p[0]==='__MACOSX'||p.some(x=>x==='.DS_Store'||x.startsWith('._')))return null;return ROOT+'/'+p.join('/')}
+function loosePath(file){let p=safeParts(file.webkitRelativePath||file.name);if(!p||!p.length)return null;if(file.webkitRelativePath&&p.length>1)p=p.slice(1);if(!p.length)return null;return ROOT+'/'+p.join('/')}
+function setMode(next){if(busy)return;mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('modeNote').textContent=mode==='textures'?'Serão aceitos apenas DDS, PNG e AST. XML, I3D, SHAPES e outros formatos dentro do ZIP serão descartados da importação.':'Serão aceitos apenas XML, I3D e SHAPES. Texturas e outros formatos dentro do ZIP serão descartados da importação.';$('dropHint').textContent=mode==='textures'?'ZIPs serão filtrados automaticamente para DDS, PNG e AST.':'ZIPs serão filtrados automaticamente para XML, I3D e SHAPES.';$('dropTitle').textContent=mode==='textures'?'Solte ZIPs, texturas ou uma pasta aqui':'Solte ZIPs ou arquivos estruturais aqui';selected=[];records=[];renderSelection();resetAnalysis()}
+function renderSelection(){$('fileMeta').textContent=selected.length?selected.length+' arquivo(s) selecionado(s) · '+fmt(selected.reduce((n,f)=>n+f.size,0)):'Nenhum arquivo selecionado.';$('analyze').disabled=!selected.length||busy;$('clear').disabled=!selected.length||busy}
+function resetAnalysis(){['total','valid','dupes','ignored'].forEach(id=>$(id).textContent='0');$('preview').innerHTML='<div class="item"><span class="fname">Nenhum arquivo analisado.</span><span>—</span><span>—</span></div>';$('previewCount').textContent='0 itens';$('upload').disabled=true;$('bar').style.width='0%';$('percent').textContent='0%';$('progressLabel').textContent='Aguardando análise';setNotice('result','Selecione arquivos para começar. A biblioteca existente não será sobrescrita nem apagada.')}
+function choose(list){if(busy)return;selected=Array.from(list||[]);records=[];ignoredCount=0;renderSelection();resetAnalysis()}
+$('chooseFiles').onclick=()=>$('files').click();$('chooseFolder').onclick=()=>$('folder').click();$('files').onchange=e=>choose(e.target.files);$('folder').onchange=e=>choose(e.target.files);$('clear').onclick=()=>choose([]);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+const drop=$('drop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');choose(e.dataTransfer.files)};
+async function authorize(){if(!client)throw Error('Cliente Supabase não inicializou.');const {data:{session},error}=await client.auth.getSession();if(error||!session){location.href='/login';return false}const {data,error:fnError}=await client.functions.invoke('admin-dashboard',{body:{action:'verify_owner'}});if(fnError||data?.error)throw Error(data?.error||fnError.message||'Acesso não autorizado.');return true}
+async function expandFiles(){if(!window.zip?.ZipReader)throw Error('Leitor de ZIP indisponível. Atualize a página.');const out=[];let total=0,ignored=0;for(const file of selected){if(/\.zip$/i.test(file.name)){const reader=new zip.ZipReader(new zip.BlobReader(file));try{const entries=await reader.getEntries();for(const entry of entries){if(entry.directory)continue;total++;const path=zipPath(entry.filename);if(!path||!EXT[mode].test(path)){ignored++;continue}out.push({path,name:entry.filename,source:file.name,size:entry.uncompressedSize||0,getBlob:()=>entry.getData(new zip.BlobWriter())})}}finally{await reader.close()}}else{total++;const path=loosePath(file);if(!path||!EXT[mode].test(path)){ignored++;continue}out.push({path,name:file.name,source:file.name,size:file.size,getBlob:async()=>file})}}return {out,total,ignored}}
+async function listExisting(){const storage=client.storage.from(BUCKET),all=[];async function walk(folder){let offset=0;while(true){const {data,error}=await storage.list(folder,{limit:1000,offset,sortBy:{column:'name',order:'asc'}});if(error)throw Error('Falha ao consultar a biblioteca: '+error.message);const rows=data||[];for(const item of rows){const path=folder+'/'+item.name;if(item.id===null)await walk(path);else all.push({path,size:Number(item.metadata?.size??item.metadata?.contentLength??-1)})}if(rows.length<1000)break;offset+=rows.length}}await walk(ROOT);return all}
+async function sha256(blob){const buf=await blob.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',buf);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
+async function analyze(){if(busy||!selected.length)return;busy=true;$('analyze').disabled=true;$('upload').disabled=true;records=[];$('log').textContent='Iniciando análise…';try{await authorize();setNotice('result','Lendo arquivos e filtrando extensões…');const expanded=await expandFiles();ignoredCount=expanded.ignored;const candidates=expanded.out;$('total').textContent=expanded.total;$('ignored').textContent=expanded.ignored;if(!candidates.length)throw Error('Nenhum arquivo permitido foi encontrado no material selecionado.');$('progressLabel').textContent='Calculando hashes dos arquivos selecionados';const batchHashes=new Map();for(let i=0;i<candidates.length;i++){const item=candidates[i];if(item.size>MAX_FILE){records.push({...item,status:'err',reason:'Acima do limite de 100 MB'});continue}const blob=await item.getBlob();item.blob=blob;item.size=blob.size;item.hash=await sha256(blob);const prev=batchHashes.get(item.hash);if(prev){records.push({...item,status:'dup',reason:'Mesmo conteúdo de '+prev});continue}batchHashes.set(item.hash,item.path);records.push({...item,status:'pending',reason:'Aguardando comparação com a biblioteca'});$('bar').style.width=((i+1)/candidates.length*35).toFixed(1)+'%';$('percent').textContent=Math.round((i+1)/candidates.length*35)+'%';$('progressLabel').textContent='Hash '+(i+1)+' de '+candidates.length}setNotice('result','Consultando os 1.441+ arquivos já armazenados para evitar duplicação…');const existing=await listExisting();const exact=new Set(existing.map(x=>x.path.toLowerCase()));const bySize=new Map();for(const x of existing){if(x.size<0)continue;const a=bySize.get(x.size)||[];a.push(x);bySize.set(x.size,a)}const checkedHashes=new Map();let checked=0;for(const rec of records){if(rec.status!=='pending')continue;if(exact.has(rec.path.toLowerCase())){rec.status='dup';rec.reason='Este caminho já existe; não será sobrescrito';continue}const candidatesSameSize=bySize.get(rec.size)||[];let duplicate=null;for(const old of candidatesSameSize){const key=old.path;if(checkedHashes.has(key)){if(checkedHashes.get(key)===rec.hash){duplicate=old.path;break}continue}try{const {data,error}=await client.storage.from(BUCKET).download(old.path);if(error||!data)continue;const h=await sha256(data);checkedHashes.set(key,h);checked++;if(h===rec.hash){duplicate=old.path;break}}catch(e){log('Aviso ao comparar '+old.path+': '+e.message)}}if(duplicate){rec.status='dup';rec.reason='Conteúdo idêntico a '+duplicate}else{rec.status='new';rec.reason='Novo arquivo'}}const valid=records.filter(r=>r.status==='new').length,dupes=records.filter(r=>r.status==='dup').length,errors=records.filter(r=>r.status==='err').length;$('valid').textContent=valid;$('dupes').textContent=dupes;$('ignored').textContent=ignoredCount+errors;$('bar').style.width='100%';$('percent').textContent='100%';$('progressLabel').textContent='Análise concluída · '+checked+' arquivo(s) existentes comparados por conteúdo';renderRecords();$('upload').disabled=!valid;setNotice('result','Análise concluída: '+valid+' novo(s), '+dupes+' repetido(s), '+ignoredCount+' ignorado(s) pelo filtro e '+errors+' acima do limite. Nada foi enviado ainda.',valid?'good':'warn');log('Análise: '+valid+' novos; '+dupes+' duplicados; '+ignoredCount+' ignorados; '+errors+' inválidos.')}catch(e){setNotice('result',e.message||String(e),'bad');log('ERRO: '+(e.message||String(e)))}finally{busy=false;$('analyze').disabled=!selected.length;$('clear').disabled=!selected.length}}
+function renderRecords(){const view=records.slice(0,500);$('previewCount').textContent=records.length+' itens';$('preview').innerHTML=view.map(r=>{const status=r.status==='new'?'NOVO':r.status==='dup'?'DUPLICADO':r.status==='err'?'INVÁLIDO':'IGNORADO';const cls=r.status==='new'?'new':r.status==='dup'?'dup':r.status==='err'?'err':'skip';return '<div class="item"><span class="fname" title="'+escapeHtml(r.reason)+'">'+escapeHtml(r.path)+'</span><span>'+typeOf(r.path)+' · '+fmt(r.size)+'</span><span class="fstatus '+cls+'">'+status+'</span></div>'}).join('')+(records.length>500?'<div class="item">Mostrando os primeiros 500 de '+records.length+' itens.</div>':'')}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function upload(){if(busy)return;const queue=records.filter(r=>r.status==='new');if(!queue.length)return;busy=true;$('upload').disabled=true;$('analyze').disabled=true;$('clear').disabled=true;let sent=0,failed=0;const storage=client.storage.from(BUCKET);$('log').textContent+='\nIniciando envio para '+ROOT+'/';try{await authorize();for(let i=0;i<queue.length;i++){const r=queue[i];try{const {error}=await storage.upload(r.path,r.blob,{cacheControl:'3600',upsert:false,contentType:r.blob.type||'application/octet-stream'});if(error)throw error;r.status='sent';sent++;log('ENVIADO '+r.path)}catch(e){r.status='err';r.reason=e.message||String(e);failed++;log('FALHA '+r.path+' — '+r.reason)}$('uploadBar').style.width=((i+1)/queue.length*100).toFixed(1)+'%';$('uploadProgress').textContent=(i+1)+' / '+queue.length+' · '+sent+' enviados';renderRecords();await new Promise(resolve=>setTimeout(resolve,0))}setNotice('uploadResult','Envio concluído. Enviados: '+sent+' · Falhas: '+failed+' · Duplicados preservados: '+records.filter(r=>r.status==='dup').length,failed?'warn':'good');log('Finalizado. Nenhum objeto antigo foi removido.')}catch(e){setNotice('uploadResult',e.message||String(e),'bad');log('ERRO: '+(e.message||String(e)))}finally{busy=false;$('analyze').disabled=!selected.length;$('clear').disabled=!selected.length;$('upload').disabled=true}}
+$('analyze').onclick=analyze;$('upload').onclick=upload;$('back').onclick=()=>location.href='/gestao';
+(async()=>{try{if(await authorize()){$('app').hidden=false;$('bucketCount').textContent='1.441 objetos existentes';}}catch(e){$('denied').hidden=false;console.error(e)}})();
 })();
 </script>
-
 <script src="/error-ptbr.js" defer></script>
 </body></html>

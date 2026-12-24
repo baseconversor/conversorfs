@@ -268,7 +268,7 @@ async function loadAccountPlan(accessToken) {
     const plan = result.plan;
     const subscription = result.subscription;
     const planId = String(plan.id || "free").toLowerCase();
-    const planNames = {free:"Gratuito", zip:"FS ZIP", apk:"FS APK", fs22:"FS 22 PRO", universal:"FS25 (legado)", unlimited:"FS DONO"};
+    const planNames = {free:"Gratuito", zip:"FS ZIP", apk:"FS APK", fs22:"FS 22 PRO", universal:"FS Universal (ZIP + APK)", unlimited:"FS DONO"};
     const isOwner = !!result.is_owner;
     $("planName").textContent = isOwner ? "Acesso do proprietário" : (planNames[planId] || plan.name || planId.toUpperCase());
     $("planStart").textContent = isOwner ? "Acesso permanente" : (subscription ? formatDate(subscription.starts_at) : "Não se aplica");

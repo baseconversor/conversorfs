@@ -48,7 +48,27 @@
   function topicFor(category){return TOPIC[category]||TOPIC.suporte;}
   function initials(name,email){const s=(name||email||'U').trim().split(/[\s@._-]+/).filter(Boolean);return ((s[0]||'U')[0]||'U').toUpperCase();}
   function avatarInitial(customer){return String(customer&&customer.initials||customer&&customer.fullName||customer&&customer.username||'U').trim().charAt(0).toUpperCase()||'U';}
-  async function enableAdminNotifications(){if(!('Notification' in window))return;const permission=await Notification.requestPermission();if(permission==='granted'){localStorage.setItem('fs_support_admin_notifications','1');const btn=$('btnAdminNotifications');if(btn)btn.textContent='Notificações ativadas';} }
+  async function enableAdminNotifications(){
+    if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)){toast('Este navegador não oferece notificações push.');return;}
+    try{
+      let permission=Notification.permission;
+      if(permission==='default')permission=await Notification.requestPermission();
+      if(permission!=='granted')throw new Error('Permita as notificações do Conversor FS nas configurações do navegador.');
+      let reg=await navigator.serviceWorker.getRegistration('/');
+      if(!reg)reg=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
+      await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      const key='BCdM4c3f8LVd20X3eGheICKbbNUj_Os8tac12e4WDNvM-dYKtcjjUG3pRScKR5iqxUaG5sHGbbuvoKkNfAA6EJ0';
+      const padded=key+'='.repeat((4-key.length%4)%4);
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(padded.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+      const data=sub.toJSON();
+      const {error}=await db.from('conversor_push_subscriptions').upsert({user_id:adminUser.id,endpoint:sub.endpoint,p256dh:data.keys?.p256dh,auth:data.keys?.auth,expiration_time:sub.expirationTime,updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()},{onConflict:'endpoint'});
+      if(error)throw error;
+      localStorage.setItem('fs_support_admin_notifications','1');
+      const btn=$('btnAdminNotifications');if(btn)btn.textContent='Notificações ativadas';
+      toast('Este dispositivo receberá avisos de novos atendimentos e mensagens.');
+    }catch(error){toast(error?.message||'Não foi possível ativar as notificações.');}
+  }
   function notifyAdmin(title,body,ticketId){if(localStorage.getItem('fs_support_admin_notifications')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;if(!document.hidden&&state.subView==='chat'&&state.selectedChatId===ticketId)return;const options={body,tag:'support-'+ticketId,data:{url:'/gestao/atendimento/indexadm.html?atendimento='+encodeURIComponent(ticketId)}};if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{});}else if(document.hidden)new Notification(title,options);}
   function avatarColor(id){const colors=['from-sky-500 to-indigo-600','from-fuchsia-500 to-purple-600','from-emerald-500 to-teal-600','from-orange-500 to-red-600','from-cyan-500 to-blue-600'];let n=0;for(let i=0;i<(id||'').length;i++)n=(n+id.charCodeAt(i))%colors.length;return colors[n];}
   async function attachmentUrl(att){if(!att||!att.path)return null;const r=await db.storage.from(BUCKET).createSignedUrl(att.path,3600);return r.data&&r.data.signedUrl?r.data.signedUrl:null;}
@@ -171,6 +191,8 @@
       if(c.status==='closed'||c.status==='resolved'){const sr=await db.from('conversor_support_tickets').update({status:'in_progress'}).eq('id',c.id);if(sr.error)throw sr.error;c.status='in_progress';}
       const r=await db.from('conversor_support_messages').insert({ticket_id:c.id,sender_id:adminUser.id,body:body}).select('*').single();
       if(r.error)throw r.error;
+      db.functions.invoke('support-notifications',{body:{event:'support_reply',ticket_id:c.id}})
+        .then(({error})=>{if(error)console.warn('Não foi possível avisar o cliente:',error);});
       const msg=mapMessage(r.data);if(!c.messages.some(m=>m.id===msg.id))c.messages.push(msg);
       if(!customText){input.value='';input.style.height='auto';}
       await loadInbox();setSubView('chat');

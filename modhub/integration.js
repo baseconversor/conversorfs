@@ -60,5 +60,10 @@
   }catch(err){console.error("ModHub comment",err);showToast("Não foi possível enviar sua avaliação. Tente novamente.")}
   finally{if(button){button.disabled=false;button.textContent="Enviar"}}
  }
- document.addEventListener("DOMContentLoaded",loadRealModHubCatalog);
+ // Disponibiliza as ações usadas pelos onclick/onSubmit da interface existente.
+ window.toggleFavorite = toggleFavorite;
+ window.triggerModDownload = triggerModDownload;
+ window.submitComment = submitComment;
+ window.renderModalComments = renderModalComments;
+ document.addEventListener("DOMContentLoaded",loadRealCatalog);
 })();

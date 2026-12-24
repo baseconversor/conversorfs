@@ -1616,7 +1616,7 @@
 
           // Em seguida, entrega as texturas ao mesmo worker usado em /conversor/texturas.
           const textureFiles = Object.keys(conversion.zip.files).filter((name) =>
-            !conversion.zip.files[name].dir && /\.(dds|ast|astc|png|jpe?g)$/i.test(name)
+            !conversion.zip.files[name].dir && /\.(dds|ast|astc|png|jpe?g|webp|bmp|tga)$/i.test(name)
           );
           let finalZipBytes;
           let textureSummary = 'Nenhuma textura compatível encontrada; pacote estrutural mantido.';

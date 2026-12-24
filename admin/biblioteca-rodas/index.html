@@ -36,6 +36,15 @@ main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 
 <h3>1. Selecione o arquivo ZIP</h3>
 <label class="drop" for="zipFile"><strong>Escolher wheels.zip</strong><span class="hint">Funciona também no celular. Mantenha esta página aberta durante o envio.</span><input id="zipFile" type="file" accept=".zip,application/zip"></label>
 <div class="meta" id="fileMeta">Nenhum arquivo selecionado.</div>
+<div class="panel" style="margin-top:14px;background:var(--panel2)">
+<h3>Adicionar arquivos sem ZIP</h3>
+<p class="hint">Selecione arquivos XML, I3D, SHAPES, shaders, DDS, PNG e outros componentes, ou escolha uma pasta inteira. A estrutura de subpastas será preservada dentro de wheels/.</p>
+<label class="drop" for="extraFiles" style="margin-top:12px"><strong>Selecionar arquivos individuais</strong><span class="hint">Você pode marcar vários arquivos de uma vez.</span><input id="extraFiles" type="file" multiple></label>
+<label class="drop" for="folderFiles" style="margin-top:10px"><strong>Selecionar uma pasta completa</strong><span class="hint">Os arquivos e subdiretórios serão indexados mantendo seus caminhos.</span><input id="folderFiles" type="file" multiple webkitdirectory directory></label>
+<div class="meta" id="looseMeta">Nenhum arquivo adicional selecionado.</div>
+<div class="actions"><button class="btn primary" id="startLoose" disabled>Enviar arquivos / pasta</button></div>
+<p class="hint">O bucket atualmente limita cada objeto a 20 MB. Arquivos maiores serão apontados como falha, sem interromper os demais.</p>
+</div>
 <div class="actions"><button class="btn primary" id="start" disabled>Iniciar importação</button></div>
 <div class="status" id="notice">O importador preserva nomes e subpastas. Arquivos já existentes serão ignorados; se o envio for interrompido, selecione o mesmo ZIP novamente para continuar.</div>
 </section>
@@ -53,7 +62,7 @@ main{padding-top:28px!important;padding-bottom:60px!important}.intro{margin:8px 
 (()=>{
 const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K',BUCKET='biblioteca-rodas';
 const client=window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
-const $=id=>document.getElementById(id);let selected=null,busy=false;
+const $=id=>document.getElementById(id);let selected=null,selectedLoose=[],busy=false;
 const say=(id,msg,kind='')=>{$(id).textContent=msg;$(id).className='status'+(kind?' '+kind:'')};
 const log=msg=>{$('log').textContent+=('\n'+msg);$('log').scrollTop=$('log').scrollHeight};
 function counts(a,b,c){$('sent').textContent=a;$('skipped').textContent=b;$('failed').textContent=c}
@@ -68,6 +77,51 @@ async function init(){
  }catch(e){$('denied').hidden=false;console.error(e)}
 }
 $('back').onclick=()=>location.href='/gestao';
+function collectLoose(){selectedLoose=[...($('extraFiles').files||[]),...($('folderFiles').files||[])];$('looseMeta').textContent=selectedLoose.length?selectedLoose.length+' arquivo(s) selecionado(s).':'Nenhum arquivo adicional selecionado.';$('startLoose').disabled=!selectedLoose.length||busy;}
+$('extraFiles').addEventListener('change',collectLoose);
+$('folderFiles').addEventListener('change',collectLoose);
+function safeLoosePath(file){
+ let raw=String(file.webkitRelativePath||file.name||'').replace(/\\/g,'/').replace(/^\/+/, '');
+ let parts=raw.split('/').filter(Boolean);
+ if(!parts.length||parts.some(x=>x==='.'||x==='..'))return null;
+ const wi=parts.findIndex(x=>x.toLowerCase()==='wheels');
+ if(wi>=0)parts=parts.slice(wi);
+ else parts=['wheels',...parts.slice(parts.length>1?1:0)];
+ if(parts.length<2)return null;
+ const path=parts.join('/');
+ if(path.toLowerCase().includes('/__macosx/')||path.endsWith('/.DS_Store')||path.includes('/._'))return null;
+ return path;
+}
+async function runLooseFiles(){
+ if(!selectedLoose.length||busy)return;
+ busy=true;$('startLoose').disabled=true;$('start').disabled=true;$('zipFile').disabled=true;$('extraFiles').disabled=true;$('folderFiles').disabled=true;
+ let sent=0,skipped=0,failed=0;
+ counts(0,0,0);$('bar').style.width='0%';$('log').textContent='';
+ try{
+  say('result','Consultando a biblioteca existente…');
+  const existing=await listExisting();
+  const valid=selectedLoose.map(file=>({file,path:safeLoosePath(file)})).filter(x=>x.path);
+  if(!valid.length)throw new Error('Nenhum arquivo válido foi encontrado. Confira se os arquivos não estão em pastas inválidas.');
+  log('Arquivos válidos: '+valid.length);
+  for(let i=0;i<valid.length;i++){
+   const {file,path}=valid[i];
+   if(existing.has(path)){skipped++;log('IGNORADO (já existe): '+path);}
+   else{
+    try{
+     const {error}=await client.storage.from(BUCKET).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||'application/octet-stream'});
+     if(error)throw error;
+     sent++;existing.add(path);log('ENVIADO: '+path+' ('+(file.size/1024).toFixed(0)+' KB)');
+    }catch(err){failed++;log('FALHA: '+path+' — '+(err?.message||String(err)));}
+   }
+   counts(sent,skipped,failed);$('bar').style.width=((i+1)/valid.length*100).toFixed(1)+'%';$('progressText').textContent=(i+1)+' de '+valid.length+' arquivos processados';
+   if(i%5===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const summary='Envio finalizado. Enviados: '+sent+' · Já existiam: '+skipped+' · Falhas: '+failed+'.';
+  say('result',summary,failed?'bad':'good');log(summary);
+ }catch(err){say('result','Não foi possível concluir: '+(err?.message||String(err)),'bad');log('ERRO: '+(err?.message||String(err)));}
+ finally{busy=false;$('startLoose').disabled=!selectedLoose.length;$('start').disabled=!selected;$('zipFile').disabled=false;$('extraFiles').disabled=false;$('folderFiles').disabled=false;}
+}
+$('startLoose').onclick=runLooseFiles;
 $('zipFile').addEventListener('change',e=>{
  selected=e.target.files?.[0]||null;
  $('start').disabled=!selected||busy;

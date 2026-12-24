@@ -43,8 +43,10 @@ export default async function handler(req, res) {
   }
 
     const pendingUrl = new URL(SUPABASE_URL + '/rest/v1/conversor_payments');
-    pendingUrl.searchParams.set('select', 'id,user_id,plan_id,amount,status,mp_preference_id,created_at');
-    pendingUrl.searchParams.set('status', 'eq.pending');
+    pendingUrl.searchParams.set('select', 'id,user_id,plan_id,amount,status,cancellation_reason,expires_at,mp_preference_id,created_at');
+    // Inclui pagamentos expirados para recuperar uma aprovação feita dentro dos 30 minutos
+    // cujo webhook tenha chegado atrasado.
+    pendingUrl.searchParams.set('or', '(status.eq.pending,and(status.eq.cancelled,cancellation_reason.eq.expired_30m))');
     pendingUrl.searchParams.set('order', 'created_at.asc');
     pendingUrl.searchParams.set('limit', '100');
     const pendingResponse = await fetch(pendingUrl, { headers });

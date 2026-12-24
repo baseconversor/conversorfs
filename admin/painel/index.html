@@ -169,7 +169,7 @@ async function init(){
    const config=await admin({action:'update_notice_admin_get'}), n=config.notice||{};
    $('updateNoticeVersion').value=n.version||'1.1.0';$('updateNoticeTitleAdmin').value=n.title||'Nova atualização disponível';
    $('updateNoticeSubtitleAdmin').value=n.subtitle||'Confira tudo o que chegou nesta nova versão do Conversor FS:';
-   $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\\n'):'';
+   $('updateNoticeNotesAdmin').value=Array.isArray(n.notes)?n.notes.join('\n'):'';
    $('updateNoticeActiveAdmin').checked=n.active!==false;
   }catch(e){status('updateNoticeAdminStatus','Não foi possível carregar a configuração da atualização: '+e.message,true);}
  }catch(e){console.error(e);$('denied').hidden=false;$('app').hidden=true;const current=session?.user?.email||'não identificada';$('deniedMessage').textContent=/Acesso permitido|dono|restrito/i.test(e.message)?'A sessão atual ('+current+') não possui a tag dono. Saia desta conta e entre com a conta proprietária conversorfs@gmail.com.':e.message;}

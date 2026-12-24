@@ -1681,7 +1681,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     else if(id==='zip')benefits=['Conversões ZIP ilimitadas','Texturas PNG e AST','Método APK sujeito ao limite gratuito'];
     else if(id==='apk')benefits=['Conversões APK ilimitadas','Método ZIP sujeito ao limite gratuito','Texturas PNG e AST'];
     else benefits=['4 créditos compartilhados entre ZIP e APK','Até 2 arquivos por operação','Até 60 MB por arquivo','Texturas PNG e AST'];
-    currentPlan={name:owner?'Acesso do Proprietário':(info?.plan?.name||({free:'Plano Gratuito',zip:'Plano ZIP',apk:'Plano APK',universal:'FS25 (legado)'}[id]||'Plano Gratuito')),
+    currentPlan={name:owner?'Acesso do Proprietário':(info?.plan?.name||({free:'Plano Gratuito',zip:'Plano ZIP',apk:'Plano APK',universal:'FS Universal (ZIP + APK)'}[id]||'Plano Gratuito')),
       isUnlimited:owner||!!status?.unlimited,dailyLimit:4,benefits};
     if(status?.remaining!=null)remainingConversions=Number(status.remaining);
     else if(currentPlan.isUnlimited)remainingConversions=-1;

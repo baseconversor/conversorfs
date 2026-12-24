@@ -674,7 +674,7 @@
           if (isUrl(raw)) return raw;
           if (isData(raw) && !isWheelRootReference(raw, getTagContextAt(item.text, offset))) return raw;
           const target = findCopiedTarget(raw, item.source);
-          return target ? relative(dir(destination), target) : raw;
+          return target ? norm(target) : raw;
         });
         if (stripPaths(rewritten) !== stripPaths(item.text)) {
           integrityErrors.push({ from: destination, ref: 'conteúdo além dos caminhos foi alterado' });
@@ -699,7 +699,7 @@
         else if (binding.source) target = sourceToDest.get(binding.source.toLowerCase()) || null;
         if (!target) { staleRefs.push({ from: documentPath, ref: raw }); return raw; }
         rewriteChecks.push({ from: documentPath, target });
-        return relative(dir(documentPath), target);
+        return norm(target);
       });
       if (rewritten !== original) {
         if (stripPaths(rewritten) !== stripPaths(original)) {
@@ -718,7 +718,7 @@
         const target = source ? sourceToDest.get(source.toLowerCase()) : null;
         if (!target) return raw;
         rewriteChecks.push({ from: localPath, target });
-        return relative(dir(localPath), target);
+        return norm(target);
       });
       if (rewritten !== original) {
         if (stripPaths(rewritten) !== stripPaths(original)) {

@@ -47,7 +47,7 @@
     try{
       let permission=Notification.permission;
       if(permission==='default')permission=await Notification.requestPermission();
-      if(permission!=='granted')throw new Error('Permita as notificações do Conversor FS nas configurações do navegador.');
+      if(permission!=='granted'){const state=permission==='denied'?'BLOQUEADA':'NÃO CONCEDIDA';throw new Error('O navegador informou que a permissão de notificações está '+state+' para '+window.location.origin+'. Confira as permissões deste endereço exato no Chrome e abra o atendimento novamente. Estado retornado: '+permission+'.');}
       let reg=await navigator.serviceWorker.getRegistration('/');
       if(!reg)reg=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
       await navigator.serviceWorker.ready;

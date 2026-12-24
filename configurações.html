@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Configurações - Conversor FS</title>
   <script src="/theme.js"></script>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208" />
+  <meta name="theme-color" content="#0B0B0C" />
   <link rel="stylesheet" href="/theme.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -471,7 +474,6 @@
 
   <script>
     (() => {
-      const INSTALL_KEY = 'conversor_fs_installed';
       const GAME_ACCENTS = {
         fs19: { color: '#FF7714', shadow: 'rgba(255, 119, 20, 0.35)' },
         fs22: { color: '#2563eb', shadow: 'rgba(37, 99, 235, 0.35)' },
@@ -497,30 +499,19 @@
       let selectedGame = "fs19";
       let deferredPrompt = null;
       let isAppInstalled = readInstalledState();
+      let serviceWorkerRegistration = null;
+      let refreshingForUpdate = false;
 
       function readInstalledState() {
-        try {
-          const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-          return localStorage.getItem(INSTALL_KEY) === 'true' || standalone;
-        } catch {
-          return false;
-        }
-      }
-
-      function writeInstalledState(installed) {
-        isAppInstalled = installed;
-        try {
-          if (installed) localStorage.setItem(INSTALL_KEY, 'true');
-          else localStorage.removeItem(INSTALL_KEY);
-        } catch {}
-        renderInstallState();
+        return window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true;
       }
 
       function showToast(message) {
         toast.textContent = message;
         toast.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
       }
 
       function setNotifyStatus(message) {
@@ -529,23 +520,51 @@
       }
 
       function renderInstallState() {
-        btnInstall.classList.toggle('hidden', isAppInstalled);
-        btnUpdateApp.classList.toggle('hidden', !isAppInstalled);
-        btnUninstallApp.classList.toggle('hidden', !isAppInstalled);
-        installStatus.textContent = isAppInstalled ? 'Aplicativo instalado na tela inicial.' : '';
-        installStatus.classList.toggle('hidden', !isAppInstalled);
+        const standalone = readInstalledState();
+        isAppInstalled = standalone;
+        btnInstall.classList.toggle('hidden', standalone);
+        btnUpdateApp.classList.toggle('hidden', !standalone);
+        btnUninstallApp.classList.toggle('hidden', !standalone);
+        installStatus.textContent = standalone
+          ? 'Conversor FS está aberto como aplicativo instalado.'
+          : 'Instalação disponível em navegadores compatíveis. Se o botão não abrir a instalação, use o menu do Chrome: Instalar app ou Adicionar à tela inicial.';
+        installStatus.classList.remove('hidden');
       }
 
-      // PWA install events
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
+      async function registerAppServiceWorker() {
+        if (!('serviceWorker' in navigator)) {
+          installStatus.textContent = 'Este navegador não oferece suporte ao aplicativo instalável.';
+          return null;
+        }
+        try {
+          serviceWorkerRegistration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+          await navigator.serviceWorker.ready;
+          renderInstallState();
+          return serviceWorkerRegistration;
+        } catch (error) {
+          console.error('Falha ao registrar o aplicativo:', error);
+          installStatus.textContent = 'Não foi possível preparar o aplicativo: ' + (error.message || 'erro no Service Worker.');
+          return null;
+        }
+      }
+
+      navigator.serviceWorker?.addEventListener('controllerchange', () => {
+        if (refreshingForUpdate) return;
+        refreshingForUpdate = true;
+        window.location.reload();
+      });
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        btnInstall.disabled = false;
+        btnInstall.textContent = '+ Instalar aplicativo';
       });
 
       window.addEventListener('appinstalled', () => {
         deferredPrompt = null;
-        writeInstalledState(true);
-        showToast('Aplicativo instalado!');
+        renderInstallState();
+        showToast('Instalação confirmada pelo navegador.');
       });
 
       // Sincroniza os controles com as preferências globais salvas.
@@ -587,60 +606,73 @@
         });
       });
 
-      // Ações de aplicativo
+      // Instalação real: depende do convite emitido pelo navegador.
       btnInstall.addEventListener('click', async () => {
-        if (deferredPrompt?.prompt) {
-          try {
-            await deferredPrompt.prompt();
-            const choice = await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            if (choice?.outcome === 'accepted') {
-              writeInstalledState(true);
-              showToast('Aplicativo instalado!');
-            }
-          } catch {
-            showToast('Instalação cancelada.');
-          }
-          return;
-        }
-        writeInstalledState(true);
-        showToast('Aplicativo instalado!');
-      });
-
-      btnUpdateApp.addEventListener('click', () => {
-        installStatus.textContent = 'Verificando e aplicando atualizações...';
-        showToast('Atualizando Conversor FS...');
-        setTimeout(() => {
-          installStatus.textContent = 'Aplicativo atualizado (Versão 1.0.0).';
-          showToast('Aplicativo atualizado!');
-        }, 1200);
-      });
-
-      btnUninstallApp.addEventListener('click', () => {
-        writeInstalledState(false);
-        showToast('Aplicativo desinstalado.');
-      });
-
-      // Notificações
-      document.getElementById('btnNotify').addEventListener('click', async () => {
-        if (!('Notification' in window)) {
-          showToast('Navegador não suporta notificações.');
+        if (!deferredPrompt) {
+          installStatus.textContent = 'O navegador não disponibilizou a instalação automática. No Chrome do Android, abra o menu ⋮ e escolha “Instalar app” ou “Adicionar à tela inicial”.';
+          installStatus.classList.remove('hidden');
+          showToast('Use o menu do navegador para instalar.');
           return;
         }
         try {
-          const permission = await Notification.requestPermission();
-          if (permission === 'granted') {
-            setNotifyStatus('Notificações ativadas neste navegador.');
-            showToast('Notificações ativadas!');
-          } else if (permission === 'denied') {
-            setNotifyStatus('Permissão de notificações bloqueada.');
-            showToast('Permissão negada.');
+          await deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          if (choice?.outcome === 'accepted') {
+            showToast('Pedido de instalação aceito. Aguardando confirmação do navegador.');
           } else {
-            setNotifyStatus('Permissão de notificações pendente.');
+            showToast('Instalação não concluída.');
           }
-        } catch {
-          showToast('Não foi possível solicitar permissão.');
+        } catch (error) {
+          showToast('Não foi possível iniciar a instalação: ' + (error.message || 'erro do navegador.'));
         }
+      });
+
+      // Atualização real do Service Worker. O SW ativo usa skipWaiting/clients.claim.
+      btnUpdateApp.addEventListener('click', async () => {
+        btnUpdateApp.disabled = true;
+        installStatus.textContent = 'Verificando atualizações do Conversor FS...';
+        installStatus.classList.remove('hidden');
+        try {
+          const reg = serviceWorkerRegistration || await registerAppServiceWorker();
+          if (!reg) throw new Error('Service Worker não está disponível.');
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            installStatus.textContent = 'Atualização encontrada. Aplicando...';
+            return;
+          }
+          if (reg.installing) {
+            installStatus.textContent = 'Nova versão encontrada. Aguarde a ativação e a recarga automática.';
+            reg.installing.addEventListener('statechange', () => {
+              if (reg.installing?.state === 'activated') window.location.reload();
+            });
+            return;
+          }
+          installStatus.textContent = 'O aplicativo já está na versão mais recente disponível.';
+          showToast('Aplicativo verificado: sem atualizações pendentes.');
+        } catch (error) {
+          installStatus.textContent = 'Não foi possível atualizar: ' + (error.message || 'falha ao verificar a versão.');
+          showToast('Falha ao atualizar o aplicativo.');
+        } finally {
+          btnUpdateApp.disabled = false;
+        }
+      });
+
+      // A web não pode desinstalar um PWA por JavaScript.
+      btnUninstallApp.addEventListener('click', () => {
+        installStatus.textContent = 'Para desinstalar, feche o Conversor FS e remova o aplicativo pelas configurações do Android (Configurações > Apps > Conversor FS > Desinstalar) ou pressione o ícone do aplicativo e escolha Desinstalar. O navegador não permite que um site execute essa ação por segurança.';
+        installStatus.classList.remove('hidden');
+        showToast('Siga as instruções para remover o aplicativo do aparelho.');
+      });
+
+      // Usa a tela de notificações, que faz a inscrição Push real e salva a assinatura no Supabase.
+      document.getElementById('btnNotify').addEventListener('click', async () => {
+        if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) {
+          setNotifyStatus('Este navegador não oferece suporte a notificações push. Atualize o Chrome e tente novamente.');
+          return;
+        }
+        window.location.href = '/notificacoes';
       });
 
       // Suporte
@@ -650,16 +682,14 @@
 
       // Inicialização
       renderInstallState();
-      showToast('Verificando suporte do navegador...');
-      setTimeout(() => {
-        if ('Notification' in window) {
-          if (Notification.permission === 'granted') setNotifyStatus('Notificações ativadas neste navegador.');
-          else if (Notification.permission === 'denied') setNotifyStatus('Permissão de notificações bloqueada.');
-        } else {
-          showToast('Navegador não suporta notificações.');
-        }
-        if (!isAppInstalled) showToast('Disponível em navegadores compatíveis.');
-      }, 1500);
+      registerAppServiceWorker();
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') setNotifyStatus('Permissão concedida. Abra Notificações para confirmar a inscrição deste aparelho.');
+        else if (Notification.permission === 'denied') setNotifyStatus('Permissão bloqueada. Libere as notificações do site nas configurações do Chrome.');
+        else setNotifyStatus('As notificações ainda não foram ativadas neste aparelho.');
+      } else {
+        setNotifyStatus('Este navegador não oferece suporte a notificações.');
+      }
     })();
   </script>
 </body>

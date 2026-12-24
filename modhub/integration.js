@@ -65,5 +65,5 @@
  window.triggerModDownload = triggerModDownload;
  window.submitComment = submitComment;
  window.renderModalComments = renderModalComments;
- document.addEventListener("DOMContentLoaded",loadRealCatalog);
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",loadRealCatalog,{once:true});else loadRealCatalog();
 })();

@@ -230,7 +230,7 @@ function renderPayments(){
  $('paymentPendingCount').textContent=String(pending.length);$('paymentPendingTotal').textContent='R$ '+pending.reduce((n,p)=>n+Number(p.amount||0),0).toFixed(2).replace('.',',')+' sem confirmação';
  $('paymentOtherCount').textContent=String(other.length);
  if(!rows.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhum pagamento encontrado.</td></tr>';return;}
- rows.forEach(p=>{const tr=document.createElement('tr'),account=userById.get(p.user_id)||{},plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
+ rows.forEach(p=>{const tr=document.createElement('tr'),account=userById.get(p.user_id)||{},plan=({unlimited:'FS DONO',universal:'FS Universal (legado)',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[p.plan_id]||String(p.plan_id).toUpperCase()),ref=p.mp_payment_id||p.mp_preference_id||'Sem referência Mercado Pago';
  const audit=mpAuditResults[p.id],auditLabel=audit?(audit.market_status==='approved'&&!audit.synced?'APROVADO NO MP · FALHA NA SINCRONIZAÇÃO':mercadoPagoStatusLabel(audit.market_status)):paymentStatusLabel(p.status),auditClass=audit?.market_status==='approved'&&audit.synced?'active':audit?.market_status==='pending'||audit?.market_status==='in_process'?'':audit?'blocked':p.status==='approved'?'active':p.status==='pending'?'':'blocked';
  tr.innerHTML='<td><strong>'+esc(p.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td>'+esc(plan)+'</td><td>R$ '+Number(p.amount||0).toFixed(2).replace('.',',')+'</td><td><span class="pill '+auditClass+'">'+esc(auditLabel)+'</span></td><td>'+esc(date(p.created_at))+'</td><td>'+esc(p.paid_at?date(p.paid_at):'—')+'</td><td>'+esc(ref)+'</td>';body.append(tr);});
 }
@@ -260,7 +260,7 @@ async function refreshCodes(){const r=await admin({action:'codes'});codes=r.code
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
 async function cancelSubscription(id){
  const s=subs.find(x=>x.id===id);if(!s)return;
- const plan=({unlimited:'FS DONO',universal:'FS25 (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());
+ const plan=({unlimited:'FS DONO',universal:'FS Universal (legado)',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());
  if(!confirm('Remover a assinatura '+plan+' deste usuário? O acesso será encerrado imediatamente. O histórico de pagamentos será preservado.'))return;
  try{await admin({action:'cancel_subscription',id});status('subsStatus','Assinatura removida. O histórico foi preservado.');await refreshSubs();}
  catch(e){status('subsStatus',e.message,true);}

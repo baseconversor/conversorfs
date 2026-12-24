@@ -43,12 +43,25 @@
     }
   }
   async function enableClientNotifications(){
-    if(!('Notification' in window))return;
-    const permission=await Notification.requestPermission();
-    if(permission==='granted'){
+    if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)){toast('Este navegador não oferece notificações push.');return;}
+    try{
+      let permission=Notification.permission;
+      if(permission==='default')permission=await Notification.requestPermission();
+      if(permission!=='granted')throw new Error('Permita as notificações do Conversor FS nas configurações do navegador.');
+      let reg=await navigator.serviceWorker.getRegistration('/');
+      if(!reg)reg=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
+      await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      const key='BCdM4c3f8LVd20X3eGheICKbbNUj_Os8tac12e4WDNvM-dYKtcjjUG3pRScKR5iqxUaG5sHGbbuvoKkNfAA6EJ0';
+      const padded=key+'='.repeat((4-key.length%4)%4);
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(padded.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+      const data=sub.toJSON();
+      const {error}=await db.from('conversor_push_subscriptions').upsert({user_id:user.id,endpoint:sub.endpoint,p256dh:data.keys?.p256dh,auth:data.keys?.auth,expiration_time:sub.expirationTime,updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()},{onConflict:'endpoint'});
+      if(error)throw error;
       localStorage.setItem('fs_support_client_notifications','1');
       const btn=$('btnClientNotifications');if(btn)btn.textContent='Notificações ativadas';
-    }
+      toast('Este dispositivo receberá avisos quando o suporte responder.');
+    }catch(error){toast(error?.message||'Não foi possível ativar as notificações.');}
   }
   function notifyClientMessage(){
     if(localStorage.getItem('fs_support_client_notifications')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
@@ -187,7 +200,10 @@
       customer_email:user.email || ''
     }).select('*').single();
     if (result.error) throw result.error;
-    ticket = result.data; subscribeTicket(); return ticket;
+    ticket = result.data; subscribeTicket();
+    db.functions.invoke('support-notifications',{body:{event:'ticket_opened',ticket_id:ticket.id}})
+      .then(({error})=>{if(error)console.warn('Não foi possível enviar aviso de novo atendimento:',error);});
+    return ticket;
   }
   async function uploadAttachment(file, ticketId) {
     if (!file) return null;

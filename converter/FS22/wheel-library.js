@@ -21,6 +21,8 @@
   // Pastas do $data que indicam roda ou componente de roda (não só "wheels").
   const WHEEL_SEGMENT = /^(?:wheels?|wheel[a-z0-9_]*|tires?|tyres?|rims?|hubs?|hubcaps?|chocks?|counterweights?)$/i;
   let cachedIndex = null;
+  let cachedIndexAt = 0;
+  const INDEX_TTL_MS = 30_000;
 
   const norm = p => String(p || '').replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+/, '');
   const base = p => norm(p).split('/').pop().toLowerCase();
@@ -52,7 +54,7 @@
   }
 
   async function listLibrary(client) {
-    if (cachedIndex) return cachedIndex;
+    if (cachedIndex && Date.now() - cachedIndexAt < INDEX_TTL_MS) return cachedIndex;
     const files = [];
     const storage = client.storage.from(BUCKET);
 
@@ -81,6 +83,7 @@
       matches.push(path); byBase.set(key, matches);
     }
     cachedIndex = { files, byLower, byBase };
+    cachedIndexAt = Date.now();
     return cachedIndex;
   }
 

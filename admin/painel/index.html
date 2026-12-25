@@ -25,7 +25,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:13px;margin-top:14px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--border);vertical-align:middle}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;background:var(--panel2)}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;background:var(--panel2);border:1px solid var(--border)}.pill.active{color:var(--good)}.pill.blocked{color:var(--danger)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar .search{max-width:300px}.code-result{margin-top:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:var(--accent-soft);border-radius:13px;padding:15px}.code-result pre{white-space:pre-wrap;overflow-wrap:anywhere;font:700 12px/1.8 ui-monospace,monospace;margin:8px 0}.empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}
 .users-list[hidden]{display:none!important}.users-toggle{display:flex;align-items:center;gap:9px}.users-toggle .chevron{display:inline-block;transition:transform .2s}.users-toggle[aria-expanded=true] .chevron{transform:rotate(180deg)}.users-collapsed-note{margin-top:14px;padding:14px 15px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.denied{max-width:520px;margin:70px auto;padding:28px;background:var(--panel);border:1px solid var(--border);border-radius:20px;text-align:center;box-shadow:var(--shadow)}.denied h2{font:800 20px 'Plus Jakarta Sans';margin:0 0 8px}
+.modal-backdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.68);backdrop-filter:blur(8px)}.modal-backdrop[hidden]{display:none!important}.modal-card{width:min(460px,100%);padding:22px;border:1px solid var(--border);border-radius:20px;background:var(--panel);box-shadow:0 24px 80px rgba(0,0,0,.38)}.modal-card h2{margin:0 0 6px;font:800 18px 'Plus Jakarta Sans'}.modal-card .hint{margin-bottom:16px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.denied{max-width:520px;margin:70px auto;padding:28px;background:var(--panel);border:1px solid var(--border);border-radius:20px;text-align:center;box-shadow:var(--shadow)}.denied h2{font:800 20px 'Plus Jakarta Sans';margin:0 0 8px}
 @media(max-width:760px){.menu-grid{grid-template-columns:1fr}.wrap{padding:14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:14px}.stat strong{font-size:24px}.welcome{align-items:flex-start;flex-direction:column}.welcome-mark{display:none}.grid{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}.toolbar{align-items:stretch}.toolbar .search{max-width:none}.users-collapsed-note{align-items:flex-start;flex-direction:column}.top h1{font-size:17px}.brand-mark{width:38px;height:38px}.wrap.top{padding:12px 14px}}
 @media(max-width:430px){.stats{grid-template-columns:1fr 1fr}.stat-top{font-size:10px}.stat strong{font-size:22px}.top-actions .btn{padding:9px 10px}.tab{padding:10px 12px}}
 </style>
@@ -141,6 +141,16 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  </div>
 </section>
 </main>
+<div class="modal-backdrop" id="planModal" hidden role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+ <form class="modal-card" id="grantPlanForm">
+  <h2 id="planModalTitle">Adicionar plano à conta</h2><p class="hint" id="planModalUser">Selecione o benefício e a duração. O plano será vinculado somente a esta conta.</p>
+  <input type="hidden" id="grantPlanUserId">
+  <div class="field"><label for="grantPlanType">Plano</label><select id="grantPlanType" required><option value="zip">FS ZIP</option><option value="apk">FS APK</option><option value="fs22">FS 22 PRO</option><option value="universal">FS Universal (ZIP + APK)</option></select></div>
+  <div class="field"><label for="grantPlanDays">Duração</label><select id="grantPlanDays"><option value="15">15 dias</option><option value="30">30 dias</option></select></div>
+  <div class="modal-actions"><button class="btn" type="button" id="cancelGrantPlan">Cancelar</button><button class="btn primary" type="submit" id="confirmGrantPlan">Adicionar plano</button></div>
+  <div class="status" id="grantPlanStatus"></div>
+ </form>
+</div>
 <div class="denied" id="denied" hidden><h2>Acesso restrito</h2><p class="hint" id="deniedMessage">Este painel está disponível somente para contas que possuem a tag dono.</p><button class="btn" onclick="location.href='/app'">Voltar ao site</button></div>
 <script>
 (()=>{
@@ -193,7 +203,7 @@ function renderUsers(){
  const rows=users.filter(u=>[u.username,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
  rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action='<button class="btn primary" data-grant-plan="'+esc(u.id)+'">＋ Plano</button> '+(u.is_owner?'<span class="muted">Admin</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>');tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
- body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));body.querySelectorAll('[data-grant-plan]').forEach(b=>b.onclick=()=>grantPlan(b.dataset.grantPlan));
+ body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));body.querySelectorAll('[data-grant-plan]').forEach(b=>b.onclick=()=>openGrantPlanModal(b.dataset.grantPlan));
 }
 async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}else if(response&&typeof response==='object'){detail=response.error||response.message||detail;}}catch{}if(!detail&&error.context?.status===403)detail='Acesso restrito: entre com a conta proprietária conversorfs@gmail.com.';if(!detail&&error.context?.status===401)detail='Sua sessão expirou. Entre novamente.';throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
 async function refreshDeviceRequests(){const r=await invokeAuth({action:'owner_device_requests'});deviceRequests=Array.isArray(r.requests)?r.requests:[];renderDeviceRequests();}
@@ -265,16 +275,23 @@ function renderCodes(){
 async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
 async function refreshCodes(){const r=await admin({action:'codes'});codes=r.codes||[];renderCodes();updateStats();}
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
-async function grantPlan(userId){
+function openGrantPlanModal(userId){
  const user=users.find(x=>x.id===userId);if(!user)return;
- const plan=prompt('Plano para '+(user.username?'@'+user.username:user.email)+':\\nDigite zip, apk, fs22 ou universal.\\nUniversal libera somente ZIP + APK.');if(!plan)return;
- const normalized=plan.trim().toLowerCase();if(!['zip','apk','fs22','universal'].includes(normalized)){status('usersStatus','Plano inválido. Use zip, apk, fs22 ou universal.',true);return;}
- const daysText=prompt('Duração do plano: digite 15 ou 30 dias.','15');if(!daysText)return;
- const days=Number(daysText);if(![15,30].includes(days)){status('usersStatus','A duração deve ser 15 ou 30 dias.',true);return;}
- if(!confirm('Adicionar '+normalized.toUpperCase()+' por '+days+' dias para '+(user.username?'@'+user.username:user.email)+'?'))return;
- try{await admin({action:'grant_subscription',user_id:userId,plan_id:normalized,duration_days:days});status('usersStatus','Plano adicionado à conta. O acesso depende da validade da assinatura.');await refreshSubs();await refreshUsers();}
- catch(e){status('usersStatus',e.message,true);}
+ $('grantPlanUserId').value=userId;
+ $('planModalUser').textContent='Conta: '+(user.username?'@'+user.username:user.email)+'. O benefício será concedido apenas pelo período selecionado.';
+ $('grantPlanStatus').className='status';$('grantPlanStatus').textContent='';
+ $('planModal').hidden=false;
 }
+function closeGrantPlanModal(){$('planModal').hidden=true;}
+$('cancelGrantPlan').onclick=closeGrantPlanModal;
+$('planModal').addEventListener('click',e=>{if(e.target===$('planModal'))closeGrantPlanModal();});
+$('grantPlanForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=$('confirmGrantPlan'),userId=$('grantPlanUserId').value;
+ btn.disabled=true;btn.textContent='Adicionando…';
+ try{const plan=$('grantPlanType').value,days=Number($('grantPlanDays').value);await admin({action:'grant_subscription',user_id:userId,plan_id:plan,duration_days:days});status('usersStatus','Plano '+plan.toUpperCase()+' adicionado por '+days+' dias.');closeGrantPlanModal();await refreshSubs();await refreshUsers();}
+ catch(err){status('grantPlanStatus',err.message,true);}
+ finally{btn.disabled=false;btn.textContent='Adicionar plano';}
+});
 async function cancelSubscription(id){
  const s=subs.find(x=>x.id===id);if(!s)return;
  const plan=({unlimited:'FS DONO',universal:'FS Universal',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());

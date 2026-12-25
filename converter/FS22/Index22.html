@@ -1093,7 +1093,7 @@
     // ESTADO DA APLICAÇÃO E CONFIGURAÇÕES DO PLANO
     // =========================================================================
     const FS22_FREE_MAX_MODS_PER_BATCH = 1;
-    const FS22_PRO_MAX_MODS_PER_BATCH = 5;
+    const FS22_PRO_MAX_MODS_PER_BATCH = 10;
     const FS22_SUPABASE_URL = 'https://piskplionlvgrthmpzai.supabase.co';
     const FS22_SUPABASE_KEY = 'sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
     const fs22Supabase = window.supabase?.createClient(FS22_SUPABASE_URL, FS22_SUPABASE_KEY, {
@@ -1188,14 +1188,14 @@
       if (quotaLabel) quotaLabel.textContent = fs22Quota.unlimited ? 'Benefícios do seu plano' : 'Limites gratuitos do FS22';
       document.getElementById('plan-modal-title').textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : 'Plano Gratuito';
       quotaText.textContent = fs22Quota.unlimited
-        ? (fs22Quota.is_owner ? 'FS DONO • até 5 mods por operação • operações ilimitadas' : 'FS22 PRO • até 5 mods por operação • operações ilimitadas')
+        ? (fs22Quota.is_owner ? 'FS DONO • até 10 mods por operação • operações ilimitadas' : 'FS22 PRO • até 10 mods por operação • operações ilimitadas')
         : fs22Quota.remaining + ' de 2 operações gratuitas disponíveis • renovação diária às 06:00 (sem acumular)';
       progressBar.style.width = (fs22Quota.unlimited ? 100 : (fs22Quota.remaining / 2) * 100) + '%';
       statusPill.textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : 'Plano gratuito';
 
       const benefits = fs22Quota.unlimited
-        ? ['Até 5 mods por operação', 'Operações ilimitadas', 'Conversão FS22 → FS19', 'Texturas PNG e AST', 'Detecção automática de rodas ($data) no XML']
-        : ['1 mod por operação', '2 operações gratuitas por dia', 'Renovação todos os dias às 06:00 (horário de Brasília)', 'Operações não acumulam de um dia para o outro', 'Até 100 MB por arquivo', 'Suporte para texturas PNG e AST no FS19'];
+        ? ['Até 10 mods por operação', 'Operações ilimitadas', 'MB ilimitados por operação', 'Acesso ao banco de texturas', 'Outros conversores continuam gratuitos', 'Conversão FS22 → FS19', 'Detecção automática de rodas ($data) no XML']
+        : ['1 mod por operação', '2 operações gratuitas por dia', 'Limite de 60 MB por operação', 'Renovação todos os dias às 06:00 (horário de Brasília)', 'Operações não acumulam de um dia para o outro', 'Suporte para texturas PNG e AST no FS19'];
 
       benefitsList.innerHTML = benefits.map((item) => `
         <li class="flex items-center gap-2.5">
@@ -1323,9 +1323,10 @@
       selectedFiles = validFiles.slice(0, maxAllowed);
 
       // O limite de tamanho é aplicado somente ao acesso gratuito do FS22.
-      if (!fs22Quota.unlimited && selectedFiles.some((file) => file.size > 100 * 1024 * 1024)) {
+      const selectedOperationBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+      if (!fs22Quota.unlimited && selectedOperationBytes > 60 * 1024 * 1024) {
         selectedFiles = [];
-        showToast('O plano gratuito permite arquivos de até 100 MB.');
+        showToast('O plano gratuito permite até 60 MB por operação.');
         return;
       }
 
@@ -1555,9 +1556,9 @@
           throw new Error('Motor FS22 não carregado. Atualize a página e tente novamente.');
         }
 
-        // Uma reserva representa a operação inteira: 1 mod no gratuito ou até 5 no FS22 PRO.
-        const largestFileBytes = Math.max(...selectedFiles.map(file => file.size));
-        const quotaResult = await reserveFs22Operation(largestFileBytes, selectedFiles.length);
+        // Uma reserva representa a operação inteira: 1 mod no gratuito ou até 10 no FS22 PRO.
+        const operationSizeBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+        const quotaResult = await reserveFs22Operation(operationSizeBytes, selectedFiles.length);
         fs22OperationId = quotaResult.operation_id;
         await loadFs22Quota();
 
@@ -1884,7 +1885,7 @@
         };
         quotaBadge.textContent = fs22Quota.unlimited ? (fs22Quota.is_owner ? 'FS DONO' : 'FS22 PRO') : fs22Quota.remaining + ' / 2';
         quotaSubtitle.textContent = fs22Quota.unlimited
-          ? (fs22Quota.is_owner ? 'Acesso do proprietário • até 5 mods por operação' : 'FS22 PRO ativo • até 5 mods por operação')
+          ? (fs22Quota.is_owner ? 'Acesso do proprietário • até 10 mods por operação' : 'FS22 PRO ativo • até 10 mods por operação')
           : fs22Quota.remaining + ' de 2 operações gratuitas • renovação diária às 06:00 (sem acumular)';
       } catch (error) {
         console.error('FS22 quota:', error);
@@ -1900,7 +1901,8 @@
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error('Entre na sua conta para usar o Conversor FS22.');
       const { data, error } = await fs22Supabase.rpc('fs22_reservar_credito', {
-        p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024)
+        p_file_size_mb: Number(fileSizeBytes) / (1024 * 1024),
+        p_mods_count: Number(modsCount)
       });
       if (error) throw new Error(error.message || 'Não foi possível reservar uma operação FS22.');
       if (!data?.authorized || !data?.operation_id) throw new Error('O servidor não autorizou esta operação FS22.');

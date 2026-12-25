@@ -187,6 +187,43 @@ Deno.serve(async(req:Request)=>{
       return json({payments:rows.map(x=>({...x,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??""})),summary},200,origin);
     }
 
+    if(action==="grant_product"){
+      const userId=String(body.user_id??"").trim();
+      const productKey=String(body.product_key??"").trim().toLowerCase();
+      const days=Number(body.duration_days);
+      const products:Record<string,{ids:string[],title:string,cost:number,benefits:string[]}> = {
+        zip:{ids:["zip"],title:"FS ZIP",cost:days===30?19:11,benefits:["Operações ilimitadas","Até 50 mods por operação","MB ilimitados por operação","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+        apk:{ids:["apk"],title:"FS APK",cost:days===30?23:13,benefits:["Operações ilimitadas","Até 30 mods por operação","MB ilimitados por operação","Escolher pasta de destino do mod","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+        fs22:{ids:["fs22"],title:"FS22 PRO",cost:days===30?45:26,benefits:["Operações ilimitadas","Até 10 mods por operação","MB ilimitados por operação","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+        combo1:{ids:["zip","apk"],title:"Combo ZIP + APK",cost:24,benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS APK","Acesso aos dois planos por 15 dias"]},
+        combo2:{ids:["zip","fs22"],title:"Combo ZIP + FS22 PRO",cost:37,benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS22 PRO","Acesso aos dois planos por 15 dias"]},
+        combo3:{ids:["apk","fs22"],title:"Combo APK + FS22 PRO",cost:39,benefits:["Todos os benefícios FS APK","Todos os benefícios FS22 PRO","Acesso aos dois planos por 15 dias"]},
+        combo4:{ids:["zip","apk","fs22"],title:"Combo completo ZIP + APK + FS22 PRO",cost:50,benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS APK","Todos os benefícios FS22 PRO","Acesso aos três planos por 15 dias"]}
+      };
+      const product=products[productKey];
+      if(!userId) return json({error:"Selecione uma conta."},400,origin);
+      if(!product) return json({error:"Selecione um plano ou combo válido."},400,origin);
+      if(!Number.isInteger(days)||![15,30].includes(days)||(productKey.startsWith("combo")&&days!==15)) return json({error:"Duração inválida. Combos estão disponíveis por 15 dias."},400,origin);
+      const {data:target,error:targetError}=await admin.auth.admin.getUserById(userId);
+      if(targetError||!target.user) return json({error:"Usuário não encontrado."},404,origin);
+      const {data:plans,error:plansError}=await admin.from("conversor_plans").select("id,active").in("id",product.ids);
+      if(plansError) throw plansError;
+      if(product.ids.some(id=>!(plans??[]).some(p=>p.id===id&&p.active))) return json({error:"Um dos planos deste combo não está ativo."},409,origin);
+      const startsAt=new Date();
+      const expiresAt=new Date(startsAt.getTime()+days*24*60*60*1000);
+      const groupId=crypto.randomUUID();
+      const rows=product.ids.map(planId=>({user_id:userId,plan_id:planId,status:"active",renewal_type:"manual",renewal_group_id:groupId,starts_at:startsAt.toISOString(),expires_at:expiresAt.toISOString(),updated_at:startsAt.toISOString()}));
+      const {data:created,error:insertError}=await admin.from("conversor_subscriptions").insert(rows).select("id,plan_id,status,starts_at,expires_at");
+      if(insertError) throw insertError;
+      const value="R$ "+product.cost.toFixed(2).replace(".",",")+" ("+product.cost+" Moedas FS)";
+      const benefitText=product.benefits.map(x=>"• "+x).join("\\n");
+      const title="Você recebeu "+product.title+"!";
+      const message="O benefício "+product.title+" foi enviado para sua conta pelo Conversor FS.\\n\\nValor de referência: "+value+".\\nValidade: "+days+" dias (até "+expiresAt.toLocaleDateString("pt-BR") + ").\\n\\nBenefícios:\\n"+benefitText+"\\n\\nVocê pode conferir seu plano, os benefícios e a validade no seu Perfil.";
+      const {error:notificationError}=await admin.from("conversor_notifications").insert({user_id:userId,title,message,is_read:false,category:"subscription",summary:"Seu benefício "+product.title+" foi ativado por "+days+" dias. Confira no Perfil.",full_details:message,action_label:"Ver meu perfil",action_url:"/perfil"});
+      if(notificationError) console.error("grant_product notification:",notificationError);
+      return json({success:true,product_key:productKey,title:product.title,cost:product.cost,duration_days:days,starts_at:startsAt.toISOString(),expires_at:expiresAt.toISOString(),subscriptions:created??[],notification_sent:!notificationError},200,origin);
+    }
+
     if(action==="grant_subscription"){
       const userId=String(body.user_id??"").trim();
       const planId=String(body.plan_id??"").trim().toLowerCase();

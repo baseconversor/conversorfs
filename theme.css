@@ -703,11 +703,15 @@ html[data-theme] body :where(
 ) { color: #ffffff !important; }
 
 
-/* Contraste global dos textos de botões: preto no tema claro, branco no escuro. */
-html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn){color:#202124!important}
-html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn){color:#fff!important}
-html[data-theme="light"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#626873!important}
-html[data-theme="dark"] :where(button,.button,.btn,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],a.button,a.btn):disabled{color:#a1a1aa!important}
+/* Não força uma cor global nos botões: preserva as cores originais
+   dos ícones Lucide/Font Awesome e os contrastes definidos por cada componente.
+   Controles sem cor explícita herdam a cor do contexto da própria página. */
+html[data-theme="light"] :where(button,.button,.btn,[role="button"],a.button,a.btn):disabled {
+  opacity:.62;
+}
+html[data-theme="dark"] :where(button,.button,.btn,[role="button"],a.button,a.btn):disabled {
+  opacity:.62;
+}
 
 /* Marca e grafismos: contraste adequado no tema claro */
 html[data-theme="light"] .topbar-brand,

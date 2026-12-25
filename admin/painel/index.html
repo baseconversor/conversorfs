@@ -192,8 +192,8 @@ function renderUsers(){
  const q=$('userSearch').value.trim().toLowerCase(),body=$('usersBody');body.replaceChildren();
  const rows=users.filter(u=>[u.username,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
- rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action=u.is_owner?'<span class="muted">Protegido</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>';tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
- body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));
+ rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action='<button class="btn primary" data-grant-plan="'+esc(u.id)+'">＋ Plano</button> '+(u.is_owner?'<span class="muted">Admin</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>');tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
+ body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));body.querySelectorAll('[data-grant-plan]').forEach(b=>b.onclick=()=>grantPlan(b.dataset.grantPlan));
 }
 async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}else if(response&&typeof response==='object'){detail=response.error||response.message||detail;}}catch{}if(!detail&&error.context?.status===403)detail='Acesso restrito: entre com a conta proprietária conversorfs@gmail.com.';if(!detail&&error.context?.status===401)detail='Sua sessão expirou. Entre novamente.';throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
 async function refreshDeviceRequests(){const r=await invokeAuth({action:'owner_device_requests'});deviceRequests=Array.isArray(r.requests)?r.requests:[];renderDeviceRequests();}
@@ -265,6 +265,16 @@ function renderCodes(){
 async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
 async function refreshCodes(){const r=await admin({action:'codes'});codes=r.codes||[];renderCodes();updateStats();}
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
+async function grantPlan(userId){
+ const user=users.find(x=>x.id===userId);if(!user)return;
+ const plan=prompt('Plano para '+(user.username?'@'+user.username:user.email)+':\\nDigite zip, apk, fs22 ou universal.\\nUniversal libera somente ZIP + APK.');if(!plan)return;
+ const normalized=plan.trim().toLowerCase();if(!['zip','apk','fs22','universal'].includes(normalized)){status('usersStatus','Plano inválido. Use zip, apk, fs22 ou universal.',true);return;}
+ const daysText=prompt('Duração do plano: digite 15 ou 30 dias.','15');if(!daysText)return;
+ const days=Number(daysText);if(![15,30].includes(days)){status('usersStatus','A duração deve ser 15 ou 30 dias.',true);return;}
+ if(!confirm('Adicionar '+normalized.toUpperCase()+' por '+days+' dias para '+(user.username?'@'+user.username:user.email)+'?'))return;
+ try{await admin({action:'grant_subscription',user_id:userId,plan_id:normalized,duration_days:days});status('usersStatus','Plano adicionado à conta. O acesso depende da validade da assinatura.');await refreshSubs();await refreshUsers();}
+ catch(e){status('usersStatus',e.message,true);}
+}
 async function cancelSubscription(id){
  const s=subs.find(x=>x.id===id);if(!s)return;
  const plan=({unlimited:'FS DONO',universal:'FS Universal',zip:'ZIP',apk:'APK',fs22:'FS22'}[s.plan_id]||s.plan_id.toUpperCase());

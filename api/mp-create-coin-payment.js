@@ -14,7 +14,7 @@ export default async function handler(req,res){
   const ex=new URL(url+'/rest/v1/conversor_coin_payments');ex.searchParams.set('select','id,coins,status,expires_at,mp_payment_id,ticket_url,qr_code,qr_code_base64');ex.searchParams.set('user_id','eq.'+user.id);ex.searchParams.set('client_request_id','eq.'+requestId);ex.searchParams.set('limit','1');
   const er=await fetch(ex,{headers:h});if(!er.ok)throw new Error('Falha ao verificar recarga anterior');const old=(await er.json())[0];
   if(old?.status==='pending'&&Date.parse(old.expires_at)>Date.now()&&old.mp_payment_id&&old.qr_code&&old.ticket_url)return res.status(200).json({success:true,payment_id:old.id,coins:Number(old.coins),ticket_url:old.ticket_url,qr_code:old.qr_code,qr_code_base64:old.qr_code_base64,expires_at:old.expires_at,reused:true});
-  const now=Date.now(),expires=new Date(now+30*60*1000),mpExpires=new Date(now+30*60*1000+15000);
+  const startedAt=Date.now(),mpExpires=new Date(startedAt+30*60*1000+15000);
   const ir=await fetch(url+'/rest/v1/conversor_coin_payments',{method:'POST',headers:{...h,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({user_id:user.id,client_request_id:requestId,amount_brl:coins,coins,status:'pending',expires_at:expires.toISOString()})});
   if(!ir.ok)throw new Error('Não foi possível registrar a recarga');const payment=(await ir.json())[0];if(!payment?.id)throw new Error('A recarga não retornou identificador');
   const mp=await fetch('https://api.mercadopago.com/v1/payments',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Idempotency-Key':payment.id},body:JSON.stringify({
@@ -32,8 +32,8 @@ export default async function handler(req,res){
    await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+payment.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({status:'cancelled',cancellation_reason:'Falha ao gerar cobrança Pix no Mercado Pago'})});
    throw new Error(data.message||data.cause?.[0]?.description||'O Mercado Pago não conseguiu gerar o Pix');
   }
-  const save=await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+payment.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({mp_payment_id:String(data.id),ticket_url:tx.ticket_url,checkout_url:tx.ticket_url,qr_code:tx.qr_code,qr_code_base64:tx.qr_code_base64})});
+  const save=await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+payment.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({mp_payment_id:String(data.id),ticket_url:tx.ticket_url,checkout_url:tx.ticket_url,qr_code:tx.qr_code,qr_code_base64:tx.qr_code_base64,expires_at:new Date(Date.now()+30*60*1000).toISOString()})});
   if(!save.ok)throw new Error('Pix gerado, mas não foi possível salvar os dados da cobrança');
-  return res.status(200).json({success:true,payment_id:payment.id,mp_payment_id:String(data.id),coins,ticket_url:tx.ticket_url,qr_code:tx.qr_code,qr_code_base64:tx.qr_code_base64,expires_at:expires.toISOString()});
+  return res.status(200).json({success:true,payment_id:payment.id,mp_payment_id:String(data.id),coins,ticket_url:tx.ticket_url,qr_code:tx.qr_code,qr_code_base64:tx.qr_code_base64,expires_at:new Date(Date.now()+30*60*1000).toISOString()});
  }catch(e){console.error('Pix moedas FS:',e);return res.status(500).json({success:false,error:e.message||'Não foi possível gerar o Pix'});}
 }

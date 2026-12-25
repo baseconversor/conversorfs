@@ -176,7 +176,7 @@ export default async function handler(req, res) {
 
     // Recarga de moedas FS: a ordem e o valor são conferidos no banco antes do crédito.
     const coinUrl = new URL(`${SUPABASE_URL}/rest/v1/conversor_coin_payments`);
-    coinUrl.searchParams.set('select','id,user_id,coins,amount_brl,status');
+    coinUrl.searchParams.set('select','id,user_id,coins,amount_brl,status,expires_at');
     coinUrl.searchParams.set('id',`eq.${paymentId}`);
     coinUrl.searchParams.set('limit','1');
     const coinLookup = await fetch(coinUrl,{headers:{apikey:SUPABASE_SECRET_KEY,Authorization:`Bearer ${SUPABASE_SECRET_KEY}`}});

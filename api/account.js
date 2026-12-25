@@ -58,7 +58,7 @@ export default async function handler(req, res) {
 
     subscriptionUrl.searchParams.set(
       'select',
-      'id,user_id,plan_id,status,renewal_type,starts_at,expires_at'
+      'id,user_id,plan_id,status,renewal_type,renewal_group_id,starts_at,expires_at'
     );
     subscriptionUrl.searchParams.set('user_id', `eq.${user.id}`);
     subscriptionUrl.searchParams.set('status', 'eq.active');
@@ -106,7 +106,45 @@ export default async function handler(req, res) {
       if (conversionType === 'apk') return itemPlan.allows_apk === true;
       return true;
     });
-    const subscription = eligibleSubscriptions[0] || null;
+    let subscription = eligibleSubscriptions[0] || null;
+    let displayPlan = null;
+
+    // No Perfil, apresenta uma concessão agrupada como um único combo.
+    // Nas chamadas dos conversores (conversion_type informado), mantém a assinatura individual.
+    if (!conversionType && subscription?.renewal_group_id) {
+      const group = eligibleSubscriptions.filter(item => item.renewal_group_id === subscription.renewal_group_id);
+      if (group.length > 1) {
+        const ids = [...new Set(group.map(item => item.plan_id))].sort();
+        const comboNames = {
+          "apk|zip": "Combo FS ZIP + FS APK",
+          "fs22|zip": "Combo FS ZIP + FS22 PRO",
+          "apk|fs22": "Combo FS APK + FS22 PRO",
+          "apk|fs22|zip": "Combo completo ZIP + APK + FS22 PRO"
+        };
+        const names = {zip:"FS ZIP",apk:"FS APK",fs22:"FS22 PRO",universal:"FS Universal",unlimited:"FS DONO"};
+        const comboName = comboNames[ids.join("|")] || ("Combo " + ids.map(id => names[id] || id.toUpperCase()).join(" + "));
+        const starts = group.map(item => item.starts_at).filter(Boolean).sort();
+        const expiries = group.map(item => item.expires_at).filter(Boolean).sort();
+        subscription = {
+          ...subscription,
+          plan_id: "combo",
+          renewal_group_id: subscription.renewal_group_id,
+          starts_at: starts[0] || subscription.starts_at,
+          expires_at: expiries[expiries.length - 1] || null,
+          included_plan_ids: ids,
+          included_plans: ids.map(id => names[id] || id.toUpperCase())
+        };
+        displayPlan = {
+          id: "combo",
+          name: comboName,
+          max_mods_per_batch: Math.max(...group.map(item => Number(planMap.get(item.plan_id)?.max_mods_per_batch) || 0)),
+          max_file_size_mb: null,
+          daily_mod_limit: null,
+          allows_zip: ids.includes("zip"),
+          allows_apk: ids.includes("apk")
+        };
+      }
+    }
 
     // Confirma o pagamento exato do checkout; assinatura antiga não conta.
     let paymentConfirmed = false;
@@ -143,7 +181,7 @@ export default async function handler(req, res) {
     // Todo acesso aos conversores depende de uma assinatura ativa atribuída à conta.
     const isOwner = false;
     const planId = subscription?.plan_id || 'free';
-    const plan = planMap.get(planId);
+    const plan = displayPlan || planMap.get(planId);
 
     if (!plan) {
       throw new Error('Plano não encontrado ou inativo');

@@ -290,6 +290,18 @@ html[data-theme="light"] header a[aria-label="Conversor FS"] span[style*="color:
    Mantém as cores de identidade dos conversores e ferramentas.
    ========================================================= */
 
+/* Conversores mobile-first: preserva ícones e números brancos sobre caixas escuras.
+   A regra global de texto claro deve ajustar textos, não o conteúdo dos badges. */
+html[data-theme="light"] body:has(.main-card) :where(
+  [class~="bg-zinc-900"][class~="text-white"],
+  #quota-icon-box,#quota-badge
+) { color:#ffffff !important; }
+html[data-theme="light"] body:has(.main-card) :where(
+  [class~="bg-zinc-900"][class~="text-white"] svg,
+  [class~="bg-zinc-900"][class~="text-white"] i,
+  #quota-icon-box svg,#quota-icon-box i
+) { color:#ffffff !important; stroke:currentColor; }
+
 /* Textos definidos diretamente em branco nos HTML antigos */
 html[data-theme="light"] body :where(
   h1,h2,h3,h4,h5,h6,p,label,small,strong,em,b,summary,li,dt,dd,

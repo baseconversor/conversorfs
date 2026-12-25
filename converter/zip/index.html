@@ -876,7 +876,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     let modQueue = []; // [{ id, file, cleanName, sizeMB, status: 'pending' | 'converting' | 'done', blob, outputName, downloaded }]
     let buttonState = 'select'; // 'select' | 'confirm' | 'loading' | 'ready'
 
-    // Limite gratuito compartilhado: 4 créditos compartilhados; recarga 20 horas após o 4º uso; -1 = ilimitado
+    // Limite gratuito compartilhado: 4 operações entre ZIP e APK; recarga 20 horas após a 4ª operação; -1 = ilimitado
     const DAILY_LIMIT = 4;
     let remainingConversions = 4;
     let currentPlan = {
@@ -1398,7 +1398,7 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     // Valida 1 ou vários arquivos .ZIP e coloca o botão no estado de confirmação
     function processSelectedZips(files) {
       if (!currentPlan.isUnlimited && remainingConversions <= 0) {
-        showToast('Seus 4 créditos gratuitos acabaram. Veja seu plano abaixo!');
+        showToast('Suas 4 operações gratuitas acabaram. Veja os planos disponíveis.');
         return;
       }
 

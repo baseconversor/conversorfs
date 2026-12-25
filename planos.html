@@ -1,2 +1,1047 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=/planos"><title>Conversor FS</title><script>location.replace("/planos");</script></head><body><p>Esta página mudou de endereço. <a href="/planos">Continuar</a>.</p></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planos Pagos — APK, ZIP & FS22</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        /* Tipografia gigante atrás dos cards com degradê branco para cinza escuro */
+        .bg-hero-title {
+            background: linear-gradient(180deg, #ffffff 15%, rgba(255, 255, 255, 0.25) 85%, rgba(0, 0, 0, 0) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            user-select: none;
+        }
+        /* Efeito de vidro escuro translúcido nos cards */
+        .glass-card {
+            background: linear-gradient(180deg, rgba(18, 18, 22, 0.72) 0%, rgba(8, 8, 10, 0.94) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+    </style>
+</head>
+<body class="bg-black text-white font-sans antialiased min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 relative selection:bg-white selection:text-black">
+
+    <!-- Botão Voltar Minimalista no Canto Superior Esquerdo (Sem fundo, somente texto) -->
+    <button type="button" onclick="handleTopBack()" class="fixed top-4 left-5 sm:top-6 sm:left-8 z-50 bg-transparent border-none p-2 text-xs sm:text-sm font-semibold tracking-wider uppercase text-zinc-400 hover:text-white transition-colors cursor-pointer">
+        Voltar
+    </button>
+
+    <!-- Indicador de Saldo em Moedas no Canto Superior Direito (Apenas símbolo FS + quantidade) -->
+    <div id="wallet-badge" title="1 moeda FS = R$ 1,00" class="fixed top-4 right-5 sm:top-6 sm:right-8 z-50 flex items-center gap-2 rounded-full border border-white/15 bg-zinc-950/80 backdrop-blur-xl px-3 py-1.5 shadow-lg">
+        <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] sm:text-[10px] tracking-tighter flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">
+            FS
+        </span>
+        <span id="coin-balance" class="text-xs sm:text-sm font-bold text-white tracking-tight">50</span>
+    </div>
+
+    <!-- Luzes sutis de fundo em branco/cinza para atravessar os cards translúcidos -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0 flex items-center justify-center">
+        <div class="w-[680px] h-[260px] rounded-full bg-gradient-to-r from-white/5 via-white/10 to-white/5 blur-[95px] -translate-y-24"></div>
+    </div>
+
+    <!-- Container Principal -->
+    <main class="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center">
+
+        <!-- Seção de Compra de Moedas FS (Primeira coisa exibida) -->
+        <section class="w-full max-w-3xl mb-12 sm:mb-16 glass-card rounded-3xl border border-white/15 p-5 sm:p-7 shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[11px] flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">
+                        FS
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white uppercase">Comprar Moedas FS</h2>
+                        <p class="text-[11px] sm:text-xs text-zinc-400">Adicione moedas para resgatar qualquer plano ou combo • 1 moeda = R$ 1,00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <button type="button" onclick="openCoinCheckout(15)" class="group rounded-2xl border border-white/10 hover:border-white/50 bg-black/60 hover:bg-white/[0.06] p-3.5 text-left transition-all">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span class="text-base sm:text-lg font-extrabold text-white">15</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 group-hover:text-white transition-colors">R$ 15,00</p>
+                </button>
+
+                <button type="button" onclick="openCoinCheckout(30)" class="group rounded-2xl border border-white/10 hover:border-white/50 bg-black/60 hover:bg-white/[0.06] p-3.5 text-left transition-all">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span class="text-base sm:text-lg font-extrabold text-white">30</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 group-hover:text-white transition-colors">R$ 30,00</p>
+                </button>
+
+                <button type="button" onclick="openCoinCheckout(50)" class="group rounded-2xl border border-white/10 hover:border-white/50 bg-black/60 hover:bg-white/[0.06] p-3.5 text-left transition-all">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span class="text-base sm:text-lg font-extrabold text-white">50</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 group-hover:text-white transition-colors">R$ 50,00</p>
+                </button>
+
+                <button type="button" onclick="openCoinCheckout(100)" class="group rounded-2xl border border-white/10 hover:border-white/50 bg-black/60 hover:bg-white/[0.06] p-3.5 text-left transition-all">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span class="text-base sm:text-lg font-extrabold text-white">100</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 group-hover:text-white transition-colors">R$ 100,00</p>
+                </button>
+            </div>
+
+            <!-- Opção de Valor Personalizado para Compra de Moedas via Mercado Pago -->
+            <div class="mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1 flex items-center rounded-2xl border border-white/15 bg-black/70 px-3.5 py-2.5 focus-within:border-white transition-colors">
+                    <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shrink-0 mr-2.5 shadow-sm shadow-amber-500/20">FS</span>
+                    <input id="custom-coin-input" type="number" min="1" step="1" placeholder="Ou digite a quantidade desejada..." oninput="updateCustomCoinPreview()" class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none">
+                    <span id="custom-coin-brl" class="text-[11px] font-semibold text-zinc-400 shrink-0 ml-2">R$ 0,00</span>
+                </div>
+                <button type="button" onclick="buyCustomCoins()" class="rounded-2xl bg-white text-black hover:bg-zinc-200 font-bold text-xs sm:text-sm px-5 py-3 transition-all shrink-0">
+                    Adicionar via Mercado Pago
+                </button>
+            </div>
+        </section>
+
+        <!-- Título Gigante de Fundo (Sobreposto pelos cards) -->
+        <div class="w-full text-center pointer-events-none select-none -mb-5 sm:-mb-12 md:-mb-16 lg:-mb-20 z-0">
+            <h1 class="bg-hero-title font-extrabold tracking-tighter leading-none text-[12.5vw] sm:text-[13vw] md:text-[115px] lg:text-[148px] uppercase whitespace-nowrap">
+                PLANOS PAGOS
+            </h1>
+        </div>
+
+        <!-- Grid dos 3 Cards Translúcidos (Sempre 3 lado a lado na mesma linha) -->
+        <section class="relative z-10 w-full grid grid-cols-3 gap-2 sm:gap-5 md:gap-6 items-stretch">
+
+            <!-- CARD 1: FS ZIP -->
+            <article id="card-zip" onclick="selectPlan('zip')" class="glass-card cursor-pointer rounded-2xl sm:rounded-[28px] border border-white/10 hover:border-white/25 p-3 sm:p-6 md:p-8 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                <div>
+                    <!-- Preço Grande + Subtítulo -->
+                    <div class="mb-3 sm:mb-6">
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] sm:text-xs flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span id="price-zip" class="text-xl sm:text-3xl md:text-[42px] font-bold text-white leading-none">11</span>
+                            <span id="period-zip" class="text-xs sm:text-lg md:text-2xl font-medium text-white/90">/15d</span>
+                        </div>
+                        <p class="text-[10px] sm:text-xs md:text-sm text-zinc-400 font-medium mt-1.5 sm:mt-2">FS ZIP</p>
+                    </div>
+
+                    <!-- Linha Divisória Sutil -->
+                    <div class="w-full h-px bg-white/10 mb-3.5 sm:mb-7"></div>
+
+                    <!-- Lista de Recursos -->
+                    <ul class="space-y-2.5 sm:space-y-4 text-[10px] sm:text-xs md:text-[13px] text-zinc-300 mb-5 sm:mb-10 leading-snug">
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Operações ilimitadas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>50 mods por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>MB ilimitados por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Acesso ao banco de texturas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Outros conversores continuam gratuitos</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Botão Estilo Pílula -->
+                <button id="btn-zip" onclick="event.stopPropagation(); confirmPlan('zip')" class="w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                    Escolher Plano
+                </button>
+            </article>
+
+            <!-- CARD 2: FS APK -->
+            <article id="card-apk" onclick="selectPlan('apk')" class="glass-card cursor-pointer rounded-2xl sm:rounded-[28px] border border-white/10 hover:border-white/25 p-3 sm:p-6 md:p-8 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                <div>
+                    <!-- Preço Grande + Subtítulo -->
+                    <div class="mb-3 sm:mb-6">
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] sm:text-xs flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span id="price-apk" class="text-xl sm:text-3xl md:text-[42px] font-bold text-white leading-none">13</span>
+                            <span id="period-apk" class="text-xs sm:text-lg md:text-2xl font-medium text-white/90">/15d</span>
+                        </div>
+                        <p class="text-[10px] sm:text-xs md:text-sm text-zinc-400 font-medium mt-1.5 sm:mt-2">FS APK</p>
+                    </div>
+
+                    <!-- Linha Divisória Sutil -->
+                    <div class="w-full h-px bg-white/10 mb-3.5 sm:mb-7"></div>
+
+                    <!-- Lista de Recursos -->
+                    <ul class="space-y-2.5 sm:space-y-4 text-[10px] sm:text-xs md:text-[13px] text-zinc-300 mb-5 sm:mb-10 leading-snug">
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Operações ilimitadas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>30 mods por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>MB ilimitados por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Escolhe pasta destinada ao mod</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Acesso ao banco de texturas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Outros conversores continuam gratuitos</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Botão Estilo Pílula -->
+                <button id="btn-apk" onclick="event.stopPropagation(); confirmPlan('apk')" class="w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                    Escolher Plano
+                </button>
+            </article>
+
+            <!-- CARD 3: FS22 PRO -->
+            <article id="card-fs22" onclick="selectPlan('fs22')" class="glass-card cursor-pointer rounded-2xl sm:rounded-[28px] border border-white/10 hover:border-white/25 p-3 sm:p-6 md:p-8 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                <div>
+                    <!-- Preço Grande + Subtítulo -->
+                    <div class="mb-3 sm:mb-6">
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] sm:text-xs flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span id="price-fs22" class="text-xl sm:text-3xl md:text-[42px] font-bold text-white leading-none">26</span>
+                            <span id="period-fs22" class="text-xs sm:text-lg md:text-2xl font-medium text-white/90">/15d</span>
+                        </div>
+                        <p class="text-[10px] sm:text-xs md:text-sm text-zinc-400 font-medium mt-1.5 sm:mt-2">FS22 PRO</p>
+                    </div>
+
+                    <!-- Linha Divisória Sutil -->
+                    <div class="w-full h-px bg-white/10 mb-3.5 sm:mb-7"></div>
+
+                    <!-- Lista de Recursos -->
+                    <ul class="space-y-2.5 sm:space-y-4 text-[10px] sm:text-xs md:text-[13px] text-zinc-300 mb-5 sm:mb-10 leading-snug">
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Operações ilimitadas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>10 mods por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>MB ilimitados por operação</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Acesso ao banco de texturas</span>
+                        </li>
+                        <li class="flex items-start sm:items-center gap-1.5 sm:gap-3">
+                            <span class="w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                <svg class="w-2 h-2 sm:w-3 sm:h-3 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span>Outros conversores continuam gratuitos</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Botão Estilo Pílula -->
+                <button id="btn-fs22" onclick="event.stopPropagation(); confirmPlan('fs22')" class="w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                    Escolher Plano
+                </button>
+            </article>
+
+        </section>
+
+        <!-- Toggle Inferior Centralizado (Estilo da Imagem) -->
+        <div class="mt-9 flex items-center justify-center gap-3.5">
+            <span id="label-15dias" onclick="setBilling('15dias')" class="cursor-pointer text-xs sm:text-sm font-medium text-white transition-colors">
+                15 Dias
+            </span>
+
+            <button id="billing-switch" type="button" role="switch" aria-checked="false" aria-label="Alternar entre 15 Dias e 30 Dias" onclick="toggleBilling()" class="relative inline-flex h-7 w-13 w-[52px] shrink-0 cursor-pointer rounded-full border border-white/30 bg-black p-1 transition-colors duration-300 focus:outline-none">
+                <span id="billing-knob" class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-300 translate-x-0 mt-[1px]"></span>
+            </button>
+
+            <span id="label-30dias" onclick="setBilling('30dias')" class="cursor-pointer text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition-colors">
+                30 Dias
+            </span>
+        </div>
+
+        <!-- Seção de Combos (15 Dias) -->
+        <section class="w-full mt-14 sm:mt-16">
+            <div class="text-center mb-6 sm:mb-8">
+                <span class="inline-block text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-zinc-400 border border-white/15 bg-white/5 px-3 py-1 rounded-full mb-2">
+                    Pacotes Combinados
+                </span>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight uppercase text-white">
+                    Combo 15 Dias
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 items-stretch">
+                <!-- COMBO 1: ZIP + APK -->
+                <article id="card-combo1" onclick="selectPlan('combo1')" class="glass-card cursor-pointer rounded-2xl sm:rounded-3xl border border-white/10 hover:border-white/25 p-4 sm:p-6 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                    <div>
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span class="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-none">24</span>
+                            <span class="text-xs sm:text-sm font-medium text-white/80">/15d</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-semibold text-white mt-2">ZIP + APK</p>
+                        <div class="w-full h-px bg-white/10 my-3 sm:my-4"></div>
+                        <p class="text-[11px] sm:text-xs text-zinc-400 leading-relaxed mb-5">
+                            Acesso completo aos pacotes FS ZIP e FS APK por 15 dias.
+                        </p>
+                    </div>
+                    <button id="btn-combo1" onclick="event.stopPropagation(); confirmPlan('combo1')" class="w-full py-2.5 sm:py-3 px-4 rounded-full text-xs font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                        Escolher Combo
+                    </button>
+                </article>
+
+                <!-- COMBO 2: ZIP + FS22 PRO -->
+                <article id="card-combo2" onclick="selectPlan('combo2')" class="glass-card cursor-pointer rounded-2xl sm:rounded-3xl border border-white/10 hover:border-white/25 p-4 sm:p-6 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                    <div>
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span class="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-none">37</span>
+                            <span class="text-xs sm:text-sm font-medium text-white/80">/15d</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-semibold text-white mt-2">ZIP + FS22 PRO</p>
+                        <div class="w-full h-px bg-white/10 my-3 sm:my-4"></div>
+                        <p class="text-[11px] sm:text-xs text-zinc-400 leading-relaxed mb-5">
+                            Acesso completo aos pacotes FS ZIP e FS22 PRO por 15 dias.
+                        </p>
+                    </div>
+                    <button id="btn-combo2" onclick="event.stopPropagation(); confirmPlan('combo2')" class="w-full py-2.5 sm:py-3 px-4 rounded-full text-xs font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                        Escolher Combo
+                    </button>
+                </article>
+
+                <!-- COMBO 3: APK + FS22 PRO -->
+                <article id="card-combo3" onclick="selectPlan('combo3')" class="glass-card cursor-pointer rounded-2xl sm:rounded-3xl border border-white/10 hover:border-white/25 p-4 sm:p-6 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                    <div>
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span class="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-none">39</span>
+                            <span class="text-xs sm:text-sm font-medium text-white/80">/15d</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-semibold text-white mt-2">APK + FS22 PRO</p>
+                        <div class="w-full h-px bg-white/10 my-3 sm:my-4"></div>
+                        <p class="text-[11px] sm:text-xs text-zinc-400 leading-relaxed mb-5">
+                            Acesso completo aos pacotes FS APK e FS22 PRO por 15 dias.
+                        </p>
+                    </div>
+                    <button id="btn-combo3" onclick="event.stopPropagation(); confirmPlan('combo3')" class="w-full py-2.5 sm:py-3 px-4 rounded-full text-xs font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                        Escolher Combo
+                    </button>
+                </article>
+
+                <!-- COMBO 4: ZIP + APK + FS22 PRO -->
+                <article id="card-combo4" onclick="selectPlan('combo4')" class="glass-card cursor-pointer rounded-2xl sm:rounded-3xl border border-white/10 hover:border-white/25 p-4 sm:p-6 flex flex-col justify-between transition-all duration-300 shadow-2xl">
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-black bg-white px-2 py-0.5 rounded-full">
+                                Full Pack
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5 tracking-tight flex-wrap mt-1">
+                            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[9px] flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">FS</span>
+                            <span class="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-none">50</span>
+                            <span class="text-xs sm:text-sm font-medium text-white/80">/15d</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-semibold text-white mt-2">ZIP + APK + FS22 PRO</p>
+                        <div class="w-full h-px bg-white/10 my-3 sm:my-4"></div>
+                        <p class="text-[11px] sm:text-xs text-zinc-400 leading-relaxed mb-5">
+                            Todos os 3 planos liberados juntos por 15 dias.
+                        </p>
+                    </div>
+                    <button id="btn-combo4" onclick="event.stopPropagation(); confirmPlan('combo4')" class="w-full py-2.5 sm:py-3 px-4 rounded-full text-xs font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10">
+                        Escolher Combo
+                    </button>
+                </article>
+            </div>
+        </section>
+
+        <!-- Rodapé Centralizado -->
+        <footer class="w-full mt-16 sm:mt-20 pt-8 border-t border-white/10 text-center">
+            <nav aria-label="Informações legais e regras" class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs sm:text-sm font-medium text-zinc-400">
+                <a href="termos-de-compra.html" class="hover:text-white transition-colors">
+                    Termos de Compra
+                </a>
+                <span class="text-white/20 select-none">•</span>
+                <a href="limites.html" class="hover:text-white transition-colors">
+                    Limites
+                </a>
+                <span class="text-white/20 select-none">•</span>
+                <a href="beneficios.html" class="hover:text-white transition-colors">
+                    Benefícios
+                </a>
+            </nav>
+            <p class="mt-4 text-[11px] text-zinc-600">
+                Moedas FS (1 FS = R$ 1,00) • Ativação digital imediata após confirmação
+            </p>
+            <div class="mt-6 flex justify-center">
+                <a href="atendimento.html" class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] hover:bg-white hover:text-black text-white font-semibold text-xs sm:text-sm px-6 py-3 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                    </svg>
+                    <span>Central de Atendimento</span>
+                </a>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- Aba / Tela de Pagamento (Exibida após a escolha do plano) -->
+    <section id="payment-view" class="hidden relative z-10 w-full max-w-lg mx-auto">
+        <div class="glass-card rounded-3xl border border-white/15 p-6 sm:p-8 shadow-2xl">
+            <!-- Cabeçalho da Aba de Pagamento -->
+            <div class="flex items-center justify-between mb-6">
+                <button type="button" onclick="backToPlans()" class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    Voltar aos planos
+                </button>
+                <span class="text-[11px] font-semibold uppercase tracking-widest text-zinc-400 border border-white/15 bg-white/5 px-3 py-1 rounded-full">
+                    Checkout Seguro
+                </span>
+            </div>
+
+            <!-- Resumo do Plano Escolhido -->
+            <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 mb-6">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-zinc-400">Item escolhido</p>
+                        <h2 id="pay-plan-title" class="text-lg sm:text-xl font-bold text-white mt-0.5">—</h2>
+                        <p id="pay-plan-period" class="text-xs text-zinc-400 mt-0.5">Validade: 15 dias</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[11px] uppercase tracking-wider text-zinc-400">Total</p>
+                        <p id="pay-plan-price" class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">0 FS</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bloco de Redirecionamento ao Mercado Pago (Exibido apenas na recarga de moedas) -->
+            <div id="payment-methods-box" class="hidden rounded-2xl bg-black/70 border border-white/10 p-4 sm:p-5 mb-6 space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs sm:text-sm font-bold text-white">Pagamento via Mercado Pago</p>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Você será redirecionado para concluir o pagamento em reais.</p>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-black bg-white px-2.5 py-1 rounded-full shrink-0">
+                        Seguro
+                    </span>
+                </div>
+                <a id="mp-external-link" href="https://www.mercadopago.com.br" target="_blank" rel="noopener noreferrer" onclick="handleMercadoPagoRedirect()" class="w-full py-3 px-4 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors">
+                    <span>Ir para o Mercado Pago</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
+            </div>
+
+            <!-- Resumo de Saldo em Moedas (Exibido ao resgatar planos/combos) -->
+            <div id="coin-verification-box" class="hidden rounded-2xl bg-black/70 border border-white/10 p-4 sm:p-5 mb-6 space-y-3">
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-400">Seu saldo atual</span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span id="verify-current-coins">0</span>
+                    </span>
+                </div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-400">Custo do plano</span>
+                    <span class="font-bold text-zinc-200">- <span id="verify-cost-coins">0</span> FS</span>
+                </div>
+                <div class="w-full h-px bg-white/10"></div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-300 font-medium">Saldo após confirmar</span>
+                    <span id="verify-remaining-coins" class="font-extrabold text-white">0 FS</span>
+                </div>
+
+                <!-- Opção de Renovação Automática usando apenas Moedas FS -->
+                <div class="pt-2">
+                    <label for="auto-renew-toggle" class="flex items-start justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/10 hover:border-white/25 p-3.5 cursor-pointer transition-colors">
+                        <div class="flex-1">
+                            <span class="text-xs sm:text-sm font-bold text-white block">Renovação automática</span>
+                            <p class="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
+                                Usa moedas FS para renovação
+                            </p>
+                        </div>
+                        <div class="relative inline-flex items-center mt-0.5 shrink-0">
+                            <input id="auto-renew-toggle" type="checkbox" class="sr-only peer" onchange="updateAutoRenewNote()">
+                            <div class="w-10 h-5 bg-zinc-800 border border-white/20 rounded-full peer peer-checked:bg-white transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-zinc-400 peer-checked:after:bg-black after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-5"></div>
+                        </div>
+                    </label>
+                    <p id="auto-renew-status-note" class="hidden text-[11px] text-zinc-300 mt-2 px-1">
+                        • Ativada: se não houver moedas suficientes no vencimento, o plano apenas expira sem gerar cobrança bancária.
+                    </p>
+                </div>
+
+                <!-- Alerta de saldo insuficiente -->
+                <div id="insufficient-coins-banner" class="hidden rounded-xl bg-white/[0.06] border border-white/25 p-3 text-xs text-zinc-200 flex items-center justify-between gap-3">
+                    <span>Faltam <strong id="missing-coins-count" class="text-white">0</strong> moedas FS para este plano.</span>
+                    <a id="buy-missing-mp-link" href="https://www.mercadopago.com.br" target="_blank" rel="noopener noreferrer" onclick="quickTopUpMissing()" class="shrink-0 rounded-lg bg-white text-black font-bold px-3 py-1.5 text-[11px] hover:bg-zinc-200 transition-colors">
+                        Comprar Faltantes
+                    </a>
+                </div>
+            </div>
+
+            <!-- Botão Finalizar Pagamento / Confirmar Resgate -->
+            <button id="confirm-checkout-btn" type="button" onclick="finishPayment()" class="w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10">
+                Confirmar Pagamento
+            </button>
+        </div>
+    </section>
+
+    <!-- Tela de Sucesso Pós-Compra -->
+    <section id="success-view" class="hidden relative z-10 w-full max-w-lg mx-auto">
+        <div class="glass-card rounded-3xl border border-white/20 p-6 sm:p-9 shadow-2xl text-center">
+            <!-- Ícone de Sucesso Animado -->
+            <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-white text-black flex items-center justify-center shadow-lg shadow-white/15">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+
+            <span id="success-badge" class="inline-block text-[10px] sm:text-xs font-bold uppercase tracking-widest text-black bg-white px-3 py-1 rounded-full mb-3">
+                Ativado com Sucesso
+            </span>
+            <h2 id="success-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Compra Confirmada!
+            </h2>
+            <p id="success-subtitle" class="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-sm mx-auto leading-relaxed">
+                Seu benefício já está liberado e pronto para uso imediato.
+            </p>
+
+            <!-- Comprovante / Resumo da Transação -->
+            <div class="mt-6 rounded-2xl bg-black/70 border border-white/10 p-4 sm:p-5 text-left space-y-3">
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-400">Item adquirido</span>
+                    <span id="receipt-item" class="font-bold text-white">—</span>
+                </div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-400">Detalhes</span>
+                    <span id="receipt-detail" class="font-medium text-zinc-200">—</span>
+                </div>
+                <div id="receipt-renew-row" class="hidden flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-400">Renovação automática</span>
+                    <span id="receipt-renew" class="font-semibold text-white">—</span>
+                </div>
+                <div class="w-full h-px bg-white/10"></div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <span class="text-zinc-300 font-medium">Saldo atual</span>
+                    <span class="inline-flex items-center gap-1.5 font-extrabold text-white">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-amber-200/80 text-black font-black text-[8px] flex items-center justify-center shadow-sm shadow-amber-500/20">FS</span>
+                        <span id="receipt-balance">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Botão de Retorno -->
+            <button type="button" onclick="backToPlans()" class="mt-7 w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10">
+                Concluir e Voltar
+            </button>
+        </div>
+    </section>
+
+    <!-- Aviso Flutuante de Pagamento Pendente (Expira em 30 minutos) -->
+    <div id="pending-payment-banner" class="hidden fixed bottom-6 right-5 sm:right-8 z-40 w-[92%] max-w-sm rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-amber-400/40 p-4 shadow-2xl">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-black font-black text-[10px] flex items-center justify-center shrink-0 animate-pulse">
+                    FS
+                </span>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h4 class="text-xs sm:text-sm font-bold text-white">Pagamento Pendente</h4>
+                        <span id="pending-timer" class="text-[11px] font-mono font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-full">30:00</span>
+                    </div>
+                    <p id="pending-description" class="text-[11px] text-zinc-400 mt-0.5">Aguardando a confirmação da recarga</p>
+                </div>
+            </div>
+            <button type="button" onclick="cancelPendingPayment()" title="Cancelar pendência" class="text-zinc-500 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+            <button type="button" onclick="resumePendingPayment()" class="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] transition-colors">
+                Ver Pagamento
+            </button>
+            <button type="button" onclick="confirmPendingNow()" class="flex-1 py-2 px-3 rounded-xl bg-white text-black hover:bg-zinc-200 font-bold text-[11px] transition-colors">
+                Já Paguei
+            </button>
+        </div>
+    </div>
+
+    <!-- Notificação -->
+    <div id="selection-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-white/20 p-4 shadow-2xl flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center font-bold text-xs shrink-0" id="toast-badge">
+                    OK
+                </div>
+                <div>
+                    <h4 id="toast-title" class="text-sm font-bold text-white">Ação Confirmada</h4>
+                    <p id="toast-subtitle" class="text-xs text-zinc-400">Tudo pronto</p>
+                </div>
+            </div>
+            <button onclick="closeToast()" class="text-zinc-400 hover:text-white p-1.5 rounded-full hover:bg-white/10 transition-colors" aria-label="Fechar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const plans = {
+            zip: { title: 'FS ZIP', coins: { '15dias': 11, '30dias': 19 } },
+            apk: { title: 'FS APK', coins: { '15dias': 13, '30dias': 23 } },
+            fs22: { title: 'FS22 PRO', coins: { '15dias': 26, '30dias': 45 } },
+            combo1: { title: 'Combo ZIP + APK', fixed15: true, coins: { '15dias': 24, '30dias': 24 } },
+            combo2: { title: 'Combo ZIP + FS22 PRO', fixed15: true, coins: { '15dias': 37, '30dias': 37 } },
+            combo3: { title: 'Combo APK + FS22 PRO', fixed15: true, coins: { '15dias': 39, '30dias': 39 } },
+            combo4: { title: 'Combo ZIP + APK + FS22 PRO', fixed15: true, coins: { '15dias': 50, '30dias': 50 } }
+        };
+
+        const allKeys = ['zip', 'apk', 'fs22', 'combo1', 'combo2', 'combo3', 'combo4'];
+        let selectedPlan = null;
+        let pendingCoinPurchase = null;
+        let billingMode = '15dias';
+        let toastTimeout = null;
+        let userCoins = 0;
+        let pendingPayment = null;
+        let pendingInterval = null;
+        const PENDING_DURATION_MS = 30 * 60 * 1000; // 30 minutos
+
+        function updateBalanceDisplay() {
+            const badgeEl = document.getElementById('coin-balance');
+            if (badgeEl) badgeEl.textContent = userCoins;
+        }
+
+        function showToast(badge, title, subtitle) {
+            const toast = document.getElementById('selection-toast');
+            document.getElementById('toast-badge').textContent = badge;
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-subtitle').textContent = subtitle;
+
+            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(closeToast, 4000);
+        }
+
+        function closeToast() {
+            const toast = document.getElementById('selection-toast');
+            toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            toast.classList.remove('translate-y-0', 'opacity-100');
+        }
+
+        function selectPlan(planKey) {
+            selectedPlan = planKey;
+            allKeys.forEach((key) => {
+                const card = document.getElementById(`card-${key}`);
+                const btn = document.getElementById(`btn-${key}`);
+                if (!card || !btn) return;
+                const isCombo = key.startsWith('combo');
+                if (key === planKey) {
+                    card.classList.add('border-white', 'ring-1', 'ring-white/40');
+                    card.classList.remove('border-white/10');
+                    btn.className = 'w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 bg-white text-black hover:bg-zinc-200 shadow-lg shadow-white/10';
+                    btn.textContent = isCombo ? 'Confirmar Combo' : 'Confirmar Plano';
+                } else {
+                    card.classList.remove('border-white', 'ring-1', 'ring-white/40');
+                    card.classList.add('border-white/10');
+                    btn.className = 'w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10';
+                    btn.textContent = isCombo ? 'Escolher Combo' : 'Escolher Plano';
+                }
+            });
+        }
+
+        function toggleBilling() {
+            setBilling(billingMode === '15dias' ? '30dias' : '15dias');
+        }
+
+        function setBilling(mode) {
+            billingMode = mode;
+            const switchBtn = document.getElementById('billing-switch');
+            const knob = document.getElementById('billing-knob');
+            const label15 = document.getElementById('label-15dias');
+            const label30 = document.getElementById('label-30dias');
+
+            if (mode === '30dias') {
+                switchBtn.setAttribute('aria-checked', 'true');
+                knob.classList.remove('translate-x-0');
+                knob.classList.add('translate-x-6');
+                label30.classList.replace('text-zinc-400', 'text-white');
+                label15.classList.replace('text-white', 'text-zinc-400');
+            } else {
+                switchBtn.setAttribute('aria-checked', 'false');
+                knob.classList.remove('translate-x-6');
+                knob.classList.add('translate-x-0');
+                label15.classList.replace('text-zinc-400', 'text-white');
+                label30.classList.replace('text-white', 'text-zinc-400');
+            }
+
+            ['zip', 'apk', 'fs22'].forEach((key) => {
+                document.getElementById(`price-${key}`).textContent = plans[key].coins[mode];
+                document.getElementById(`period-${key}`).textContent = mode === '30dias' ? '/30d' : '/15d';
+            });
+        }
+
+        function openCoinCheckout(amount) {
+            pendingCoinPurchase = amount;
+            selectedPlan = null;
+            registerPendingPayment(amount);
+
+            document.getElementById('pay-plan-title').textContent = `Recarga de ${amount} Moedas FS`;
+            document.getElementById('pay-plan-period').textContent = 'Pagamento via Mercado Pago • 1 moeda = R$ 1,00';
+            document.getElementById('pay-plan-price').textContent = `R$ ${amount},00`;
+
+            const mpLink = document.getElementById('mp-external-link');
+            if (mpLink) {
+                mpLink.href = `https://www.mercadopago.com.br/checkout/v1/redirect?amount=${amount}&item=MoedasFS_${amount}`;
+            }
+
+            document.getElementById('coin-verification-box').classList.add('hidden');
+            document.getElementById('payment-methods-box').classList.remove('hidden');
+
+            const confirmBtn = document.getElementById('confirm-checkout-btn');
+            confirmBtn.textContent = `Aguardar Confirmação (+${amount} FS)`;
+            confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-zinc-800 text-white border border-white/25 hover:bg-zinc-700 transition-all';
+
+            document.querySelector('main').classList.add('hidden');
+            document.getElementById('success-view').classList.add('hidden');
+            document.getElementById('payment-view').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function registerPendingPayment(amount) {
+            pendingPayment = {
+                amount: amount,
+                expiresAt: Date.now() + PENDING_DURATION_MS
+            };
+            updatePendingBanner();
+            if (pendingInterval) clearInterval(pendingInterval);
+            pendingInterval = setInterval(updatePendingBanner, 1000);
+        }
+
+        function updatePendingBanner() {
+            const banner = document.getElementById('pending-payment-banner');
+            if (!banner) return;
+            if (!pendingPayment) {
+                banner.classList.add('hidden');
+                if (pendingInterval) clearInterval(pendingInterval);
+                return;
+            }
+
+            const remainingMs = pendingPayment.expiresAt - Date.now();
+            if (remainingMs <= 0) {
+                pendingPayment = null;
+                banner.classList.add('hidden');
+                if (pendingInterval) clearInterval(pendingInterval);
+                showToast('EXP', 'Pagamento Expirado', 'O prazo de 30 minutos para esta recarga terminou.');
+                return;
+            }
+
+            const totalSeconds = Math.floor(remainingMs / 1000);
+            const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+            const secs = String(totalSeconds % 60).padStart(2, '0');
+
+            document.getElementById('pending-timer').textContent = `${mins}:${secs}`;
+            document.getElementById('pending-description').textContent = `${pendingPayment.amount} moedas FS (R$ ${pendingPayment.amount},00) • Aguardando a confirmação`;
+            banner.classList.remove('hidden');
+        }
+
+        function resumePendingPayment() {
+            if (!pendingPayment) return;
+            const amount = pendingPayment.amount;
+            pendingCoinPurchase = amount;
+            selectedPlan = null;
+
+            document.getElementById('pay-plan-title').textContent = `Recarga de ${amount} Moedas FS`;
+            document.getElementById('pay-plan-period').textContent = 'Aguardando a confirmação • Válido por 30 minutos';
+            document.getElementById('pay-plan-price').textContent = `R$ ${amount},00`;
+
+            document.getElementById('coin-verification-box').classList.add('hidden');
+            document.getElementById('payment-methods-box').classList.remove('hidden');
+
+            const confirmBtn = document.getElementById('confirm-checkout-btn');
+            confirmBtn.textContent = `Confirmar Pagamento (+${amount} FS)`;
+            confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10';
+
+            document.querySelector('main').classList.add('hidden');
+            document.getElementById('success-view').classList.add('hidden');
+            document.getElementById('payment-view').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function confirmPendingNow() {
+            if (!pendingPayment) return;
+            const addedAmount = pendingPayment.amount;
+            userCoins += addedAmount;
+            updateBalanceDisplay();
+            clearPendingPayment();
+            pendingCoinPurchase = null;
+
+            showSuccessScreen({
+                badge: 'Recarga Confirmada',
+                title: `+${addedAmount} Moedas FS Adicionadas!`,
+                subtitle: 'Pagamento confirmado com sucesso. Seu saldo já está disponível.',
+                item: `Pacote de ${addedAmount} Moedas FS`,
+                detail: `R$ ${addedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} via Mercado Pago`,
+                showRenew: false
+            });
+        }
+
+        function clearPendingPayment() {
+            pendingPayment = null;
+            if (pendingInterval) clearInterval(pendingInterval);
+            document.getElementById('pending-payment-banner').classList.add('hidden');
+        }
+
+        function cancelPendingPayment() {
+            clearPendingPayment();
+            showToast('INFO', 'Pendência Removida', 'O pagamento pendente foi cancelado.');
+        }
+
+        function updateCustomCoinPreview() {
+            const input = document.getElementById('custom-coin-input');
+            const val = Math.max(0, Math.floor(Number(input.value) || 0));
+            document.getElementById('custom-coin-brl').textContent = `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function buyCustomCoins() {
+            const input = document.getElementById('custom-coin-input');
+            const val = Math.floor(Number(input.value) || 0);
+            if (val < 1) {
+                showToast('FS', 'Digite um valor válido', 'Informe pelo menos 1 moeda FS para adicionar.');
+                input.focus();
+                return;
+            }
+            openCoinCheckout(val);
+        }
+
+        function handleMercadoPagoRedirect() {
+            if (pendingCoinPurchase !== null) {
+                registerPendingPayment(pendingCoinPurchase);
+                showToast('MP', 'Aguardando a confirmação', `Recarga de ${pendingCoinPurchase} moedas FS pendente por 30 min.`);
+            }
+        }
+
+        function updateAutoRenewNote() {
+            const checked = document.getElementById('auto-renew-toggle').checked;
+            const note = document.getElementById('auto-renew-status-note');
+            if (checked) {
+                note.classList.remove('hidden');
+            } else {
+                note.classList.add('hidden');
+            }
+        }
+
+        function confirmPlan(planKey) {
+            selectPlan(planKey);
+            pendingCoinPurchase = null;
+            const plan = plans[planKey];
+            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
+            const cost = plan.coins[effectiveBilling];
+            const periodLabel = effectiveBilling === '30dias' ? '30 dias' : '15 dias';
+            const remaining = userCoins - cost;
+
+            document.getElementById('pay-plan-title').textContent = plan.title;
+            document.getElementById('pay-plan-period').textContent = `Validade: ${periodLabel}`;
+            document.getElementById('pay-plan-price').textContent = `${cost} FS`;
+
+            document.getElementById('payment-methods-box').classList.add('hidden');
+            document.getElementById('coin-verification-box').classList.remove('hidden');
+
+            document.getElementById('verify-current-coins').textContent = userCoins;
+            document.getElementById('verify-cost-coins').textContent = cost;
+
+            const remainingEl = document.getElementById('verify-remaining-coins');
+            const banner = document.getElementById('insufficient-coins-banner');
+            const confirmBtn = document.getElementById('confirm-checkout-btn');
+
+            if (remaining >= 0) {
+                remainingEl.textContent = `${remaining} FS`;
+                remainingEl.className = 'font-extrabold text-white';
+                banner.classList.add('hidden');
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = `Confirmar Resgate (${cost} FS)`;
+                confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10';
+            } else {
+                const missing = Math.abs(remaining);
+                remainingEl.textContent = `Saldo insuficiente`;
+                remainingEl.className = 'font-bold text-zinc-400';
+                document.getElementById('missing-coins-count').textContent = missing;
+                document.getElementById('buy-missing-mp-link').href = `https://www.mercadopago.com.br/checkout/v1/redirect?amount=${missing}&item=MoedasFS_${missing}`;
+                banner.classList.remove('hidden');
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = `Faltam ${missing} Moedas FS`;
+                confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-zinc-900 text-zinc-500 border border-white/10 cursor-not-allowed';
+            }
+
+            document.querySelector('main').classList.add('hidden');
+            document.getElementById('success-view').classList.add('hidden');
+            document.getElementById('payment-view').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function quickTopUpMissing() {
+            if (!selectedPlan) return;
+            const plan = plans[selectedPlan];
+            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
+            const cost = plan.coins[effectiveBilling];
+            const missing = Math.max(1, cost - userCoins);
+            registerPendingPayment(missing);
+            showToast('MP', 'Aguardando a confirmação', `Recarga de ${missing} moedas FS pendente por 30 min.`);
+        }
+
+        function finishPayment() {
+            if (pendingCoinPurchase !== null) {
+                const pendingAmount = pendingCoinPurchase;
+                registerPendingPayment(pendingAmount);
+                pendingCoinPurchase = null;
+
+                showSuccessScreen({
+                    badge: 'Aguardando a Confirmação',
+                    title: 'Aguardando a confirmação',
+                    subtitle: 'Seu pedido de recarga foi gerado e ficará pendente por 30 minutos até a confirmação do pagamento.',
+                    item: `Pacote de ${pendingAmount} Moedas FS`,
+                    detail: `R$ ${pendingAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • Prazo: 30 minutos`,
+                    showRenew: false
+                });
+                return;
+            }
+
+            if (!selectedPlan) return;
+            const plan = plans[selectedPlan];
+            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
+            const cost = plan.coins[effectiveBilling];
+            const periodLabel = effectiveBilling === '30dias' ? '30 dias' : '15 dias';
+
+            if (userCoins < cost) {
+                showToast('FS', 'Saldo Insuficiente', `Você precisa de mais ${cost - userCoins} moedas FS.`);
+                return;
+            }
+
+            userCoins -= cost;
+            updateBalanceDisplay();
+
+            const autoRenew = document.getElementById('auto-renew-toggle').checked;
+            showSuccessScreen({
+                badge: 'Plano Liberado',
+                title: `${plan.title} Ativado!`,
+                subtitle: 'Seu plano já está ativo e pronto para uso imediato.',
+                item: plan.title,
+                detail: `${periodLabel} • ${cost} moedas FS`,
+                showRenew: true,
+                renewStatus: autoRenew ? 'Ativada (via moedas FS)' : 'Desativada'
+            });
+        }
+
+        function showSuccessScreen({ badge, title, subtitle, item, detail, showRenew, renewStatus }) {
+            document.getElementById('success-badge').textContent = badge;
+            document.getElementById('success-title').textContent = title;
+            document.getElementById('success-subtitle').textContent = subtitle;
+            document.getElementById('receipt-item').textContent = item;
+            document.getElementById('receipt-detail').textContent = detail;
+            document.getElementById('receipt-balance').textContent = userCoins;
+
+            const renewRow = document.getElementById('receipt-renew-row');
+            if (showRenew) {
+                renewRow.classList.remove('hidden');
+                document.getElementById('receipt-renew').textContent = renewStatus;
+            } else {
+                renewRow.classList.add('hidden');
+            }
+
+            document.querySelector('main').classList.add('hidden');
+            document.getElementById('payment-view').classList.add('hidden');
+            document.getElementById('success-view').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToPlans() {
+            document.getElementById('payment-view').classList.add('hidden');
+            document.getElementById('success-view').classList.add('hidden');
+            document.querySelector('main').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleTopBack() {
+            const paymentVisible = !document.getElementById('payment-view').classList.contains('hidden');
+            const successVisible = !document.getElementById('success-view').classList.contains('hidden');
+            if (paymentVisible || successVisible) {
+                backToPlans();
+            } else {
+                window.history.back();
+            }
+        }
+
+        updateBalanceDisplay();
+    </script>
+</body>
+</html>

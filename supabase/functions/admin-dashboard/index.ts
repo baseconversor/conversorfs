@@ -187,6 +187,28 @@ Deno.serve(async(req:Request)=>{
       return json({payments:rows.map(x=>({...x,username:pmap.get(x.user_id)?.username??"",display_name:pmap.get(x.user_id)?.display_name??""})),summary},200,origin);
     }
 
+    if(action==="grant_subscription"){
+      const userId=String(body.user_id??"").trim();
+      const planId=String(body.plan_id??"").trim().toLowerCase();
+      const days=Number(body.duration_days);
+      if(!userId) return json({error:"Selecione uma conta."},400,origin);
+      if(!["zip","apk","fs22","universal"].includes(planId)) return json({error:"Plano inválido. FS DONO não pode ser concedido por esta ação."},400,origin);
+      if(!Number.isInteger(days)||![15,30].includes(days)) return json({error:"A duração deve ser de 15 ou 30 dias."},400,origin);
+      const {data:target,error:targetError}=await admin.auth.admin.getUserById(userId);
+      if(targetError||!target.user) return json({error:"Usuário não encontrado."},404,origin);
+      const {data:plan,error:planError}=await admin.from("conversor_plans").select("id,active").eq("id",planId).eq("active",true).maybeSingle();
+      if(planError) throw planError;
+      if(!plan) return json({error:"Este plano não está ativo ou não existe."},404,origin);
+      const startsAt=new Date();
+      const expiresAt=new Date(startsAt.getTime()+days*24*60*60*1000);
+      const {data:subscription,error}=await admin.from("conversor_subscriptions").insert({
+        user_id:userId,plan_id:planId,status:"active",renewal_type:"manual",
+        starts_at:startsAt.toISOString(),expires_at:expiresAt.toISOString(),updated_at:startsAt.toISOString()
+      }).select("id,user_id,plan_id,status,starts_at,expires_at").single();
+      if(error) throw error;
+      return json({success:true,subscription},200,origin);
+    }
+
     if(action==="cancel_subscription"){
       const id=String(body.id??"").trim();
       if(!id) return json({error:"Assinatura não informada."},400,origin);

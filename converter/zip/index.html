@@ -1668,8 +1668,8 @@ html[data-fs-game] body [style*="#E9680E"],html[data-fs-game] body [style*="#D45
     const response=await fetch('/api/account?conversion_type=zip',{headers:{Authorization:'Bearer '+data.session.access_token}});
     const info=await response.json().catch(()=>null);
     if(!response.ok||!info?.success)throw Error(info?.error||'Não foi possível consultar seu plano.');
-    const owner=await db.from('user_tags').select('tag').eq('user_id',data.session.user.id).eq('tag','dono').maybeSingle();
-    info.is_owner=!!owner.data;
+    // Ser administrador não libera conversões; somente o plano da assinatura controla benefícios.
+    info.is_owner=false;
     accountCache=info;
     return info;
   }

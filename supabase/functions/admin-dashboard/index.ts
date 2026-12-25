@@ -216,9 +216,9 @@ Deno.serve(async(req:Request)=>{
       const {data:created,error:insertError}=await admin.from("conversor_subscriptions").insert(rows).select("id,plan_id,status,starts_at,expires_at");
       if(insertError) throw insertError;
       const value="R$ "+product.cost.toFixed(2).replace(".",",")+" ("+product.cost+" Moedas FS)";
-      const benefitText=product.benefits.map(x=>"• "+x).join("\\n");
+      const benefitText=product.benefits.map(x=>"• "+x).join("\n");
       const title="Você recebeu "+product.title+"!";
-      const message="O benefício "+product.title+" foi enviado para sua conta pelo Conversor FS.\\n\\nValor de referência: "+value+".\\nValidade: "+days+" dias (até "+expiresAt.toLocaleDateString("pt-BR") + ").\\n\\nBenefícios:\\n"+benefitText+"\\n\\nVocê pode conferir seu plano, os benefícios e a validade no seu Perfil.";
+      const message="O benefício "+product.title+" foi enviado para sua conta pelo Conversor FS.\n\nValor de referência: "+value+".\nValidade: "+days+" dias (até "+expiresAt.toLocaleDateString("pt-BR") + ").\n\nBenefícios:\n"+benefitText+"\n\nVocê pode conferir seu plano, os benefícios e a validade no seu Perfil.";
       const {error:notificationError}=await admin.from("conversor_notifications").insert({user_id:userId,title,message,is_read:false,category:"subscription",summary:"Seu benefício "+product.title+" foi ativado por "+days+" dias. Confira no Perfil.",full_details:message,"action_label":null,"action_url":null});
       if(notificationError) console.error("grant_product notification:",notificationError);
       return json({success:true,product_key:productKey,title:product.title,cost:product.cost,duration_days:days,starts_at:startsAt.toISOString(),expires_at:expiresAt.toISOString(),subscriptions:created??[],notification_sent:!notificationError},200,origin);

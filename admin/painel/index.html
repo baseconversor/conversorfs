@@ -21,7 +21,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.stat{position:relative;overflow:hidden;background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}.stat:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-35px;top:-40px;background:var(--accent-soft)}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;font-weight:700}.stat-icon{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:15px}.stat strong{display:block;font:800 28px 'Plus Jakarta Sans';margin-top:13px;letter-spacing:-.04em}.stat small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .menu-shell{position:relative;margin:22px 0 16px}.menu-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:15px 17px;border:1px solid var(--border);border-radius:15px;background:linear-gradient(120deg,var(--panel),var(--panel2));color:var(--text);font:800 13px Inter;cursor:pointer}.menu-toggle span:last-child{color:var(--accent);font-size:18px}.menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;margin-top:9px;border:1px solid var(--border);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)}.menu-grid[hidden]{display:none!important}.menu-group{min-width:0;padding:5px}.menu-group h3{margin:4px 7px 9px;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.tab{display:flex;align-items:center;gap:9px;width:100%;margin:5px 0;padding:12px;border:1px solid transparent;border-radius:11px;background:var(--panel2);color:var(--text);font:700 12px Inter;text-align:left;text-decoration:none;cursor:pointer}.tab:hover{border-color:var(--border);background:var(--panel3)}.tab.active{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}.tab .pill{margin-left:auto}
 .section[hidden]{display:none!important}.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow)}.panel h2{font:800 16px 'Plus Jakarta Sans';margin:0 0 7px;letter-spacing:-.02em}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin:0}.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.section-title{display:flex;align-items:center;gap:12px}.section-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:17px}.section-head .hint{margin-top:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{margin:13px 0}.field label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:7px}.field input,.field textarea,.field select,.search{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:12px 13px;font:13px Inter;outline:none;transition:border-color .15s}.field textarea{min-height:112px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus,.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
-.status{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel2);font-size:12px;color:var(--muted);line-height:1.5}.status.show{display:block}.status.error{color:var(--danger)}.status.success{color:var(--good)}
+.suggestions{margin-top:6px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);overflow:hidden;max-height:260px;overflow-y:auto}.suggestions[hidden]{display:none!important}.suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 13px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);text-align:left;cursor:pointer;font:600 12px Inter}.suggestion:last-child{border-bottom:0}.suggestion:hover{background:var(--accent-soft)}.suggestion small{display:block;color:var(--muted);font-weight:400;margin-top:3px}.status{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel2);font-size:12px;color:var(--muted);line-height:1.5}.status.show{display:block}.status.error{color:var(--danger)}.status.success{color:var(--good)}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:13px;margin-top:14px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--border);vertical-align:middle}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;background:var(--panel2)}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;background:var(--panel2);border:1px solid var(--border)}.pill.active{color:var(--good)}.pill.blocked{color:var(--danger)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar .search{max-width:300px}.code-result{margin-top:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:var(--accent-soft);border-radius:13px;padding:15px}.code-result pre{white-space:pre-wrap;overflow-wrap:anywhere;font:700 12px/1.8 ui-monospace,monospace;margin:8px 0}.empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}
 .users-list[hidden]{display:none!important}.users-toggle{display:flex;align-items:center;gap:9px}.users-toggle .chevron{display:inline-block;transition:transform .2s}.users-toggle[aria-expanded=true] .chevron{transform:rotate(180deg)}.users-collapsed-note{margin-top:14px;padding:14px 15px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -48,7 +48,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
    <button class="tab active" data-tab="users">♙ Usuários</button><button class="tab" data-tab="device-requests">▣ Dispositivos <span id="deviceRequestCount" class="pill">0</span></button><button class="tab" data-tab="publisher-roles">◆ Cargos e permissões</button>
   </div>
   <div class="menu-group"><h3>Planos e financeiro</h3>
-   <button class="tab" data-tab="subscriptions">◇ Assinaturas</button><button class="tab" data-tab="payments">R$ Pagamentos</button><button class="tab" data-tab="codes">⌁ Códigos promocionais</button>
+   <button class="tab" data-tab="send-plans">＋ Enviar planos e combos</button>   <button class="tab" data-tab="subscriptions">◇ Assinaturas</button><button class="tab" data-tab="payments">R$ Pagamentos</button><button class="tab" data-tab="codes">⌁ Códigos promocionais</button>
   </div>
   <div class="menu-group"><h3>Comunicação e ferramentas</h3>
    <button class="tab" data-tab="notifications">✉ Notificações</button><button class="tab" data-tab="update-notice">↻ Aviso de atualização</button><a class="tab" href="/gestao/rodas">◉ Biblioteca de rodas ↗</a><a class="tab" href="/gestao/atendimento">☏ Central de atendimento ↗</a>
@@ -65,6 +65,27 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
    <div class="toolbar"><div><h2>Contas cadastradas</h2><p class="hint">Pesquise por username ou e-mail. A conta do proprietário permanece protegida.</p></div><input class="search" id="userSearch" placeholder="Buscar por usuário ou e-mail"></div>
    <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>E-mail</th><th>Cadastro</th><th>Status</th><th>Ação</th></tr></thead><tbody id="usersBody"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table></div>
   </div><div class="status" id="usersStatus"></div>
+ </div>
+</section>
+<section class="section" id="section-send-plans" hidden>
+ <div class="panel">
+  <div class="section-head"><div class="section-title"><span class="section-icon">＋</span><div><h2>Enviar plano ou combo</h2><p class="hint">Conceda um benefício diretamente a uma conta. O usuário receberá uma notificação e poderá conferir tudo no Perfil.</p></div></div></div>
+  <form id="sendPlanForm">
+   <div class="field"><label for="sendPlanSearch">Pesquisar usuário</label><input class="search" id="sendPlanSearch" type="search" autocomplete="off" placeholder="Digite @username para localizar a conta"><div id="sendPlanSuggestions" class="suggestions" hidden></div><p class="hint" id="sendPlanSelected">Nenhum usuário selecionado.</p><input type="hidden" id="sendPlanUserId"></div>
+   <div class="grid">
+    <div class="field"><label for="sendPlanProduct">Plano ou combo</label><select id="sendPlanProduct" required>
+     <option value="zip">FS ZIP</option><option value="apk">FS APK</option><option value="fs22">FS22 PRO</option>
+     <option value="combo1">Combo ZIP + APK</option><option value="combo2">Combo ZIP + FS22 PRO</option><option value="combo3">Combo APK + FS22 PRO</option><option value="combo4">Combo completo ZIP + APK + FS22 PRO</option>
+    </select></div>
+    <div class="field"><label for="sendPlanDays">Validade</label><select id="sendPlanDays"><option value="15">15 dias</option><option value="30">30 dias</option></select></div>
+   </div>
+   <div class="code-result" id="sendPlanPreview">
+    <strong id="sendPlanPreviewTitle">FS ZIP</strong><p class="hint" id="sendPlanPrice">Valor de referência: 11 Moedas FS · R$ 11,00 · 15 dias</p>
+    <p class="hint" style="margin-top:10px">Benefícios incluídos:</p><ul id="sendPlanBenefits" class="hint" style="padding-left:18px;line-height:1.9"></ul>
+   </div>
+   <div class="actions"><button class="btn primary" id="sendPlanSubmit" type="submit">Enviar benefício ao usuário</button></div>
+  </form>
+  <div class="status" id="sendPlanStatus"></div>
  </div>
 </section>
 <section class="section" id="section-device-requests" hidden>
@@ -203,7 +224,7 @@ function renderUsers(){
  const rows=users.filter(u=>[u.username,u.email].some(v=>String(v||'').toLowerCase().includes(q)));
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="muted">Nenhum usuário encontrado.</td></tr>';return;}
  rows.forEach(u=>{const tr=document.createElement('tr');const name=u.username||'Usuário';const state=u.is_owner?'<span class="pill active">DONO</span>':u.banned?'<span class="pill blocked">BANIDO</span>':'<span class="pill active">ATIVO</span>';const action='<button class="btn primary" data-grant-plan="'+esc(u.id)+'">＋ Plano</button> '+(u.is_owner?'<span class="muted">Admin</span>':u.banned?'<button class="btn" data-unban="'+esc(u.id)+'">Desbanir</button>':'<button class="btn danger" data-ban="'+esc(u.id)+'">Banir</button>');tr.innerHTML='<td>'+esc(name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(date(u.created_at))+'</td><td>'+state+'</td><td>'+action+'</td>';body.append(tr);});
- body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));body.querySelectorAll('[data-grant-plan]').forEach(b=>b.onclick=()=>openGrantPlanModal(b.dataset.grantPlan));
+ body.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>banUser(b.dataset.ban));body.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>unbanUser(b.dataset.unban));body.querySelectorAll('[data-grant-plan]').forEach(b=>b.onclick=()=>{const user=users.find(u=>u.id===b.dataset.grantPlan);if(!user)return;$("sendPlanSearch").value=user.username?"@"+user.username:(user.display_name||user.email);$("sendPlanUserId").value=user.id;$("sendPlanSelected").textContent="Selecionado: "+(user.username?"@"+user.username:user.email);document.querySelector('[data-tab="send-plans"]').click();});
 }
 async function invokeAuth(payload){const {data,error}=await client.functions.invoke('username-auth',{body:payload});if(error){let detail=data?.error||'';try{const response=error.context;if(response?.clone){const body=await response.clone().json();detail=body?.error||body?.message||detail;}else if(response&&typeof response==='object'){detail=response.error||response.message||detail;}}catch{}if(!detail&&error.context?.status===403)detail='Acesso restrito: entre com a conta proprietária conversorfs@gmail.com.';if(!detail&&error.context?.status===401)detail='Sua sessão expirou. Entre novamente.';throw new Error(detail||error.message);}if(data?.error)throw new Error(data.error);return data;}
 async function refreshDeviceRequests(){const r=await invokeAuth({action:'owner_device_requests'});deviceRequests=Array.isArray(r.requests)?r.requests:[];renderDeviceRequests();}
@@ -275,6 +296,61 @@ function renderCodes(){
 async function refreshUsers(){const r=await admin({action:'users'});users=r.users||[];renderUsers();updateStats();}
 async function refreshCodes(){const r=await admin({action:'codes'});codes=r.codes||[];renderCodes();updateStats();}
 async function refreshSubs(){const r=await admin({action:'subscriptions'});subs=r.subscriptions||[];renderSubs();updateStats();}
+const sendPlanCatalog={
+ zip:{title:"FS ZIP",prices:{15:11,30:19},benefits:["Operações ilimitadas","Até 50 mods por operação","MB ilimitados por operação","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+ apk:{title:"FS APK",prices:{15:13,30:23},benefits:["Operações ilimitadas","Até 30 mods por operação","MB ilimitados por operação","Escolher pasta de destino do mod","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+ fs22:{title:"FS22 PRO",prices:{15:26,30:45},benefits:["Operações ilimitadas","Até 10 mods por operação","MB ilimitados por operação","Acesso ao banco de texturas","Demais conversores continuam gratuitos"]},
+ combo1:{title:"Combo ZIP + APK",prices:{15:24},benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS APK","Acesso aos dois planos por 15 dias"]},
+ combo2:{title:"Combo ZIP + FS22 PRO",prices:{15:37},benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS22 PRO","Acesso aos dois planos por 15 dias"]},
+ combo3:{title:"Combo APK + FS22 PRO",prices:{15:39},benefits:["Todos os benefícios FS APK","Todos os benefícios FS22 PRO","Acesso aos dois planos por 15 dias"]},
+ combo4:{title:"Combo completo ZIP + APK + FS22 PRO",prices:{15:50},benefits:["Todos os benefícios FS ZIP","Todos os benefícios FS APK","Todos os benefícios FS22 PRO","Acesso aos três planos por 15 dias"]}
+};
+function updateSendPlanPreview(){
+ const key=$("sendPlanProduct").value,product=sendPlanCatalog[key],combo=key.startsWith("combo");
+ if(combo&&$("sendPlanDays").value!=="15")$("sendPlanDays").value="15";
+ $("sendPlanDays").disabled=combo;
+ const days=Number($("sendPlanDays").value),price=product.prices[days];
+ $("sendPlanPreviewTitle").textContent=product.title;
+ $("sendPlanPrice").textContent="Valor de referência: "+price+" Moedas FS · R$ "+price.toFixed(2).replace(".",",")+" · "+days+" dias";
+ const list=$("sendPlanBenefits");list.replaceChildren();
+ product.benefits.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.append(li);});
+}
+function renderSendPlanSuggestions(){
+ const query=$("sendPlanSearch").value.trim().replace(/^@/,"").toLowerCase(),root=$("sendPlanSuggestions");
+ root.replaceChildren();$("sendPlanUserId").value="";$("sendPlanSelected").textContent="Nenhum usuário selecionado.";
+ if(!query){root.hidden=true;return;}
+ const matches=users.filter(u=>String(u.username||"").toLowerCase().includes(query))
+  .sort((a,b)=>Number(String(b.username||"").toLowerCase().startsWith(query))-Number(String(a.username||"").toLowerCase().startsWith(query))||String(a.username||"").localeCompare(String(b.username||""),"pt-BR")).slice(0,12);
+ if(!matches.length){root.hidden=false;const empty=document.createElement("div");empty.className="suggestion";empty.textContent="Nenhum usuário encontrado.";root.append(empty);return;}
+ matches.forEach(u=>{
+  const button=document.createElement("button");button.type="button";button.className="suggestion";
+  const left=document.createElement("span"),name=document.createElement("strong"),email=document.createElement("small");
+  name.textContent=u.username?"@"+u.username:(u.display_name||"Usuário");email.textContent=u.email||"";
+  left.append(name,email);const right=document.createElement("span");right.className="pill";right.textContent=u.is_owner?"DONO":u.banned?"BANIDO":"CONTA";
+  button.append(left,right);button.addEventListener("click",()=>{ $("sendPlanUserId").value=u.id;$("sendPlanSearch").value=u.username?"@"+u.username:(u.display_name||u.email);$("sendPlanSelected").textContent="Selecionado: "+(u.username?"@"+u.username:u.email);root.hidden=true;});
+  root.append(button);
+ });
+ root.hidden=false;
+}
+$("sendPlanSearch").addEventListener("input",renderSendPlanSuggestions);
+$("sendPlanProduct").addEventListener("change",updateSendPlanPreview);
+$("sendPlanDays").addEventListener("change",updateSendPlanPreview);
+$("sendPlanForm").addEventListener("submit",async e=>{
+ e.preventDefault();const userId=$("sendPlanUserId").value,key=$("sendPlanProduct").value,days=Number($("sendPlanDays").value),product=sendPlanCatalog[key],price=product.prices[days];
+ if(!userId){status("sendPlanStatus","Pesquise e selecione um usuário antes de enviar.",true);return;}
+ const user=users.find(u=>u.id===userId);if(!user)return;
+ if(!confirm("Enviar "+product.title+" para "+(user.username?"@"+user.username:user.email)+" por "+days+" dias? Valor de referência: "+price+" Moedas FS (R$ "+price.toFixed(2).replace(".",",")+")."))return;
+ const button=$("sendPlanSubmit");button.disabled=true;button.textContent="Enviando…";
+ try{
+  const result=await admin({action:"grant_product",user_id:userId,product_key:key,duration_days:days});
+  status("sendPlanStatus",result.title+" enviado para "+(user.username?"@"+user.username:user.email)+". Validade até "+date(result.expires_at)+". Notificação interna: "+(result.notification_sent?"enviada":"assinatura ativada; houve falha ao criar a notificação.")+".");
+  $("sendPlanForm").reset();$("sendPlanUserId").value="";$("sendPlanSelected").textContent="Nenhum usuário selecionado.";updateSendPlanPreview();
+  await Promise.all([refreshSubs(),refreshUsers()]);
+ }catch(err){status("sendPlanStatus",err.message,true);}
+ finally{button.disabled=false;button.textContent="Enviar benefício ao usuário";}
+});
+updateSendPlanPreview();
+
 function openGrantPlanModal(userId){
  const user=users.find(x=>x.id===userId);if(!user)return;
  $('grantPlanUserId').value=userId;

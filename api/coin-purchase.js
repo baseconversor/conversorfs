@@ -26,7 +26,7 @@ export default async function handler(req,res){
    const costs={zip:{15:11,30:19},apk:{15:13,30:23},fs22:{15:26,30:45},combo1:{15:24},combo2:{15:37},combo3:{15:39},combo4:{15:50}};
    const cost=costs[product_key]?.[Number(duration_days)]??0;
    const expires=result.expires_at?new Date(result.expires_at).toLocaleDateString('pt-BR'):'conforme seu perfil';
-   const message='Obrigado por escolher o Conversor FS! Seu '+product.title+' foi ativado com sucesso.\\n\\nValor: '+cost+' Moedas FS (R$ '+cost.toFixed(2).replace('.',',')+').\\nValidade: '+Number(duration_days)+' dias (até '+expires+').\\n\\nBenefícios:\\n'+product.benefits.map(x=>'• '+x).join('\\n')+'\\n\\nVocê pode conferir seu plano, os benefícios e a validade no seu Perfil. Agradecemos pela confiança!';
+   const message='Obrigado por escolher o Conversor FS! Seu '+product.title+' foi ativado com sucesso.\n\nValor: '+cost+' Moedas FS (R$ '+cost.toFixed(2).replace('.',',')+').\nValidade: '+Number(duration_days)+' dias (até '+expires+').\n\nBenefícios:\n'+product.benefits.map(x=>'• '+x).join('\n')+'\n\nVocê pode conferir seu plano, os benefícios e a validade no seu Perfil. Agradecemos pela confiança!';
    try{
     const notification=await fetch(url+'/rest/v1/conversor_notifications',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({user_id:user.id,title:'Obrigado! '+product.title+' ativado',message,is_read:false,category:'subscription',summary:'Seu '+product.title+' foi ativado. Confira os benefícios e a validade no Perfil.',full_details:message,action_label:null,action_url:null})});
     if(!notification.ok)console.error('Falha ao criar notificação de compra:',await notification.text());

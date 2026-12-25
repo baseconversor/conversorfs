@@ -97,7 +97,7 @@ main{padding-top:28px!important;padding-bottom:64px!important}.welcome{display:f
  </div>
 </section>
 <section class="section" id="section-subscriptions" hidden>
- <div class="panel"><div class="section-head"><div class="section-title"><span class="section-icon">◇</span><div><h2>Assinaturas</h2><p class="hint">Acompanhe cada assinatura separadamente, incluindo ZIP, APK, FS Universal e FS22. O FS25 permanece indisponível.</p></div></div><button class="btn" id="reloadSubs">↻ Atualizar</button></div>
+ <div class="panel"><div class="section-head"><div class="section-title"><span class="section-icon">◇</span><div><h2>Assinaturas</h2><p class="hint">Exibe somente benefícios ativos. Assinaturas concedidas juntas aparecem agrupadas como um único combo.</p></div></div><button class="btn" id="reloadSubs">↻ Atualizar</button></div>
  <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Plano</th><th>Status</th><th>Início</th><th>Vencimento</th><th>Pagamentos</th><th>Ação</th></tr></thead><tbody id="subsBody"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody></table></div><div class="status" id="subsStatus"></div></div>
 </section>
 <section class="section" id="section-payments" hidden>
@@ -252,9 +252,33 @@ async function approveDevice(id){
 }
 function renderSubs(){
  const body=$('subsBody');body.replaceChildren();
- if(!subs.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhuma assinatura encontrada.</td></tr>';return;}
- subs.forEach(s=>{const tr=document.createElement('tr'),account=users.find(u=>u.id===s.user_id)||{},state=s.effective_status||s.status,expired=state==='expired'||(state==='cancelled'&&s.expires_at&&new Date(s.expires_at).getTime()<=Date.now()),label=state==='active'?'ATIVA':state==='expired'?'VENCIDA':state==='cancelled'?(expired?'CANCELADA · VENCIDA':'CANCELADA'):String(state).toUpperCase(),pill=state==='active'?'active':'blocked',plan=({unlimited:'FS DONO',universal:'FS Universal',zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO'}[s.plan_id]||String(s.plan_id).toUpperCase()),paid=Number(s.paid_total)||0,payText=(s.approved_payments?('Pago: R$ '+paid.toFixed(2).replace('.',',')):s.redeemed_code?('Código resgatado · '+Number(s.redeemed_code_days||0)+' dias'):'Sem pagamento/código confirmado')+(s.pending_payments?' · '+s.pending_payments+' tentativa(s) pendente(s)':'');
- tr.innerHTML='<td><strong>'+esc(s.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td><strong>'+esc(plan)+'</strong></td><td><span class="pill '+pill+'">'+esc(label)+'</span></td><td>'+esc(date(s.starts_at))+'</td><td>'+esc(date(s.expires_at))+'</td><td>'+esc(payText)+'</td><td>'+(state==='active'?'<button class="btn danger" data-cancel-subscription="'+esc(s.id)+'">Remover assinatura</button>':'—')+'</td>';body.append(tr);});
+ const active=subs.filter(s=>(s.effective_status||s.status)==='active'&&(!s.expires_at||new Date(s.expires_at).getTime()>Date.now()));
+ if(!active.length){body.innerHTML='<tr><td colspan="7" class="muted">Nenhuma assinatura ativa no momento.</td></tr>';return;}
+ const groups=new Map();
+ active.forEach(s=>{
+  const key=s.renewal_group_id?'group:'+s.renewal_group_id:'single:'+s.id;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(s);
+ });
+ const names={zip:'FS ZIP',apk:'FS APK',fs22:'FS 22 PRO',universal:'FS Universal',unlimited:'FS DONO'};
+ const comboNames={'apk|zip':'Combo FS ZIP + FS APK','fs22|zip':'Combo FS ZIP + FS22 PRO','apk|fs22':'Combo FS APK + FS22 PRO','apk|fs22|zip':'Combo completo ZIP + APK + FS22 PRO'};
+ [...groups.values()].forEach(items=>{
+  const first=items[0],account=users.find(u=>u.id===first.user_id)||{};
+  const ids=[...new Set(items.map(x=>x.plan_id))].sort(),comboKey=ids.join('|');
+  const isCombo=items.length>1&&Boolean(first.renewal_group_id);
+  const plan=isCombo?(comboNames[comboKey]||('Combo '+ids.map(id=>names[id]||id.toUpperCase()).join(' + '))):(names[first.plan_id]||String(first.plan_id).toUpperCase());
+  const starts=items.map(x=>x.starts_at).filter(Boolean).sort()[0]||first.starts_at;
+  const expires=items.map(x=>x.expires_at).filter(Boolean).sort().slice(-1)[0]||first.expires_at;
+  const paid=items.reduce((n,x)=>n+(Number(x.paid_total)||0),0);
+  const approved=items.reduce((n,x)=>n+(Number(x.approved_payments)||0),0);
+  const pending=items.reduce((n,x)=>n+(Number(x.pending_payments)||0),0);
+  const redeemed=items.some(x=>x.redeemed_code);
+  const codeDays=items.reduce((n,x)=>Math.max(n,Number(x.redeemed_code_days)||0),0);
+  const payText=(approved?'Pago: R$ '+paid.toFixed(2).replace('.',','):redeemed?'Código resgatado · '+codeDays+' dias':'Sem pagamento/código confirmado')+(pending?' · '+pending+' tentativa(s) pendente(s)':'');
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td><strong>'+esc(first.username||'Usuário')+'</strong><br><small>'+esc(account.email||'')+'</small></td><td><strong>'+esc(plan)+'</strong>'+(isCombo?'<br><small>'+esc(ids.map(id=>names[id]||id.toUpperCase()).join(' · '))+'</small>':'')+'</td><td><span class="pill active">ATIVA</span></td><td>'+esc(date(starts))+'</td><td>'+esc(date(expires))+'</td><td>'+esc(payText)+'</td><td><button class="btn danger" data-cancel-subscription="'+esc(first.id)+'">Remover '+(isCombo?'combo':'assinatura')+'</button></td>';
+  body.append(tr);
+ });
  body.querySelectorAll('[data-cancel-subscription]').forEach(b=>b.onclick=()=>cancelSubscription(b.dataset.cancelSubscription));
 }
 function paymentStatusLabel(status){return status==='approved'?'PAGO · CONFIRMADO':status==='pending'?'PENDENTE · NÃO CONFIRMADO':status==='rejected'?'RECUSADO':status==='cancelled'?'CANCELADO':String(status||'DESCONHECIDO').toUpperCase();}

@@ -20,6 +20,7 @@ export default async function handler(req,res){
    return res.status(200).json({success:true,status:'approved',result:await credit.json()});
   }
   if(Date.now()>=expiresAt&&['pending','in_process','authorized'].includes(p.status))return res.status(200).json({success:true,status:'expired'});
-  if(['rejected','cancelled','refunded'].includes(p.status)){await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+order.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({status:p.status})});return res.status(200).json({success:true,status:p.status});}\n  return res.status(200).json({success:true,status:p.status||'pending'});
+  if(['rejected','cancelled','refunded'].includes(p.status)){await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+order.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({status:p.status})});return res.status(200).json({success:true,status:p.status});}
+  return res.status(200).json({success:true,status:p.status||'pending'});
  }catch(e){console.error('Verificação Pix moedas FS:',e);return res.status(500).json({success:false,error:e.message||'Não foi possível verificar o Pix'});}
 }

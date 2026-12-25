@@ -14,10 +14,11 @@ export default async function handler(req,res){
   const tr=await fetch(t,{headers:h});if(!tr.ok)throw new Error('Falha ao consultar histórico');
   let payment=null;const pid=typeof req.query?.payment_id==='string'?req.query.payment_id:null;
   if(pid&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pid)){
-   const p=new URL(url+'/rest/v1/conversor_coin_payments');p.searchParams.set('select','id,coins,amount_brl,status,expires_at,checkout_url');p.searchParams.set('id','eq.'+pid);p.searchParams.set('user_id','eq.'+user.id);p.searchParams.set('limit','1');
+   const p=new URL(url+'/rest/v1/conversor_coin_payments');p.searchParams.set('select','id,coins,amount_brl,status,expires_at,checkout_url,ticket_url,qr_code,qr_code_base64,mp_payment_id');p.searchParams.set('id','eq.'+pid);p.searchParams.set('user_id','eq.'+user.id);p.searchParams.set('limit','1');
    const pr=await fetch(p,{headers:h});if(!pr.ok)throw new Error('Falha ao consultar pagamento');payment=(await pr.json())[0]||null;
+   if(payment?.status==='pending'&&Date.parse(payment.expires_at)<=Date.now()){await fetch(url+'/rest/v1/conversor_coin_payments?id=eq.'+payment.id,{method:'PATCH',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({status:'expired',cancellation_reason:'Prazo Pix de 30 minutos encerrado'})});payment.status='expired';}
   }
-  const pending=new URL(url+'/rest/v1/conversor_coin_payments');pending.searchParams.set('select','id,coins,amount_brl,status,expires_at,checkout_url');pending.searchParams.set('user_id','eq.'+user.id);pending.searchParams.set('status','eq.pending');pending.searchParams.set('expires_at','gt.'+new Date().toISOString());pending.searchParams.set('order','created_at.desc');pending.searchParams.set('limit','1');
+  const pending=new URL(url+'/rest/v1/conversor_coin_payments');pending.searchParams.set('select','id,coins,amount_brl,status,expires_at,checkout_url,ticket_url,qr_code,qr_code_base64,mp_payment_id');pending.searchParams.set('user_id','eq.'+user.id);pending.searchParams.set('status','eq.pending');pending.searchParams.set('expires_at','gt.'+new Date().toISOString());pending.searchParams.set('order','created_at.desc');pending.searchParams.set('limit','1');
   const pnd=await fetch(pending,{headers:h});if(!pnd.ok)throw new Error('Falha ao consultar recargas pendentes');
   return res.status(200).json({success:true,balance:Number(rows[0]?.balance)||0,transactions:await tr.json(),payment,pending_payment:(await pnd.json())[0]||null});
  }catch(e){console.error('Carteira FS:',e);return res.status(500).json({success:false,error:'Não foi possível carregar sua carteira'});}

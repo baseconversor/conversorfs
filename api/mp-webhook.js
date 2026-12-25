@@ -184,8 +184,9 @@ export default async function handler(req, res) {
     const coinRows = await coinLookup.json();
     if(coinRows.length){
       const order=coinRows[0],meta=mpPayment.metadata||{};
-      if(meta.kind!=='coin_topup'||String(meta.coin_payment_id)!==String(order.id)||String(meta.user_id)!==String(order.user_id)||Number(meta.coins)!==Number(order.coins)||Number(order.amount_brl)!==amount||Number(order.coins)!==amount||!['pending','approved'].includes(order.status)){
-        return res.status(400).json({success:false,error:'Dados da recarga não conferem'});
+      const approvedAt=Date.parse(mpPayment.date_approved),expiresAt=Date.parse(order.expires_at);
+      if(meta.kind!=='coin_topup'||String(meta.coin_payment_id)!==String(order.id)||String(meta.user_id)!==String(order.user_id)||Number(meta.coins)!==Number(order.coins)||Number(order.amount_brl)!==amount||Number(order.coins)!==amount||mpPayment.payment_method_id!=='pix'||!Number.isFinite(approvedAt)||approvedAt>expiresAt||!['pending','approved'].includes(order.status)){
+        return res.status(400).json({success:false,error:'Dados da recarga Pix não conferem ou o prazo expirou'});
       }
       const credit=await fetch(`${SUPABASE_URL}/rest/v1/rpc/conversor_confirmar_recarga_mp`,{method:'POST',headers:{apikey:SUPABASE_SECRET_KEY,Authorization:`Bearer ${SUPABASE_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({p_payment_id:paymentId,p_mp_payment_id:String(mpPayment.id),p_amount:amount,p_paid_at:mpPayment.date_approved})});
       if(!credit.ok){console.error('Falha ao creditar moedas:',await credit.text());return res.status(500).json({success:false,error:'Falha ao confirmar recarga'});}

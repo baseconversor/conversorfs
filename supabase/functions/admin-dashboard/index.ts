@@ -125,8 +125,8 @@ Deno.serve(async(req:Request)=>{
 
     if(action==="subscriptions"){
       const {data,error}=await admin.from("conversor_subscriptions")
-        .select("id,user_id,plan_id,status,renewal_type,starts_at,expires_at,created_at,updated_at")
-        .order("created_at",{ascending:false}).limit(500);
+        .select("id,user_id,plan_id,status,renewal_type,renewal_group_id,starts_at,expires_at,created_at,updated_at")
+        .eq("status","active").order("created_at",{ascending:false}).limit(500);
       if(error) throw error;
       const rows=data??[];
       const ids=[...new Set(rows.map(x=>x.user_id))];
@@ -155,7 +155,7 @@ Deno.serve(async(req:Request)=>{
       const redeemMap=new Map<string,any[]>();
       for(const code of redeemRows){const key=code.redeemed_by;const list=redeemMap.get(key)??[];list.push(code);redeemMap.set(key,list);}
       const now=Date.now();
-      return json({subscriptions:rows.map(x=>{
+      return json({subscriptions:rows.filter(x=>!x.expires_at||new Date(x.expires_at).getTime()>now).map(x=>{
         const related=paymap.get(x.id)??[];
         const approved=related.filter(p=>p.status==="approved");
         const matchingCode=(redeemMap.get(x.user_id)??[]).find(code=>code.plan_id===x.plan_id&&code.redeemed_at&&x.starts_at&&Math.abs(new Date(code.redeemed_at).getTime()-new Date(x.starts_at).getTime())<=5*60*1000);
@@ -249,13 +249,18 @@ Deno.serve(async(req:Request)=>{
     if(action==="cancel_subscription"){
       const id=String(body.id??"").trim();
       if(!id) return json({error:"Assinatura não informada."},400,origin);
-      const {data,error}=await admin.from("conversor_subscriptions")
+      const {data:target,error:targetError}=await admin.from("conversor_subscriptions")
+        .select("id,user_id,renewal_group_id").eq("id",id).eq("status","active").maybeSingle();
+      if(targetError) throw targetError;
+      if(!target) return json({error:"Esta assinatura já foi cancelada, expirou ou não existe."},409,origin);
+      let update=admin.from("conversor_subscriptions")
         .update({status:"cancelled",updated_at:new Date().toISOString()})
-        .eq("id",id).eq("status","active")
-        .select("id,user_id,plan_id,status,expires_at").maybeSingle();
+        .eq("user_id",target.user_id).eq("status","active");
+      if(target.renewal_group_id) update=update.eq("renewal_group_id",target.renewal_group_id);
+      else update=update.eq("id",id);
+      const {data,error}=await update.select("id,user_id,plan_id,status,expires_at");
       if(error) throw error;
-      if(!data) return json({error:"Esta assinatura já foi cancelada, expirou ou não existe."},409,origin);
-      return json({success:true,subscription:data},200,origin);
+      return json({success:true,subscription:data?.[0]??null,cancelled_count:data?.length??0},200,origin);
     }
 
     if(action==="create_codes"){

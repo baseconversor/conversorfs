@@ -1086,9 +1086,8 @@
     const response = await fetch("/api/account", { headers: { Authorization: "Bearer " + session.access_token } });
     const account = await response.json();
     if (!response.ok || !account.success) throw new Error("Não foi possível verificar seu plano.");
-    const ownerTag = await supabaseClient.from("user_tags").select("tag").eq("user_id", session.user.id).eq("tag", "dono").maybeSingle();
-    if (ownerTag.error) throw new Error("Não foi possível confirmar a permissão do proprietário.");
-    account.is_owner = !!ownerTag.data;
+    // A conta administrativa não recebe franquia automática.
+    account.is_owner = false;
     accountCache = account;
     const max = account.is_owner ? files.length : (Number(account.plan?.max_mods_per_batch) || files.length);
     const accepted = files.slice(0, max);
@@ -1264,9 +1263,8 @@
     const response = await fetch("/api/account?conversion_type=apk", { headers: { Authorization: "Bearer " + sessionResult.data.session.access_token } });
     const account = await response.json().catch(() => null);
     if (!response.ok || !account || !account.success) throw new Error("Não foi possível consultar seu plano.");
-    const ownerResult = await supabaseClient.from("user_tags").select("tag").eq("user_id", sessionResult.data.session.user.id).eq("tag", "dono").maybeSingle();
-    if (ownerResult.error) throw new Error("Não foi possível confirmar a permissão da conta.");
-    account.is_owner = !!ownerResult.data;
+    // A conta administrativa não recebe franquia automática.
+    account.is_owner = false;
     accountCache = account;
     return account;
   }

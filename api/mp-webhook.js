@@ -174,6 +174,25 @@ export default async function handler(req, res) {
       });
     }
 
+    // Recarga de moedas FS: a ordem e o valor são conferidos no banco antes do crédito.
+    const coinUrl = new URL(`${SUPABASE_URL}/rest/v1/conversor_coin_payments`);
+    coinUrl.searchParams.set('select','id,user_id,coins,amount_brl,status');
+    coinUrl.searchParams.set('id',`eq.${paymentId}`);
+    coinUrl.searchParams.set('limit','1');
+    const coinLookup = await fetch(coinUrl,{headers:{apikey:SUPABASE_SECRET_KEY,Authorization:`Bearer ${SUPABASE_SECRET_KEY}`}});
+    if(!coinLookup.ok) throw new Error('Falha ao consultar recarga FS');
+    const coinRows = await coinLookup.json();
+    if(coinRows.length){
+      const order=coinRows[0],meta=mpPayment.metadata||{};
+      if(meta.kind!=='coin_topup'||String(meta.coin_payment_id)!==String(order.id)||String(meta.user_id)!==String(order.user_id)||Number(meta.coins)!==Number(order.coins)||Number(order.amount_brl)!==amount||Number(order.coins)!==amount||!['pending','approved'].includes(order.status)){
+        return res.status(400).json({success:false,error:'Dados da recarga não conferem'});
+      }
+      const credit=await fetch(`${SUPABASE_URL}/rest/v1/rpc/conversor_confirmar_recarga_mp`,{method:'POST',headers:{apikey:SUPABASE_SECRET_KEY,Authorization:`Bearer ${SUPABASE_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({p_payment_id:paymentId,p_mp_payment_id:String(mpPayment.id),p_amount:amount,p_paid_at:mpPayment.date_approved})});
+      if(!credit.ok){console.error('Falha ao creditar moedas:',await credit.text());return res.status(500).json({success:false,error:'Falha ao confirmar recarga'});}
+      const credited=await credit.json();
+      return res.status(200).json({success:true,processed:true,coin_topup:true,already_processed:credited.already_processed||false});
+    }
+
     // 5. Confirmar pagamento no banco através da função protegida
     const rpcResponse = await fetch(
       `${SUPABASE_URL}/rest/v1/rpc/conversor_confirmar_pagamento_mp`,

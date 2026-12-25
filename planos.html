@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/auth-storage.js"></script>
+<script src="/auth-guard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planos Pagos — APK, ZIP & FS22</title>
@@ -630,7 +633,7 @@
             <button type="button" onclick="resumePendingPayment()" class="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] transition-colors">
                 Ver Pagamento
             </button>
-            <button type="button" onclick="confirmPendingNow()" class="flex-1 py-2 px-3 rounded-xl bg-white text-black hover:bg-zinc-200 font-bold text-[11px] transition-colors">
+            <button type="button" onclick="finishPayment()" class="flex-1 py-2 px-3 rounded-xl bg-white text-black hover:bg-zinc-200 font-bold text-[11px] transition-colors">
                 Já Paguei
             </button>
         </div>
@@ -655,393 +658,46 @@
     </div>
 
     <script>
-        const plans = {
-            zip: { title: 'FS ZIP', coins: { '15dias': 11, '30dias': 19 } },
-            apk: { title: 'FS APK', coins: { '15dias': 13, '30dias': 23 } },
-            fs22: { title: 'FS22 PRO', coins: { '15dias': 26, '30dias': 45 } },
-            combo1: { title: 'Combo ZIP + APK', fixed15: true, coins: { '15dias': 24, '30dias': 24 } },
-            combo2: { title: 'Combo ZIP + FS22 PRO', fixed15: true, coins: { '15dias': 37, '30dias': 37 } },
-            combo3: { title: 'Combo APK + FS22 PRO', fixed15: true, coins: { '15dias': 39, '30dias': 39 } },
-            combo4: { title: 'Combo ZIP + APK + FS22 PRO', fixed15: true, coins: { '15dias': 50, '30dias': 50 } }
-        };
-
-        const allKeys = ['zip', 'apk', 'fs22', 'combo1', 'combo2', 'combo3', 'combo4'];
-        let selectedPlan = null;
-        let pendingCoinPurchase = null;
-        let billingMode = '15dias';
-        let toastTimeout = null;
-        let userCoins = 0;
-        let pendingPayment = null;
-        let pendingInterval = null;
-        const PENDING_DURATION_MS = 30 * 60 * 1000; // 30 minutos
-
-        function updateBalanceDisplay() {
-            const badgeEl = document.getElementById('coin-balance');
-            if (badgeEl) badgeEl.textContent = userCoins;
-        }
-
-        function showToast(badge, title, subtitle) {
-            const toast = document.getElementById('selection-toast');
-            document.getElementById('toast-badge').textContent = badge;
-            document.getElementById('toast-title').textContent = title;
-            document.getElementById('toast-subtitle').textContent = subtitle;
-
-            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
-            toast.classList.add('translate-y-0', 'opacity-100');
-
-            if (toastTimeout) clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(closeToast, 4000);
-        }
-
-        function closeToast() {
-            const toast = document.getElementById('selection-toast');
-            toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
-            toast.classList.remove('translate-y-0', 'opacity-100');
-        }
-
-        function selectPlan(planKey) {
-            selectedPlan = planKey;
-            allKeys.forEach((key) => {
-                const card = document.getElementById(`card-${key}`);
-                const btn = document.getElementById(`btn-${key}`);
-                if (!card || !btn) return;
-                const isCombo = key.startsWith('combo');
-                if (key === planKey) {
-                    card.classList.add('border-white', 'ring-1', 'ring-white/40');
-                    card.classList.remove('border-white/10');
-                    btn.className = 'w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 bg-white text-black hover:bg-zinc-200 shadow-lg shadow-white/10';
-                    btn.textContent = isCombo ? 'Confirmar Combo' : 'Confirmar Plano';
-                } else {
-                    card.classList.remove('border-white', 'ring-1', 'ring-white/40');
-                    card.classList.add('border-white/10');
-                    btn.className = 'w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10';
-                    btn.textContent = isCombo ? 'Escolher Combo' : 'Escolher Plano';
-                }
-            });
-        }
-
-        function toggleBilling() {
-            setBilling(billingMode === '15dias' ? '30dias' : '15dias');
-        }
-
-        function setBilling(mode) {
-            billingMode = mode;
-            const switchBtn = document.getElementById('billing-switch');
-            const knob = document.getElementById('billing-knob');
-            const label15 = document.getElementById('label-15dias');
-            const label30 = document.getElementById('label-30dias');
-
-            if (mode === '30dias') {
-                switchBtn.setAttribute('aria-checked', 'true');
-                knob.classList.remove('translate-x-0');
-                knob.classList.add('translate-x-6');
-                label30.classList.replace('text-zinc-400', 'text-white');
-                label15.classList.replace('text-white', 'text-zinc-400');
-            } else {
-                switchBtn.setAttribute('aria-checked', 'false');
-                knob.classList.remove('translate-x-6');
-                knob.classList.add('translate-x-0');
-                label15.classList.replace('text-zinc-400', 'text-white');
-                label30.classList.replace('text-white', 'text-zinc-400');
-            }
-
-            ['zip', 'apk', 'fs22'].forEach((key) => {
-                document.getElementById(`price-${key}`).textContent = plans[key].coins[mode];
-                document.getElementById(`period-${key}`).textContent = mode === '30dias' ? '/30d' : '/15d';
-            });
-        }
-
-        function openCoinCheckout(amount) {
-            pendingCoinPurchase = amount;
-            selectedPlan = null;
-            registerPendingPayment(amount);
-
-            document.getElementById('pay-plan-title').textContent = `Recarga de ${amount} Moedas FS`;
-            document.getElementById('pay-plan-period').textContent = 'Pagamento via Mercado Pago • 1 moeda = R$ 1,00';
-            document.getElementById('pay-plan-price').textContent = `R$ ${amount},00`;
-
-            const mpLink = document.getElementById('mp-external-link');
-            if (mpLink) {
-                mpLink.href = `https://www.mercadopago.com.br/checkout/v1/redirect?amount=${amount}&item=MoedasFS_${amount}`;
-            }
-
-            document.getElementById('coin-verification-box').classList.add('hidden');
-            document.getElementById('payment-methods-box').classList.remove('hidden');
-
-            const confirmBtn = document.getElementById('confirm-checkout-btn');
-            confirmBtn.textContent = `Aguardar Confirmação (+${amount} FS)`;
-            confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-zinc-800 text-white border border-white/25 hover:bg-zinc-700 transition-all';
-
-            document.querySelector('main').classList.add('hidden');
-            document.getElementById('success-view').classList.add('hidden');
-            document.getElementById('payment-view').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function registerPendingPayment(amount) {
-            pendingPayment = {
-                amount: amount,
-                expiresAt: Date.now() + PENDING_DURATION_MS
-            };
-            updatePendingBanner();
-            if (pendingInterval) clearInterval(pendingInterval);
-            pendingInterval = setInterval(updatePendingBanner, 1000);
-        }
-
-        function updatePendingBanner() {
-            const banner = document.getElementById('pending-payment-banner');
-            if (!banner) return;
-            if (!pendingPayment) {
-                banner.classList.add('hidden');
-                if (pendingInterval) clearInterval(pendingInterval);
-                return;
-            }
-
-            const remainingMs = pendingPayment.expiresAt - Date.now();
-            if (remainingMs <= 0) {
-                pendingPayment = null;
-                banner.classList.add('hidden');
-                if (pendingInterval) clearInterval(pendingInterval);
-                showToast('EXP', 'Pagamento Expirado', 'O prazo de 30 minutos para esta recarga terminou.');
-                return;
-            }
-
-            const totalSeconds = Math.floor(remainingMs / 1000);
-            const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-            const secs = String(totalSeconds % 60).padStart(2, '0');
-
-            document.getElementById('pending-timer').textContent = `${mins}:${secs}`;
-            document.getElementById('pending-description').textContent = `${pendingPayment.amount} moedas FS (R$ ${pendingPayment.amount},00) • Aguardando a confirmação`;
-            banner.classList.remove('hidden');
-        }
-
-        function resumePendingPayment() {
-            if (!pendingPayment) return;
-            const amount = pendingPayment.amount;
-            pendingCoinPurchase = amount;
-            selectedPlan = null;
-
-            document.getElementById('pay-plan-title').textContent = `Recarga de ${amount} Moedas FS`;
-            document.getElementById('pay-plan-period').textContent = 'Aguardando a confirmação • Válido por 30 minutos';
-            document.getElementById('pay-plan-price').textContent = `R$ ${amount},00`;
-
-            document.getElementById('coin-verification-box').classList.add('hidden');
-            document.getElementById('payment-methods-box').classList.remove('hidden');
-
-            const confirmBtn = document.getElementById('confirm-checkout-btn');
-            confirmBtn.textContent = `Confirmar Pagamento (+${amount} FS)`;
-            confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10';
-
-            document.querySelector('main').classList.add('hidden');
-            document.getElementById('success-view').classList.add('hidden');
-            document.getElementById('payment-view').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function confirmPendingNow() {
-            if (!pendingPayment) return;
-            const addedAmount = pendingPayment.amount;
-            userCoins += addedAmount;
-            updateBalanceDisplay();
-            clearPendingPayment();
-            pendingCoinPurchase = null;
-
-            showSuccessScreen({
-                badge: 'Recarga Confirmada',
-                title: `+${addedAmount} Moedas FS Adicionadas!`,
-                subtitle: 'Pagamento confirmado com sucesso. Seu saldo já está disponível.',
-                item: `Pacote de ${addedAmount} Moedas FS`,
-                detail: `R$ ${addedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} via Mercado Pago`,
-                showRenew: false
-            });
-        }
-
-        function clearPendingPayment() {
-            pendingPayment = null;
-            if (pendingInterval) clearInterval(pendingInterval);
-            document.getElementById('pending-payment-banner').classList.add('hidden');
-        }
-
-        function cancelPendingPayment() {
-            clearPendingPayment();
-            showToast('INFO', 'Pendência Removida', 'O pagamento pendente foi cancelado.');
-        }
-
-        function updateCustomCoinPreview() {
-            const input = document.getElementById('custom-coin-input');
-            const val = Math.max(0, Math.floor(Number(input.value) || 0));
-            document.getElementById('custom-coin-brl').textContent = `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        }
-
-        function buyCustomCoins() {
-            const input = document.getElementById('custom-coin-input');
-            const val = Math.floor(Number(input.value) || 0);
-            if (val < 1) {
-                showToast('FS', 'Digite um valor válido', 'Informe pelo menos 1 moeda FS para adicionar.');
-                input.focus();
-                return;
-            }
-            openCoinCheckout(val);
-        }
-
-        function handleMercadoPagoRedirect() {
-            if (pendingCoinPurchase !== null) {
-                registerPendingPayment(pendingCoinPurchase);
-                showToast('MP', 'Aguardando a confirmação', `Recarga de ${pendingCoinPurchase} moedas FS pendente por 30 min.`);
-            }
-        }
-
-        function updateAutoRenewNote() {
-            const checked = document.getElementById('auto-renew-toggle').checked;
-            const note = document.getElementById('auto-renew-status-note');
-            if (checked) {
-                note.classList.remove('hidden');
-            } else {
-                note.classList.add('hidden');
-            }
-        }
-
-        function confirmPlan(planKey) {
-            selectPlan(planKey);
-            pendingCoinPurchase = null;
-            const plan = plans[planKey];
-            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
-            const cost = plan.coins[effectiveBilling];
-            const periodLabel = effectiveBilling === '30dias' ? '30 dias' : '15 dias';
-            const remaining = userCoins - cost;
-
-            document.getElementById('pay-plan-title').textContent = plan.title;
-            document.getElementById('pay-plan-period').textContent = `Validade: ${periodLabel}`;
-            document.getElementById('pay-plan-price').textContent = `${cost} FS`;
-
-            document.getElementById('payment-methods-box').classList.add('hidden');
-            document.getElementById('coin-verification-box').classList.remove('hidden');
-
-            document.getElementById('verify-current-coins').textContent = userCoins;
-            document.getElementById('verify-cost-coins').textContent = cost;
-
-            const remainingEl = document.getElementById('verify-remaining-coins');
-            const banner = document.getElementById('insufficient-coins-banner');
-            const confirmBtn = document.getElementById('confirm-checkout-btn');
-
-            if (remaining >= 0) {
-                remainingEl.textContent = `${remaining} FS`;
-                remainingEl.className = 'font-extrabold text-white';
-                banner.classList.add('hidden');
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = `Confirmar Resgate (${cost} FS)`;
-                confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-all shadow-lg shadow-white/10';
-            } else {
-                const missing = Math.abs(remaining);
-                remainingEl.textContent = `Saldo insuficiente`;
-                remainingEl.className = 'font-bold text-zinc-400';
-                document.getElementById('missing-coins-count').textContent = missing;
-                document.getElementById('buy-missing-mp-link').href = `https://www.mercadopago.com.br/checkout/v1/redirect?amount=${missing}&item=MoedasFS_${missing}`;
-                banner.classList.remove('hidden');
-                confirmBtn.disabled = true;
-                confirmBtn.textContent = `Faltam ${missing} Moedas FS`;
-                confirmBtn.className = 'w-full py-3.5 px-6 rounded-full text-xs sm:text-sm font-bold bg-zinc-900 text-zinc-500 border border-white/10 cursor-not-allowed';
-            }
-
-            document.querySelector('main').classList.add('hidden');
-            document.getElementById('success-view').classList.add('hidden');
-            document.getElementById('payment-view').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function quickTopUpMissing() {
-            if (!selectedPlan) return;
-            const plan = plans[selectedPlan];
-            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
-            const cost = plan.coins[effectiveBilling];
-            const missing = Math.max(1, cost - userCoins);
-            registerPendingPayment(missing);
-            showToast('MP', 'Aguardando a confirmação', `Recarga de ${missing} moedas FS pendente por 30 min.`);
-        }
-
-        function finishPayment() {
-            if (pendingCoinPurchase !== null) {
-                const pendingAmount = pendingCoinPurchase;
-                registerPendingPayment(pendingAmount);
-                pendingCoinPurchase = null;
-
-                showSuccessScreen({
-                    badge: 'Aguardando a Confirmação',
-                    title: 'Aguardando a confirmação',
-                    subtitle: 'Seu pedido de recarga foi gerado e ficará pendente por 30 minutos até a confirmação do pagamento.',
-                    item: `Pacote de ${pendingAmount} Moedas FS`,
-                    detail: `R$ ${pendingAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • Prazo: 30 minutos`,
-                    showRenew: false
-                });
-                return;
-            }
-
-            if (!selectedPlan) return;
-            const plan = plans[selectedPlan];
-            const effectiveBilling = plan.fixed15 ? '15dias' : billingMode;
-            const cost = plan.coins[effectiveBilling];
-            const periodLabel = effectiveBilling === '30dias' ? '30 dias' : '15 dias';
-
-            if (userCoins < cost) {
-                showToast('FS', 'Saldo Insuficiente', `Você precisa de mais ${cost - userCoins} moedas FS.`);
-                return;
-            }
-
-            userCoins -= cost;
-            updateBalanceDisplay();
-
-            const autoRenew = document.getElementById('auto-renew-toggle').checked;
-            showSuccessScreen({
-                badge: 'Plano Liberado',
-                title: `${plan.title} Ativado!`,
-                subtitle: 'Seu plano já está ativo e pronto para uso imediato.',
-                item: plan.title,
-                detail: `${periodLabel} • ${cost} moedas FS`,
-                showRenew: true,
-                renewStatus: autoRenew ? 'Ativada (via moedas FS)' : 'Desativada'
-            });
-        }
-
-        function showSuccessScreen({ badge, title, subtitle, item, detail, showRenew, renewStatus }) {
-            document.getElementById('success-badge').textContent = badge;
-            document.getElementById('success-title').textContent = title;
-            document.getElementById('success-subtitle').textContent = subtitle;
-            document.getElementById('receipt-item').textContent = item;
-            document.getElementById('receipt-detail').textContent = detail;
-            document.getElementById('receipt-balance').textContent = userCoins;
-
-            const renewRow = document.getElementById('receipt-renew-row');
-            if (showRenew) {
-                renewRow.classList.remove('hidden');
-                document.getElementById('receipt-renew').textContent = renewStatus;
-            } else {
-                renewRow.classList.add('hidden');
-            }
-
-            document.querySelector('main').classList.add('hidden');
-            document.getElementById('payment-view').classList.add('hidden');
-            document.getElementById('success-view').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function backToPlans() {
-            document.getElementById('payment-view').classList.add('hidden');
-            document.getElementById('success-view').classList.add('hidden');
-            document.querySelector('main').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function handleTopBack() {
-            const paymentVisible = !document.getElementById('payment-view').classList.contains('hidden');
-            const successVisible = !document.getElementById('success-view').classList.contains('hidden');
-            if (paymentVisible || successVisible) {
-                backToPlans();
-            } else {
-                window.history.back();
-            }
-        }
-
-        updateBalanceDisplay();
-    </script>
+(()=>{
+'use strict';
+const URL='https://piskplionlvgrthmpzai.supabase.co',KEY='sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K';
+const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.conversorFsAuthStorage,storageKey:'fs20-conversor-auth'}});
+const plans={zip:{title:'FS ZIP',coins:{'15dias':11,'30dias':19}},apk:{title:'FS APK',coins:{'15dias':13,'30dias':23}},fs22:{title:'FS22 PRO',coins:{'15dias':26,'30dias':45}},combo1:{title:'Combo ZIP + APK',fixed15:true,coins:{'15dias':24,'30dias':24}},combo2:{title:'Combo ZIP + FS22 PRO',fixed15:true,coins:{'15dias':37,'30dias':37}},combo3:{title:'Combo APK + FS22 PRO',fixed15:true,coins:{'15dias':39,'30dias':39}},combo4:{title:'Combo ZIP + APK + FS22 PRO',fixed15:true,coins:{'15dias':50,'30dias':50}}};
+const keys=Object.keys(plans),$=id=>document.getElementById(id),uuid=()=>crypto.randomUUID();
+let session=null,userCoins=0,selectedPlan=null,billingMode='15dias',pendingCoinPurchase=null,pendingPayment=null,toastTimeout=null,pendingInterval=null,pollTimer=null;
+const headers=()=>({Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'});
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:headers(),body:body?JSON.stringify(body):undefined,cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok||d.success===false)throw new Error(d.error||'Não foi possível concluir');return d;}
+function updateBalanceDisplay(){$('coin-balance').textContent=String(userCoins);}
+function showToast(b,t,s){$('toast-badge').textContent=b;$('toast-title').textContent=t;$('toast-subtitle').textContent=s;const x=$('selection-toast');x.classList.remove('translate-y-24','opacity-0','pointer-events-none');x.classList.add('translate-y-0','opacity-100');if(toastTimeout)clearTimeout(toastTimeout);toastTimeout=setTimeout(closeToast,4000);}
+function closeToast(){const x=$('selection-toast');x.classList.add('translate-y-24','opacity-0','pointer-events-none');x.classList.remove('translate-y-0','opacity-100');}
+function showPayment(){document.querySelector('main').classList.add('hidden');$('success-view').classList.add('hidden');$('payment-view').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+function showMain(){ $('payment-view').classList.add('hidden');$('success-view').classList.add('hidden');document.querySelector('main').classList.remove('hidden');}
+function setPending(p){pendingPayment=p;pendingCoinPurchase=Number(p.coins)||0;updatePending();if(pendingInterval)clearInterval(pendingInterval);pendingInterval=setInterval(updatePending,1000);}
+function updatePending(){const b=$('pending-payment-banner');if(!pendingPayment){b.classList.add('hidden');if(pendingInterval)clearInterval(pendingInterval);return;}const ms=Date.parse(pendingPayment.expires_at)-Date.now();if(!Number.isFinite(ms)||ms<=0){b.classList.add('hidden');if(pendingInterval)clearInterval(pendingInterval);return;}const s=Math.floor(ms/1000);$('pending-timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('pending-description').textContent=pendingPayment.coins+' moedas FS (R$ '+Number(pendingPayment.coins).toLocaleString('pt-BR')+',00) • aguardando confirmação';b.classList.remove('hidden');}
+async function loadWallet(paymentId){const u=new URL('/api/coin-wallet',location.origin);if(paymentId)u.searchParams.set('payment_id',paymentId);const r=await fetch(u,{headers:headers(),cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Não foi possível consultar sua carteira');userCoins=Number(d.balance)||0;updateBalanceDisplay();if(d.pending_payment&&!pendingPayment)setPending(d.pending_payment);return d;}
+function selectPlan(k){selectedPlan=k;keys.forEach(x=>{const c=$('card-'+x),b=$('btn-'+x);if(!c||!b)return;const combo=x.startsWith('combo');if(x===k){c.classList.add('border-white','ring-1','ring-white/40');c.classList.remove('border-white/10');b.className='w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 bg-white text-black hover:bg-zinc-200 shadow-lg shadow-white/10';b.textContent=combo?'Confirmar Combo':'Confirmar Plano';}else{c.classList.remove('border-white','ring-1','ring-white/40');c.classList.add('border-white/10');b.className='w-full py-2 sm:py-3.5 px-2 sm:px-6 rounded-full text-[10px] sm:text-xs md:text-sm font-semibold transition-all duration-300 border border-white/15 bg-black/60 text-white hover:bg-white/10';b.textContent=combo?'Escolher Combo':'Escolher Plano';}});}
+function setBilling(mode){billingMode=mode;const sw=$('billing-switch'),knob=$('billing-knob'),a=$('label-15dias'),b=$('label-30dias');if(mode==='30dias'){sw.setAttribute('aria-checked','true');knob.classList.remove('translate-x-0');knob.classList.add('translate-x-6');b.classList.replace('text-zinc-400','text-white');a.classList.replace('text-white','text-zinc-400');}else{sw.setAttribute('aria-checked','false');knob.classList.remove('translate-x-6');knob.classList.add('translate-x-0');a.classList.replace('text-zinc-400','text-white');b.classList.replace('text-white','text-zinc-400');}['zip','apk','fs22'].forEach(k=>{$('price-'+k).textContent=plans[k].coins[mode];$('period-'+k).textContent=mode==='30dias'?'/30d':'/15d';});}
+function toggleBilling(){setBilling(billingMode==='15dias'?'30dias':'15dias');}
+async function openCoinCheckout(amount){const coins=Math.floor(Number(amount));if(!Number.isSafeInteger(coins)||coins<1||coins>10000){showToast('FS','Valor inválido','Informe de 1 a 10.000 moedas FS.');return;}try{selectedPlan=null;pendingCoinPurchase=coins;$('pay-plan-title').textContent='Recarga de '+coins+' Moedas FS';$('pay-plan-period').textContent='Mercado Pago • 1 moeda = R$ 1,00';$('pay-plan-price').textContent='R$ '+coins.toLocaleString('pt-BR')+',00';$('coin-verification-box').classList.add('hidden');$('payment-methods-box').classList.remove('hidden');$('confirm-checkout-btn').disabled=false;$('confirm-checkout-btn').textContent='Verificar confirmação (+'+coins+' FS)';showPayment();$('mp-external-link').textContent='Preparando Mercado Pago…';const o=await api('/api/mp-create-coin-payment',{coins,request_id:uuid()});setPending({id:o.payment_id,coins:o.coins,expires_at:o.expires_at,checkout_url:o.checkout_url});$('mp-external-link').href=o.checkout_url;$('mp-external-link').textContent='Ir para o Mercado Pago';showToast('MP','Checkout criado','Conclua o pagamento no Mercado Pago para receber as moedas.');}catch(e){pendingCoinPurchase=null;showToast('ERRO','Não foi possível iniciar',e.message);}}
+function updateCustomCoinPreview(){const n=Math.max(0,Math.floor(Number($('custom-coin-input').value)||0));$('custom-coin-brl').textContent='R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function buyCustomCoins(){const i=$('custom-coin-input'),n=Math.floor(Number(i.value)||0);if(n<1||n>10000){showToast('FS','Valor inválido','Informe um número inteiro de 1 a 10.000.');i.focus();return;}openCoinCheckout(n);}
+function updateAutoRenewNote(){$('auto-renew-status-note').classList.toggle('hidden',!$('auto-renew-toggle').checked);}
+async function confirmPlan(k){try{await loadWallet();}catch(e){showToast('ERRO','Carteira indisponível',e.message);return;}selectPlan(k);pendingCoinPurchase=null;const p=plans[k],days=p.fixed15?15:(billingMode==='30dias'?30:15),mode=p.fixed15?'15dias':billingMode,cost=p.coins[mode],left=userCoins-cost;$('pay-plan-title').textContent=p.title;$('pay-plan-period').textContent='Validade: '+days+' dias';$('pay-plan-price').textContent=cost+' FS';$('payment-methods-box').classList.add('hidden');$('coin-verification-box').classList.remove('hidden');$('verify-current-coins').textContent=userCoins;$('verify-cost-coins').textContent=cost;const rem=$('verify-remaining-coins'),banner=$('insufficient-coins-banner'),btn=$('confirm-checkout-btn');if(left>=0){rem.textContent=left+' FS';rem.className='font-extrabold text-white';banner.classList.add('hidden');btn.disabled=false;btn.textContent='Confirmar Resgate ('+cost+' FS)';}else{rem.textContent='Saldo insuficiente';rem.className='font-bold text-zinc-400';$('missing-coins-count').textContent=-left;$('buy-missing-mp-link').href='#';banner.classList.remove('hidden');btn.disabled=true;btn.textContent='Faltam '+(-left)+' Moedas FS';}showPayment();}
+async function quickTopUpMissing(){if(!selectedPlan)return;const p=plans[selectedPlan],days=p.fixed15?15:(billingMode==='30dias'?30:15),cost=p.coins[p.fixed15?'15dias':billingMode];await openCoinCheckout(Math.max(1,cost-userCoins));}
+function success({badge,title,subtitle,item,detail,renew}){$('success-badge').textContent=badge;$('success-title').textContent=title;$('success-subtitle').textContent=subtitle;$('receipt-item').textContent=item;$('receipt-detail').textContent=detail;$('receipt-balance').textContent=userCoins;if(renew){$('receipt-renew-row').classList.remove('hidden');$('receipt-renew').textContent=renew;}else $('receipt-renew-row').classList.add('hidden');document.querySelector('main').classList.add('hidden');$('payment-view').classList.add('hidden');$('success-view').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+function coinSuccess(p){pendingCoinPurchase=null;pendingPayment=null;success({badge:'Recarga Confirmada',title:'+'+Number(p.coins)+' Moedas FS Adicionadas!',subtitle:'Pagamento confirmado pelo Mercado Pago. Seu saldo já está disponível.',item:'Pacote de '+p.coins+' Moedas FS',detail:'R$ '+Number(p.amount_brl).toFixed(2).replace('.',',')+' via Mercado Pago'});}
+async function finishPayment(){const btn=$('confirm-checkout-btn');btn.disabled=true;try{if(pendingCoinPurchase!==null&&pendingPayment?.id){const d=await loadWallet(pendingPayment.id),p=d.payment;if(p?.status==='approved'){coinSuccess(p);return;}showToast('MP','Pagamento ainda pendente','As moedas só entram no saldo após a confirmação do Mercado Pago.');pollPayment(pendingPayment.id);return;}if(!selectedPlan)return;const key=selectedPlan,p=plans[key],days=p.fixed15?15:(billingMode==='30dias'?30:15),mode=p.fixed15?'15dias':billingMode,cost=p.coins[mode],auto=$('auto-renew-toggle').checked;if(userCoins<cost){showToast('FS','Saldo insuficiente','Faltam '+(cost-userCoins)+' moedas FS.');return;}const result=await api('/api/coin-purchase',{product_key:key,duration_days:days,auto_renew:auto,request_id:uuid()});userCoins=Number(result.balance)||0;updateBalanceDisplay();success({badge:'Plano Liberado',title:p.title+' Ativado!',subtitle:'Seu benefício foi ativado no servidor e já está pronto para uso.',item:p.title,detail:days+' dias • '+cost+' moedas FS',renew:auto?'Ativada (renovação com moedas FS)':'Desativada'});selectedPlan=null;}catch(e){await loadWallet().catch(()=>{});showToast('ERRO','Não foi possível concluir',e.message);}finally{btn.disabled=false;}}
+function pollPayment(id){if(!id||pollTimer)return;let count=0;pollTimer=setInterval(async()=>{count++;try{const d=await loadWallet(id),p=d.payment;if(p?.status==='approved'){clearInterval(pollTimer);pollTimer=null;coinSuccess(p);}else if(p&&p.status!=='pending'){clearInterval(pollTimer);pollTimer=null;showToast('MP','Pagamento não aprovado','Status: '+p.status+'. Nenhuma moeda foi adicionada.');}}catch(_){}if(count>=360){clearInterval(pollTimer);pollTimer=null;}},5000);}
+function resumePendingPayment(){if(!pendingPayment)return;pendingCoinPurchase=Number(pendingPayment.coins)||0;$('pay-plan-title').textContent='Recarga de '+pendingCoinPurchase+' Moedas FS';$('pay-plan-period').textContent='Aguardando confirmação • Mercado Pago';$('pay-plan-price').textContent='R$ '+pendingCoinPurchase.toLocaleString('pt-BR')+',00';$('coin-verification-box').classList.add('hidden');$('payment-methods-box').classList.remove('hidden');$('mp-external-link').href=pendingPayment.checkout_url||'https://www.mercadopago.com.br';$('mp-external-link').textContent='Ir para o Mercado Pago';$('confirm-checkout-btn').disabled=false;$('confirm-checkout-btn').textContent='Verificar confirmação';showPayment();}
+function cancelPendingPayment(){if(pendingInterval)clearInterval(pendingInterval);$('pending-payment-banner').classList.add('hidden');showToast('INFO','Aviso ocultado','A recarga continua pendente até expirar ou ser atualizada pelo Mercado Pago.');}
+function backToPlans(){showMain();window.scrollTo({top:0,behavior:'smooth'});}
+function handleTopBack(){if(!$('payment-view').classList.contains('hidden')||!$('success-view').classList.contains('hidden'))backToPlans();else history.back();}
+function handleMercadoPagoRedirect(){if(pendingPayment){showToast('MP','Aguardando confirmação','As moedas serão creditadas somente após a confirmação do Mercado Pago.');pollPayment(pendingPayment.id);}}
+async function restorePayment(id){try{const d=await loadWallet(id),p=d.payment;if(!p)return;if(p.status==='approved')coinSuccess(p);else{setPending({id:p.id,coins:Number(p.coins),expires_at:p.expires_at,checkout_url:p.checkout_url});pendingCoinPurchase=Number(p.coins);resumePendingPayment();pollPayment(p.id);showToast('MP','Pagamento em processamento','Aguardando a confirmação do Mercado Pago.');}}catch(e){showToast('ERRO','Não foi possível consultar a recarga',e.message);}}
+async function init(){updateBalanceDisplay();const s=await client.auth.getSession();session=s.data?.session||null;if(s.error||!session?.access_token){location.replace('/login?next='+encodeURIComponent('/planos'));return;}try{const d=await loadWallet();if(d.pending_payment)setPending(d.pending_payment);const id=new URLSearchParams(location.search).get('payment_id');if(id)await restorePayment(id);}catch(e){showToast('ERRO','Carteira indisponível',e.message);}}
+Object.assign(window,{openCoinCheckout,updateCustomCoinPreview,buyCustomCoins,selectPlan,confirmPlan,finishPayment,closeToast,backToPlans,handleTopBack,handleMercadoPagoRedirect,updateAutoRenewNote,toggleBilling,quickTopUpMissing,resumePendingPayment,cancelPendingPayment});
+init();
+})();
+</script>
 </body>
 </html>

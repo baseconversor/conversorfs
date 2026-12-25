@@ -71,7 +71,7 @@
     },
     {
       "source": "/planos",
-      "destination": "/paginas/planos/index.html"
+      "destination": "/planos.html"
     },
     {
       "source": "/conversor/zip",
@@ -158,7 +158,7 @@
           "value": "plans"
         }
       ],
-      "destination": "/paginas/planos/index.html"
+      "destination": "/planos.html"
     },
     {
       "source": "/",
@@ -529,11 +529,6 @@
     {
       "source": "/conta.html",
       "destination": "/conta",
-      "permanent": true
-    },
-    {
-      "source": "/planos.html",
-      "destination": "/planos",
       "permanent": true
     },
     {

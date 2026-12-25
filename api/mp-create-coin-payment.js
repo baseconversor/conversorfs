@@ -15,7 +15,7 @@ export default async function handler(req,res){
   const er=await fetch(ex,{headers:h});if(!er.ok)throw new Error('Falha ao verificar recarga anterior');const old=(await er.json())[0];
   if(old?.status==='pending'&&Date.parse(old.expires_at)>Date.now()&&old.mp_payment_id&&old.qr_code&&old.ticket_url)return res.status(200).json({success:true,payment_id:old.id,coins:Number(old.coins),ticket_url:old.ticket_url,qr_code:old.qr_code,qr_code_base64:old.qr_code_base64,expires_at:old.expires_at,reused:true});
   const startedAt=Date.now(),mpExpires=new Date(startedAt+30*60*1000+15000);
-  const ir=await fetch(url+'/rest/v1/conversor_coin_payments',{method:'POST',headers:{...h,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({user_id:user.id,client_request_id:requestId,amount_brl:coins,coins,status:'pending',expires_at:expires.toISOString()})});
+  const ir=await fetch(url+'/rest/v1/conversor_coin_payments',{method:'POST',headers:{...h,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({user_id:user.id,client_request_id:requestId,amount_brl:coins,coins,status:'pending',expires_at:new Date(Date.now()+31*60*1000).toISOString()})});
   if(!ir.ok)throw new Error('Não foi possível registrar a recarga');const payment=(await ir.json())[0];if(!payment?.id)throw new Error('A recarga não retornou identificador');
   const mp=await fetch('https://api.mercadopago.com/v1/payments',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Idempotency-Key':payment.id},body:JSON.stringify({
    transaction_amount:coins,

@@ -319,6 +319,7 @@ const translationCache=new Map();
     input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,96)+'px';});
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendOwnerMessage();}});
     $('btnAdminSendMsg').addEventListener('click',()=>sendOwnerMessage());
+    const translateAll=$('btnTranslateAllAdmin');if(translateAll)translateAll.addEventListener('click',()=>translateVisibleMessages($('adminChatScrollArea'),'pt',translateAll));
     init();
   });
 })();

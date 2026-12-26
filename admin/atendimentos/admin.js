@@ -12,14 +12,14 @@
   const fmt = value => esc(value).replace(/\*(.*?)\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
 const translationCache=new Map();
   async function translateSupportText(text,target='pt'){
-    const key=target+'|'+text;if(translationCache.has(key))return translationCache.get(key);
-    const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=autodetect|'+encodeURIComponent(target);
-    const response=await fetch(url,{headers:{Accept:'application/json'}});
+    const normalizedTarget=String(target||'pt').split('-')[0].toLowerCase();
+    const key=normalizedTarget+'|'+text;if(translationCache.has(key))return translationCache.get(key);
+    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(normalizedTarget)+'&dt=t&q='+encodeURIComponent(text);
+    const response=await fetch(url);
     if(!response.ok)throw new Error('Serviço de tradução indisponível ('+response.status+').');
     const data=await response.json();
-    if(Number(data.responseStatus)!==200||!data.responseData?.translatedText)throw new Error(data.responseDetails||'Não foi possível traduzir esta mensagem.');
-    const translated=data.responseData.translatedText;
-    if(translated===text)throw new Error('Não foi possível identificar o idioma desta mensagem.');
+    const translated=(data[0]||[]).map(part=>part[0]||'').join('');
+    if(!translated||translated===text)throw new Error('Não foi possível traduzir esta mensagem.');
     translationCache.set(key,translated);return translated;
   }
   async function translateVisibleMessages(area,target,button){

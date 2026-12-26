@@ -45,11 +45,14 @@
     toast(failed?'Tradução concluída: '+done+' traduzidas, '+failed+' falharam.':'Todas as mensagens foram traduzidas.',4000);
   }
   function collapseBurstDuplicates(messages){
-    const result=[];
+    const result=[],seen=new Map();
     for(const message of messages){
-      const previous=result[result.length-1],sameAttachment=(previous?.attachment?.path||previous?.attachment?.name||'')===(message.attachment?.path||message.attachment?.name||'');
-      const same=previous&&previous.from===message.from&&previous.text===message.text&&sameAttachment&&Math.abs(new Date(message.created_at||0)-new Date(previous.created_at||0))<8000;
-      if(!same)result.push(message);
+      const attachment=message.attachment?.path||message.attachment?.name||'';
+      const signature=[message.from,message.text||'',attachment].join('|');
+      const timestamp=new Date(message.created_at||0).getTime();
+      const previous=seen.get(signature);
+      if(previous&&Math.abs(timestamp-previous)<10000)continue;
+      seen.set(signature,timestamp);result.push(message);
     }
     return result;
   }

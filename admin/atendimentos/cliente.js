@@ -14,6 +14,7 @@
   let state = {step:'choose_topic', topic:null, messages:[], sentCount:0};
   let finishingQuickReport = false;
   let toastTimer = null, toastText = '';
+  let sendingClientMessage=false;
   const $ = id => document.getElementById(id);
   const time = value => new Date(value || Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const esc = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -21,13 +22,38 @@
   const translationCache=new Map();
   async function translateSupportText(text,target){
     const key=target+'|'+text;if(translationCache.has(key))return translationCache.get(key);
-    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(target)+'&dt=t&q='+encodeURIComponent(text);
-    const response=await fetch(url);if(!response.ok)throw new Error('Serviço de tradução indisponível');
-    const data=await response.json();const translated=(data[0]||[]).map(part=>part[0]||'').join('');
-    if(!translated)throw new Error('Não foi possível traduzir esta mensagem');
+    const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=autodetect|'+encodeURIComponent(target);
+    const response=await fetch(url,{headers:{Accept:'application/json'}});
+    if(!response.ok)throw new Error('Serviço de tradução indisponível ('+response.status+').');
+    const data=await response.json();
+    if(Number(data.responseStatus)!==200||!data.responseData?.translatedText)throw new Error(data.responseDetails||'Não foi possível traduzir esta mensagem.');
+    const translated=data.responseData.translatedText;if(translated===text)throw new Error('Não foi possível identificar o idioma desta mensagem.');
     translationCache.set(key,translated);return translated;
   }
-  function supportDisplayLanguage(){const lang=(navigator.language||'pt-BR').split('-')[0].toLowerCase();return lang==='pt'?'':lang;}
+  async function translateVisibleMessages(area,target,button){
+    const bubbles=[...area.querySelectorAll('.support-translate-target')];
+    if(!bubbles.length){toast('Não há mensagens para traduzir nesta conversa.');return;}
+    button.disabled=true;const original=button.textContent;let done=0,failed=0;button.textContent='Traduzindo 0/'+bubbles.length+'...';
+    for(const bubble of bubbles){
+      const source=bubble.querySelector('.support-original-text')?.textContent?.trim()||'',panel=bubble.querySelector('.support-translated');
+      if(!source||!panel)continue;
+      try{panel.textContent=await translateSupportText(source,target);panel.classList.remove('hidden');done++;}
+      catch(error){failed++;panel.textContent=error.message||'Falha na tradução.';panel.classList.remove('hidden');}
+      button.textContent='Traduzindo '+(done+failed)+'/'+bubbles.length+'...';
+    }
+    button.textContent=original;button.disabled=false;
+    toast(failed?'Tradução concluída: '+done+' traduzidas, '+failed+' falharam.':'Todas as mensagens foram traduzidas.',4000);
+  }
+  function collapseBurstDuplicates(messages){
+    const result=[];
+    for(const message of messages){
+      const previous=result[result.length-1],sameAttachment=(previous?.attachment?.path||previous?.attachment?.name||'')===(message.attachment?.path||message.attachment?.name||'');
+      const same=previous&&previous.from===message.from&&previous.text===message.text&&sameAttachment&&Math.abs(new Date(message.created_at||0)-new Date(previous.created_at||0))<8000;
+      if(!same)result.push(message);
+    }
+    return result;
+  }
+  function supportDisplayLanguage(){return (navigator.language||'pt-BR').split('-')[0].toLowerCase();}
 
   const size = bytes => bytes < 1024 ? bytes+' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
   const safeName = name => String(name || 'arquivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
@@ -103,7 +129,7 @@
   async function renderMessages() {
     const list = $('clientMessagesList'), area = $('clientScrollArea');
     list.innerHTML = '';
-    for (const msg of state.messages) {
+    for (const msg of collapseBurstDuplicates(state.messages)) {
       const outgoing = msg.from === 'user';
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col ' + (outgoing ? 'items-end' : 'items-start') + ' msg-pop';
@@ -125,18 +151,12 @@
         }).join('') + '</div>';
       }
       const bubble = document.createElement('div');
-      bubble.className = 'max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm ' + (outgoing ? 'ios-bubble-out bg-iosOutgoing text-white' : 'ios-bubble-in bg-iosIncoming text-white');
-      bubble.innerHTML = attachmentHtml + '<div class="support-original-text">' + fmt(msg.text || '') + '</div>' + (!outgoing && supportDisplayLanguage() ? '<button type="button" class="support-translate mt-2 text-[11px] underline text-sky-200">Traduzir mensagem</button><div class="support-translated hidden mt-2 pt-2 border-t border-white/10 text-sm"></div>' : '') + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span title="' + (msg.read_at ? 'Lida pelo suporte' : 'Enviada') + '" class="text-[11px] ' + (msg.read_at ? 'text-[#53BDEB]' : 'text-emerald-100/60') + ' font-bold">' + (msg.read_at ? '✓✓' : '✓') + '</span>' : '') + '</div>';
+      bubble.className = 'max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm ' + (outgoing ? 'ios-bubble-out bg-iosOutgoing text-white' : 'ios-bubble-in bg-iosIncoming text-white') + (outgoing ? '' : ' support-translate-target');
+      bubble.innerHTML = attachmentHtml + '<div class="support-original-text">' + fmt(msg.text || '') + '</div>' + (!outgoing ? '<div class="support-translated hidden mt-2 pt-2 border-t border-white/10 text-sm"></div>' : '') + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span title="' + (msg.read_at ? 'Lida pelo suporte' : 'Enviada') + '" class="text-[11px] ' + (msg.read_at ? 'text-[#53BDEB]' : 'text-emerald-100/60') + ' font-bold">' + (msg.read_at ? '✓✓' : '✓') + '</span>' : '') + '</div>';
       wrap.appendChild(bubble); list.appendChild(wrap);
     }
     list.querySelectorAll('.topic-choice-btn').forEach(btn => btn.addEventListener('click', () => handleSelectTopic(btn.getAttribute('data-topic-id'))));
-    list.querySelectorAll('.support-translate').forEach(button=>button.addEventListener('click',async()=>{
-      const wrap=button.nextElementSibling;const msg=state.messages.find(item=>item.text===button.parentElement.querySelector('.support-original-text')?.textContent);
-      const source=button.parentElement.querySelector('.support-original-text')?.textContent||'';button.disabled=true;button.textContent='Traduzindo...';
-      try{wrap.textContent=await translateSupportText(source,supportDisplayLanguage());wrap.classList.remove('hidden');button.textContent='Ver tradução';}
-      catch(error){button.textContent='Tentar novamente';toast(error.message||'Falha na tradução.');}
-      finally{button.disabled=false;}
-    }));
+
     area.scrollTop = area.scrollHeight;
   }
   function updateFooter() {
@@ -245,7 +265,8 @@
   }
   async function handleSend() {
     const input = $('clientTextInput'), text = input.value.trim(), file = pendingFile && pendingFile.file;
-    if ((!text && !file) || !state.topic || state.step === 'closed') return;
+    if (sendingClientMessage || (!text && !file) || !state.topic || state.step === 'closed') return;
+    sendingClientMessage=true;
     $('btnClientSendMsg').disabled = true;
     try {
       const activeTicket = await persistMessage(text,file);
@@ -260,7 +281,7 @@
       }
     } catch (error) {
       console.error(error); toast('Não foi possível enviar: ' + (error.message || 'verifique sua conexão'),5000);
-    } finally { $('btnClientSendMsg').disabled = false; }
+    } finally { sendingClientMessage=false; $('btnClientSendMsg').disabled = false; }
   }
   async function finishQuickReport() {
     if (finishingQuickReport || state.step !== 'collecting' || !ticket || !state.topic || !state.topic.quick) return;
@@ -316,6 +337,9 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js').catch(error=>console.warn('Service worker de notificações indisponível:',error));
   document.addEventListener('DOMContentLoaded',() => {
     const notifyBtn=$('btnClientNotifications');if(notifyBtn){notifyBtn.addEventListener('click',enableClientNotifications);if(localStorage.getItem('fs_support_client_notifications')==='1'&&('Notification' in window)&&Notification.permission==='granted')notifyBtn.textContent='Notificações ativadas';}
+    const translateAll=$('btnClientTranslateAll');
+    if(translateAll)translateAll.addEventListener('click',()=>translateVisibleMessages($('clientMessagesList'),supportDisplayLanguage(),translateAll));
+
     const syncChatViewport=()=>{const vv=window.visualViewport;const h=vv?vv.height:window.innerHeight;document.documentElement.style.setProperty('--chat-vh',h+'px');document.body.style.height=h+'px';document.body.style.top=(vv?vv.offsetTop:0)+'px';};
     syncChatViewport();if(window.visualViewport){window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport);}window.addEventListener('resize',syncChatViewport);
     $('clientTextInput').addEventListener('focus',()=>{syncChatViewport();setTimeout(()=>{const area=$('clientScrollArea');if(area)area.scrollTop=area.scrollHeight;window.scrollTo(0,0);},180);});

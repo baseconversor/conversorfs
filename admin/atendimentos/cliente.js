@@ -17,6 +17,17 @@
   const time = value => new Date(value || Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const esc = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const fmt = value => esc(value).replace(/\*(.*?)\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  const translationCache=new Map();
+  async function translateSupportText(text,target){
+    const key=target+'|'+text;if(translationCache.has(key))return translationCache.get(key);
+    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(target)+'&dt=t&q='+encodeURIComponent(text);
+    const response=await fetch(url);if(!response.ok)throw new Error('Serviço de tradução indisponível');
+    const data=await response.json();const translated=(data[0]||[]).map(part=>part[0]||'').join('');
+    if(!translated)throw new Error('Não foi possível traduzir esta mensagem');
+    translationCache.set(key,translated);return translated;
+  }
+  function supportDisplayLanguage(){const lang=(navigator.language||'pt-BR').split('-')[0].toLowerCase();return lang==='pt'?'':lang;}
+
   const size = bytes => bytes < 1024 ? bytes+' B' : bytes < 1048576 ? (bytes/1024).toFixed(1)+' KB' : (bytes/1048576).toFixed(1)+' MB';
   const safeName = name => String(name || 'arquivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
   async function copyToastText(value) {
@@ -114,10 +125,17 @@
       }
       const bubble = document.createElement('div');
       bubble.className = 'max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm ' + (outgoing ? 'ios-bubble-out bg-iosOutgoing text-white' : 'ios-bubble-in bg-iosIncoming text-white');
-      bubble.innerHTML = attachmentHtml + '<div>' + fmt(msg.text || '') + '</div>' + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span title="' + (msg.read_at ? 'Lida pelo suporte' : 'Enviada') + '" class="text-[11px] ' + (msg.read_at ? 'text-[#53BDEB]' : 'text-emerald-100/60') + ' font-bold">' + (msg.read_at ? '✓✓' : '✓') + '</span>' : '') + '</div>';
+      bubble.innerHTML = attachmentHtml + '<div class="support-original-text">' + fmt(msg.text || '') + '</div>' + (!outgoing && supportDisplayLanguage() ? '<button type="button" class="support-translate mt-2 text-[11px] underline text-sky-200">Traduzir mensagem</button><div class="support-translated hidden mt-2 pt-2 border-t border-white/10 text-sm"></div>' : '') + menuHtml + '<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] ' + (outgoing ? 'text-emerald-200/80' : 'text-iosMuted') + '">' + time(msg.created_at) + '</span>' + (outgoing ? '<span title="' + (msg.read_at ? 'Lida pelo suporte' : 'Enviada') + '" class="text-[11px] ' + (msg.read_at ? 'text-[#53BDEB]' : 'text-emerald-100/60') + ' font-bold">' + (msg.read_at ? '✓✓' : '✓') + '</span>' : '') + '</div>';
       wrap.appendChild(bubble); list.appendChild(wrap);
     }
     list.querySelectorAll('.topic-choice-btn').forEach(btn => btn.addEventListener('click', () => handleSelectTopic(btn.getAttribute('data-topic-id'))));
+    list.querySelectorAll('.support-translate').forEach(button=>button.addEventListener('click',async()=>{
+      const wrap=button.nextElementSibling;const msg=state.messages.find(item=>item.text===button.parentElement.querySelector('.support-original-text')?.textContent);
+      const source=button.parentElement.querySelector('.support-original-text')?.textContent||'';button.disabled=true;button.textContent='Traduzindo...';
+      try{wrap.textContent=await translateSupportText(source,supportDisplayLanguage());wrap.classList.remove('hidden');button.textContent='Ver tradução';}
+      catch(error){button.textContent='Tentar novamente';toast(error.message||'Falha na tradução.');}
+      finally{button.disabled=false;}
+    }));
     area.scrollTop = area.scrollHeight;
   }
   function updateFooter() {

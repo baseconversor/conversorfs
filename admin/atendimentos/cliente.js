@@ -12,6 +12,7 @@
   ];
   let user = null, profile = null, ticket = null, channel = null, pendingFile = null;
   let state = {step:'choose_topic', topic:null, messages:[], sentCount:0};
+  let finishingQuickReport = false;
   let toastTimer = null, toastText = '';
   const $ = id => document.getElementById(id);
   const time = value => new Date(value || Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -262,13 +263,22 @@
     } finally { $('btnClientSendMsg').disabled = false; }
   }
   async function finishQuickReport() {
-    if (!ticket || !state.topic || !state.topic.quick) return;
+    if (finishingQuickReport || state.step !== 'collecting' || !ticket || !state.topic || !state.topic.quick) return;
+    finishingQuickReport = true;
+    const button = $('btnClientFinishReport');
+    if (button) button.disabled = true;
     try {
       await persistMessage('Enviei as informações do reporte. O atendimento pode continuar aberto.',null);
       state.step = 'human_wait';
       localMessage('bot','Obrigado! Seu reporte foi enviado à equipe. Este atendimento continuará aberto até a equipe concluir a análise. Você pode enviar mais informações por aqui.');
       updateFooter();
-    } catch (error) { console.error(error); toast('Não foi possível enviar: '+(error.message || 'tente novamente'),5000); }
+    } catch (error) {
+      console.error(error);
+      toast('Não foi possível enviar: '+(error.message || 'tente novamente'),5000);
+    } finally {
+      finishingQuickReport = false;
+      if (button) button.disabled = false;
+    }
   }
   async function loadExistingTicket() {
     const result = await db.from('conversor_support_tickets').select('*').eq('user_id',user.id).order('last_message_at',{ascending:false}).limit(1);

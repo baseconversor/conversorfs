@@ -29,6 +29,15 @@
         return;
       }
       window.conversorFsSession = data.session;
+      window.conversorFsSupabase = client;
+      window.conversorFsUser = data.session.user;
+      if (!document.querySelector('script[data-fs-locale-onboarding]')) {
+        const localeScript = document.createElement('script');
+        localeScript.src = '/locale-onboarding.js?v=1';
+        localeScript.defer = true;
+        localeScript.dataset.fsLocaleOnboarding = 'true';
+        document.head.appendChild(localeScript);
+      }
     } catch (error) {
       console.error('Proteção de acesso Conversor FS:', error);
       const next = location.pathname + location.search + location.hash;

@@ -9,6 +9,16 @@
   const dateTime = value => new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const esc = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const fmt = value => esc(value).replace(/\*(.*?)\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  const translationCache=new Map();
+  async function translateSupportText(text,target='pt-BR'){
+    const key=target+'|'+text;if(translationCache.has(key))return translationCache.get(key);
+    const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(target)+'&dt=t&q='+encodeURIComponent(text);
+    const response=await fetch(url);if(!response.ok)throw new Error('Serviço de tradução indisponível');
+    const data=await response.json();const translated=(data[0]||[]).map(part=>part[0]||'').join('');
+    if(!translated)throw new Error('Não foi possível traduzir esta mensagem');
+    translationCache.set(key,translated);return translated;
+  }
+
   const TOPIC = {
     pagamento:{id:'pagamento',icon:'💳',label:'Pagamentos e Plano'},
     erro_conversor:{id:'bug',icon:'🐞',label:'Bug ou Erro no Site'},
@@ -157,10 +167,17 @@
       let att='';
       if(m.attachment){const url=await attachmentUrl(m.attachment);if(m.attachment.isImage&&url)att='<a href="'+esc(url)+'" target="_blank" rel="noopener" class="mb-1.5 rounded-xl overflow-hidden border border-white/10 block"><img src="'+esc(url)+'" class="max-h-44 w-full object-cover" alt="'+esc(m.attachment.name)+'"></a>';else att='<a href="'+esc(url||'#')+'" target="_blank" rel="noopener" class="mb-1.5 px-2.5 py-2 rounded-xl bg-black/25 flex items-center gap-2 text-xs"><span>📎</span><span class="truncate font-medium">'+esc(m.attachment.name)+'</span></a>';}
       const bubble=document.createElement('div');bubble.className='max-w-[84%] px-3 py-2 text-[14.5px] leading-snug shadow-sm '+(owner?'ios-bubble-out bg-iosOutgoing text-white':'ios-bubble-in bg-iosIncoming text-white');
-      bubble.innerHTML=att+'<div>'+fmt(m.text||'')+'</div><div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] '+(owner?'text-emerald-200/80':'text-iosMuted')+'">'+esc(m.time)+'</span>'+(owner?'<span title="'+(m.read_at?'Lida pelo cliente':'Enviada')+'" class="text-[11px] '+(m.read_at?'text-[#53BDEB]':'text-emerald-100/60')+' font-bold">'+(m.read_at?'✓✓':'✓')+'</span>':'')+'</div>';
+      bubble.innerHTML=att+'<div class="support-original-text">'+fmt(m.text||'')+'</div>'+(owner?'':'<button type="button" class="support-translate mt-2 text-[11px] underline text-sky-300" data-translate-id="'+esc(m.id)+'">Traduzir para português</button><div class="support-translated hidden mt-2 pt-2 border-t border-white/10 text-sm"></div>')+'<div class="flex items-center justify-end gap-1 mt-1"><span class="text-[10px] '+(owner?'text-emerald-200/80':'text-iosMuted')+'">'+esc(m.time)+'</span>'+(owner?'<span title="'+(m.read_at?'Lida pelo cliente':'Enviada')+'" class="text-[11px] '+(m.read_at?'text-[#53BDEB]':'text-emerald-100/60')+' font-bold">'+(m.read_at?'✓✓':'✓')+'</span>':'')+'</div>';
       row.appendChild(bubble);area.appendChild(row);
     }
     area.scrollTop=area.scrollHeight;
+    area.querySelectorAll('.support-translate').forEach(button=>button.addEventListener('click',async()=>{
+      const message=c.messages.find(item=>item.id===button.dataset.translateId);if(!message)return;
+      const panel=button.nextElementSibling;button.disabled=true;button.textContent='Traduzindo...';
+      try{panel.textContent=await translateSupportText(message.text,'pt');panel.classList.remove('hidden');button.textContent='Ver tradução';}
+      catch(error){button.textContent='Tentar traduzir novamente';toast(error.message||'Falha na tradução.');}
+      finally{button.disabled=false;}
+    }));
   }
   function syncQuickActionButtons(c){
     const pro=$('lblQuickProTitle'),ban=$('lblQuickBanTitle'),banIcon=$('icoQuickBan'),close=$('lblQuickCloseTitle'),closeIcon=$('icoQuickClose');

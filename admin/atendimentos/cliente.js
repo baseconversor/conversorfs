@@ -262,6 +262,8 @@
     const body = text || (file ? 'Arquivo enviado: ' + file.name : '');
     const result = await db.from('conversor_support_messages').insert({ticket_id:activeTicket.id,sender_id:user.id,body:body,attachment:attachment}).select('*').single();
     if (result.error) throw result.error;
+    db.functions.invoke('support-notifications',{body:{event:'customer_message',ticket_id:activeTicket.id}})
+      .then(({data,error})=>{if(error||data?.error)console.warn('Não foi possível notificar a equipe sobre a mensagem:',error||data.error);});
     const mapped = mapMessage(result.data);
     if (!state.messages.some(m => m.id === mapped.id)) state.messages.push(mapped);
     await renderMessages();

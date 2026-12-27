@@ -54,6 +54,14 @@ function cfsOpenDB() {
     req.onerror = () => reject(req.error);
   });
 }
+async function cfsGetOne(id) {
+  const db = await cfsOpenDB();
+  try { return await new Promise((resolve, reject) => {
+    const tx = db.transaction(CFS_BG_STORE, "readonly"), req = tx.objectStore(CFS_BG_STORE).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  }); } finally { db.close(); }
+}
 async function cfsGetAll() {
   const db = await cfsOpenDB();
   try { return await new Promise((resolve, reject) => {
@@ -139,7 +147,9 @@ async function cfsUploadJob(job) {
   job.offset = offset; await cfsSave(job);
   let chunks = 0;
   while (offset < job.size && chunks < 3) {
-    if (job.status === "paused" || job.status === "cancelled") return { done: true };
+    const latest = await cfsGetOne(job.id);
+    if (!latest || latest.status === "paused" || latest.status === "cancelled") return { done: true };
+    job.status = latest.status;
     const end = Math.min(offset + CFS_CHUNK, job.size);
     const response = await fetch(job.uploadUrl, {
       method: "PATCH",

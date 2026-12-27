@@ -682,6 +682,8 @@
   let cachedIIVCIndex = null;
   let isConverting = false;
   let wheelsWarningResolver = null;
+  const FS22_EMBEDDED_MODE = new URLSearchParams(location.search).get("embedded") === "fs22";
+  let embeddedOutputMethod = "APK";
 
   const FREE_MAX_FILE_SIZE_BYTES = 60 * 1024 * 1024;
   const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "bmp", "tga", "dds", "ast"]);
@@ -788,6 +790,7 @@
     return /<wheels\b[\s\S]*?<\/wheels>/i.test(xmlText) && /\$data[\\/]/i.test(xmlText);
   }
   function promptWheelsDataWarning(modName) {
+    if (FS22_EMBEDDED_MODE) return Promise.resolve(true);
     return new Promise(resolve => {
       wheelsWarningResolver = resolve;
       $("wheels-warning-mod-name").textContent = modName || "Mod selecionado";
@@ -1219,6 +1222,9 @@
   function formatSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(2) + " KB" : (n / 1048576).toFixed(2) + " MB"; }
   function status(message, type) {
     const el = $("status");
+    if (FS22_EMBEDDED_MODE && window.parent !== window) {
+      window.parent.postMessage({ type: "fs22-apk-progress", requestId: window.__fs22ApkRequestId, value: lastProgressValue, label: String(message || "") }, location.origin);
+    }
     el.textContent = message;
     el.className = "text-xs font-semibold rounded-xl p-3 border " + (
       type === "error" ? "border-red-500/40 bg-red-500/10 text-red-500" :
@@ -1234,7 +1240,7 @@
     return p < 0 ? "" : n.slice(p + 1);
   }
   let lastProgressValue = 0;
-  function setProgress(v) { const next = Math.max(lastProgressValue, Math.max(0, Math.min(100, Number(v) || 0))); lastProgressValue = next; $("progress").classList.remove("hidden"); $("progressBar").style.width = next + "%"; }
+  function setProgress(v) { const next = Math.max(lastProgressValue, Math.max(0, Math.min(100, Number(v) || 0))); lastProgressValue = next; $("progress").classList.remove("hidden"); $("progressBar").style.width = next + "%"; if (FS22_EMBEDDED_MODE && window.parent !== window) window.parent.postMessage({ type: "fs22-apk-progress", requestId: window.__fs22ApkRequestId, value: next, label: $("status")?.textContent || "Processando FS20 APK..." }, location.origin); }
   function extractOriginalGameReferences(text) {
     const refs = new Set();
     const re = /["'](\$data[\\/][^"']+)["']/gi;
@@ -1556,7 +1562,7 @@
     const textureFormat = $("textureFormat").value || "png";
     const texRes = await convertTextureArchive(assembled, textureFormat);
     outputBlob = new Blob([texRes.zip], { type: "application/zip" });
-    outputName = buildConvertedFilename(selectedFile.name, "APK");
+    outputName = buildConvertedFilename(selectedFile.name, embeddedOutputMethod);
 
     setProgress(100);
     $("conversionResults").classList.remove("hidden");
@@ -1571,6 +1577,44 @@
     addReport(`Convertido ${selectedFile.name} → ${outputName}`);
     return true;
   }
+
+  window.addEventListener("message", async event => {
+    const message = event.data || {};
+    if (!FS22_EMBEDDED_MODE || event.source !== window.parent || event.origin !== location.origin || message.type !== "fs22-apk-convert") return;
+    window.__fs22ApkRequestId = String(message.requestId || "");
+    try {
+      if (isConverting) throw new Error("O motor FS20 APK já está ocupado.");
+      if (!(message.blob instanceof Blob) || !message.blob.size) throw new Error("O ZIP FS19 recebido está vazio ou inválido.");
+      isConverting = true;
+      embeddedOutputMethod = "APK";
+      selectedFile = new File([message.blob], String(message.name || "FS19.zip"), { type: "application/zip" });
+      selectedFiles = [selectedFile];
+      outputBlob = null;
+      outputName = "";
+      outputFiles = [];
+      const format = message.textureFormat === "ast" ? "ast" : "png";
+      $("textureFormat").value = format;
+      selectTextureFormat(format);
+      const account = accountCache || await loadAPKAccount();
+      const ok = await convertSingleMod(account);
+      if (!ok || !(outputBlob instanceof Blob) || !outputBlob.size) throw new Error("O motor FS20 APK não conseguiu gerar o ZIP final.");
+      window.parent.postMessage({
+        type: "fs22-apk-result",
+        requestId: window.__fs22ApkRequestId,
+        blob: outputBlob,
+        name: outputName
+      }, location.origin);
+    } catch (error) {
+      window.parent.postMessage({
+        type: "fs22-apk-error",
+        requestId: window.__fs22ApkRequestId,
+        message: error && error.message ? error.message : "Falha desconhecida no motor FS20 APK."
+      }, location.origin);
+    } finally {
+      isConverting = false;
+      updateConvertButtonState();
+    }
+  });
 
   async function convertMod() {
     if (!selectedFiles.length && !selectedFile) return status("Selecione um arquivo ZIP primeiro.", "error");
@@ -1634,7 +1678,7 @@
     if (window.lucide) lucide.createIcons();
     refreshAPKQuota();
     setInterval(refreshAPKQuota, 60000);
-    openTourPrompt(false);
+    if (!FS22_EMBEDDED_MODE) openTourPrompt(false);
   });
   </script>
   <script src="/navigation.js" defer></script>

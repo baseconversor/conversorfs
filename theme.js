@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const MODE_KEY = "conversorfs-theme";
+  const LEGACY_MODE_KEY = "conversorfs-color-mode";
   const GAME_KEY = "conversorfs-game-theme";
   const ACCENTS = {
     fs19: { color: "#FF7714", hover: "#FF8A33", rgb: "255,119,20" },
@@ -40,6 +41,7 @@
     window.dispatchEvent(new CustomEvent("conversorfs:themechange", { detail }));
     try {
       localStorage.setItem(MODE_KEY, selectedMode);
+      localStorage.setItem(LEGACY_MODE_KEY, selectedMode);
       localStorage.setItem(GAME_KEY, selectedGame);
     } catch (_) {}
     document.querySelectorAll("[data-color-mode]").forEach(button => {
@@ -61,7 +63,7 @@
   function read() {
     let mode = "dark", game = "fs19";
     try {
-      mode = localStorage.getItem(MODE_KEY) || "dark";
+      mode = localStorage.getItem(MODE_KEY) || localStorage.getItem(LEGACY_MODE_KEY) || "dark";
       game = localStorage.getItem(GAME_KEY) || "fs19";
     } catch (_) {}
     return apply(mode, game);
@@ -77,6 +79,7 @@
 
   read();
   document.addEventListener("DOMContentLoaded", function () {
+    read(); // Aplica também os atributos/classes ao body após sua criação.
     document.querySelectorAll("[data-fs-theme]").forEach(button => {
       button.addEventListener("click", () => setGame(button.getAttribute("data-fs-theme")));
     });
@@ -91,10 +94,17 @@
     getGame: () => read().game,
     getPreferences: read
   };
+  // Alias compatível com o controlador antigo do menu principal.
+  window.ConversorTheme = {
+    setMode,
+    setGame,
+    getMode: () => read().mode,
+    getGame: () => read().game
+  };
 
   // Mantém todas as abas sincronizadas quando uma preferência é alterada.
   window.addEventListener("storage", function (event) {
-    if (event.key === MODE_KEY || event.key === GAME_KEY) read();
+    if (event.key === MODE_KEY || event.key === LEGACY_MODE_KEY || event.key === GAME_KEY) read();
   });
   // Restaura o estado quando o navegador retorna a uma página pelo histórico/BFCache.
   window.addEventListener("pageshow", read);

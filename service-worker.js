@@ -193,7 +193,7 @@ async function cfsUploadJob(job) {
   return { done: false };
 }
 async function cfsProcessBackgroundQueue() {
-  const jobs = (await cfsGetAll()).filter(j => j.status === "queued" || j.status === "uploading");
+  const jobs = (await cfsGetAll()).filter(j => j.status === "queued" || j.status === "uploading").sort((a, b) => (a.queueOrder ?? a.createdAt ?? 0) - (b.queueOrder ?? b.createdAt ?? 0));
   if (!jobs.length) return;
   let didWork = false;
   for (const initial of jobs) {

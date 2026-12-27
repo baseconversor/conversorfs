@@ -1617,7 +1617,7 @@
           callback(value);
         };
         const onMessage = (event) => {
-          if (event.origin !== location.origin || !event.data || event.data.requestId !== requestId) return;
+          if (event.source !== fs20ApkFrameElement?.contentWindow || event.origin !== location.origin || !event.data || event.data.requestId !== requestId) return;
           if (event.data.type === 'fs22-apk-wheels-warning') {
             promptWheelsDataWarning(event.data.modName || 'Mod recebido do FS19').then((confirmed) => {
               if (fs20ApkFrameElement?.contentWindow) {
@@ -1675,6 +1675,7 @@
       btnProgressFill.classList.remove('hidden');
       btnResetFile.classList.add('hidden');
       textureMenu.classList.add('hidden');
+      document.getElementById('output-mode-menu')?.classList.add('hidden');
 
       btnSelectIcon.setAttribute('data-lucide', 'loader-2');
       btnSelectIcon.classList.add('animate-spin');

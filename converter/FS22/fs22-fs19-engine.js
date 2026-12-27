@@ -525,6 +525,58 @@ const FS22toFS20 = (() => {
     const R = (lvl,msg)=>rep.push([lvl,`${fname}: ${msg}`]);
 
     const F19 = !!o.fs19Struct;   // modo "estrutura XML igual à do FS19"
+    // FS19 exige as configurações de rodas dentro de <vehicle><wheels>.
+    // Migra estruturas legadas conhecidas sem reescrever atributos node="0>...".
+    if (F19) {
+      let wheelsRoot = kids(root).find(el => el.tagName === 'wheels');
+      const legacyTags = ['wheelConfigurations', 'rimColor', 'hubColor', 'dynamicallyLoadedWheels', 'ackermannSteeringConfigurations'];
+      const moved = [];
+      if (!wheelsRoot && legacyTags.some(tag => kids(root).some(el => el.tagName === tag))) {
+        wheelsRoot = doc.createElement('wheels');
+        const first = kids(root).find(el => legacyTags.includes(el.tagName));
+        root.insertBefore(wheelsRoot, first);
+      }
+      if (wheelsRoot) {
+        for (const tag of legacyTags) {
+          for (const el of kids(root).filter(node => node.tagName === tag)) {
+            wheelsRoot.appendChild(el);
+            moved.push(tag);
+          }
+        }
+        // Nomes/atributos antigos documentados pela especialização Wheels do FS19.
+        for (const wheel of Array.from(wheelsRoot.getElementsByTagName('wheel'))) {
+          const physics = kids(wheel).find(node => node.tagName === 'physics');
+          if (wheel.hasAttribute('repr')) {
+            if (physics && !physics.hasAttribute('repr')) physics.setAttribute('repr', wheel.getAttribute('repr'));
+            wheel.removeAttribute('repr');
+            moved.push('wheel#repr → wheel.physics#repr');
+          }
+          if (wheel.hasAttribute('configIndex') && !wheel.hasAttribute('configId')) {
+            wheel.setAttribute('configId', wheel.getAttribute('configIndex'));
+            wheel.removeAttribute('configIndex');
+            moved.push('wheel#configIndex → wheel#configId');
+          }
+          if (wheel.hasAttribute('steeringNode')) {
+            let steering = kids(wheel).find(node => node.tagName === 'steering');
+            if (!steering) { steering = doc.createElement('steering'); wheel.appendChild(steering); }
+            if (!steering.hasAttribute('node')) steering.setAttribute('node', wheel.getAttribute('steeringNode'));
+            wheel.removeAttribute('steeringNode');
+            moved.push('wheel#steeringNode → wheel.steering#node');
+          }
+          for (const [oldName, newName] of [['hasTyreTracks','hasTireTracks'],['tyreTrackAtlasIndex','tireTrackAtlasIndex']]) {
+            if (wheel.hasAttribute(oldName) && !wheel.hasAttribute(newName)) {
+              wheel.setAttribute(newName, wheel.getAttribute(oldName));
+              wheel.removeAttribute(oldName);
+              moved.push('wheel#' + oldName + ' → #' + newName);
+            }
+          }
+        }
+        if (moved.length) R('ok', 'wheels: estrutura/atributos legados normalizados para FS19 — ' + [...new Set(moved)].join(', '));
+        const configs = wheelsRoot.getElementsByTagName('wheelConfiguration');
+        if (!configs.length) R('warn', 'wheels: seção <wheels> sem wheelConfiguration; confira se o veículo possui configuração de rodas válida no FS19.');
+      }
+    }
+
 
     // 1) cabeçalho xsi
     if (!F19 && root.hasAttribute('xsi:noNamespaceSchemaLocation')){ R('ok','removido schema xsi do FS22'); }
@@ -662,6 +714,8 @@ const FS22toFS20 = (() => {
         const maxRpm = num(motor,'maxRpm') || 2200;
         const vF = Math.max(num(motor,'maxForwardSpeed'), ...allF.map(e=>num(e,'maxSpeed')));
         const vB = Math.max(num(motor,'maxBackwardSpeed'), ...allB.map(e=>num(e,'maxSpeed')));
+        const transmissionIndex = Array.from(root.getElementsByTagName('transmission')).indexOf(tr);
+        ctx.transmissionData.push({file: fname, index: transmissionIndex, maxRpm, vF, vB});
         const rad = ctx.wheelRadius || 0.5;
         // razão = rpm do motor ÷ rpm da roda na velocidade máxima (confere com o AW700: raio 0,43, 2500 rpm, 110 km/h → 3.68; 15 km/h → 27.02)
         const ratio = v => maxRpm / ((v/3.6) / (2*Math.PI*rad) * 60);
@@ -836,7 +890,7 @@ const FS22toFS20 = (() => {
   /* ---------- pipeline principal ---------- */
   async function convert(file, opts, onProgress){
     const o = Object.assign({descVersion:44, halveTextures:true, addShader:false, convertShapes:true, keepDDS:false, fs19Struct:true}, opts||{});
-    const rep = [], inZip = (file && file.files && typeof file.file === 'function') ? file : await JSZip.loadAsync(file), out = new JSZip();
+    const rep = [['inf', 'Perfil de destino FS19 ativo: modDesc descVersion=44; estruturas de rodas e SHAPES serão validadas no ZIP final.']], inZip = (file && file.files && typeof file.file === 'function') ? file : await JSZip.loadAsync(file), out = new JSZip();
     const names = Object.keys(inZip.files).filter(n=>!inZip.files[n].dir);
 
     // pasta raiz única dentro do zip? (ex.: "MeuMod/modDesc.xml")
@@ -849,7 +903,7 @@ const FS22toFS20 = (() => {
     const have = new Set(files.map(n=>low(rel(n))));
 
     // 1) quais DDS serão convertidos
-    const conv = new Set(); const ctx = {conv, have, wheelRadius:0};
+    const conv = new Set(); const ctx = {conv, have, wheelRadius:0, transmissionData:[]};
     // maior raio de roda do mod (usado para converter a transmissão FS22 → FS19)
     for (const n of files){
       if (!/\.xml$/i.test(n)) continue;
@@ -945,7 +999,7 @@ const FS22toFS20 = (() => {
       if (/<productions?\b|<placeable\b|<husbandry\b|<animal/i.test(t))
         rep.push(['warn', `${x.r}: contém elementos exclusivos do FS22 (produções/placeables/animais) — não são convertidos`]);
     }
-    return {zip: out, report: rep};
+    return {zip: out, report: rep, transmissionData: ctx.transmissionData};
   }
 
   return {convert, decodeDDS, encodePNG};
@@ -2087,7 +2141,32 @@ const ConversionEngine = (() => {
                         convertPlaceables: false, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'};
   const convertToFS19 = (file, opts, onProgress) => convert('fs22-to-fs20', file, Object.assign({}, FS19_PROFILE, opts || {}), onProgress);
 
-  return {register, listConverters, convert, convertToFS19, FS19_PROFILE, addPostProcessor, analyze, verify, compare};
+
+  async function recalculateTransmission(result, wheelRadius){
+    const radius = Number(wheelRadius);
+    if (!(radius > 0) || !result || !result.zip || !Array.isArray(result.transmissionData)) return 0;
+    let updated = 0;
+    for (const item of result.transmissionData) {
+      const file = result.zip.file(item.file);
+      if (!file) continue;
+      const text = await file.async('string');
+      const doc = new DOMParser().parseFromString(text, 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) continue;
+      const transmissions = Array.from(doc.getElementsByTagName('transmission'));
+      const tr = transmissions[item.index];
+      if (!tr || !item.vF) continue;
+      const ratio = speed => item.maxRpm / ((speed / 3.6) / (2 * Math.PI * radius) * 60);
+      tr.setAttribute('minForwardGearRatio', ratio(item.vF).toFixed(2));
+      tr.setAttribute('maxForwardGearRatio', '200');
+      tr.setAttribute('minBackwardGearRatio', (item.vB > 0 ? ratio(item.vB) : ratio(item.vF) * 7.3).toFixed(2));
+      tr.setAttribute('maxBackwardGearRatio', '200');
+      result.zip.file(item.file, new XMLSerializer().serializeToString(doc));
+      result.report.push(['ok', item.file + ': transmissão recalculada com raio real de roda ' + radius.toFixed(3) + ' m (incluindo roda da biblioteca).']);
+      updated++;
+    }
+    return updated;
+  }
+  return {register, listConverters, convert, convertToFS19, FS19_PROFILE, addPostProcessor, analyze, verify, compare, finalizeShapes, recalculateTransmission};
 })();
 
 /* exporta os modulos para outros scripts / bundlers */

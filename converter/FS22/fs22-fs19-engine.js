@@ -864,6 +864,11 @@ const FS22toFS20 = (() => {
       if (/\.i3d$/i.test(n)) for (const m of txt.matchAll(/filename="([^"]+)"/g)) refs.add(m[1]);
       else { try { (function walk(e){ for (const a of Array.from(e.attributes)) refs.add(a.value); const t=e.childNodes.length===1&&e.firstChild.nodeType===3?e.textContent.trim():''; if(t) refs.add(t); kids(e).forEach(walk); })(parseXML(txt).documentElement); } catch(e){ continue; } }
       const dir = low(n).includes('/') ? low(n).replace(/\/[^\/]*$/,'') : '';
+      const gameData = [...refs].filter(v=>/^\\$data[s]?\\//i.test(v) && EXT.test(v));
+      if (gameData.length) {
+        const uniqueData = [...new Set(gameData)];
+        rep.push(['warn', `${n}: ${uniqueData.length} referência(s) externas de conteúdo-base ($data) identificadas. Elas não estão no ZIP e precisam existir no FS19; sem um manifesto oficial dos arquivos do jogo, a verificação automática não consegue confirmar cada caminho. Ex.: ${uniqueData.slice(0,3).join(', ')}`]);
+      }
       const miss = [...refs].filter(v=>!v.startsWith('$') && !/^[a-z]+:\/\//i.test(v) && EXT.test(v) && !all.has(join(dir,v)) && !all.has(join('',v)));
       if (miss.length){ total += miss.length; rep.push(['warn', `${n}: ${miss.length} arquivo(s) citado(s) que NÃO existem no ZIP (o modelo pode ficar "carregando" para sempre na loja). Ex.: ${miss.slice(0,3).join(', ')}`]); }
     }

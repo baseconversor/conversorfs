@@ -664,6 +664,23 @@
         </div>
       </div>
 
+      <!-- Destino opcional: mantém FS19 atual ou encadeia um dos conversores FS20. -->
+      <div id="output-mode-menu" class="hidden space-y-2">
+        <label for="fs22-output-mode" class="block px-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Formato de saída</label>
+        <select id="fs22-output-mode" onchange="selectOutputMode(this.value)" class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm font-semibold text-zinc-800">
+          <option value="fs19" selected>Manter saída FS19</option>
+          <option value="fs20">Converter também para FS20</option>
+        </select>
+        <div id="fs20-method-row" class="hidden">
+          <label for="fs22-fs20-method" class="block px-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Método FS20</label>
+          <select id="fs22-fs20-method" onchange="selectedFS20Method=this.value" class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm font-semibold text-zinc-800">
+            <option value="zip" selected>FS20 ZIP</option>
+            <option value="apk">FS20 APK</option>
+          </select>
+        </div>
+        <p class="px-1 text-[10px] leading-relaxed text-zinc-500">No modo FS20, o ZIP FS19 gerado será enviado automaticamente ao método escolhido. Você receberá somente o arquivo final.</p>
+      </div>
+
       <!-- Cartão Neutro (Preto / Branco / Cinza): Conversões disponíveis -->
       <button
         type="button"
@@ -1105,6 +1122,10 @@
     let selectedFiles = [];
     let convertedResults = [];
     let selectedTextureFormat = 'PNG';
+    let selectedOutputMode = 'fs19';
+    let selectedFS20Method = 'zip';
+    let fs20ApkFramePromise = null;
+    let fs20ApkRequestCounter = 0;
     let buttonState = 'idle'; // 'idle' | 'selected' | 'converting' | 'ready'
     let progressTimer = null;
     let currentProgress = 0;
@@ -1440,6 +1461,7 @@
       }
 
       if (buttonState === 'selected' && selectedFiles.length > 0) {
+        document.getElementById('output-mode-menu')?.classList.remove('hidden');
         btnSelectTitle.textContent =
           selectedFiles.length === 1
             ? `Converter 1 mod (${selectedTextureFormat})`
@@ -1449,6 +1471,12 @@
       if (isTourActive && tourStep === 2) {
         advanceTourToStep(3);
       }
+    }
+
+    function selectOutputMode(mode) {
+      selectedOutputMode = mode === 'fs20' ? 'fs20' : 'fs19';
+      const methodRow = document.getElementById('fs20-method-row');
+      if (methodRow) methodRow.classList.toggle('hidden', selectedOutputMode !== 'fs20');
     }
 
     function updateProgressUI(percent, statusLabel) {
@@ -1499,6 +1527,115 @@
             format: String(format || 'PNG').toLowerCase(),
             scale: 1
           }, [zipBuffer]);
+        } catch (error) {
+          finish(reject, error);
+        }
+      });
+    }
+
+    function runFS20ZipConversion(file, onProgress) {
+      return new Promise(async (resolve, reject) => {
+        let worker;
+        let settled = false;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (worker) worker.terminate();
+          callback(value);
+        };
+        try {
+          worker = new Worker('/converter/zip/worker.js');
+          worker.onmessage = (event) => {
+            const message = event.data || {};
+            if (message.type === 'progress') {
+              if (typeof onProgress === 'function') onProgress(message.label || 'Convertendo FS19 para FS20 ZIP...', Number(message.value) || 0);
+            } else if (message.type === 'done') {
+              if (!message.result || !message.result.data) {
+                finish(reject, new Error('O conversor FS20 ZIP não retornou um arquivo válido.'));
+                return;
+              }
+              finish(resolve, {
+                blob: new Blob([message.result.data], { type: 'application/zip' }),
+                name: message.result.name || 'ZIP_FS20_CONVERSORFS.zip',
+                analysis: message.result.analysis || null
+              });
+            } else if (message.type === 'error') {
+              finish(reject, new Error(message.message || 'Falha no conversor FS20 ZIP.'));
+            }
+          };
+          worker.onerror = (event) => finish(reject, new Error(event.message || 'Falha no worker FS20 ZIP.'));
+          const buffer = await file.arrayBuffer();
+          worker.postMessage({ type: 'convert', buffer, name: file.name, format: selectedTextureFormat.toLowerCase() }, [buffer]);
+        } catch (error) {
+          finish(reject, error);
+        }
+      });
+    }
+
+    function getFS20ApkFrame() {
+      if (fs20ApkFramePromise) return fs20ApkFramePromise;
+      fs20ApkFramePromise = new Promise((resolve, reject) => {
+        const frame = document.createElement('iframe');
+        frame.title = 'Motor interno FS20 APK';
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        frame.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;bottom:-10px;opacity:0;pointer-events:none;border:0;';
+        const timeout = setTimeout(() => {
+          fs20ApkFramePromise = null;
+          frame.remove();
+          reject(new Error('O motor FS20 APK demorou para carregar. Atualize a página e tente novamente.'));
+        }, 45000);
+        frame.onload = () => {
+          clearTimeout(timeout);
+          resolve(frame);
+        };
+        frame.onerror = () => {
+          clearTimeout(timeout);
+          fs20ApkFramePromise = null;
+          frame.remove();
+          reject(new Error('Não foi possível carregar o motor FS20 APK.'));
+        };
+        frame.src = '/converter/apk/index.html?embedded=fs22';
+        document.body.appendChild(frame);
+      });
+      return fs20ApkFramePromise;
+    }
+
+    function runFS20ApkConversion(file, onProgress) {
+      return new Promise(async (resolve, reject) => {
+        let settled = false;
+        let requestId = '';
+        let timeout = null;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (timeout) clearTimeout(timeout);
+          window.removeEventListener('message', onMessage);
+          callback(value);
+        };
+        const onMessage = (event) => {
+          if (event.origin !== location.origin || !event.data || event.data.requestId !== requestId) return;
+          if (event.data.type === 'fs22-apk-progress') {
+            if (typeof onProgress === 'function') onProgress(event.data.label || 'Convertendo FS19 para FS20 APK...', Math.max(0, Math.min(1, Number(event.data.value) / 100)));
+          } else if (event.data.type === 'fs22-apk-result') {
+            if (!event.data.blob) return finish(reject, new Error('O conversor FS20 APK não retornou um arquivo válido.'));
+            finish(resolve, { blob: event.data.blob, name: event.data.name || 'APK_FS20_CONVERSORFS.zip' });
+          } else if (event.data.type === 'fs22-apk-error') {
+            finish(reject, new Error(event.data.message || 'Falha no conversor FS20 APK.'));
+          }
+        };
+        try {
+          const frame = await getFS20ApkFrame();
+          requestId = 'fs22-apk-' + (++fs20ApkRequestCounter) + '-' + Date.now();
+          window.addEventListener('message', onMessage);
+          timeout = setTimeout(() => finish(reject, new Error('A conversão FS20 APK excedeu o tempo limite.')), 15 * 60 * 1000);
+          frame.contentWindow.postMessage({
+            type: 'fs22-apk-convert',
+            requestId,
+            blob: file,
+            name: file.name,
+            textureFormat: selectedTextureFormat.toLowerCase()
+          }, location.origin);
         } catch (error) {
           finish(reject, error);
         }
@@ -1652,15 +1789,36 @@
           }
           if (textureSummary) conversionIssues.push(`${file.name}: ${textureSummary}`);
 
-          const outBlob = new Blob([finalZipBytes], { type: 'application/zip' });
+          const fs19Blob = new Blob([finalZipBytes], { type: 'application/zip' });
           const cleanBaseName = file.name.replace(/\.(zip|fs22)$/i, '');
-          const outputName = `${cleanBaseName}_FS19.zip`;
+          let finalBlob = fs19Blob;
+          let outputName = `${cleanBaseName}_FS19.zip`;
+          let outputStage = 'FS19';
+
+          if (selectedOutputMode === 'fs20') {
+            const fs19File = new File([fs19Blob], outputName, { type: 'application/zip' });
+            const chainProgress = (label, progress) => {
+              const pct = Math.round(94 + Math.max(0, Math.min(1, Number(progress) || 0)) * 5);
+              updateProgressUI(pct, 'FS20 ' + selectedFS20Method.toUpperCase() + ': ' + label);
+            };
+            const fs20Result = selectedFS20Method === 'apk'
+              ? await runFS20ApkConversion(fs19File, chainProgress)
+              : await runFS20ZipConversion(fs19File, chainProgress);
+            if (!fs20Result || !(fs20Result.blob instanceof Blob) || !fs20Result.blob.size) {
+              throw new Error('A etapa FS20 terminou sem gerar um ZIP válido para ' + file.name + '.');
+            }
+            finalBlob = fs20Result.blob;
+            outputName = fs20Result.name;
+            outputStage = 'FS20 ' + selectedFS20Method.toUpperCase();
+            conversion.report.push(['ok', 'Etapa automática concluída: FS22 → FS19 → ' + outputStage + '.']);
+          }
 
           results.push({
             outputName,
-            blob: outBlob,
+            blob: finalBlob,
             report: Array.isArray(conversion.report) ? conversion.report.map((entry) => Array.isArray(entry) ? [entry[0], entry[1]] : entry) : [],
-            downloaded: false
+            downloaded: false,
+            outputStage
           });
         }
 
@@ -1684,10 +1842,11 @@
         btnProgressFill.classList.add('hidden');
 
         btnSelectIcon.setAttribute('data-lucide', 'download');
+        const outputLabel = selectedOutputMode === 'fs20' ? 'FS20 ' + selectedFS20Method.toUpperCase() : 'FS19';
         btnSelectTitle.textContent =
           convertedResults.length === 1
-            ? 'Baixar mod convertido (.ZIP FS19)'
-            : `Baixar todos (${convertedResults.length} mods .ZIP FS19)`;
+            ? 'Baixar mod convertido (.ZIP ' + outputLabel + ')'
+            : 'Baixar todos (' + convertedResults.length + ' mods .ZIP ' + outputLabel + ')';
         btnSelectSubtitle.textContent = 'Pronto para mover para a pasta mods';
         btnSelectBadge.textContent = 'BAIXAR';
         btnResetFile.classList.remove('hidden');
@@ -1851,6 +2010,7 @@
       btnSelectBadge.textContent = '';
 
       textureMenu.classList.add('hidden');
+      document.getElementById('output-mode-menu')?.classList.add('hidden');
       btnResetFile.classList.add('hidden');
       modsQueueContainer.classList.add('hidden');
       modsQueueContainer.innerHTML = '';

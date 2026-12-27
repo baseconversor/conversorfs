@@ -2100,7 +2100,7 @@ const ConversionEngine = (() => {
   async function finalizeShapes(result){
     const zip = result && result.zip;
     if (!zip || !zip.files) return;
-    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\\.shapes$/i.test(name));
+    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\.shapes$/i.test(name));
     const failures = [];
     let converted = 0;
     for (const name of names){

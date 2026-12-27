@@ -205,6 +205,7 @@ async function cfsProcessBackgroundQueue() {
       await cfsSave(job);
       throw error;
     }
+    break; // Limita cada evento de Background Sync a um arquivo para respeitar o tempo do navegador.
   }
   const allAfter = await cfsGetAll();
   const remaining = allAfter.some(j => j.status === "queued" || j.status === "uploading");

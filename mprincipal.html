@@ -2061,7 +2061,8 @@
      */
     (function () {
       const GAME_KEY = "conversorfs-game-theme";
-      const MODE_KEY = "conversorfs-color-mode";
+      const MODE_KEY = "conversorfs-theme";
+      const LEGACY_MODE_KEY = "conversorfs-color-mode";
 
       if (!document.getElementById("conversorfs-shared-theme-style")) {
         const style = document.createElement("style");
@@ -2152,19 +2153,29 @@
           root.setAttribute("data-theme", mode);
           try {
             localStorage.setItem(MODE_KEY, mode);
+            localStorage.setItem(LEGACY_MODE_KEY, mode);
           } catch {}
         } else {
           const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          root.setAttribute("data-theme", prefersDark ? "dark" : "light");
+          const systemMode = prefersDark ? "dark" : "light";
+          root.setAttribute("data-theme", systemMode);
+          document.body?.setAttribute("data-theme", systemMode);
+          document.body?.classList.toggle("dark", systemMode === "dark");
+          document.body?.classList.toggle("light", systemMode === "light");
           try {
             localStorage.removeItem(MODE_KEY);
+            localStorage.removeItem(LEGACY_MODE_KEY);
           } catch {}
         }
+        const appliedMode = root.getAttribute("data-theme") || "dark";
+        document.body?.setAttribute("data-theme", appliedMode);
+        document.body?.classList.toggle("dark", appliedMode === "dark");
+        document.body?.classList.toggle("light", appliedMode === "light");
       }
 
       setGame(detectInitialGame());
       try {
-        const savedMode = localStorage.getItem(MODE_KEY);
+        const savedMode = localStorage.getItem(MODE_KEY) || localStorage.getItem(LEGACY_MODE_KEY);
         if (savedMode === "light" || savedMode === "dark") {
           setMode(savedMode);
         } else {
@@ -2174,7 +2185,7 @@
 
       window.addEventListener("storage", (e) => {
         if (e.key === GAME_KEY && e.newValue) setGame(e.newValue);
-        if (e.key === MODE_KEY) setMode(e.newValue || "system");
+        if (e.key === MODE_KEY || e.key === LEGACY_MODE_KEY) setMode(e.newValue || "system");
       });
 
       window.ConversorTheme = {

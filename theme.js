@@ -116,7 +116,8 @@
   function installGlobalBackButton() {
     const path = (window.location.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
     const excludedPaths = new Set(["/", "/index.html", "/home", "/home.html", "/cadastro", "/cadastro.html", "/login", "/app", "/app.html", "/mprincipal", "/mprincipal.html", "/converter/zip", "/converter/zip/index.html", "/converter/apk", "/converter/apk/index.html", "/converter/fs22", "/converter/fs22/index22.html"]);
-    if (excludedPaths.has(path) || document.getElementById("fs-global-back")) return;
+    const pageBackButton = document.querySelector('[data-fs-back], [aria-label="Voltar"], .back-btn, .manager-back, button[onclick*="handleBack"], a.back, button.back');
+    if (excludedPaths.has(path) || pageBackButton || document.getElementById("fs-global-back")) return;
     const button = document.createElement("button");
     button.id = "fs-global-back";
     button.type = "button";

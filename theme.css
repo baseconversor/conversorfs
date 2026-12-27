@@ -1052,3 +1052,26 @@ html[data-fs-game] body :where(.bg-orange-500,.bg-orange-600,.bg-amber-500,.bg-a
 html[data-fs-game] body :where(.border-orange-500,.border-orange-600,.border-amber-500,.border-amber-600) {
   border-color:var(--fs-accent) !important;
 }
+
+
+/* Conversores — garante contraste dos ícones Lucide sem alterar o layout. */
+html body svg.lucide { display:inline-block; flex-shrink:0; fill:none; }
+html body [class~="bg-zinc-900"][class~="text-white"] :is(svg.lucide,[data-lucide]),
+html body #quota-icon-box :is(svg.lucide,[data-lucide]),
+html body #quota-badge :is(svg.lucide,[data-lucide]) {
+  color:#ffffff !important;
+  stroke:currentColor !important;
+}
+html[data-theme="light"] body [class~="bg-zinc-900"][class~="text-white"] svg.lucide,
+html[data-theme="light"] body #quota-icon-box svg.lucide {
+  color:#ffffff !important;
+  stroke:currentColor !important;
+}
+html[data-theme="dark"] body [class~="bg-white"] svg.lucide,
+html[data-theme="dark"] body [class~="bg-zinc-50"] svg.lucide,
+html[data-theme="dark"] body [class~="bg-zinc-100"] svg.lucide {
+  color:var(--fs-text);
+}
+html[data-theme="light"] body :is(.main-card,.ios-settings-group,.ios-settings-row) svg.lucide {
+  stroke:currentColor;
+}

@@ -138,6 +138,7 @@ async function cfsUploadJob(job) {
   job.status = "uploading"; job.error = ""; await cfsSave(job);
   if (!job.uploadUrl) await cfsCreateUpload(job);
   let head = await fetch(job.uploadUrl, { method: "HEAD", headers: await cfsHeaders(job) });
+  if (head.status === 401) { job.expiresAt = 0; await cfsRefresh(job); head = await fetch(job.uploadUrl, { method: "HEAD", headers: await cfsHeaders(job) }); }
   if (head.status === 404 || head.status === 410) {
     job.uploadUrl = null; job.offset = 0; await cfsSave(job); await cfsCreateUpload(job);
     head = await fetch(job.uploadUrl, { method: "HEAD", headers: await cfsHeaders(job) });

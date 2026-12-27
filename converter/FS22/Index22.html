@@ -1879,7 +1879,7 @@
           const shortMessage = hasMissingFiles
             ? 'Conversão concluída com arquivos referenciados ausentes. Toque para copiar os detalhes.'
             : 'Conversão concluída com avisos. Toque para copiar os detalhes.';
-          showToast(shortMessage, conversionIssues.join('\\n'));
+          showToast(shortMessage, conversionIssues.join('\n'));
         } else {
           showToast(`Conversão concluída. ${convertedTextureCount} textura(s) processada(s) em ${selectedTextureFormat}.`);
         }

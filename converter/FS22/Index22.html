@@ -1745,11 +1745,20 @@
           // Falha na biblioteca gera aviso, mas nunca interrompe a conversão.
           if (window.FS22WheelLibrary && typeof window.FS22WheelLibrary.apply === 'function') {
             try {
-              await window.FS22WheelLibrary.apply(conversion.zip, conversion.report, fs22Supabase);
+              const wheelResult = await window.FS22WheelLibrary.apply(conversion.zip, conversion.report, fs22Supabase);
+              if (wheelResult && Number(wheelResult.wheelRadius) > 0 &&
+                  window.ConversionEngine && typeof window.ConversionEngine.recalculateTransmission === 'function') {
+                await window.ConversionEngine.recalculateTransmission(conversion, wheelResult.wheelRadius);
+              }
             } catch (wheelError) {
               console.warn('Biblioteca automática de rodas:', wheelError);
               conversion.report.push(['warn', 'Biblioteca de rodas indisponível nesta operação: ' + (wheelError?.message || 'erro desconhecido') + '. A conversão continuou sem substituir as rodas.']);
             }
+          }
+
+          // Validação FINAL obrigatória: roda depois da inclusão de todos os arquivos da biblioteca.
+          if (window.ConversionEngine && typeof window.ConversionEngine.finalizeShapes === 'function') {
+            await window.ConversionEngine.finalizeShapes(conversion);
           }
 
           // Validação independente do perfil FS19: XML, referências de texturas, I3D e SHAPES.

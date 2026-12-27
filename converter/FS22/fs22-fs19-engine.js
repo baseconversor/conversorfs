@@ -2156,7 +2156,7 @@ const ConversionEngine = (() => {
 
   /* Perfil FS22 → FS19: o que a interface do Conversor FS usa. */
   const FS19_PROFILE = {descVersion: 40, halveTextures: false, addShader: false, convertShapes: true,
-                        convertPlaceables: false, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'};
+                        convertPlaceables: true, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'};
   const convertToFS19 = (file, opts, onProgress) => convert('fs22-to-fs20', file, Object.assign({}, FS19_PROFILE, opts || {}), onProgress);
 
 

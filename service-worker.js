@@ -192,9 +192,15 @@ async function cfsProcessBackgroundQueue() {
       didWork = true;
       // A notificação geral é exibida uma única vez quando toda a fila terminar.
     } catch (error) {
-      job.status = "queued";
       job.error = error && error.message || "Falha temporária. Tentaremos novamente.";
       job.updatedAt = Date.now();
+      if (job.error.includes("Sessão expirada")) {
+        job.status = "failed";
+        await cfsSave(job);
+        didWork = true;
+        continue;
+      }
+      job.status = "queued";
       await cfsSave(job);
       throw error;
     }

@@ -857,7 +857,7 @@ const FS22toFS20 = (() => {
     const all = new Set(Object.keys(out.files).filter(n=>!out.files[n].dir).map(low));
     const EXT = /\.(png|dds|jpg|tga|ogg|wav|i3d|xml|lua|shapes)$/i;
     const join = (d,v)=>{ const st=[]; for (const q of (d?d.split('/'):[]).concat(low(v).split('/'))){ if (q==='..') st.pop(); else if (q!=='.' && q!=='') st.push(q); } return st.join('/'); };
-    let total = 0;
+    let total = 0, gameDataTotal = 0;
     for (const n of Object.keys(out.files)){
       if (out.files[n].dir || !/\.(xml|i3d)$/i.test(n)) continue;
       const txt = stripBOM(await out.file(n).async('string')); const refs = new Set();
@@ -866,13 +866,14 @@ const FS22toFS20 = (() => {
       const dir = low(n).includes('/') ? low(n).replace(/\/[^\/]*$/,'') : '';
       const gameData = [...refs].filter(v=>/^\\$data[s]?\\//i.test(v) && EXT.test(v));
       if (gameData.length) {
+        gameDataTotal += gameData.length;
         const uniqueData = [...new Set(gameData)];
         rep.push(['warn', `${n}: ${uniqueData.length} referência(s) externas de conteúdo-base ($data) identificadas. Elas não estão no ZIP e precisam existir no FS19; sem um manifesto oficial dos arquivos do jogo, a verificação automática não consegue confirmar cada caminho. Ex.: ${uniqueData.slice(0,3).join(', ')}`]);
       }
       const miss = [...refs].filter(v=>!v.startsWith('$') && !/^[a-z]+:\/\//i.test(v) && EXT.test(v) && !all.has(join(dir,v)) && !all.has(join('',v)));
       if (miss.length){ total += miss.length; rep.push(['warn', `${n}: ${miss.length} arquivo(s) citado(s) que NÃO existem no ZIP (o modelo pode ficar "carregando" para sempre na loja). Ex.: ${miss.slice(0,3).join(', ')}`]); }
     }
-    if (!total) rep.push(['ok', 'Todos os arquivos citados nos XML/i3d existem no ZIP']);
+    if (!total && !gameDataTotal) rep.push(['ok', 'Todos os arquivos citados nos XML/i3d existem no ZIP']);
   }
 
   /* Referências $data/shared/wheels/tires/... só existem no FS22 (no FS19 a pasta é shared/wheels/<marca>/<modelo>).

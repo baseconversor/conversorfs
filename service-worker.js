@@ -190,9 +190,7 @@ async function cfsProcessBackgroundQueue() {
     try {
       const result = await cfsUploadJob(job);
       didWork = true;
-      if (result.completed && self.registration.showNotification) {
-        await self.registration.showNotification("Conversor FS", { body: "Arquivo enviado: " + job.path, tag: "cfs-wheel-" + job.id, data: { url: "/gestao/rodas" } });
-      }
+      // A notificação geral é exibida uma única vez quando toda a fila terminar.
     } catch (error) {
       job.status = "queued";
       job.error = error && error.message || "Falha temporária. Tentaremos novamente.";
@@ -201,8 +199,12 @@ async function cfsProcessBackgroundQueue() {
       throw error;
     }
   }
-  const remaining = (await cfsGetAll()).some(j => j.status === "queued" || j.status === "uploading");
+  const allAfter = await cfsGetAll();
+  const remaining = allAfter.some(j => j.status === "queued" || j.status === "uploading");
   if (remaining && self.registration.sync) await self.registration.sync.register(CFS_BG_TAG);
+  else if (!remaining && jobs.length && typeof Notification !== "undefined" && Notification.permission === "granted") {
+    await self.registration.showNotification("Conversor FS", { body: "Todos os arquivos da fila de rodas foram enviados.", tag: "cfs-wheels-complete", data: { url: "/gestao/rodas" } });
+  }
 }
 self.addEventListener("sync", event => {
   if (event.tag === CFS_BG_TAG) event.waitUntil(cfsProcessBackgroundQueue());

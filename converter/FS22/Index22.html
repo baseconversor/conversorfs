@@ -1125,6 +1125,7 @@
     let selectedOutputMode = 'fs19';
     let selectedFS20Method = 'zip';
     let fs20ApkFramePromise = null;
+    let fs20ApkFrameElement = null;
     let fs20ApkRequestCounter = 0;
     let buttonState = 'idle'; // 'idle' | 'selected' | 'converting' | 'ready'
     let progressTimer = null;
@@ -1577,6 +1578,7 @@
       if (fs20ApkFramePromise) return fs20ApkFramePromise;
       fs20ApkFramePromise = new Promise((resolve, reject) => {
         const frame = document.createElement('iframe');
+        fs20ApkFrameElement = frame;
         frame.title = 'Motor interno FS20 APK';
         frame.setAttribute('aria-hidden', 'true');
         frame.tabIndex = -1;
@@ -1616,7 +1618,21 @@
         };
         const onMessage = (event) => {
           if (event.origin !== location.origin || !event.data || event.data.requestId !== requestId) return;
-          if (event.data.type === 'fs22-apk-progress') {
+          if (event.data.type === 'fs22-apk-wheels-warning') {
+            promptWheelsDataWarning(event.data.modName || 'Mod recebido do FS19').then((confirmed) => {
+              if (fs20ApkFrameElement?.contentWindow) {
+                fs20ApkFrameElement.contentWindow.postMessage({
+                  type: 'fs22-apk-wheels-response',
+                  requestId,
+                  confirmed: Boolean(confirmed)
+                }, location.origin);
+              }
+            }).catch(() => {
+              if (fs20ApkFrameElement?.contentWindow) {
+                fs20ApkFrameElement.contentWindow.postMessage({ type: 'fs22-apk-wheels-response', requestId, confirmed: false }, location.origin);
+              }
+            });
+          } else if (event.data.type === 'fs22-apk-progress') {
             if (typeof onProgress === 'function') onProgress(event.data.label || 'Convertendo FS19 para FS20 APK...', Math.max(0, Math.min(1, Number(event.data.value) / 100)));
           } else if (event.data.type === 'fs22-apk-result') {
             if (!event.data.blob) return finish(reject, new Error('O conversor FS20 APK não retornou um arquivo válido.'));

@@ -249,6 +249,16 @@ const FS22toFS20 = (() => {
   /* ---------- utilidades de texto/caminho ---------- */
   const dec = new TextDecoder('utf-8');
   const enc = new TextEncoder();
+  function decodeText(input){
+    const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+    if (b[0]===0xEF && b[1]===0xBB && b[2]===0xBF) return new TextDecoder('utf-8').decode(b.subarray(3));
+    if (b[0]===0xFF && b[1]===0xFE) return new TextDecoder('utf-16le').decode(b.subarray(2));
+    if (b[0]===0xFE && b[1]===0xFF) return new TextDecoder('utf-16be').decode(b.subarray(2));
+    const h = new TextDecoder('ascii').decode(b.subarray(0,512));
+    const m = h.match(/<\\?xml[^>]*encoding\\s*=\\s*['\"]([^'\"]+)['\"]/i);
+    if (m && /^(iso-8859-1|latin1|latin-1|windows-1252)$/i.test(m[1])) return new TextDecoder('iso-8859-1').decode(b);
+    try { return new TextDecoder('utf-8',{fatal:true}).decode(b); } catch(e) { return new TextDecoder('iso-8859-1').decode(b); }
+  }
   const stripBOM = s => s.replace(/^\uFEFF/, '');
   const norm = p => p.replace(/\\/g, '/').replace(/^\.\//, '');
   const low = p => norm(p).toLowerCase();
@@ -915,11 +925,11 @@ const FS22toFS20 = (() => {
     // maior raio de roda do mod (usado para converter a transmissão FS22 → FS19)
     for (const n of files){
       if (!/\.xml$/i.test(n)) continue;
-      const tx = dec.decode(await inZip.files[n].async('arraybuffer'));
-      for (const m of tx.matchAll(/<physics\b[^>]*\bradius="([\d.]+)"/g)) ctx.wheelRadius = Math.max(ctx.wheelRadius, +m[1]);
-      for (const m of tx.matchAll(/<wheel\b[^>]*\bradius="([\d.]+)"/g)) ctx.wheelRadius = Math.max(ctx.wheelRadius, +m[1]);
+      const tx = decodeText(await inZip.files[n].async('uint8array'));
+      for (const m of tx.matchAll(/<(?:physics|wheel)\\b[^>]*\\bradius\\s*=\\s*(['\"])([\\d.]+)\\1/gi)) { const v=Number(m[2]); if(v>0) ctx.wheelRadius=Math.max(ctx.wheelRadius,v); }
     }
-    if (o.fs19Struct) rep.push(['inf', `modo estrutura FS19 ativo | raio de roda detectado: ${ctx.wheelRadius || 'nenhum (usando 0.5 m)'}`]);
+    if (o.fs19Struct) rep.push(['inf', `modo estrutura FS19 ativo | raio de roda detectado: ${ctx.wheelRadius || 'nenhum'}`]);
+    if (!ctx.wheelRadius) rep.push(['warn', 'Raio das rodas não identificado; a transmissão usará 0,5 m e isso pode alterar as marchas.']);
     if (!o.keepDDS) for (const n of files){ const r = rel(n); if (/\.dds$/i.test(r)) conv.add(low(r)); }   // inclui DDS que já têm PNG ao lado: as referências também passam a apontar para .png
     rep.push(['inf', o.keepDDS ? `${files.length} arquivos | texturas DDS mantidas como estão (destino FS19)` : `${files.length} arquivos | ${conv.size} textura(s) DDS a converter para PNG`]);
 
@@ -967,11 +977,11 @@ const FS22toFS20 = (() => {
     const modDescItem = xmlQueue.find(x=>/^modDesc\.xml$/i.test(x.r));
     let mdRes = null;
     if (modDescItem){
-      mdRes = convertModDesc(dec.decode(modDescItem.buf), o, ctx, rep, storeRoots);
+      mdRes = convertModDesc(decodeText(modDescItem.buf), o, ctx, rep, storeRoots);
     }
     for (const x of xmlQueue){
       if (x === modDescItem) continue;
-      const txt = dec.decode(x.buf);
+      const txt = decodeText(x.buf);
       if (x.i3d){ out.file(x.r, convertI3D(stripBOM(txt), o, ctx, rep, x.r)); continue; }
       let doc = null;
       try { doc = convertVehicle(txt, o, ctx, rep, x.r); }
@@ -989,7 +999,7 @@ const FS22toFS20 = (() => {
       for (const si of Array.from(mdRes.root.getElementsByTagName('storeItem'))){
         const f = si.getAttribute('xmlFilename');
         const item = xmlQueue.find(x=>low(x.r)===low(f||''));
-        if (item && /<vehicle[\s>]/.test(dec.decode(item.buf)) && !si.hasAttribute('rootNode')){
+        if (item && /<vehicle[\s>]/.test(decodeText(item.buf)) && !si.hasAttribute('rootNode')){
           si.setAttribute('rootNode','vehicle'); rep.push(['ok',`modDesc: storeItem ${f} → rootNode="vehicle"`]);
         }
       }
@@ -1003,7 +1013,7 @@ const FS22toFS20 = (() => {
 
     // 4) avisos de recursos que o FS20 não possui
     for (const x of xmlQueue){
-      const t = dec.decode(x.buf);
+      const t = decodeText(x.buf);
       if (/<productions?\b|<placeable\b|<husbandry\b|<animal/i.test(t))
         rep.push(['warn', `${x.r}: contém elementos exclusivos do FS22 (produções/placeables/animais) — não são convertidos`]);
     }
@@ -2145,7 +2155,7 @@ const ConversionEngine = (() => {
   const addPostProcessor = fn => { if (typeof fn !== 'function') throw new Error('pós-processador inválido'); postProcessors.push(fn); };
 
   /* Perfil FS22 → FS19: o que a interface do Conversor FS usa. */
-  const FS19_PROFILE = {descVersion: 44, halveTextures: false, addShader: false, convertShapes: true,
+  const FS19_PROFILE = {descVersion: 40, halveTextures: false, addShader: false, convertShapes: true,
                         convertPlaceables: false, keepDDS: true, fs19Struct: true, autoWheelSwap: true, target: 'fs19'};
   const convertToFS19 = (file, opts, onProgress) => convert('fs22-to-fs20', file, Object.assign({}, FS19_PROFILE, opts || {}), onProgress);
 

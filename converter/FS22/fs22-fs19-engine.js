@@ -547,7 +547,9 @@ const FS22toFS20 = (() => {
         for (const wheel of Array.from(wheelsRoot.getElementsByTagName('wheel'))) {
           const physics = kids(wheel).find(node => node.tagName === 'physics');
           if (wheel.hasAttribute('repr')) {
-            if (physics && !physics.hasAttribute('repr')) physics.setAttribute('repr', wheel.getAttribute('repr'));
+            let physicsNode = physics;
+            if (!physicsNode) { physicsNode = doc.createElement('physics'); wheel.insertBefore(physicsNode, wheel.firstChild); }
+            if (!physicsNode.hasAttribute('repr')) physicsNode.setAttribute('repr', wheel.getAttribute('repr'));
             wheel.removeAttribute('repr');
             moved.push('wheel#repr → wheel.physics#repr');
           }

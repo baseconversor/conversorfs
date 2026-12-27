@@ -2036,8 +2036,48 @@ const ConversionEngine = (() => {
                 const legacy = (typeof globalThis !== 'undefined') && globalThis.FS22WheelAuto;   // compatível com wheel-auto-engine.js
                 if (legacy && !postProcessors.includes(legacy.apply)) await legacy.apply(r);
               }
+              await finalizeShapes(r);
               return r;
             }});
+
+  /* Validação final obrigatória: roda depois de todos os pós-processadores, inclusive biblioteca de rodas. */
+  async function finalizeShapes(result){
+    const zip = result && result.zip;
+    if (!zip || !zip.files) return;
+    const names = Object.keys(zip.files).filter(name => !zip.files[name].dir && /\\.shapes$/i.test(name));
+    const failures = [];
+    let converted = 0;
+    for (const name of names){
+      try {
+        const original = new Uint8Array(await zip.file(name).async('uint8array'));
+        const version = original[0];
+        const conversion = ShapesConverter.convert(original);
+        const finalData = conversion.data;
+        if (conversion.converted) {
+          zip.file(name, finalData);
+          converted++;
+          (conversion.rep || []).forEach(([level, message]) => result.report.push([level, name + ': biblioteca/etapa final — ' + message]));
+        }
+        const finalVersion = finalData[0];
+        if (finalVersion > 5) throw new Error('permaneceu na versão v' + finalVersion + ' (máximo permitido: v5)');
+        if (finalVersion < 4) throw new Error('versão v' + finalVersion + ' não reconhecida');
+        const decoded = ShapesConverter.decrypt(finalData);
+        if (!decoded.entities.length) throw new Error('arquivo sem entidades válidas');
+        if (version <= 5 && !conversion.converted) {
+          result.report.push(['ok', name + ': SHAPES v' + finalVersion + ' validado após inclusão da biblioteca']);
+        }
+      } catch (error) {
+        failures.push(name + ' (' + (error && error.message ? error.message : 'falha desconhecida') + ')');
+      }
+    }
+    result.report.push([failures.length ? 'err' : 'ok',
+      'Validação FINAL de SHAPES após a biblioteca: ' + (names.length - failures.length) + '/' + names.length +
+      ' arquivo(s) válidos em v5 ou inferior' + (converted ? '; ' + converted + ' convertido(s) nesta etapa' : '') + '.']);
+    if (failures.length) {
+      failures.forEach(item => result.report.push(['err', 'SHAPES incompatível no ZIP final: ' + item]));
+      throw new Error('Conversão interrompida: ' + failures.length + ' arquivo(s) SHAPES da saída final não puderam ser convertidos/validados para FS19. Consulte o relatório.');
+    }
+  }
 
   /* Pós-processadores: funções async (resultado, opções) chamadas depois da conversão (ex.: troca automática de rodas). */
   const addPostProcessor = fn => { if (typeof fn !== 'function') throw new Error('pós-processador inválido'); postProcessors.push(fn); };

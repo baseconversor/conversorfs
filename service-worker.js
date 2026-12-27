@@ -170,7 +170,7 @@ async function cfsUploadJob(job) {
     } else {
       offset = Number(response.headers.get("Upload-Offset") || end);
     }
-    job.offset = offset; job.updatedAt = Date.now(); await cfsSave(job); chunks++;
+    const current = await cfsGetOne(job.id); if (!current || current.status === "cancelled") return { done: true }; if (current.status === "paused") { current.offset = offset; current.updatedAt = Date.now(); await cfsSave(current); return { done: true }; } job.status = "uploading"; job.offset = offset; job.updatedAt = Date.now(); await cfsSave(job); chunks++;
   }
   if (offset >= job.size) {
     job.status = "completed"; job.offset = job.size; job.completedAt = Date.now(); job.blob = null; job.uploadUrl = null;

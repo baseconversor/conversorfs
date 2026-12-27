@@ -132,6 +132,16 @@ async function cfsCreateUpload(job) {
   job.offset = 0;
   await cfsSave(job);
 }
+async function cfsDeleteReplaced(job) {
+  const paths = Array.isArray(job.deletePaths) ? job.deletePaths : [];
+  if (!paths.length) return;
+  const response = await fetch(CFS_SUPABASE + "/storage/v1/object/" + CFS_BUCKET, {
+    method: "POST",
+    headers: await cfsHeaders(job, { "Content-Type": "application/json" }),
+    body: JSON.stringify({ prefixes: paths })
+  });
+  if (!response.ok) throw new Error("O novo arquivo foi enviado, mas não foi possível remover a versão anterior (" + response.status + ").");
+}
 async function cfsUploadJob(job) {
   if (job.status === "paused" || job.status === "cancelled" || job.status === "completed") return { done: true };
   if (!job.blob) { job.status = "failed"; job.error = "Arquivo local não encontrado para retomar."; await cfsSave(job); return { done: true }; }
@@ -174,6 +184,7 @@ async function cfsUploadJob(job) {
     const current = await cfsGetOne(job.id); if (!current || current.status === "cancelled") return { done: true }; if (current.status === "paused") { current.offset = offset; current.updatedAt = Date.now(); await cfsSave(current); return { done: true }; } job.status = "uploading"; job.offset = offset; job.updatedAt = Date.now(); await cfsSave(job); chunks++;
   }
   if (offset >= job.size) {
+    await cfsDeleteReplaced(job);
     job.status = "completed"; job.offset = job.size; job.completedAt = Date.now(); job.blob = null; job.uploadUrl = null;
     await cfsSave(job);
     return { done: true, completed: true };

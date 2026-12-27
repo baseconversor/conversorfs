@@ -790,7 +790,18 @@
     return /<wheels\b[\s\S]*?<\/wheels>/i.test(xmlText) && /\$data[\\/]/i.test(xmlText);
   }
   function promptWheelsDataWarning(modName) {
-    if (FS22_EMBEDDED_MODE) return Promise.resolve(true);
+    if (FS22_EMBEDDED_MODE) {
+      return new Promise(resolve => {
+        const requestId = window.__fs22ApkRequestId;
+        const onResponse = event => {
+          if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "fs22-apk-wheels-response" || event.data.requestId !== requestId) return;
+          window.removeEventListener("message", onResponse);
+          resolve(Boolean(event.data.confirmed));
+        };
+        window.addEventListener("message", onResponse);
+        window.parent.postMessage({ type: "fs22-apk-wheels-warning", requestId, modName: modName || "Mod recebido do FS19" }, location.origin);
+      });
+    }
     return new Promise(resolve => {
       wheelsWarningResolver = resolve;
       $("wheels-warning-mod-name").textContent = modName || "Mod selecionado";

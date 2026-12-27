@@ -864,7 +864,7 @@ const FS22toFS20 = (() => {
       if (/\.i3d$/i.test(n)) for (const m of txt.matchAll(/filename="([^"]+)"/g)) refs.add(m[1]);
       else { try { (function walk(e){ for (const a of Array.from(e.attributes)) refs.add(a.value); const t=e.childNodes.length===1&&e.firstChild.nodeType===3?e.textContent.trim():''; if(t) refs.add(t); kids(e).forEach(walk); })(parseXML(txt).documentElement); } catch(e){ continue; } }
       const dir = low(n).includes('/') ? low(n).replace(/\/[^\/]*$/,'') : '';
-      const gameData = [...refs].filter(v=>/^\\$data[s]?\\//i.test(v) && EXT.test(v));
+      const gameData = [...refs].filter(v=>/^\$data[s]?\//i.test(v) && EXT.test(v) && !/\/wheels?\//i.test(v));
       if (gameData.length) {
         gameDataTotal += gameData.length;
         const uniqueData = [...new Set(gameData)];

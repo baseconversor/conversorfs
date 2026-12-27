@@ -766,11 +766,11 @@
     // Raio real das rodas incorporadas: usado pelo motor para recalcular a transmissão.
     let wheelRadius = 0;
     for (const name of Object.keys(zip.files)) {
-      if (zip.files[name].dir || !/\\.xml$/i.test(name)) continue;
+      if (zip.files[name].dir || !/\.xml$/i.test(name)) continue;
       const normalized = norm(name);
       if (!normalized.toLowerCase().startsWith((DEST + '/').toLowerCase())) continue;
       const xml = await zip.file(name).async('string');
-      for (const match of xml.matchAll(/<(?:physics|wheel)\\b[^>]*\\bradius=["']([0-9]+(?:\\.[0-9]+)?)["']/gi)) {
+      for (const match of xml.matchAll(/<(?:physics|wheel)\b[^>]*\bradius=["']([0-9]+(?:\.[0-9]+)?)["']/gi)) {
         const value = Number(match[1]);
         if (Number.isFinite(value) && value > wheelRadius && value < 5) wheelRadius = value;
       }

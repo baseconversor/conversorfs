@@ -228,3 +228,6 @@ async function cfsProcessBackgroundQueue() {
 self.addEventListener("sync", event => {
   if (event.tag === CFS_BG_TAG) event.waitUntil(cfsProcessBackgroundQueue());
 });
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "CFS_PROCESS_WHEEL_QUEUE") event.waitUntil(cfsProcessBackgroundQueue());
+});

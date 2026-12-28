@@ -148,7 +148,7 @@ async function start(){
  }
 }
 $('send').onclick=start;
-(async()=>{try{if(await authorize()){$('app').classList.remove('hidden')}}catch(error){$('denied').classList.remove('hidden');console.error(error)}})();
+(async()=>{try{await clearLegacyBackgroundQueue();if(await authorize()){$('app').classList.remove('hidden')}}catch(error){$('denied').classList.remove('hidden');console.error(error)}})();
 })();
 </script>
 <script src="/error-ptbr.js" defer></script>

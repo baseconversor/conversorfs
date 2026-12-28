@@ -2,7 +2,7 @@
  *
  * Fluxo (chamado por index22.html depois de ConversionEngine.convertToFS19):
  *   1. analisa todos os XML/I3D do mod e identifica referências de rodas/componentes em $data;
- *   2. localiza cada arquivo na biblioteca do Supabase (bucket "biblioteca-rodas", pasta "wheels");
+ *   2. localiza cada arquivo na biblioteca do Supabase (bucket "biblioteca-rodas", raiz com as pastas de categoria);
  *   3. baixa o arquivo e, recursivamente, todas as dependências (inclusive o .i3d.shapes implícito);
  *   4. grava tudo em rodaconversorfs/ dentro do ZIP e atualiza SOMENTE os caminhos dos arquivos;
  *   5. verifica o ZIP final e gera o relatório.
@@ -11,7 +11,7 @@
   'use strict';
 
   const BUCKET = 'biblioteca-rodas';
-  const ROOT = 'wheels';
+  const ROOT = '';
   const DEST = 'rodaconversorfs';
   const CONCURRENCY = 6;
   const PATH_REF = /(?:\$data[s]?\/|\.\.?\/)?[^"'<>\s=]+?\.(?:i3d\.shapes|dds|png|jpe?g|tga|bmp|gif|tif|tiff|webp|astc|ast|shapes|i3d|xml|gdm|gls|anim|cache|obj|mtl|bin|dat|mesh|grle|i3dcol|nav|weight|weightmap|terrain|cfg|json|shader|glsl|cg|fx|sfx|vert|frag|vsh|fsh|hlsl|inc)/gi;
@@ -67,8 +67,9 @@
         if (error) throw new Error('Não foi possível consultar a biblioteca de rodas: ' + error.message);
         if (!data || !data.length) break;
         for (const item of data) {
-          if (item.id === null) await walk(folder + '/' + item.name);
-          else files.push(norm(folder + '/' + item.name));
+          const path = folder ? folder + '/' + item.name : item.name;
+          if (item.id === null) await walk(path);
+          else files.push(norm(path));
         }
         if (data.length < 1000) break;
         offset += data.length;
@@ -93,12 +94,12 @@
     value = value.replace(/^\$data[s]?\/shared\/wheels?\//i, '')
       .replace(/^\$data[s]?\//i, '').replace(/^\.\//, '');
     const directCandidates = [];
-    if (/^wheels\//i.test(value)) directCandidates.push(value);
-    else directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
+    if (/^wheels\//i.test(value)) directCandidates.push(value.replace(/^wheels\//i, ''));
+    else directCandidates.push((ROOT ? ROOT + '/' : '') + value.replace(/^\/+/, ''));
     if (sourcePath) {
       // Resolve ../ relativos ao arquivo de origem, mantendo wheels/ como raiz.
-      const parts = (dir(sourcePath).replace(/^wheels\/?/i, '') + '/' + value).split('/');
-      const stack = ['wheels'];
+      const parts = (dir(sourcePath) + '/' + value).split('/');
+      const stack = [];
       for (const part of parts) {
         if (!part || part === '.') continue;
         if (part === '..') { if (stack.length > 1) stack.pop(); }
@@ -106,7 +107,7 @@
       }
       directCandidates.push(stack.join('/'));
     }
-    directCandidates.push(ROOT + '/' + value.replace(/^\/+/, ''));
+    directCandidates.push((ROOT ? ROOT + '/' : '') + value.replace(/^\/+/, ''));
     // A biblioteca pode guardar texturas em DDS enquanto o I3D referencia PNG (ou vice-versa).
     // Tenta primeiro o caminho exato e depois a extensão equivalente, na mesma pasta.
     const candidatesByPath = [];

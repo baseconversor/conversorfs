@@ -136,7 +136,7 @@ async function cfsDeleteReplaced(job) {
   const paths = Array.isArray(job.deletePaths) ? job.deletePaths : [];
   if (!paths.length) return;
   const response = await fetch(CFS_SUPABASE + "/storage/v1/object/" + CFS_BUCKET, {
-    method: "POST",
+    method: "DELETE",
     headers: await cfsHeaders(job, { "Content-Type": "application/json" }),
     body: JSON.stringify({ prefixes: paths })
   });

@@ -36,5 +36,5 @@ export default async function handler(req,res){
   const saved=save.ok?await save.json():[];
   if(!save.ok||!saved?.[0]?.mp_payment_id||!saved?.[0]?.qr_code)throw new Error('O Pix foi gerado, mas ainda não foi confirmado no banco. Tente novamente em instantes.');
   return res.status(200).json({success:true,payment_id:payment.id,mp_payment_id:String(data.id),coins,ticket_url:tx.ticket_url,qr_code:tx.qr_code,qr_code_base64:tx.qr_code_base64,expires_at:mpExpires.toISOString()});
- }catch(e){console.error('Pix moedas FS:',e);return res.status(500).json({success:false,error:e.message||'Não foi possível gerar o Pix'});}
+ }catch(e){console.error('Pix moedas FS:',e);return res.status(500).json({success:false,error:'Não foi possível gerar o Pix. Tente novamente em instantes.'});}
 }

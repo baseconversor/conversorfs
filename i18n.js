@@ -253,7 +253,14 @@
     'Seu idioma':'Your language','Escolha seu idioma':'Choose your language',
     'Idioma atualizado com sucesso!':'Language updated successfully!',
     'Preferência de idioma':'Language preference','Alterar idioma do site':'Change website language',
-    'Português (Brasil)':'Portuguese (Brazil)','English (United States)':'English (United States)'
+    'Português (Brasil)':'Portuguese (Brazil)','English (United States)':'English (United States)',
+    '☀️ Claro':'☀️ Light','🌙 Escuro':'🌙 Dark','＋ Instalar aplicativo':'＋ Install app',
+    '4 de 4 conversões':'4 of 4 conversions','2 operações diárias • 1 mod por operação':'2 daily operations • 1 mod per operation',
+    '© 2026 Conversor FS • Todos os direitos reservados.':'© 2026 FS Converter • All rights reserved.',
+    '© 2026 Conversor FS — Todos os direitos reservados':'© 2026 FS Converter — All rights reserved',
+    'Conversor FS • Todos os direitos reservados':'FS Converter • All rights reserved',
+    'Escolha o idioma':'Choose language','Salvar idioma':'Save language'
+
 
 
 
@@ -276,7 +283,7 @@
       acceptNode(node) {
         if (!node.nodeValue || !normalize(node.nodeValue)) return NodeFilter.FILTER_REJECT;
         const parent = node.parentElement;
-        if (!parent || /^(SCRIPT|STYLE|CODE|PRE|TEXTAREA|INPUT|OPTION)$/i.test(parent.tagName)) return NodeFilter.FILTER_REJECT;
+        if (!parent || /^(SCRIPT|STYLE|CODE|PRE|TEXTAREA|INPUT)$/i.test(parent.tagName)) return NodeFilter.FILTER_REJECT;
         if (parent.closest('[data-no-translate],script,style,code,pre,textarea,[contenteditable="true"]')) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }

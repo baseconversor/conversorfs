@@ -404,6 +404,14 @@
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true }); else mount();
   }
+  window.addEventListener('fs:locale-ready', event => {
+    const language = event.detail?.language?.code || event.detail?.language || localStorage.getItem(STORAGE_KEY);
+    if (language === 'en-US' || language === 'en') {
+      window.fsLanguage = 'en-US';
+      document.documentElement.lang = 'en-US';
+      apply();
+    }
+  });
   window.fsSetLanguage = setLanguage;
   window.fsApplyTranslations = apply;
   loadPreference().then(addSettingsControl).catch(error => console.warn('Falha ao carregar idioma:', error));

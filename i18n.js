@@ -45,7 +45,7 @@
     'Ocorreu um erro.':'An error occurred.','Operação concluída com sucesso!':'Operation completed successfully!'
   };
 
-  const normalize = value => String(value || '').replace(/\\s+/g, ' ').trim();
+  const normalize = value => String(value || '').replace(/\s+/g, ' ').trim();
   function translateText(value) {
     const original = normalize(value);
     if (!original) return value;

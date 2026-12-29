@@ -1082,10 +1082,9 @@ html[data-theme="light"] body :is(.main-card,.ios-settings-group,.ios-settings-r
    (r² × (1 − π/4)) é convertida em comprimento dividindo pela altura. */
 :root {
   --fs-control-height: 44px;
-  --fs-control-radius: calc(var(--fs-control-height) / 4);
-  --fs-control-corner-area: calc(var(--fs-control-radius) * var(--fs-control-radius) * (1 - 3.14159265 / 4));
-  --fs-control-corner-compensation: calc(var(--fs-control-corner-area) / var(--fs-control-height));
-  --fs-control-padding-inline: calc(var(--fs-control-radius) + var(--fs-control-corner-compensation));
+  --fs-control-radius: 11px;
+  --fs-control-corner-compensation: 0.59px;
+  --fs-control-padding-inline: 11.59px;
 }
 html[data-theme] body :where(
   button, .button, .btn, [role="button"],

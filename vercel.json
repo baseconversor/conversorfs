@@ -260,6 +260,11 @@
   ],
   "redirects": [
     {
+      "source": "/suporte",
+      "destination": "/atendimento",
+      "permanent": true
+    },
+    {
       "source": "/admin",
       "destination": "/gestao",
       "permanent": true

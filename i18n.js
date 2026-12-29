@@ -308,51 +308,70 @@
     });
     document.title = translateText(document.title);
   }
-  function setLanguage(code, persist = true) {
-    const language = code === 'en-US' || code === 'en' ? 'en-US' : 'pt-BR';
-    localStorage.setItem(STORAGE_KEY, language);
-    document.documentElement.lang = language;
-    if (language === 'en-US') apply();
-    else location.reload();
-    window.fsLanguage = language;
-    window.dispatchEvent(new CustomEvent('fs:language-changed', { detail: { language } }));
-    if (persist) savePreference(language).catch(error => console.warn('Idioma não sincronizado:', error));
+  function readAuthSession() {
+    const raw = sessionStorage.getItem('fs20-conversor-auth') || localStorage.getItem('fs20-conversor-auth');
+    try {
+      const parsed = JSON.parse(raw || 'null');
+      return parsed?.currentSession || parsed?.session || parsed;
+    } catch (_) { return null; }
   }
   async function savePreference(language) {
     const client = window.conversorFsSupabase || window.supabaseClient || window._supabase;
-    const user = window.conversorFsUser;
-    if (client && user) {
-      const { error } = await client.from('user_locale_preferences').update({
-        language_code: language,
-        language_name: language === 'en-US' ? 'English (United States)' : 'Português (Brasil)',
-        updated_at: new Date().toISOString()
-      }).eq('user_id', user.id);
+    const user = window.conversorFsUser || readAuthSession()?.user;
+    const payload = {
+      language_code: language,
+      language_name: language === 'en-US' ? 'English (United States)' : 'Português (Brasil)',
+      updated_at: new Date().toISOString()
+    };
+    if (client && user?.id) {
+      const { error } = await client.from('user_locale_preferences').upsert(
+        { user_id: user.id, ...payload }, { onConflict: 'user_id' }
+      );
       if (error) throw error;
-      return;
+      return true;
     }
-    const raw = sessionStorage.getItem('fs20-conversor-auth') || localStorage.getItem('fs20-conversor-auth');
-    let session;
-    try { session = JSON.parse(raw || 'null'); } catch (_) {}
-    if (!session?.access_token || !session?.user?.id) return;
-    const response = await fetch(SUPABASE_URL + '/rest/v1/user_locale_preferences?user_id=eq.' + encodeURIComponent(session.user.id), {
-      method: 'PATCH',
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ language_code: language, language_name: language === 'en-US' ? 'English (United States)' : 'Português (Brasil)', updated_at: new Date().toISOString() })
+    const session = readAuthSession();
+    if (!session?.access_token || !session?.user?.id) return false;
+    const response = await fetch(SUPABASE_URL + '/rest/v1/user_locale_preferences?on_conflict=user_id', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + session.access_token,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({ user_id: session.user.id, ...payload })
     });
-    if (!response.ok) throw new Error('Falha ao atualizar preferência');
+    if (!response.ok) throw new Error('Falha ao salvar idioma (' + response.status + ')');
+    return true;
   }
   async function loadPreference() {
+    // A escolha local é a fonte imediata; a sincronização com a conta acontece ao salvar.
     let language = localStorage.getItem(STORAGE_KEY);
-    const client = window.conversorFsSupabase || window.supabaseClient || window._supabase;
-    if (client && window.conversorFsUser) {
-      const { data, error } = await client.from('user_locale_preferences').select('language_code').eq('user_id', window.conversorFsUser.id).maybeSingle();
-      if (!error && data?.language_code) language = data.language_code;
+    if (!language) {
+      const client = window.conversorFsSupabase || window.supabaseClient || window._supabase;
+      const user = window.conversorFsUser || readAuthSession()?.user;
+      if (client && user?.id) {
+        const { data, error } = await client.from('user_locale_preferences')
+          .select('language_code').eq('user_id', user.id).maybeSingle();
+        if (!error && data?.language_code) language = data.language_code;
+      }
     }
     language = language === 'en' || language === 'en-US' ? 'en-US' : 'pt-BR';
     localStorage.setItem(STORAGE_KEY, language);
     window.fsLanguage = language;
     document.documentElement.lang = language;
     if (language === 'en-US') apply();
+  }
+  function setLanguage(code, persist = true) {
+    const language = code === 'en-US' || code === 'en' ? 'en-US' : 'pt-BR';
+    localStorage.setItem(STORAGE_KEY, language);
+    window.fsLanguage = language;
+    document.documentElement.lang = language;
+    if (language === 'en-US') apply();
+    else location.reload();
+    window.dispatchEvent(new CustomEvent('fs:language-changed', { detail: { language } }));
+    if (persist) savePreference(language).catch(error => console.warn('Idioma salvo localmente; falha ao sincronizar conta:', error));
   }
   function addSettingsControl() {
     if (!location.pathname.toLowerCase().includes('configura')) return;
@@ -369,9 +388,14 @@
       select.addEventListener('change', async () => {
         select.disabled = true;
         try {
-          await savePreference(select.value);
-          localStorage.setItem(STORAGE_KEY, select.value);
-          location.reload();
+          const chosen = select.value;
+          localStorage.setItem(STORAGE_KEY, chosen);
+          window.fsLanguage = chosen;
+          document.documentElement.lang = chosen;
+          if (chosen === 'en-US') apply();
+          await savePreference(chosen);
+          section.querySelector('#fs-language-feedback').textContent = chosen === 'en-US' ? 'Language saved.' : 'Idioma salvo.';
+          setTimeout(() => location.reload(), 250);
         } catch (error) {
           section.querySelector('#fs-language-feedback').textContent = 'Não foi possível salvar o idioma. Tente novamente.';
           select.disabled = false;

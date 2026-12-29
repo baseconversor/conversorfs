@@ -133,7 +133,7 @@
     if (language === 'en-US') apply();
   }
   function addSettingsControl() {
-    if (!/configura(c|ç)(o|õ)es?\\.html$/i.test(location.pathname) && !/configura(c|ç)(o|õ)es?$/i.test(location.pathname)) return;
+    if (!location.pathname.toLowerCase().includes('configura')) return;
     const mount = () => {
       if (document.getElementById('fs-language-setting')) return;
       const host = document.querySelector('#settingsCard') || document.querySelector('main') || document.body;

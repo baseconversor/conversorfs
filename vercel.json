@@ -149,7 +149,7 @@
           "value": "login"
         }
       ],
-      "destination": "/mprincipal.html"
+      "destination": "/cadastro.html"
     },
     {
       "source": "/",

@@ -1120,3 +1120,19 @@ html[data-theme] body :where(button, .button, .btn, [role="button"]):disabled {
     min-height: 44px;
   }
 }
+
+
+/* Exceções geométricas intencionais: botões circulares e botão de retorno. */
+html[data-theme] body :where(.icon-btn) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+html[data-theme] body :where(.fs-global-back) {
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding-inline: var(--fs-control-padding-inline);
+}

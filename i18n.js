@@ -236,7 +236,25 @@
     'Pagamento recusado':'Payment declined','Pagamento cancelado':'Payment canceled',
     'Gerar Pix':'Generate Pix','Copiar código Pix':'Copy Pix code',
     'Código Pix copiado!':'Pix code copied!','Verificar pagamento':'Check payment',
-    'O pagamento ainda não foi confirmado.':'The payment has not been confirmed yet.'
+    'O pagamento ainda não foi confirmado.':'The payment has not been confirmed yet.',
+    'Método ZIP — Conversor FS19 para FS20':'ZIP Method — FS19 to FS20 Converter',
+    'Conversor APK — FS19 para FS20':'APK Converter — FS19 to FS20',
+    'Método FS22 — Conversor FS22 para FS19':'FS22 Method — FS22 to FS19 Converter',
+    'Conversor de Texturas FS':'FS Texture Converter','Mod Hub — Mods de Farming Simulator':'Mod Hub — Farming Simulator Mods',
+    'Planos Pagos — APK, ZIP & FS22':'Paid Plans — APK, ZIP & FS22',
+    'Minha Conta':'My Account','Configurações - Conversor FS':'Settings — FS Converter',
+    'Entrar ou Cadastrar — Conversor FS':'Log in or Sign up — FS Converter',
+    'Central de Ajuda':'Help Center','Central de Ajuda e Suporte':'Help and Support Center',
+    'Garagem 3D':'3D Garage','Gerenciador de Mods FS':'FS Mod Manager',
+    'Segurança e Privacidade':'Security and Privacy','Política de Privacidade':'Privacy Policy',
+    'Termos e Condições':'Terms and Conditions','Política de Cookies':'Cookie Policy',
+    'Selecione o idioma':'Select language','Idioma do site':'Website language',
+    'Português':'Portuguese','Inglês':'English','País':'Country',
+    'Seu idioma':'Your language','Escolha seu idioma':'Choose your language',
+    'Idioma atualizado com sucesso!':'Language updated successfully!',
+    'Preferência de idioma':'Language preference','Alterar idioma do site':'Change website language',
+    'Português (Brasil)':'Portuguese (Brazil)','English (United States)':'English (United States)'
+
 
 
 

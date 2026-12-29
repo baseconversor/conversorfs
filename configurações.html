@@ -182,7 +182,8 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Aparência: switch Claro/Escuro + seletor FS19/FS22/FS25 */
+    /* Aparência: somente tema claro + seletor FS19/FS22/FS25 */
+    .theme-switch-wrap { display: none !important; }
     .appearance-row {
       display: flex;
       flex-wrap: wrap;
@@ -495,7 +496,7 @@
       const installStatus = document.getElementById('installStatus');
 
       let toastTimer = null;
-      let isDark = true;
+      let isDark = false;
       let selectedGame = "fs19";
       let deferredPrompt = null;
       let isAppInstalled = readInstalledState();
@@ -570,7 +571,7 @@
 
       // Sincroniza os controles com as preferências globais salvas.
       function renderAppearance() {
-        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'dark', game: 'fs19' };
+        const prefs = window.ConversorFSTheme?.getPreferences?.() || { mode: 'light', game: 'fs19' };
         isDark = prefs.mode === 'dark';
         selectedGame = prefs.game || 'fs19';
         const accent = GAME_ACCENTS[selectedGame] || GAME_ACCENTS.fs19;
@@ -588,13 +589,8 @@
       }
       renderAppearance();
 
-      // Tema Claro / Escuro — salva e aplica em todas as páginas.
-      themeSwitch.addEventListener('click', () => {
-        isDark = !isDark;
-        window.ConversorFSTheme?.set(isDark ? 'dark' : 'light');
-        renderAppearance();
-        showToast(isDark ? 'Tema escuro ativado' : 'Tema claro ativado');
-      });
+      // O tema escuro foi removido. O site permanece sempre no tema claro.
+      window.ConversorFSTheme?.set('light');
 
       // Destaque FS19 / FS22 / FS25 — salva e aplica em todo o site.
       gameButtons.forEach((btn) => {

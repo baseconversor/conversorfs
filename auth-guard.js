@@ -31,20 +31,23 @@
       window.conversorFsSession = data.session;
       window.conversorFsSupabase = client;
       window.conversorFsUser = data.session.user;
+      window.dispatchEvent(new CustomEvent('fs:auth-ready', { detail: { userId: data.session.user.id } }));
       if (!document.querySelector('script[data-fs-i18n]')) {
         const i18nScript = document.createElement('script');
-        i18nScript.src = '/i18n.js?v=1';
+        i18nScript.src = '/i18n.js?v=2';
         i18nScript.dataset.fsI18n = 'true';
-        i18nScript.onload = () => {
-          if (!document.querySelector('script[data-fs-locale-onboarding]')) {
-            const localeScript = document.createElement('script');
-            localeScript.src = '/locale-onboarding.js?v=2';
-            localeScript.defer = true;
-            localeScript.dataset.fsLocaleOnboarding = 'true';
-            document.head.appendChild(localeScript);
-          }
-        };
+        i18nScript.onload = loadLocaleOnboarding;
         document.head.appendChild(i18nScript);
+      } else {
+        loadLocaleOnboarding();
+      }
+      function loadLocaleOnboarding() {
+        if (document.querySelector('script[data-fs-locale-onboarding]')) return;
+        const localeScript = document.createElement('script');
+        localeScript.src = '/locale-onboarding.js?v=2';
+        localeScript.defer = true;
+        localeScript.dataset.fsLocaleOnboarding = 'true';
+        document.head.appendChild(localeScript);
       }
     } catch (error) {
       console.error('Proteção de acesso Conversor FS:', error);

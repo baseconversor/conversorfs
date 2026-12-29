@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conversor FS</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,500;1,800&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #10231a; }
+
+  #entrada {
+    position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(5vh + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
+    background: linear-gradient(#10231a 0 58%, #3a2a1a 58%);
+    color: #f3f1e4; text-align: center;
+    font-family: "Saira Condensed", "Arial Narrow", sans-serif;
+    animation: entradaChegada 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: transform .6s ease-in, visibility .6s;
+  }
+  #entrada.saiu { transform: translateY(-100%); visibility: hidden; }
+  @keyframes entradaChegada {
+    0% { opacity: 0; transform: scale(1.03); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .cena { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ceu-camada {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.9s ease-in-out;
+    pointer-events: none;
+  }
+  .ceu-camada.ativo { opacity: 1; }
+  .sol-grupo {
+    transform-origin: 290px 445px;
+    animation: solCiclo 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes solCiclo {
+    0% { transform: translate(-75px, 38px) scale(0.92); opacity: 0.78; }
+    50% { transform: translate(0px, -18px) scale(1.06); opacity: 1; }
+    100% { transform: translate(55px, 48px) scale(0.9); opacity: 0.72; }
+  }
+  .montanha-longe { animation: paralaxeLonge 4.2s ease-in-out infinite alternate; }
+  .montanha-perto { animation: paralaxePerto 3.2s ease-in-out infinite alternate; }
+  .br-nevoa {
+    fill: rgba(255, 224, 178, 0.16);
+    animation: nevoaMover 4.8s ease-in-out infinite alternate;
+  }
+  .br-copa {
+    transform-origin: center bottom;
+    animation: brisaCopa 2.1s ease-in-out infinite alternate;
+  }
+  .ceu-camada.ativo { opacity: 1; }
+  .sol-grupo {
+    transform-origin: 290px 445px;
+    animation: solCiclo 18s ease-in-out infinite alternate;
+  }
+  @keyframes solCiclo {
+    0% { transform: translate(-75px, 38px) scale(0.92); opacity: 0.78; }
+    50% { transform: translate(0px, -18px) scale(1.06); opacity: 1; }
+    100% { transform: translate(55px, 48px) scale(0.9); opacity: 0.72; }
+  }
+  .montanha-longe { animation: paralaxeLonge 14s ease-in-out infinite alternate; }
+  .montanha-perto { animation: paralaxePerto 10s ease-in-out infinite alternate; }
+  .br-nevoa {
+    fill: rgba(255, 224, 178, 0.16);
+    animation: nevoaMover 16s ease-in-out infinite alternate;
+  }
+  .br-copa {
+    transform-origin: center bottom;
+    animation: brisaCopa 6.5s ease-in-out infinite alternate;
+  }
+  @keyframes nevoaMover {
+    0% { transform: translateX(-18px); opacity: 0.45; }
+    100% { transform: translateX(22px); opacity: 0.78; }
+  }
+  @keyframes brisaCopa {
+    0% { transform: rotate(-1.4deg); }
+    100% { transform: rotate(1.6deg); }
+  }
+  @keyframes paralaxeLonge {
+    0% { transform: translateX(-8px); }
+    100% { transform: translateX(8px); }
+  }
+  @keyframes paralaxePerto {
+    0% { transform: translateX(10px); }
+    100% { transform: translateX(-10px); }
+  }
+  .po { animation: poeira 4s ease-out infinite; }
+  @keyframes poeira { 0% { opacity: .35; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(-60px, -30px); } }
+  h1 {
+    color: #f3f1e4;
+    text-shadow: 0 4px 18px rgba(0,0,0,.6), 0 0 0 rgba(255,210,76,0);
+    animation: tituloEntrar 2.1s cubic-bezier(0.16, 1, 0.3, 1) .25s both, tituloBrilho 5.8s ease-in-out 2.3s infinite, tituloFlutuar 4.4s ease-in-out 2.4s infinite alternate;
+  }
+  @keyframes tituloEntrar {
+    0% { opacity: 0; transform: translateY(32px) skewX(-6deg) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) skewX(0deg) scale(1); }
+  }
+  @keyframes tituloBrilho {
+    0%, 100% {
+      color: #f3f1e4;
+      text-shadow: 0 4px 18px rgba(0,0,0,.6), 0 0 0 rgba(255,210,76,0);
+    }
+    50% {
+      color: #fff3c4;
+      text-shadow: 0 4px 20px rgba(0,0,0,.55), 0 0 22px rgba(242,183,5,.48);
+    }
+  }
+  @keyframes tituloFlutuar {
+    0% { transform: translateY(0px); }
+    100% { transform: translateY(-4px); }
+  }
+
+  .conteudo, .rodape { position: relative; }
+  .conteudo p {
+    animation: subtituloEntrar 1.8s cubic-bezier(0.16, 1, 0.3, 1) .75s both;
+  }
+  @keyframes subtituloEntrar {
+    0% { opacity: 0; transform: translateY(16px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  h1 { margin: 0; padding: 0.08em 0.14em; font-style: italic; font-weight: 800; font-size: clamp(52px, 17vw, 112px); line-height: 1.02; }
+  p { margin: 12px 0 0; font-size: 20px; }
+
+  .rodape {
+    width: min(370px, 100%);
+    background: linear-gradient(165deg, rgba(24, 20, 16, 0.84), rgba(10, 8, 6, 0.72));
+    padding: 20px 22px;
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(242, 183, 5, 0.24);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    animation: rodapeEntrar 2.2s cubic-bezier(0.16, 1, 0.3, 1) 1.05s both;
+  }
+  @keyframes rodapeEntrar {
+    0% { opacity: 0; transform: translateY(28px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .status-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(243, 241, 228, 0.82);
+  }
+  .status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .status-label.trocando {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  .ponto {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #f2b705;
+    box-shadow: 0 0 10px rgba(242, 183, 5, 0.8);
+    animation: pulsar 1.2s ease-in-out infinite;
+  }
+  .rodape.pronto .ponto {
+    background: #4ade80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+    animation: confirmarPonto .45s ease forwards;
+  }
+  @keyframes confirmarPonto {
+    0% { transform: scale(0.7); }
+    60% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  @keyframes pulsar {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.65); opacity: 0.45; }
+  }
+
+  /* barra em formato de rastro de pneu */
+  .barra {
+    height: 16px;
+    background: rgba(36, 56, 44, 0.85);
+    border-radius: 999px;
+    padding: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .barra i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    transform-origin: left;
+    transform: scaleX(0);
+    background: repeating-linear-gradient(120deg, #f2b705 0 8px, #ffd27a 8px 13px);
+    animation: carregar 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes carregar { to { transform: scaleX(1); } }
+
+  button {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffd24c, #f2b705);
+    color: #10231a;
+    font: italic 800 24px "Saira Condensed", "Arial Narrow", sans-serif;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(242, 183, 5, 0.28);
+    transition: transform .18s ease, box-shadow .18s ease, opacity .2s ease;
+  }
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(242, 183, 5, 0.42);
+  }
+  button:active:not(:disabled) { transform: translateY(0); }
+  button:disabled { opacity: .45; cursor: wait; box-shadow: none; }
+  button:focus-visible { outline: 3px solid #f3f1e4; outline-offset: 3px; }
+  .dev {
+    margin-top: 12px;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(243, 241, 228, 0.65);
+  }
+
+  .app {
+    min-height: 100dvh;
+    padding: 32px 20px;
+    color: #f3f1e4;
+    font-family: "Saira Condensed", "Arial Narrow", sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #entrada { animation: none; transition: none; }
+    h1, .conteudo p, .rodape { animation: none; color: #f3f1e4; background: none; }
+    .barra i { animation-duration: .01s; }
+    .po, .ponto { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="entrada">
+  <svg class="cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient x1="0" y1="0" x2="0" y2="1" id="ceu">
+        <stop offset="0" stop-color="#0d1b33" stop-opacity="1"/>
+        <stop offset="0.5" stop-color="#5b4a6b" stop-opacity="1"/>
+        <stop offset="0.82" stop-color="#d9743f" stop-opacity="1"/>
+        <stop offset="1" stop-color="#ffd27a" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient x1="0" y1="0" x2="0" y2="1" id="ceuAmanhecer">
+        <stop offset="0" stop-color="#193446" stop-opacity="1"/>
+        <stop offset="0.48" stop-color="#6b8f9c" stop-opacity="1"/>
+        <stop offset="0.82" stop-color="#f2b077" stop-opacity="1"/>
+        <stop offset="1" stop-color="#fff0b8" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient x1="0" y1="0" x2="0" y2="1" id="ceuNoite">
+        <stop offset="0" stop-color="#060b16" stop-opacity="1"/>
+        <stop offset="0.52" stop-color="#1b2240" stop-opacity="1"/>
+        <stop offset="0.85" stop-color="#5c374c" stop-opacity="1"/>
+        <stop offset="1" stop-color="#c96a4b" stop-opacity="1"/>
+      </linearGradient>
+      <radialGradient id="luz">
+        <stop offset="0" stop-color="#fff6d0" stop-opacity="1"/>
+        <stop offset="0.15" stop-color="#ffd36b" stop-opacity="0.9"/>
+        <stop offset="1" stop-color="#ff8a30" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient x1="0" y1="0" x2="0" y2="1" id="terra">
+        <stop offset="0" stop-color="#8a5a2b" stop-opacity="1"/>
+        <stop offset="0.3" stop-color="#4a2e18" stop-opacity="1"/>
+        <stop offset="1" stop-color="#140c06" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient x1="0" y1="0" x2="0" y2="1" id="terraBrasil">
+        <stop offset="0" stop-color="#a8552d" stop-opacity="1"/>
+        <stop offset="0.28" stop-color="#6e321a" stop-opacity="1"/>
+        <stop offset="0.72" stop-color="#36180d" stop-opacity="1"/>
+        <stop offset="1" stop-color="#140905" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient x1="0" y1="0" x2="1" y2="1" id="estradaTerra">
+        <stop offset="0" stop-color="#f2b279" stop-opacity="0.96"/>
+        <stop offset="0.52" stop-color="#b86538" stop-opacity="0.99"/>
+        <stop offset="1" stop-color="#542815" stop-opacity="1"/>
+      </linearGradient>
+      <radialGradient id="brilhoHorizonte" cx="0.72" cy="0.58" r="0.45">
+        <stop offset="0" stop-color="#ffe29a" stop-opacity="0.45"/>
+        <stop offset="1" stop-color="#ff8a30" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="texturaSolo" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045 0.22" numOctaves="3" seed="14" result="ruido"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.12  0 0 0 0 0.06  0 0 0 0.24 0" in="ruido" result="ruidoColor"/>
+        <feComposite operator="in" in="ruidoColor" in2="SourceGraphic"/>
+      </filter>
+      <linearGradient x1="0" y1="0" x2="1" y2="0" id="reflexoEstrada">
+        <stop offset="0" stop-color="#ffd27a" stop-opacity="0"/>
+        <stop offset="0.5" stop-color="#fff0bd" stop-opacity="0.42"/>
+        <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="470" fill="url(#ceu)"/>
+    <rect class="ceu-camada ativo" id="camadaAmanhecer" width="400" height="470" fill="url(#ceuAmanhecer)"/>
+    <rect class="ceu-camada" id="camadaNoite" width="400" height="470" fill="url(#ceuNoite)"/>
+    <g class="sol-grupo">
+      <circle cx="290" cy="445" r="150" fill="url(#luz)"/>
+    </g>
+    <!-- Chapadas e morros arredondados típicos do interior brasileiro com profundidade atmosférica -->
+    <path class="montanha-longe" d="M0 470 L0 416 Q44 402 92 422 Q154 396 218 424 Q286 398 352 420 Q380 414 400 424 L400 470Z" fill="#7c5b63" opacity="0.56"/>
+    <path class="montanha-longe" d="M0 470 L0 428 Q64 412 126 432 Q192 414 258 434 Q326 412 400 430 L400 470Z" fill="#4e3947" opacity="0.82"/>
+    <path class="montanha-perto" d="M0 470 L0 446 Q68 432 136 449 Q214 434 286 450 Q346 436 400 448 L400 470Z" fill="#2c2429"/>
+    <rect class="br-nevoa" x="-30" y="438" width="460" height="44" rx="22"/>
+    <!-- Fazenda ao fundo: sede, celeiro, silo e luzes quentes no horizonte -->
+    <g id="fazendaFundo" opacity="0.92">
+      <!-- Sombra de chão da fazenda -->
+      <ellipse cx="294" cy="466" rx="44" ry="6" fill="#1a0f0a" opacity="0.55"/>
+      <!-- Silo metálico -->
+      <rect x="262" y="430" width="12" height="34" rx="2" fill="#524648"/>
+      <path d="M261 431 Q268 421 275 431 Z" fill="#6b524c"/>
+      <!-- Galpão / celeiro -->
+      <rect x="276" y="440" width="28" height="24" rx="1" fill="#3a2520"/>
+      <path d="M273 441 L290 431 L307 441 Z" fill="#6e2e22"/>
+      <rect x="285" y="451" width="9" height="13" fill="#1c110d"/>
+      <!-- Casa sede com varanda e janelas iluminadas -->
+      <rect x="307" y="447" width="22" height="17" rx="1" fill="#463532"/>
+      <path d="M305 448 L318 440 L331 448 Z" fill="#5c281e"/>
+      <rect x="311" y="452" width="4" height="4" rx="0.5" fill="#ffd27a" opacity="0.85"/>
+      <rect x="320" y="452" width="4" height="4" rx="0.5" fill="#ffd27a" opacity="0.72"/>
+      <!-- Caixa d'água rural -->
+      <line x1="252" y1="454" x2="252" y2="465" stroke="#261812" stroke-width="1.5"/>
+      <line x1="258" y1="454" x2="258" y2="465" stroke="#261812" stroke-width="1.5"/>
+      <rect x="250" y="445" width="10" height="9" rx="1.5" fill="#4a403d"/>
+    </g>
+    <rect y="470" width="400" height="330" fill="url(#terraBrasil)"/>
+    <rect y="470" width="400" height="330" fill="url(#brilhoHorizonte)"/>
+    <rect y="470" width="400" height="330" fill="#5c2a14" opacity="0.35" filter="url(#texturaSolo)"/>
+    <!-- Estrada rural de terra vermelha em perspectiva com bordas, sulcos e reflexo solar -->
+    <path d="M236 470 Q212 548 136 640 Q70 720 12 800 L176 800 Q214 718 250 638 Q278 552 284 470Z" fill="#2c1309" opacity="0.72"/>
+    <path d="M240 470 Q216 548 142 640 Q78 720 22 800 L166 800 Q204 718 240 638 Q270 552 279 470Z" fill="url(#estradaTerra)"/>
+    <path d="M245 470 Q224 552 162 640 Q108 720 56 800 L134 800 Q174 720 214 640 Q252 552 266 470Z" fill="url(#reflexoEstrada)"/>
+    <path d="M247 470 Q226 552 158 640 Q102 720 48 800" fill="none" stroke="#361609" stroke-width="2.8" opacity="0.72"/>
+    <path d="M272 470 Q258 552 222 640 Q186 720 150 800" fill="none" stroke="#361609" stroke-width="2.8" opacity="0.72"/>
+    <path d="M259 470 Q242 552 192 640 Q146 720 100 800" fill="none" stroke="#fff1c2" stroke-width="2.3" stroke-dasharray="12 13" opacity="0.72"/>
+    <!-- Veículo rural animado seguindo a curva da estrada em perspectiva -->
+    <g id="carroEstrada" opacity="0.95">
+      <ellipse cx="0" cy="4" rx="13" ry="3.2" fill="#180b05" opacity="0.65"/>
+      <!-- Feixe de farol suave -->
+      <polygon points="-6,1 6,1 14,18 -14,18" fill="#ffe699" opacity="0.16"/>
+      <!-- Caçamba / corpo da caminhonete -->
+      <rect x="-9" y="-6" width="18" height="9" rx="2.5" fill="#d9532f"/>
+      <!-- Cabine e vidro -->
+      <path d="M-7 -6 L-5 -12 L5 -12 L7 -6 Z" fill="#f3f1e4" opacity="0.88"/>
+      <rect x="-4.5" y="-10.5" width="9" height="4" rx="1" fill="#233242"/>
+      <!-- Faróis -->
+      <circle cx="-5.5" cy="0.5" r="1.4" fill="#fff4bd"/>
+      <circle cx="5.5" cy="0.5" r="1.4" fill="#fff4bd"/>
+      <!-- Rodas -->
+      <rect x="-9.5" y="1" width="3.5" height="4.5" rx="1" fill="#141110"/>
+      <rect x="6" y="1" width="3.5" height="4.5" rx="1" fill="#141110"/>
+    </g>
+    <!-- Segundo veículo rural (utilitário/SUV) no mesmo sentido -->
+    <g id="carroEstrada2" opacity="0.92">
+      <ellipse cx="0" cy="4" rx="12" ry="3" fill="#180b05" opacity="0.6"/>
+      <polygon points="-5,1 5,1 12,16 -12,16" fill="#ffe699" opacity="0.12"/>
+      <rect x="-8.5" y="-7" width="17" height="10" rx="2.5" fill="#e6b83a"/>
+      <path d="M-6.5 -7 L-4.5 -12.5 L4.5 -12.5 L6.5 -7 Z" fill="#f3f1e4" opacity="0.85"/>
+      <rect x="-4" y="-11" width="8" height="4" rx="1" fill="#1d2b38"/>
+      <circle cx="-5" cy="0.5" r="1.3" fill="#fff4bd"/>
+      <circle cx="5" cy="0.5" r="1.3" fill="#fff4bd"/>
+      <rect x="-9" y="1" width="3.2" height="4.2" rx="1" fill="#141110"/>
+      <rect x="5.8" y="1" width="3.2" height="4.2" rx="1" fill="#141110"/>
+    </g>
+    <!-- Terceiro veículo (caminhão agrícola) subindo no sentido oposto -->
+    <g id="carroEstrada3" opacity="0.92">
+      <ellipse cx="0" cy="4" rx="14" ry="3.4" fill="#180b05" opacity="0.62"/>
+      <rect x="-10" y="-12" width="20" height="12" rx="2" fill="#2e6f5e"/>
+      <rect x="-8.5" y="-4" width="17" height="7" rx="2" fill="#dfe6e2"/>
+      <rect x="-6.5" y="-9.5" width="13" height="4" rx="1" fill="#233242"/>
+      <circle cx="-6" cy="0.5" r="1.3" fill="#ff6b4a"/>
+      <circle cx="6" cy="0.5" r="1.3" fill="#ff6b4a"/>
+      <rect x="-10.5" y="1" width="3.8" height="4.5" rx="1" fill="#141110"/>
+      <rect x="6.7" y="1" width="3.8" height="4.5" rx="1" fill="#141110"/>
+    </g>
+    <!-- Cerca de fazenda ao longo das margens -->
+    <g stroke="#2a1810" stroke-linecap="round" opacity="0.72">
+      <line x1="226" y1="474" x2="224" y2="486" stroke-width="1.1"/>
+      <line x1="198" y1="494" x2="195" y2="514" stroke-width="1.4"/>
+      <line x1="162" y1="528" x2="158" y2="560" stroke-width="1.8"/>
+      <line x1="116" y1="582" x2="110" y2="628" stroke-width="2.3"/>
+      <line x1="58" y1="658" x2="50" y2="722" stroke-width="2.9"/>
+      <line x1="226" y1="477" x2="56" y2="674" stroke-width="0.9"/>
+      <line x1="226" y1="481" x2="54" y2="692" stroke-width="0.9"/>
+    </g>
+    <!-- Vegetação brasileira: palmeiras, ipês e arbustos em camadas -->
+    <g class="br-copa" fill="#1e1712">
+      <rect x="64" y="432" width="5" height="44" rx="2"/>
+      <path d="M66 434 Q42 418 26 434 Q48 431 66 436Z"/>
+      <path d="M66 434 Q54 408 38 412 Q56 419 67 435Z"/>
+      <path d="M66 434 Q86 412 104 426 Q84 428 67 436Z"/>
+      <path d="M66 434 Q78 408 94 412 Q78 421 67 435Z"/>
+      <path d="M66 434 Q66 402 64 398 Q70 414 67 435Z"/>
+    </g>
+    <g class="br-copa" fill="#18120e">
+      <rect x="336" y="438" width="4.5" height="38" rx="2"/>
+      <path d="M338 440 Q318 426 304 439 Q322 436 338 442Z"/>
+      <path d="M338 440 Q356 422 372 433 Q354 435 339 442Z"/>
+      <path d="M338 440 Q344 418 358 421 Q346 429 339 441Z"/>
+    </g>
+    <g fill="#1c140e" opacity="0.9">
+      <path d="M12 475 Q26 456 46 468 Q62 458 76 476Z"/>
+      <path d="M312 477 Q336 454 360 466 Q382 452 400 475 L400 484 L312 484Z"/>
+    </g>
+    <ellipse cx="32" cy="476" rx="34" ry="12" fill="#231911"/>
+    <ellipse cx="364" cy="479" rx="46" ry="14" fill="#1d140e"/>
+    <g class="po">
+      <circle cx="310" cy="465" r="10" fill="#ffd27a" opacity=".25"/>
+      <circle cx="345" cy="450" r="16" fill="#f3f1e4" opacity=".18"/>
+      <circle cx="275" cy="472" r="8" fill="#ffd27a" opacity=".2"/>
+    </g>
+  </svg>
+
+  <div class="conteudo">
+    <h1>Conversor FS</h1>
+    <p>Conversor de mods para Farming Simulator</p>
+  </div>
+
+  <div class="rodape" id="cardCarregando">
+    <div class="status-topo">
+      <span class="status-label" id="statusLabel"><span class="ponto" aria-hidden="true"></span><span id="textoStatus">Carregando</span></span>
+    </div>
+    <div class="barra"><i></i></div>
+    <button id="btnEntrar" disabled>Carregando…</button>
+    <p class="dev">Desenvolvido por NAN SIMULADOR</p>
+  </div>
+</div>
+
+<!-- O conteúdo do seu app vem aqui -->
+<main class="app">
+  <h2>Conversor FS</h2>
+  <p>Pronto para uso.</p>
+</main>
+
+<script>
+  // Controla o progresso visual da barra e libera o botão Entrar
+  (function () {
+    const btnEntrar = document.getElementById('btnEntrar');
+    const cardCarregando = document.getElementById('cardCarregando');
+    const statusLabel = document.getElementById('statusLabel');
+    const textoStatus = document.getElementById('textoStatus');
+    const entrada = document.getElementById('entrada');
+
+    if (!btnEntrar || !cardCarregando || !statusLabel || !textoStatus || !entrada) return;
+
+    const inicio = performance.now();
+    const duracao = 2200;
+
+    function concluirCarregamento() {
+      statusLabel.classList.add('trocando');
+      setTimeout(() => {
+        textoStatus.textContent = 'Pronto';
+        cardCarregando.classList.add('pronto');
+        statusLabel.classList.remove('trocando');
+        btnEntrar.disabled = false;
+        btnEntrar.textContent = 'Entrar';
+      }, 180);
+    }
+
+    function atualizarProgresso(agora) {
+      try {
+        const progresso = Math.min(1, (agora - inicio) / duracao);
+
+        if (progresso < 1) {
+          requestAnimationFrame(atualizarProgresso);
+        } else {
+          concluirCarregamento();
+        }
+      } catch (err) {
+        concluirCarregamento();
+      }
+    }
+
+    requestAnimationFrame(atualizarProgresso);
+
+    // Alterna suavemente as camadas de céu da paisagem em ciclo
+    const camadasCeu = [
+      document.getElementById('camadaAmanhecer'),
+      null,
+      document.getElementById('camadaNoite')
+    ];
+    // Move os veículos ao longo da curva quadrática da estrada em perspectiva
+    const veiculos = [
+      { el: document.getElementById('carroEstrada'), ciclo: 9500, offset: 0, sentido: 1, baseEscala: 0.24, ganhoEscala: 1.45 },
+      { el: document.getElementById('carroEstrada2'), ciclo: 11200, offset: 0.48, sentido: 1, baseEscala: 0.22, ganhoEscala: 1.32 },
+      { el: document.getElementById('carroEstrada3'), ciclo: 13000, offset: 0.25, sentido: -1, baseEscala: 0.25, ganhoEscala: 1.38 }
+    ].filter((item) => item.el);
+
+    if (veiculos.length) {
+      const inicioCarro = performance.now();
+
+      function animarCarros(agora) {
+        try {
+          veiculos.forEach((v) => {
+            const bruto = ((agora - inicioCarro) % v.ciclo) / v.ciclo;
+            const cicloT = (bruto + v.offset) % 1;
+            const t = v.sentido === 1 ? cicloT : 1 - cicloT;
+
+            // Curva central da estrada: P0(259,470) -> P1(224,625) -> P2(102,800)
+            const inv = 1 - t;
+            const x = inv * inv * 259 + 2 * inv * t * 224 + t * t * 102;
+            const y = inv * inv * 470 + 2 * inv * t * 625 + t * t * 800;
+
+            // Escala suave do fundo (longe) para a frente (perto)
+            const escala = v.baseEscala + Math.pow(t, 1.45) * v.ganhoEscala;
+            const opacidade = cicloT < 0.08 ? cicloT / 0.08 : cicloT > 0.92 ? (1 - cicloT) / 0.08 : 0.96;
+
+            v.el.setAttribute(
+              'transform',
+              `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${escala.toFixed(3)})`
+            );
+            v.el.style.opacity = Math.max(0, Math.min(1, opacidade)).toFixed(2);
+          });
+        } catch (err) {
+          // Mantém a cena estável em caso de erro de frame
+        }
+        requestAnimationFrame(animarCarros);
+      }
+
+      requestAnimationFrame(animarCarros);
+    }
+
+    btnEntrar.addEventListener('click', () => {
+      entrada.classList.add('saiu');
+      // Aguarda o término da transição de saída antes de redirecionar
+      setTimeout(() => {
+        try {
+          window.location.href = 'mprincipal';
+        } catch (err) {
+          window.location.assign('mprincipal');
+        }
+      }, 600);
+    });
+  })();
+</script>
+</body>
+</html>

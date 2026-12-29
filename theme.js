@@ -10,7 +10,7 @@
     fs25: { color: "#22C55E", hover: "#4ADE80", rgb: "34,197,94" }
   };
 
-  function normalizeMode(value) { return value === "light" ? "light" : "dark"; }
+  function normalizeMode() { return "light"; }
   function normalizeGame(value) {
     if (value === "default" || value === "fs19") return "fs19";
     return ACCENTS[value] ? value : "fs19";
@@ -34,8 +34,8 @@
     root.style.setProperty("--fs-accent", accent.color);
     root.style.setProperty("--fs-accent-hover", accent.hover);
     root.style.setProperty("--fs-accent-rgb", accent.rgb);
-    root.classList.toggle("dark", selectedMode === "dark");
-    root.classList.toggle("light", selectedMode === "light");
+    root.classList.remove("dark");
+    root.classList.add("light");
     // Atualização imediata para componentes que dependem de JavaScript.
     const detail = { mode: selectedMode, game: selectedGame, accent };
     window.dispatchEvent(new CustomEvent("conversorfs:themechange", { detail }));
@@ -61,9 +61,9 @@
     return { mode: selectedMode, game: selectedGame, accent };
   }
   function read() {
-    let mode = "dark", game = "fs19";
+    let mode = "light", game = "fs19";
     try {
-      mode = localStorage.getItem(MODE_KEY) || localStorage.getItem(LEGACY_MODE_KEY) || "dark";
+      mode = localStorage.getItem(MODE_KEY) || localStorage.getItem(LEGACY_MODE_KEY) || "light";
       game = localStorage.getItem(GAME_KEY) || "fs19";
     } catch (_) {}
     return apply(mode, game);

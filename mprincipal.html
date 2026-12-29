@@ -10,12 +10,14 @@
   <link rel="apple-touch-icon" href="/imagem/icone.png?v=20261208" />
   <title>Conversor FS</title>
   <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/carregamentoapp/carregamento.css?v=1" />
   <script src="/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/auth-storage.js"></script>
+  <script src="/carregamentoapp/carregamento.js?v=1" defer></script>
   <style>
     :root {
       --bg: #0B0B0C;
@@ -1804,13 +1806,6 @@
     .pill-nav-badge { position: absolute; top: 9px; right: calc(50% - 16px); width: 7px; height: 7px; border-radius: 50%; background: #FFFFFF; display: none; }
     .pill-nav-badge.show { display: block; }
 
-    /* Splash natalino */
-    html.cfs-christmas-seen #cfsChristmasSplash { display: none; }
-    #cfsChristmasSplash { position: fixed; inset: 0; z-index: 99999; background: #000; overflow: hidden; display: none; align-items: center; justify-content: center; cursor: pointer; }
-    #cfsChristmasSvgMount { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease-out; }
-    #cfsChristmasSvgMount svg { display: block; width: 100vw; height: 100dvh; object-fit: contain; }
-    #cfsChristmasSplash.cfs-leaving #cfsChristmasSvgMount { transform: scale(1.65); opacity: 0; }
-
     /* Card de Nota de Atualização ao entrar na tela (de baixo para cima) */
     .update-notice-backdrop {
       position: fixed;
@@ -2199,15 +2194,10 @@
     })();
   </script>
   <meta name="robots" content="noindex,nofollow">
-  <script id="conversorfs-christmas-session-guard">(() => { try { if (sessionStorage.getItem("cfsChristmasSplashSeen") === "1") { document.documentElement.classList.add("cfs-christmas-seen"); } else { sessionStorage.setItem("cfsChristmasSplashSeen", "1"); } } catch (error) {} })();</script>
 </head>
 <body>
 
 <div class="version-corner-badge" id="versionCornerBadge" aria-label="Versão do site">1.1.0</div>
-
-<div id="cfsChristmasSplash" role="button" tabindex="0" aria-label="Entrar no Conversor FS">
-  <div id="cfsChristmasSvgMount" aria-hidden="true"></div>
-</div>
 
   <header class="topbar">
     <div class="topbar-inner">
@@ -2916,30 +2906,7 @@
     })();
   </script>
 
-  <script id="conversorfs-christmas-splash-controller">(() => {
-    const splash = document.getElementById("cfsChristmasSplash");
-    const mount = document.getElementById("cfsChristmasSvgMount");
-    if (!splash || !mount) return;
-    if (document.documentElement.classList.contains("cfs-christmas-seen")) { splash.remove(); return; }
-    let closing = false;
-    const enter = () => { if (closing) return; closing = true; splash.classList.add("cfs-leaving"); window.setTimeout(() => splash.remove(), 700); };
-    splash.addEventListener("click", enter);
-    fetch("/imagem/tela-natalina.svg?v=20261220-2", { cache: "no-cache" })
-      .then((r) => {
-        const type = r.headers.get("content-type") || "";
-        return r.ok && type.includes("svg") ? r.text() : Promise.reject();
-      })
-      .then((source) => {
-        const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
-        if (parsed.documentElement.localName === "svg") {
-          mount.appendChild(document.importNode(parsed.documentElement, true));
-          splash.style.display = "flex";
-        } else {
-          splash.remove();
-        }
-      })
-      .catch(() => splash.remove());
-  })();</script>
+
 
   <script id="update-notice-controller">
 (() => {

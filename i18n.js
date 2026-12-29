@@ -322,11 +322,11 @@
     const client = window.conversorFsSupabase || window.supabaseClient || window._supabase;
     const user = window.conversorFsUser;
     if (client && user) {
-      const { error } = await client.from('user_locale_preferences').upsert({
-        user_id: user.id, language_code: language,
+      const { error } = await client.from('user_locale_preferences').update({
+        language_code: language,
         language_name: language === 'en-US' ? 'English (United States)' : 'Português (Brasil)',
         updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
+      }).eq('user_id', user.id);
       if (error) throw error;
       return;
     }

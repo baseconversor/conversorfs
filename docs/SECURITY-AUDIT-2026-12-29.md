@@ -18,7 +18,7 @@ Auditoria estática do repositório e leitura do estado atual do projeto Supabas
 | 6 | Segredos fora do front-end e .env fora do Git | PARCIAL | Chaves de serviço e Mercado Pago vistas nos handlers usam `process.env`/ `Deno.env`, sem valor literal no trecho inspecionado. A raiz não possuía `.gitignore`; este commit adiciona regras para ignorar arquivos .env e segredos. Fazer varredura histórica de Git e rotacionar qualquer segredo já exposto. |
 | 7 | SQL injection e XSS | NÃO COMPROVADO | Chamadas REST usam parâmetros URLSearchParams em trechos examinados e RPC parametrizadas. Não foi concluída auditoria de todos os usos de `innerHTML`, templates e SQL dinâmico. |
 | 8 | Upload com tipo e tamanho | PARCIAL | Storage tem limites de bucket e MIME allowlist em algumas áreas. ModHub permite até 2 GiB no bucket; isso precisa ser justificado e validado também no servidor. Validação de extensão/MIME não comprova inspeção real do conteúdo. |
-| 9 | Erros sem detalhes internos | PARCIAL | Alguns endpoints retornam mensagens genéricas, mas `api/mp-create-coin-payment.js` pode devolver mensagem/cause do Mercado Pago ao cliente. Logs de servidor devem guardar detalhes e a resposta pública deve ser genérica. |
+| 9 | Erros sem detalhes internos | PARCIAL | O endpoint `api/mp-create-coin-payment.js` foi ajustado para retornar mensagem genérica ao cliente e manter o erro detalhado no log. Ainda é necessária revisão de todos os endpoints e Edge Functions. |
 | 10 | Limite de gastos de IA | NÃO APLICÁVEL / NÃO COMPROVADO | Não foi localizado endpoint de IA no conjunto de arquivos consultado. Se uma API de IA for adicionada, configurar limite/budget no provedor e limite por usuário no backend. |
 | 11 | Backup | NÃO COMPROVADO | Não foi possível confirmar política, retenção, PITR, exportação externa nem teste de restauração. Backup só é considerado definido após comprovar retenção e um restore testado. |
 
@@ -35,7 +35,7 @@ Auditoria estática do repositório e leitura do estado atual do projeto Supabas
 
 ## Riscos e próximas correções
 
-- Corrigir respostas públicas que propagam mensagens de provedores externos.
+- Respostas públicas do endpoint de criação de Pix agora retornam mensagem genérica; detalhes continuam apenas no log do servidor.
 - Configurar proteção de senha vazada e confirmar a validade/expiração do JWT no painel Supabase.
 - Auditar todos os endpoints de API, Edge Functions e funções SECURITY DEFINER.
 - Validar upload no backend por tamanho, extensão, MIME real/magic bytes e limites por operação.

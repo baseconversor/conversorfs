@@ -20,44 +20,18 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/auth-storage.js"></script>
-  <link rel="stylesheet" href="/theme.css" />
-  <script src="/theme.js"></script>
 
   <style>
     :root {
       --bg-page: #F5F6F8;
       --bg-card: #FFFFFF;
-      --brand-accent: #0077C8;
-      --brand-accent-light: #008CE6;
-      --brand-accent-dark: #005FA3;
-      --brand-accent-glow: rgba(0, 119, 200, 0.36);
-      --brand-accent-soft: rgba(0, 119, 200, 0.16);
-      --text-dark: #18181B;
-      --border-light: #E4E4E7;
-    }
-
-    :root[data-fs-game="fs19"] {
       --brand-accent: #FF6A00;
       --brand-accent-light: #FF8524;
       --brand-accent-dark: #C95100;
       --brand-accent-glow: rgba(255, 106, 0, 0.38);
       --brand-accent-soft: rgba(255, 106, 0, 0.16);
-    }
-
-    :root[data-fs-game="fs22"] {
-      --brand-accent: #0077C8;
-      --brand-accent-light: #008CE6;
-      --brand-accent-dark: #005FA3;
-      --brand-accent-glow: rgba(0, 119, 200, 0.36);
-      --brand-accent-soft: rgba(0, 119, 200, 0.16);
-    }
-
-    :root[data-fs-game="fs25"] {
-      --brand-accent: #22C55E;
-      --brand-accent-light: #34D36E;
-      --brand-accent-dark: #15803D;
-      --brand-accent-glow: rgba(34, 197, 94, 0.38);
-      --brand-accent-soft: rgba(34, 197, 94, 0.16);
+      --text-dark: #18181B;
+      --border-light: #E4E4E7;
     }
 
     * {
@@ -86,7 +60,6 @@
       :root:not(.light) .ios-settings-row,
       :root:not(.light) #quota-card,
       :root:not(.light) #support-card,
-      :root:not(.light) #wheels-warning-modal > div,
       :root:not(.light) #support-modal > div,
       :root:not(.light) #tour-prompt-modal > div,
       :root:not(.light) header button {
@@ -139,11 +112,6 @@
       --bg-card: #121215;
       --text-dark: #F4F4F5;
       --border-light: #27272A;
-    }
-
-    :is(html.dark, html[data-theme="dark"]) :is(.main-card, .ios-settings-group, .ios-settings-row, #quota-card, #support-card, #wheels-warning-modal > div, #support-modal > div, #tour-prompt-modal > div, header button) {
-      background-color: #121215 !important;
-      border-color: #27272A !important;
     }
 
     :is(html.dark, html[data-theme="dark"]) .ios-settings-row.selected {
@@ -475,19 +443,13 @@
           <span class="text-xs font-extrabold text-zinc-900">Destino personalizado</span>
           <span id="premiumDestinationBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-[#0077C8]/15 text-[#0077C8]">Premium</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="mainFolderName" class="block text-[10px] font-bold text-zinc-500 mb-1">Pasta dentro de data/</label>
-            <input id="mainFolderName" type="text" maxlength="64" value="ConversorFS" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold" />
-          </div>
+        <div class="grid grid-cols-1 gap-2.5">
           <div>
             <label for="modFolderName" class="block text-[10px] font-bold text-zinc-500 mb-1">Nome da pasta do mod</label>
             <input id="modFolderName" type="text" maxlength="64" placeholder="Automático" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold" />
           </div>
         </div>
-        <p id="premiumDestinationLockNote" class="hidden text-[11px] text-zinc-500">
-          Somente planos <strong>Premium</strong> podem alterar esses nomes. No plano gratuito, o mod vai para <strong>data/ConversorFS/NomeDoMod/</strong>.
-        </p>
+        <p id="premiumDestinationLockNote" class="hidden text-[11px] text-zinc-500">Somente planos Premium podem personalizar o nome da pasta do mod.</p>
       </div>
 
       <div id="tour-step-destination">
@@ -597,28 +559,6 @@
     </footer>
   </div>
 
-  <!-- Modal Aviso de Rodas ($data) -->
-  <div id="wheels-warning-modal" style="z-index:9999;" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        </div>
-        <div class="min-w-0">
-          <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500">Aviso de rodas ($data)</span>
-          <h3 id="wheels-warning-mod-name" class="font-extrabold text-base text-zinc-900 truncate">Mod selecionado</h3>
-        </div>
-      </div>
-      <p class="text-xs text-zinc-700 leading-relaxed bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3.5">
-        Este mod puxa rodas do diretório padrão (<code class="font-mono text-[var(--brand-accent)]">$data</code>). Ele ficará <strong>sem roda</strong> e as rodas deverão ser <strong>trocadas manualmente</strong>. Deseja continuar?
-      </p>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="resolveWheelsWarning(false)" class="py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs cursor-pointer">Cancelar</button>
-        <button type="button" onclick="resolveWheelsWarning(true)" class="py-3 px-4 rounded-xl bg-[var(--brand-accent)] hover:opacity-95 text-white font-extrabold text-xs cursor-pointer">Continuar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal Suporte -->
   <div id="support-modal" onclick="closeSupportModal()" style="z-index:9998;" class="hidden fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-[380px] w-full p-5 shadow-2xl border border-zinc-200 space-y-3">
@@ -693,10 +633,7 @@
   let GAME_PREFIX = "$data/ConversorFS";
   let cachedIIVCIndex = null;
   let isConverting = false;
-  let wheelsWarningResolver = null;
-  const FS22_EMBEDDED_MODE = new URLSearchParams(location.search).get("embedded") === "fs22";
-  let embeddedOutputMethod = "APK";
-
+  const FREE_MAX_FILE_SIZE_BYTES = 60 * 1024 * 1024;
   const FREE_MAX_FILE_SIZE_BYTES = 60 * 1024 * 1024;
   const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "bmp", "tga", "dds", "ast"]);
   const PATH_ATTRIBUTES = new Set(["filename", "file", "filepath", "path", "source", "src", "texture", "model", "shapefile", "image"]);
@@ -780,14 +717,7 @@
   }
   let fileRegistry = createFileRegistry();
 
-  const FS_GAME_STORAGE_KEY = "conversorfs-game-theme";
   const APK_TOUR_DISMISSED_KEY = "conversorfs-apk-tour-dismissed";
-
-  function setFsGameTheme(game) {
-    const valid = ["fs19", "fs22", "fs25"].includes(game) ? game : "fs19";
-    if (window.ConversorFSTheme?.setGame) window.ConversorFSTheme.setGame(valid);
-    else document.documentElement.setAttribute("data-fs-game", valid);
-  }
 
   function selectTextureFormat(fmt) {
     const isPng = fmt !== "ast";
@@ -797,34 +727,6 @@
     $("opt-ast").classList.toggle("selected", !isPng);
     $("switch-png").classList.toggle("active", isPng);
     $("switch-ast").classList.toggle("active", !isPng);
-  }
-  function hasWheelsPullingData(xmlText) {
-    return /<wheels\b[\s\S]*?<\/wheels>/i.test(xmlText) && /\$data[\\/]/i.test(xmlText);
-  }
-  function promptWheelsDataWarning(modName) {
-    if (FS22_EMBEDDED_MODE) {
-      return new Promise(resolve => {
-        const requestId = window.__fs22ApkRequestId;
-        const onResponse = event => {
-          if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "fs22-apk-wheels-response" || event.data.requestId !== requestId) return;
-          window.removeEventListener("message", onResponse);
-          resolve(Boolean(event.data.confirmed));
-        };
-        window.addEventListener("message", onResponse);
-        window.parent.postMessage({ type: "fs22-apk-wheels-warning", requestId, modName: modName || "Mod recebido do FS19" }, location.origin);
-      });
-    }
-    return new Promise(resolve => {
-      wheelsWarningResolver = resolve;
-      $("wheels-warning-mod-name").textContent = modName || "Mod selecionado";
-      $("wheels-warning-modal").classList.remove("hidden");
-      document.body.classList.add("modal-open");
-    });
-  }
-  function resolveWheelsWarning(confirmed) {
-    $("wheels-warning-modal").classList.add("hidden");
-    document.body.classList.remove("modal-open");
-    if (wheelsWarningResolver) { wheelsWarningResolver(!!confirmed); wheelsWarningResolver = null; }
   }
   function openSupportModal() { $("support-modal").classList.remove("hidden"); }
   function closeSupportModal() { $("support-modal").classList.add("hidden"); }
@@ -888,32 +790,28 @@
   function applyTourDestinationPreview(active) {
     const premiumBox = $("premiumDestination");
     const defaultBox = $("defaultDestination");
-    const mainInput = $("mainFolderName");
     const modInput = $("modFolderName");
     const badge = $("premiumDestinationBadge");
     const lockNote = $("premiumDestinationLockNote");
-    if (!premiumBox || !defaultBox || !mainInput || !modInput) return;
+    if (!premiumBox || !defaultBox || !modInput) return;
 
     if (active) {
       const unlocked = canCustomizeAPK(accountCache);
       tourSavedDestState = {
         premiumHidden: premiumBox.hidden,
         defaultHidden: defaultBox.hidden,
-        mainDisabled: mainInput.disabled,
         modDisabled: modInput.disabled,
         badgeText: badge ? badge.textContent : "Premium",
         lockHidden: lockNote ? lockNote.hidden : true
       };
       premiumBox.hidden = false;
       defaultBox.hidden = false;
-      mainInput.disabled = !unlocked;
       modInput.disabled = !unlocked;
       if (badge) badge.textContent = unlocked ? "Premium ativo" : "Bloqueado • Premium";
       if (lockNote) lockNote.classList.toggle("hidden", unlocked);
     } else if (tourSavedDestState) {
       premiumBox.hidden = tourSavedDestState.premiumHidden;
       defaultBox.hidden = tourSavedDestState.defaultHidden;
-      mainInput.disabled = tourSavedDestState.mainDisabled;
       modInput.disabled = tourSavedDestState.modDisabled;
       if (badge) badge.textContent = tourSavedDestState.badgeText;
       if (lockNote) lockNote.classList.toggle("hidden", tourSavedDestState.lockHidden);
@@ -1245,9 +1143,6 @@
   function formatSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(2) + " KB" : (n / 1048576).toFixed(2) + " MB"; }
   function status(message, type) {
     const el = $("status");
-    if (FS22_EMBEDDED_MODE && window.parent !== window) {
-      window.parent.postMessage({ type: "fs22-apk-progress", requestId: window.__fs22ApkRequestId, value: lastProgressValue, label: String(message || "") }, location.origin);
-    }
     el.textContent = message;
     el.className = "text-xs font-semibold rounded-xl p-3 border " + (
       type === "error" ? "border-red-500/40 bg-red-500/10 text-red-500" :
@@ -1263,7 +1158,7 @@
     return p < 0 ? "" : n.slice(p + 1);
   }
   let lastProgressValue = 0;
-  function setProgress(v) { const next = Math.max(lastProgressValue, Math.max(0, Math.min(100, Number(v) || 0))); lastProgressValue = next; $("progress").classList.remove("hidden"); $("progressBar").style.width = next + "%"; if (FS22_EMBEDDED_MODE && window.parent !== window) window.parent.postMessage({ type: "fs22-apk-progress", requestId: window.__fs22ApkRequestId, value: next, label: $("status")?.textContent || "Processando FS20 APK..." }, location.origin); }
+  function setProgress(v) { const next = Math.max(lastProgressValue, Math.max(0, Math.min(100, Number(v) || 0))); lastProgressValue = next; $("progress").classList.remove("hidden"); $("progressBar").style.width = next + "%"; }
   function extractOriginalGameReferences(text) {
     const refs = new Set();
     const re = /["'](\$data[\\/][^"']+)["']/gi;
@@ -1458,22 +1353,7 @@
   }
 
   function rewriteI3DContent(i3dText, i3dPath, modRoot) {
-    const rewritten = rewriteXMLContent(i3dText, i3dPath, modRoot);
-    const doc = new DOMParser().parseFromString(rewritten.xml, "application/xml");
-    let tires = 0, rims = 0, preservedColorMasks = 0;
-    for (const mat of Array.from(doc.getElementsByTagName("Material"))) {
-      const name = (mat.getAttribute("name") || "").toLowerCase();
-      const variation = (mat.getAttribute("customShaderVariation") || "").toLowerCase();
-      if (/colormask/i.test(variation) && (/pneu|tire|aro|rim/i.test(name))) { preservedColorMasks++; continue; }
-      if (/tire.?pressure.?deformation|(^|[^a-z])(pneu|tire)([^a-z]|$)/i.test(name)) {
-        mat.setAttribute("diffuseColor", "0.06 0.06 0.06 1"); tires++;
-      } else if (/(aro|rim|alcoa|hub)/i.test(name)) {
-        mat.setAttribute("diffuseColor", "0.55 0.55 0.55 1"); rims++;
-      }
-    }
-    const serialized = new XMLSerializer().serializeToString(doc);
-    const decl = '<?xml version="1.0" encoding="utf-8" standalone="no"?>';
-    return { ...rewritten, xml: serialized.startsWith("<?xml") ? serialized.replace(/^<\?xml[^>]*\?>/, decl) : decl + "\n" + serialized, tires, rims, preservedColorMasks };
+    return rewriteXMLContent(i3dText, i3dPath, modRoot);
   }
 
   async function convertTextureArchive(blob, format) {
@@ -1510,9 +1390,9 @@
     const detectedRoot = detectModRoot(rawEntries);
     const defaultModRoot = sanitizeModName(detectedRoot || selectedFile.name);
     const customDest = canCustomizeAPK(account);
-    const destinationMainFolder = customDest ? sanitizeDestinationFolder($("mainFolderName").value, "ConversorFS") : "ConversorFS";
+    const destinationMainFolder = "ConversorFS";
     const modRoot = customDest ? sanitizeDestinationFolder($("modFolderName").value, defaultModRoot) : defaultModRoot;
-    GAME_PREFIX = "$data/" + destinationMainFolder;
+    GAME_PREFIX = "$data/ConversorFS";
 
     const entries = rawEntries.map(entry => {
       const normName = normalizeArchivePath(entry.name);
@@ -1538,10 +1418,6 @@
     const loadedXml = new Map();
     for (const e of xmlEntries) {
       let text = await readEntryText(e.file);
-      if (hasWheelsPullingData(text)) {
-        const ok = await promptWheelsDataWarning(selectedFile.name);
-        if (!ok) { status("Conversão cancelada pelo usuário.", "warning"); return false; }
-      }
       for (const ref of extractOriginalGameReferences(text)) {
         addDiagnostic("originalResources", { arquivo: e.relativePath.split("/").pop(), localizacao: ref, mensagem: "Recurso original $data/ identificado." });
       }
@@ -1585,7 +1461,7 @@
     const textureFormat = $("textureFormat").value || "png";
     const texRes = await convertTextureArchive(assembled, textureFormat);
     outputBlob = new Blob([texRes.zip], { type: "application/zip" });
-    outputName = buildConvertedFilename(selectedFile.name, embeddedOutputMethod);
+    outputName = buildConvertedFilename(selectedFile.name, "APK");
 
     setProgress(100);
     $("conversionResults").classList.remove("hidden");
@@ -1600,44 +1476,6 @@
     addReport(`Convertido ${selectedFile.name} → ${outputName}`);
     return true;
   }
-
-  window.addEventListener("message", async event => {
-    const message = event.data || {};
-    if (!FS22_EMBEDDED_MODE || event.source !== window.parent || event.origin !== location.origin || message.type !== "fs22-apk-convert") return;
-    window.__fs22ApkRequestId = String(message.requestId || "");
-    try {
-      if (isConverting) throw new Error("O motor FS20 APK já está ocupado.");
-      if (!(message.blob instanceof Blob) || !message.blob.size) throw new Error("O ZIP FS19 recebido está vazio ou inválido.");
-      isConverting = true;
-      embeddedOutputMethod = "APK";
-      selectedFile = new File([message.blob], String(message.name || "FS19.zip"), { type: "application/zip" });
-      selectedFiles = [selectedFile];
-      outputBlob = null;
-      outputName = "";
-      outputFiles = [];
-      const format = message.textureFormat === "ast" ? "ast" : "png";
-      $("textureFormat").value = format;
-      selectTextureFormat(format);
-      const account = accountCache || await loadAPKAccount();
-      const ok = await convertSingleMod(account);
-      if (!ok || !(outputBlob instanceof Blob) || !outputBlob.size) throw new Error("O motor FS20 APK não conseguiu gerar o ZIP final.");
-      window.parent.postMessage({
-        type: "fs22-apk-result",
-        requestId: window.__fs22ApkRequestId,
-        blob: outputBlob,
-        name: outputName
-      }, location.origin);
-    } catch (error) {
-      window.parent.postMessage({
-        type: "fs22-apk-error",
-        requestId: window.__fs22ApkRequestId,
-        message: error && error.message ? error.message : "Falha desconhecida no motor FS20 APK."
-      }, location.origin);
-    } finally {
-      isConverting = false;
-      updateConvertButtonState();
-    }
-  });
 
   async function convertMod() {
     if (!selectedFiles.length && !selectedFile) return status("Selecione um arquivo ZIP primeiro.", "error");
@@ -1695,13 +1533,10 @@
   });
 
   window.addEventListener("DOMContentLoaded", () => {
-    let savedGame = "fs19";
-    try { savedGame = localStorage.getItem(FS_GAME_STORAGE_KEY) || "fs19"; } catch {}
-    setFsGameTheme(savedGame);
     if (window.lucide) lucide.createIcons();
     refreshAPKQuota();
     setInterval(refreshAPKQuota, 60000);
-    if (!FS22_EMBEDDED_MODE) openTourPrompt(false);
+    openTourPrompt(false);
   });
   </script>
   <script src="/navigation.js" defer></script>

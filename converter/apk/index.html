@@ -664,10 +664,21 @@
   </div>
 
   <script>
-  const SUPABASE_URL = window.__SUPABASE_URL || "https://YOUR-PROJECT.supabase.co";
-  const SUPABASE_KEY = window.__SUPABASE_ANON_KEY || "YOUR-ANON-KEY";
+  const SUPABASE_URL = window.__SUPABASE_URL || "https://piskplionlvgrthmpzai.supabase.co";
+  const SUPABASE_KEY = window.__SUPABASE_ANON_KEY || "sb_publishable_KVJyBF2EWr5D4AsVOoMmvQ_xfYzz_0K";
+  // Compartilha exatamente o mesmo armazenamento e a mesma chave usados pelo login
+  // e pelo auth-guard. Sem isso, o APK procura a sessão no localStorage enquanto
+  // o login temporário fica no sessionStorage, aparentando que o usuário saiu.
   const supabaseClient = (window.supabase && typeof window.supabase.createClient === "function")
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: window.conversorFsAuthStorage || window.localStorage,
+          storageKey: "fs20-conversor-auth"
+        }
+      })
     : null;
 
   const $ = id => document.getElementById(id);

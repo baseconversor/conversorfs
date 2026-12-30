@@ -21,7 +21,7 @@ header{position:relative;z-index:5;border-bottom:1px solid var(--line);backgroun
 #current{font-size:11px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-open{background:var(--orange-soft);border-color:#66391f;color:#ffb17d;white-space:nowrap}
 .manager-back{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);text-decoration:none;font-weight:600;font-size:12px;white-space:nowrap}
-#nav{max-width:1120px;margin:22px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#nav{max-width:1120px;margin:22px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #nav[hidden]{display:none}
 #nav button{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 16px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--muted)}
 #nav button.active{background:var(--orange-soft);border-color:#8b481f;color:#fff}

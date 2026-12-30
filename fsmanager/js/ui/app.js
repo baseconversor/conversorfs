@@ -64,7 +64,7 @@ async function storeItems(){
     if(depth>MAX_DEPTH)return;
     for(const entry of Object.values(zip.files)){
      if(entry.dir)continue;
-     const raw=entry.name.split(String.fromCharCode(92)).join('/').replace(/^\\.\\//,'');
+     let raw=entry.name.split(String.fromCharCode(92)).join('/');if(raw.startsWith('./'))raw=raw.slice(2);
      if(!raw||raw.split('/').includes('..'))continue;
      const slash=raw.lastIndexOf('/'),dir=slash>=0?raw.slice(0,slash+1):'';
      const path=prefix+raw;
@@ -81,7 +81,7 @@ async function storeItems(){
      if(total>MAX_TOTAL)throw Error('A análise ultrapassou o limite de 600 MB.');
      let src;try{src=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{continue}
      if(!isVehicle(src))continue;
-     const finalPath=path.replace(/^\\/+/,''),key=finalPath.toLowerCase();if(seen.has(key))continue;seen.add(key);
+     let finalPath=path;while(finalPath.startsWith('/'))finalPath=finalPath.slice(1);const key=finalPath.toLowerCase();if(seen.has(key))continue;seen.add(key);
      found.push('$data/ConversorFS/'+finalPath);
     }
    };

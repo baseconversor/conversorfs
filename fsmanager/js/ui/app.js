@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 const view=$('#view'),nav=$('#nav'),toast=$('#toast'),fileInput=$('#zipfile'),openBtn=$('#open-mod');
 let ws=null,scan=null,active='directories',toastTimer=null;
-const tabs=[['directories','Corrigir diretórios'],['smart','Editor inteligente'],['export','Exportar']];
+const tabs=[['directories','Corrigir diretórios'],['smart','Editor inteligente'],['storeitems','Gerar Store Items'],['export','Exportar']];
 function say(message){
  const copyText=String(message??'');toast.textContent=copyText;toast.title='Toque para copiar esta mensagem';toast.style.cursor='pointer';toast.onclick=async()=>{
   try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(copyText);else{const field=document.createElement('textarea');field.value=copyText;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();document.execCommand('copy');field.remove();}toast.textContent='Texto copiado!';setTimeout(()=>{if(toast.isConnected&&toast.textContent==='Texto copiado!')toast.textContent=copyText;},1000);}catch(e){console.warn('Falha ao copiar toast',e);}
@@ -51,6 +51,50 @@ function smart(){
  const area=$('#smart-workspace');
  FS.directoryUI.renderSmart(ws,area,say,async()=>{scan=await FS.scanner.scan(ws);refreshCurrent()});
 }
+async function storeItems(){
+ if(!ws){home();return}
+ shell('<section class="tool-heading"><div><span class="eyebrow">FERRAMENTA 03</span><h2>Gerar Store Items</h2><p>Procure XMLs de veículos no ZIP aberto e em ZIPs internos. Os caminhos das subpastas são preservados a partir de data/ConversorFS/.</p></div><div class="tool-symbol">&lt;/&gt;</div></section><section class="workspace-card"><div class="tool-controls"><div><b>Destino padrão</b><p>data/ConversorFS/ · busca recursiva em ZIPs internos</p></div><button class="primary" id="scan-storeitems" type="button">Analisar ZIPs</button></div><div id="storeitems-result"><div class="empty-state"><b>Pronto para analisar</b><p>Clique em Analisar ZIPs para localizar os XMLs de veículos.</p></div></div></section>');
+ const area=$('#storeitems-result'),btn=$('#scan-storeitems');
+ btn.onclick=async()=>{
+  btn.disabled=true;btn.textContent='Analisando…';area.innerHTML='<p>Verificando XMLs e arquivos ZIP internos…</p>';
+  try{
+   const found=[],seen=new Set(),MAX_DEPTH=5,MAX_TOTAL=600*1024*1024;let total=0,archives=0;
+   const isVehicle=src=>{try{const doc=new DOMParser().parseFromString(src,'application/xml');if(doc.querySelector('parsererror'))return false;return (doc.documentElement.localName||doc.documentElement.nodeName).toLowerCase()==='vehicle'}catch{return false}};
+   const walk=async(zip,prefix='',depth=0)=>{
+    if(depth>MAX_DEPTH)return;
+    for(const entry of Object.values(zip.files)){
+     if(entry.dir)continue;
+     const raw=entry.name.split(String.fromCharCode(92)).join('/').replace(/^\\.\\//,'');
+     if(!raw||raw.split('/').includes('..'))continue;
+     const slash=raw.lastIndexOf('/'),dir=slash>=0?raw.slice(0,slash+1):'';
+     const path=prefix+raw;
+     const ext=raw.split('.').pop().toLowerCase();
+     if(ext==='zip'){
+      if(depth===MAX_DEPTH)continue;
+      const bytes=await entry.async('uint8array');total+=bytes.length;archives++;
+      if(total>MAX_TOTAL)throw Error('A análise ultrapassou o limite de 600 MB de ZIPs internos.');
+      try{const nested=await JSZip.loadAsync(bytes,{checkCRC32:true});await walk(nested,prefix+dir,depth+1)}catch(e){if(e.message.includes('600 MB'))throw e}
+      continue;
+     }
+     if(ext!=='xml')continue;
+     const bytes=await entry.async('uint8array');total+=bytes.length;
+     if(total>MAX_TOTAL)throw Error('A análise ultrapassou o limite de 600 MB.');
+     let src;try{src=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{continue}
+     if(!isVehicle(src))continue;
+     const finalPath=path.replace(/^\\/+/,''),key=finalPath.toLowerCase();if(seen.has(key))continue;seen.add(key);
+     found.push('$data/ConversorFS/'+finalPath);
+    }
+   };
+   const root=await JSZip.loadAsync(ws.original.slice(),{checkCRC32:true});await walk(root);
+   found.sort((a,b)=>a.localeCompare(b,'pt-BR'));
+   const lines=found.map(p=>'<storeItem rootNode="vehicle" xmlFilename="'+p.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"/>');
+   area.innerHTML='<div class="grid"><div class="panel"><span class="eyebrow">VEÍCULOS IDENTIFICADOS</span><div class="stat">'+found.length+'</div></div><div class="panel"><span class="eyebrow">ZIPs INTERNOS ABERTOS</span><div class="stat">'+archives+'</div></div></div>'+(lines.length?'<div class="section-heading" style="margin-top:18px"><h3>Store Items gerados</h3><span>'+lines.length+' entrada(s)</span></div><pre id="storeitems-code">'+esc(lines.join('\n'))+'</pre><div class="actions"><button class="primary" id="copy-storeitems" type="button">Copiar Store Items</button></div>':'<div class="empty-state"><b>Nenhum XML de veículo encontrado</b><p>Foram considerados XMLs cuja raiz é &lt;vehicle&gt;.</p></div>');
+   const copy=$('#copy-storeitems');if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));say('Store Items copiados.')}catch{say('Não foi possível copiar automaticamente. Selecione o texto e copie.')}};
+   say(found.length+' veículo(s) identificado(s).');
+  }catch(e){area.innerHTML='<p class="error-message">'+esc(e.message)+'</p>';say('Falha na análise: '+e.message)}
+  finally{btn.disabled=false;btn.textContent='Analisar ZIPs'}
+ };
+}
 async function exporting(){
  if(!ws){home();return}
  const changed=[...ws.changes.keys()];
@@ -83,6 +127,7 @@ function render(){
  if(!ws){home();return}
  if(active==='directories')directories();
  else if(active==='smart')smart();
+ else if(active==='storeitems')storeItems();
  else if(active==='export')exporting();
  else{active='directories';directories()}
 }

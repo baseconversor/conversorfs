@@ -1460,6 +1460,18 @@
     const assembled = await outZip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 5 } }, meta => { setProgress(85 + (Number(meta && meta.percent) || 0) * 0.04); status(`Compactando estrutura do mod... ${Math.round(Number(meta && meta.percent) || 0)}%`, "warning"); });
     const textureFormat = $("textureFormat").value || "png";
     const texRes = await convertTextureArchive(assembled, textureFormat);
+    if (!(texRes.zip instanceof ArrayBuffer) && !ArrayBuffer.isView(texRes.zip)) {
+      throw new Error("O motor central não retornou o pacote ZIP convertido.");
+    }
+    if (!Array.isArray(texRes.fileResults)) {
+      throw new Error("O motor central não retornou o relatório individual das texturas. Atualize o motor antes de continuar.");
+    }
+    const textureFailures = texRes.fileResults.filter(item => item.status === "failed" || item.success === false);
+    if (textureFailures.length || Number(texRes.failed) > 0) {
+      const first = textureFailures[0];
+      throw new Error("A conversão de texturas não foi concluída" + (first ? ": " + first.source + (first.error ? " — " + first.error : "") : ".") + " O download foi bloqueado para evitar referências incorretas.");
+    }
+    window.__lastAPKTextureReport = texRes.fileResults;
     outputBlob = new Blob([texRes.zip], { type: "application/zip" });
     outputName = buildConvertedFilename(selectedFile.name, "APK");
 

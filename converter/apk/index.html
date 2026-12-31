@@ -1466,7 +1466,7 @@
     if (!Array.isArray(texRes.fileResults)) {
       throw new Error("O motor central não retornou o relatório individual das texturas. Atualize o motor antes de continuar.");
     }
-    const textureFailures = texRes.fileResults.filter(item => item.status === "failed" || item.success === false);
+    const textureFailures = texRes.fileResults.filter(item => item.status === "failed" || (item.success === false && item.status !== "skipped"));
     if (textureFailures.length || Number(texRes.failed) > 0) {
       const first = textureFailures[0];
       throw new Error("A conversão de texturas não foi concluída" + (first ? ": " + first.source + (first.error ? " — " + first.error : "") : ".") + " O download foi bloqueado para evitar referências incorretas.");

@@ -39,7 +39,14 @@ async function convertFiles(files,format,options){
  const result=await FS.convertMod(files,opts);
  if(result.report.errors.length){const first=result.report.errors[0];throw new Error('Falha ao converter '+result.report.errors.length+' textura(s). '+first.name+': '+first.message);}
  if(opts.iconAsPng!==false&&kind==='ast')await keepModDescImagesPNG(files,result.files,result.report);
- return{files:result.files,report:result.report,converted:result.report.textures.length,failed:result.report.errors.length,refs:result.report.references,
+ const failedByName=new Map(result.report.errors.map(x=>[norm(x.name),x]));
+ const textureByName=new Map(result.report.textures.map(x=>[norm(x.name),x]));
+ const fileResults=files.filter(f=>/\.(dds|ast|astc|png|jpe?g|webp|bmp|tga)$/i.test(f.name)).map(source=>{
+  const key=norm(source.name),texture=textureByName.get(key),failure=failedByName.get(key);
+  const outputs=(texture?.outputs||[]).map(output=>({path:output.name,format:(output.name.split('.').pop()||'').toLowerCase(),success:true,bytes:output.data?.byteLength??output.data?.length??null}));
+  return{source:source.name,sourceFormat:(source.name.split('.').pop()||'').toLowerCase(),targetFormat:kind,status:failure?'failed':texture?'success':'skipped',success:!!texture&&!failure,outputs,error:failure?.message||null};
+ });
+ return{files:result.files,report:result.report,fileResults,converted:result.report.textures.length,failed:result.report.errors.length,refs:result.report.references,
  logs:[...result.report.warnings.map(x=>'AVISO: '+x),...result.report.errors.map(x=>'ERRO: '+x.name+' — '+x.message)]};
 }
 async function convertArchive(buffer,format,options){

@@ -44,7 +44,7 @@ async function convertFiles(files,format,options){
  const fileResults=files.filter(f=>/\.(dds|ast|astc|png|jpe?g|webp|bmp|tga)$/i.test(f.name)).map(source=>{
   const key=norm(source.name),texture=textureByName.get(key),failure=failedByName.get(key);
   const outputs=(texture?.outputs||[]).map(output=>({path:output.name,format:(output.name.split('.').pop()||'').toLowerCase(),success:true,bytes:output.data?.byteLength??output.data?.length??null}));
-  return{source:source.name,sourceFormat:(source.name.split('.').pop()||'').toLowerCase(),targetFormat:kind,status:failure?'failed':texture?'success':'skipped',success:!!texture&&!failure,outputs,error:failure?.message||null};
+  return{source:source.name,destination:outputs.length===1?outputs[0].path:null,sourceFormat:(source.name.split('.').pop()||'').toLowerCase(),targetFormat:kind,status:failure?'failed':texture?'success':'skipped',success:!!texture&&!failure,outputs,error:failure?.message||null};
  });
  return{files:result.files,report:result.report,fileResults,converted:result.report.textures.length,failed:result.report.errors.length,refs:result.report.references,
  logs:[...result.report.warnings.map(x=>'AVISO: '+x),...result.report.errors.map(x=>'ERRO: '+x.name+' — '+x.message)]};

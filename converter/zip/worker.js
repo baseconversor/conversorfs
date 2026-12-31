@@ -14,7 +14,7 @@ async function processZip(buffer,name,format){
  // Localiza o modDesc original para a análise da lista de itens da loja.
  const modDescPath=files.has('modDesc.xml')?'modDesc.xml':(top?top+'modDesc.xml':null);
  const modRoot=modDescPath&&modDescPath.includes('/')?modDescPath.slice(0,modDescPath.lastIndexOf('/')+1):'';
- const changed=new Set();let removedFiles=[];let wav=0,xmlFix=0;
+ const changed=new Set();let removedFiles=[];let wav=0,xmlFix=0,textureResult=null;
  progress('Analisando arquivos ZIP…',.08);
  for(const [p,d] of files){if(!/\.xml$/i.test(p))continue;let s=dec.decode(d),old=s;
   s=s.replace(/(\bfile=")([^"$][^"]*)\.wav"/g,(m,a,b)=>files.has(b+'.ogg')?(wav++,a+b+'.ogg"'):m);
@@ -24,7 +24,7 @@ async function processZip(buffer,name,format){
 
  if(format==='png'||format==='ast'){
   progress(format==='png'?'Convertendo texturas pelo motor compartilhado para PNG…':'Convertendo texturas pelo motor compartilhado para AST…',.18);
-  const textureResult=await FSConv.convertFiles([...files].map(([name,data])=>({name,data})),format,{
+  textureResult=await FSConv.convertFiles([...files].map(([name,data])=>({name,data})),format,{
    scale:format === 'ast' ? 0.5 : 1,iconAsPng:true,
    onProgress:(done,total,file)=>progress('Texturas: '+done+'/'+total+' — '+file,.18+(total?done/total*.42:0))
   });
@@ -68,7 +68,7 @@ async function processZip(buffer,name,format){
  const data=await output.generateAsync({type:'uint8array',compression:'DEFLATE',streamFiles:true},meta=>{const pct=Number(meta&&meta.percent)||0;progress('Compactando pacote final… '+Math.round(pct)+'%',.88+(pct/100)*.11);});
   progress('Finalizando pacote convertido…',.995);
  output=null; files.clear(); await new Promise(r=>setTimeout(r,0));
- const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],removedFiles,files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS};
+ const warnings=log.filter(s=>s.startsWith('⚠')).map(s=>s.slice(1).trim());const analysis={type,totalFiles:original.length,totalVehicles:vehicles.length,totalMaps:mapFiles.length,changedFiles:[...changed],removedFiles,files:original,extensions,warnings,operations:log.filter(s=>!s.startsWith('⚠')),remainingDDS,textureResults:textureResult?.fileResults||[],textureTargetFormat:format};
  return {name:outName,data,log,analysis,engine:format};
 }
 self.onmessage=async event=>{const m=event.data||{};if(m.type!=='convert')return;log=[];try{const result=await processZip(m.buffer,m.name,m.format);self.postMessage({type:'done',result},[result.data.buffer]);}catch(error){self.postMessage({type:'error',message:error&&error.message?error.message:String(error)});}};

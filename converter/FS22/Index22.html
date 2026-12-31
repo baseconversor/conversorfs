@@ -1516,6 +1516,11 @@
                 finish(reject, new Error('O motor de texturas não retornou um ZIP válido.'));
                 return;
               }
+              if (Number(message.result.failed) > 0) {
+                const first = Array.isArray(message.result.fileResults) ? message.result.fileResults.find(item => item.status === 'failed') : null;
+                finish(reject, new Error('Falha ao converter ' + message.result.failed + ' textura(s).' + (first ? ' ' + first.source + ': ' + (first.error || 'erro não informado') : ' Verifique os arquivos de textura.')));
+                return;
+              }
               finish(resolve, message.result);
               return;
             }

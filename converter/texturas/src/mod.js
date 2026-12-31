@@ -89,7 +89,15 @@ function rewriteReferences(bytes, filePath, modRoot, map) {
     // e precisam acompanhar a extensão realmente produzida pelo motor central.
     const apkPrefix = /^\$data\/ConversorFS\//i;
     const lookupRel = apkPrefix.test(rel) ? rel.replace(/^\$data\//i, '') : rel;
-    if (rel.startsWith('
+    if (rel.startsWith('$') && !apkPrefix.test(rel)) return all;
+    for (const base of (apkPrefix.test(rel) ? [''] : [dir, modRoot])) {
+      const ext = map.get(normalize(base + lookupRel));
+      if (ext) {
+        const next = ref.replace(/\.(dds|png|astc?|jpe?g|webp|bmp|tga)(\s*)$/i, ext + '$2');
+        if (next !== ref) count++;
+        return open + next;
+      }
+    }
     return all;
   });
   if (!count) return { data: bytes, count };

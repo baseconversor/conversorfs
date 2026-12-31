@@ -28,6 +28,10 @@ async function processZip(buffer,name,format){
    scale:format === 'ast' ? 0.5 : 1,iconAsPng:true,
    onProgress:(done,total,file)=>progress('Texturas: '+done+'/'+total+' — '+file,.18+(total?done/total*.42:0))
   });
+  if(textureResult.failed>0){
+   const first=textureResult.report.errors[0];
+   throw new Error('Conversão de texturas interrompida: '+textureResult.failed+' arquivo(s) falharam. '+(first?first.name+': '+first.message:'Verifique os arquivos de textura.')+' Nenhum ZIP será entregue com conversão incompleta.');
+  }
   files.clear();for(const file of textureResult.files)files.set(file.name,file.data);
   changed.clear();
   for(const [path,data] of files){let hash=2166136261;for(let i=0;i<data.length;i++)hash=Math.imul(hash^data[i],16777619);if(!originalHashes.has(path)||originalHashes.get(path)!==(hash>>>0))changed.add(path);}
